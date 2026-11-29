@@ -35,7 +35,16 @@ for o in [o for o in before if o != ng]: bpy.data.objects.remove(o, do_unlink=Tr
 for o in new:
     if o.type == 'MESH' and o not in meshes: bpy.data.objects.remove(o, do_unlink=True)
 bpy.context.view_layer.update()
+# (29/11) a rig made by tripo_rig_model can face sideways (arms along Y): turn it so the left hand points to +X, like Ngoc
+_l, _r = sa.matrix_world @ sa.data.bones['L_Hand'].head_local, sa.matrix_world @ sa.data.bones['R_Hand'].head_local
+_turn = -math.atan2(_l.y - _r.y, _l.x - _r.x)
+if abs(_turn) > 0.05:
+    # rotation_euler is ignored here (glTF imports in quaternion mode), so turn the world matrix
+    from mathutils import Matrix
+    sa.matrix_world = Matrix.Rotation(_turn, 4, 'Z') @ sa.matrix_world; bpy.context.view_layer.update()
+    print('turned the rig by', round(math.degrees(_turn)), 'degrees')
 H = lambda n: sa.matrix_world @ sa.data.bones[n].head_local
+print('toe in front of the foot (should be < 0):', round((H('L_ToeBase') - H('L_Foot')).y, 3))
 def sym(n):                       # left-side joint position, averaged with the right side
     a, b = H('L_' + n), H('R_' + n); return Vector(((abs(a.x) + abs(b.x)) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2))
 hip = H('Hip'); cx, cy = hip.x, hip.y
@@ -60,9 +69,13 @@ print('joints (m, scaled)', {k: tuple(round(x, 3) for x in pos(k + ('.L' if k in
 # merge map: Tripo bone -> Ngoc bone
 def target(n):
     side = '.R' if n.startswith('R_') else '.L'; b = n[2:] if n[:2] in ('L_', 'R_') else n
-    for key, tgt in (('Clavicle', 'shoulder'), ('Upperarm', 'upper_arm'), ('Forearm', 'forearm'), ('Hand', 'hand'), ('Thigh', 'thigh'), ('Calf', 'shin'), ('Foot', 'foot'), ('ToeBase', 'foot')):
-        if b.startswith(key): return tgt + side
-    return {'Root': 'hips', 'Hip': 'hips', 'Pelvis': 'hips', 'Waist': 'hips', 'Spine01': 'spine', 'Spine02': 'chest', 'NeckTwist01': 'neck', 'NeckTwist02': 'neck', 'Head': 'head'}.get(n, 'hips')
+    # (29/11) Tripo's own rig (tripo_rig_model) also has fingers, eyes and knee/elbow helper bones: they must follow the hand, the head
+    # and the limb, not the hips (the default), or the fingers stay behind when the arm moves
+    for key, tgt in (('Clavicle', 'shoulder'), ('Upperarm', 'upper_arm'), ('ElbowShare', 'forearm'), ('Forearm', 'forearm'), ('Hand', 'hand'),
+                     ('Thumb', 'hand'), ('Index', 'hand'), ('Mid', 'hand'), ('Ring', 'hand'), ('Pinky', 'hand'),
+                     ('Thigh', 'thigh'), ('KneeShare', 'shin'), ('Calf', 'shin'), ('Foot', 'foot'), ('ToeBase', 'foot'), ('Eye', 'head')):
+        if b.startswith(key): return (tgt if tgt == 'head' else tgt + side)
+    return {'Root': 'hips', 'Hip': 'hips', 'Pelvis': 'hips', 'Waist': 'hips', 'Spine01': 'spine', 'Spine02': 'chest', 'NeckTwist01': 'neck', 'NeckTwist02': 'neck', 'Head': 'head', 'FacialBone': 'head'}.get(n, 'hips')
 
 def make_arm():
     a = bpy.data.objects.new('CharacterRig', bpy.data.armatures.new('CharacterRig')); bpy.context.collection.objects.link(a)
