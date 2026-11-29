@@ -55,20 +55,20 @@ export const MONSTERS = {
   stormgolem: mob(43, 'elite', { el: 'thunder', name: 'Storm Golem', speed: 1.8, color: 0xa080ff, size: 1.3, model: 'icegolem', fit: 1.0, tint: 0xc0a8ff }),
   // (26/11, turn 63) maps 8-12. Until each land has monsters of its own, most of these are models the game already has, in another colour (`tint`).
   // Fairy Isle, levels 45-49
-  pixie: mob(45, 'ranged', { el: 'thunder', name: 'Firefly Pixie', speed: 3.0, color: 0xffa0e0, size: 0.9, fly: true, hover: 0.05, model: 'wisp', fit: 1.3, tint: 0xffb0e8 }),
-  snapper: mob(46, 'normal', { el: 'wind', name: 'Petal Snapper', speed: 2.6, color: 0xff9ad0, size: 1.1, model: 'flower', fit: 0.9, tint: 0xffc0f0 }),
+  pixie: mob(45, 'ranged', { el: 'thunder', name: 'Firefly Pixie', speed: 3.0, color: 0xffa0e0, size: 0.9, fly: true, hover: 0.6, model: 'fairywisp', fit: 1.0 }),      // (29/11) Tripo C1-C8: the four lands have monsters of their own
+  snapper: mob(46, 'normal', { el: 'wind', name: 'Petal Snapper', speed: 2.6, color: 0xff9ad0, size: 1.1, model: 'thornsprout', fit: 1.0 }),
   dewfrog: mob(47, 'ranged', { el: 'ice', name: 'Dew Frog', speed: 2.8, color: 0x90c8ff, size: 1.1, model: 'frog', fit: 1.2, tint: 0x9ad0ff }),
   sporeling: mob(48, 'normal', { el: 'wind', name: 'Hopping Mushroom', speed: 2.6, color: 0xd0a0ff, size: 0.9, model: 'shroomg', fit: 0.8, tint: 0xe0b8ff }),
   thorn: mob(49, 'elite', { el: 'wind', name: 'Thorn Treant', speed: 2.0, color: 0x80b050, size: 1.25, model: 'treant', fit: 1.0, tint: 0xa8d070 }),
   // Volcano Valley, levels 50-54
-  shard: mob(50, 'normal', { el: 'fire', name: 'Lava Shard', speed: 2.6, color: 0xff7a3a, size: 1.1, model: 'magma', fit: 0.75 }),
-  lavafox: mob(51, 'normal', { el: 'fire', name: 'Lava Fox', speed: 3.4, color: 0xff6a2a, size: 1.15, model: 'emberfox', fit: 1.0, tint: 0xffb090 }),
+  shard: mob(50, 'normal', { el: 'fire', name: 'Ash Beetle', speed: 2.6, color: 0xff7a3a, size: 1.1, model: 'ashbeetle', fit: 1.3 }),
+  lavafox: mob(51, 'normal', { el: 'fire', name: 'Lava Fox', speed: 3.4, color: 0xff6a2a, size: 1.15, model: 'lavafox', fit: 1.0 }),
   ashbat: mob(52, 'normal', { el: 'wind', name: 'Ash Bat', speed: 3.2, color: 0x8a7a70, size: 1.1, fly: true, hover: 1.1, model: 'bat', fit: 1.1, tint: 0xffa070 }),
   ashwisp: mob(53, 'ranged', { el: 'thunder', name: 'Ash Wisp', speed: 2.8, color: 0xffc060, size: 1.1, fly: true, hover: 0.05, model: 'wisp', fit: 1.5, tint: 0xffc070 }),
   titanling: mob(54, 'elite', { el: 'fire', name: 'Lava Golem', speed: 1.8, color: 0xe2603a, size: 1.3, model: 'lavagolem', fit: 1.0 }),
   // Crystal Cave, levels 55-59
-  cavebat: mob(55, 'normal', { el: 'wind', name: 'Cave Bat', speed: 3.3, color: 0x8080ff, size: 1.1, fly: true, hover: 1.1, model: 'bat', fit: 1.1, tint: 0xa0a0ff }),
-  gemslime: mob(56, 'normal', { el: 'ice', name: 'Gem Slime', speed: 2.6, color: 0xd090ff, size: 1.1, model: 'wslime', fit: 1.2, tint: 0xe0a0ff }),
+  cavebat: mob(55, 'normal', { el: 'wind', name: 'Cave Bat', speed: 3.3, color: 0x8080ff, size: 1.1, fly: true, hover: 1.1, model: 'cavebat', fit: 1.1 }),
+  gemslime: mob(56, 'normal', { el: 'ice', name: 'Gem Crab', speed: 2.6, color: 0xd090ff, size: 1.1, model: 'gemcrab', fit: 1.2 }),
   glowwisp: mob(57, 'ranged', { el: 'thunder', name: 'Glow Wisp', speed: 3.0, color: 0x80ffe0, size: 1.1, fly: true, hover: 0.05, model: 'wisp', fit: 1.5, tint: 0x90ffe8 }),
   echo: mob(58, 'ranged', { el: 'ice', name: 'Echo Crystal', speed: 2.2, color: 0x60d0ff, size: 1.2, model: 'magma', fit: 0.8, tint: 0x70d8ff }),
   gemgolem: mob(59, 'elite', { el: 'ice', name: 'Crystal Golem', speed: 1.8, color: 0xe0a0ff, size: 1.35, model: 'icegolem', fit: 1.0, tint: 0xe8b0ff }),
@@ -79,10 +79,10 @@ export const MONSTERS = {
   laser: mob(63, 'ranged', { el: 'fire', name: 'Laser Drone', speed: 3.2, color: 0xff5050, size: 1.1, fly: true, hover: 1.2, model: 'drone', fit: 1.0, tint: 0xff8080 }),
   guardbot: mob(64, 'elite', { el: 'thunder', name: 'Guard Bot', speed: 2.0, color: 0xa0b0c0, size: 1.4, model: 'guardbot', fit: 1.0 }),
   // Dream Kingdom, levels 65-69
-  nightbat: mob(65, 'normal', { el: 'wind', name: 'Nightmare Bat', speed: 3.4, color: 0xc080ff, size: 1.2, fly: true, hover: 1.1, model: 'bat', fit: 1.2, tint: 0xd090ff }),
+  nightbat: mob(65, 'normal', { el: 'wind', name: 'Grumpy Cloud', speed: 3.4, color: 0xc080ff, size: 1.2, fly: true, hover: 1.1, model: 'grumpycloud', fit: 1.2 }),
   dreamfox: mob(66, 'normal', { el: 'ice', name: 'Dream Fox', speed: 3.4, color: 0xffb0e0, size: 1.1, model: 'moonfox', fit: 1.0, tint: 0xffb8e8 }),
   shade: mob(67, 'ranged', { el: 'wind', name: 'Whisper Shade', speed: 2.8, color: 0x6a5a9a, size: 1.1, fly: true, hover: 0.05, model: 'wraith', fit: 1.1 }),
-  sleepghost: mob(68, 'ranged', { el: 'thunder', name: 'Sleepy Ghost', speed: 2.8, color: 0xa0c0ff, size: 1.1, fly: true, hover: 0.05, model: 'ghost', fit: 1.4, tint: 0xb0d0ff }),
+  sleepghost: mob(68, 'ranged', { el: 'thunder', name: 'Sleepy Sheep', speed: 2.8, color: 0xa0c0ff, size: 1.1, model: 'dreamsheep', fit: 1.1 }),
   nightgolem: mob(69, 'elite', { el: 'thunder', name: 'Nightmare Golem', speed: 1.9, color: 0x8060c0, size: 1.4, model: 'icegolem', fit: 1.0, tint: 0x9070d0 }),
 };
 // (24/11) Where monsters live: one hunting ground per kind, see core/zones.js (ZONES, spawnsOf). [kind, x, z] lists for the three maps.
@@ -464,14 +464,14 @@ export const LAND_HUNTS = {
     J('thorn', 2, 'Two thorn treants block the garden road. Be brave!', "Two thorn treants are blocking the road to the Thorn Garden. You will need to be brave!"),
   ],
   volcano: [
-    J('shard', 5, 'Lava shards are rolling into the camp. Please break five!', "Lava shards were rolling into the camp while we were sleeping. Could you break five of them?"),
+    J('shard', 5, 'Ash beetles are crawling into the camp. Please stop five!', "Ash beetles were crawling into the camp while we were sleeping. Could you stop five of them?"),
     J('lavafox', 5, 'Lava foxes burn our ropes. Please chase away five!', "The lava foxes have burnt nearly all our climbing ropes. Would you chase five of them away? Ice cools them down!"),
     J('ashbat', 4, 'Ash bats fly over the road. Please stop four!', "Four ash bats were circling over the road when the last traveller came. Could you stop them?"),
     J('titanling', 2, 'Two lava golems stand by the Fire Gate. Be careful!', "Two lava golems are standing by the Fire Gate. They are very strong, so be careful!"),
   ],
   crystal: [
     J('cavebat', 5, 'Cave bats put out our lamps. Please chase away five!', "The cave bats keep putting out the miners' lamps. Could you chase five of them away?"),
-    J('gemslime', 5, 'Gem slimes are eating the crystals. Please stop five!', "Five gem slimes are eating the small crystals before we can dig them out. Would you mind stopping them?"),
+    J('gemslime', 5, 'Gem crabs are eating the crystals. Please stop five!', "Five gem crabs are eating the small crystals before we can dig them out. Would you mind stopping them?"),
     J('echo', 4, 'Echo crystals repeat every word, too loudly! Please break four.', "Some echo crystals repeat everything we say so loudly that the tunnels shake. Could you break four of them?"),
     J('gemgolem', 2, 'Two crystal golems guard the hollow. Be brave!', "Two crystal golems are guarding the way to the Dragon's Hollow. You'll need all your courage!"),
   ],
@@ -482,7 +482,7 @@ export const LAND_HUNTS = {
     J('guardbot', 2, 'Two guard bots block the control centre. Be careful!', "Two guard bots are blocking the door of the control centre. They are the strongest robots in the city, so be careful!"),
   ],
   dream: [
-    J('nightbat', 5, 'Nightmare bats are waking the sleepers. Please chase away five!', "The nightmare bats keep waking everybody who is trying to sleep. Could you chase five of them away?"),
+    J('nightbat', 5, 'Grumpy clouds are waking the sleepers. Please chase away five!', "The grumpy clouds keep thundering at everybody who is trying to sleep. Could you chase five of them away?"),
     J('dreamfox', 5, 'Dream foxes steal the pillows. Please catch five!', "The dream foxes have stolen most of the pillows from the Pillow Garden. Would you catch five of them?"),
     J('shade', 4, 'Whisper shades take the good dreams. Please stop four!', "Four whisper shades are taking the good dreams and leaving bad ones. Please stop them!"),
     J('nightgolem', 2, 'Two nightmare golems guard the Silent Door. Be brave!', "Two nightmare golems are guarding the Silent Door of the Star Castle. This is the last road, so be brave!"),
@@ -522,9 +522,9 @@ export const LAND_BOSSES = {
   ruins: boss(34, { id: 'giant', el: 'thunder', flag: 'boss7', name: 'Stone Giant', speed: 1.3, color: 0x9a968a, size: 1.0, region: 'ruins', model: 'giant', fit: 0.75 }),
   sky: boss(44, { id: 'sundragon', el: 'fire', flag: 'boss8', name: 'Sun Dragon', speed: 1.6, color: 0xffb04a, size: 1.0, region: 'sky', model: 'sundragon', fit: 4.5 }),
   // (26/11, turn 63) maps 8-12; the last one is Lord Hush himself
-  fairy: boss(49, { id: 'thornqueen', el: 'wind', flag: 'boss9', name: 'Thorn Queen', speed: 1.4, color: 0xc060c0, size: 1.0, region: 'fairy', model: 'queen', fit: 1.2, tint: 0xd8a0ff }),
-  volcano: boss(54, { id: 'magmatitan', el: 'fire', flag: 'boss10', name: 'Magma Titan', speed: 1.3, color: 0xff6030, size: 1.0, region: 'volcano', model: 'ancient', fit: 1.3, tint: 0xff9060 }),
-  crystal: boss(59, { id: 'crystaldragon', el: 'ice', flag: 'boss11', name: 'Crystal Dragon', speed: 1.5, color: 0xd8a0ff, size: 1.0, region: 'crystal', model: 'icedragon', fit: 2.6, tint: 0xe0a8ff }),
+  fairy: boss(49, { id: 'thornqueen', el: 'wind', flag: 'boss9', name: 'Thorn Queen', speed: 1.4, color: 0xc060c0, size: 1.0, region: 'fairy', model: 'thornqueen', fit: 1.2 }),      // (29/11) Tripo B1-B5: each boss has its own model
+  volcano: boss(54, { id: 'magmatitan', el: 'fire', flag: 'boss10', name: 'Magma Titan', speed: 1.3, color: 0xff6030, size: 1.0, region: 'volcano', model: 'magmatitan', fit: 1.3 }),
+  crystal: boss(59, { id: 'crystaldragon', el: 'ice', flag: 'boss11', name: 'Crystal Dragon', speed: 1.5, color: 0xd8a0ff, size: 1.0, region: 'crystal', model: 'crystaldragon', fit: 2.6 }),
   city: boss(64, { id: 'warden', el: 'thunder', flag: 'boss12', name: 'Iron Warden', speed: 1.4, color: 0x90a0b0, size: 1.0, region: 'city', model: 'warden', fit: 1.0 }),
   dream: boss(69, { id: 'hush', el: 'wind', flag: 'boss13', name: 'Lord Hush', speed: 1.6, color: 0x4a3a6a, size: 1.0, region: 'dream', model: 'hush', fit: 1.5 }),
 };

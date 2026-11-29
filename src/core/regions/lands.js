@@ -17,7 +17,7 @@ const DESERT_DECOR = [
   D('map3_oasis_pool_v01', 12, 20, 0.3, 4.4), D('map3_inn_oasis_v01', -15, 15, 0.35, 5.6), D('map3_house_sand_a_v01', -17, 33, 1.2, 4.4), D('map3_house_sand_b_v01', 17, 36, -0.8, 3.8),
   D('map3_house_tower_v01', 22, 8, 0, 2.6), D('map3_tent_bazaar_v01', 6.5, 31.5, 0, 2.4), D('map3_well_v01', -4, 20, 0, 1.2), D('map3_house_home_v01', -30, 22, 0.9, 5),
   D('map3_palm_date_a_v01', 17, 15, 0, 0.5), D('map3_palm_date_b_v01', 8, 13, 1, 0.5), D('map3_palm_date_a_v01', 16.5, 25.5, 2, 0.5), D('map3_palm_date_b_v01', -9, 10, 3, 0.5), D('map3_palm_date_a_v01', -22, 40, 1.4, 0.5),
-  D('map3_temple_gate_v01', 0, -46, 0, 0), D('map3_obelisk_v01', -6.5, -44, 0, 0.8), D('map3_obelisk_v01', 6.5, -44, 0, 0.8), D('map3_obelisk_v01', 46, -6, 0.4, 0.8, 1.6),
+  D('desert_temple_v01', 0, -46, 0, 0), D('map3_obelisk_v01', -6.5, -44, 0, 0.8), D('map3_obelisk_v01', 6.5, -44, 0, 0.8), D('map3_obelisk_v01', 46, -6, 0.4, 0.8, 1.6),
   D('map3_ruin_arch_v01', -48, -12, 0.5, 0), D('map3_ruin_pillar_v01', -44, -8, 0, 0.9), D('map3_ruin_pillar_v01', -52, -17, 1, 0.9), D('map3_ruin_pillar_v01', -43, -18, 2, 0.9),
   D('map3_camel_v01', 30, 31, -1, 1.1), D('map3_camel_v01', 33, 35, 0.6, 1.1), D('vil_tent_v01', 36, 30, 0.8, 2.2), D('map3_crate_sack_v01', 10, 34, 0.4, 0.9), D('map3_carpet_v01', 4, 29, 0.2, 0),
   D('map3_skeleton_v01', -36, 44, 1.1, 0), D('map3_sand_skiff_v01', -40, 8, 0.7, 1.4), D('map3_signpost_v01', 2.6, 44, 0, 0.5), D('map3_signpost_v01', 2.4, 2, 0.6, 0.5),
@@ -54,7 +54,7 @@ const desert = makeRegion({
 
 // ---------------------------------------------------------------- Map 5: the Snowy Peaks (Unit 5)
 const MOUNTAIN_DECOR = [
-  D('bld_guest_inn', -12, 30, 1.2, 5.4), D('vil_tent_v01', 10, 36, -0.6, 2.2), D('vil_campfire_logs_v01', 4, 30, 0, 1.2, 0.8), D('for_stall_willow_v01', 9, 26, 0, 1.8),
+  D('mountain_lodge_v01', -12, 30, 1.2, 5.4), D('vil_tent_v01', 10, 36, -0.6, 2.2), D('vil_campfire_logs_v01', 4, 30, 0, 1.2, 0.8), D('for_stall_willow_v01', 9, 26, 0, 1.8),
   D('ev_tree_xmas_v01', -2, 22, 0, 1.2, 1.4), D('ev_snowman_v01', 14, 44, -0.6, 0.7), D('ev_snowman_v01', -24, 18, 0.9, 0.7), D('ev_snowman_v01', 28, 2, 2.4, 0.7),
   D('for_cave_v01', -50, -30, 0.9, 4.2), D('for_tower_v01', 40, 8, 0.4, 2.4), D('for_gate_arch_v01', 4, -44, 0, 0), D('for_bridge_wood_v01', -20, -6, 1.2, 0),
   D('for_woodpile_v01', -18, 36, 0.3, 1.2), D('nat_rock_c_v01', 30, -30, 1, 2.2), D('nat_rock_c_v01', -34, 12, 2, 2.2), D('nat_rock_cluster_v01', 20, 20, 0.5, 1.4), D('nat_rock_cluster_v01', -8, -24, 1.5, 1.4),
@@ -92,7 +92,7 @@ const mountain = makeRegion({
 // ---------------------------------------------------------------- Map 6: the Ancient Ruins (Unit 6)
 const RUINS_DECOR = [
   D('for_gate_arch_v01', 0, 48, 0, 0), D('for_ruins_v01', -14, 24, 0.3, 4.4), D('for_stall_willow_v01', 10, 30, 0, 1.8), D('vil_campfire_logs_v01', 3, 34, 0, 1.2, 0.8), D('vil_tent_v01', 14, 38, -0.5, 2.2),
-  D('map3_ruin_arch_v01', 0, 6, 0, 0), D('map3_ruin_arch_v01', 28, -8, 1.57, 0), D('map3_ruin_arch_v01', -28, -8, 1.57, 0), D('map3_temple_gate_v01', 0, -44, 0, 0),
+  D('ruins_statue_v01', 0, 6, 0, 1.4), D('map3_ruin_arch_v01', 28, -8, 1.57, 0), D('map3_ruin_arch_v01', -28, -8, 1.57, 0), D('map3_temple_gate_v01', 0, -44, 0, 0),
   D('for_tower_v01', 42, -24, 0.6, 2.4), D('for_ruins_v01', -40, 2, 2.2, 4.4), D('map3_obelisk_v01', 30, 30, 0, 0.8, 1.5), D('map3_obelisk_v01', -30, 30, 0, 0.8, 1.5), D('map3_obelisk_v01', 30, -36, 0, 0.8, 1.5), D('map3_obelisk_v01', -30, -36, 0, 0.8, 1.5),
   D('map3_ruin_pillar_v01', -6, 12, 0, 0.9), D('map3_ruin_pillar_v01', 6, 12, 1, 0.9), D('map3_ruin_pillar_v01', -6, 0, 2, 0.9), D('map3_ruin_pillar_v01', 6, 0, 3, 0.9),
   D('map3_ruin_pillar_v01', 22, -2, 0.5, 0.9), D('map3_ruin_pillar_v01', 34, -2, 1.5, 0.9), D('map3_ruin_pillar_v01', -22, -2, 2.5, 0.9), D('map3_ruin_pillar_v01', -34, -14, 0.2, 0.9),
@@ -129,7 +129,7 @@ const ruins = makeRegion({
 const RING = 34;      // the ring road round the palace
 const ringPts = (a0, a1, n = 9) => Array.from({ length: n }, (_, i) => { const a = a0 + (a1 - a0) * i / (n - 1); return [+(Math.sin(a) * RING).toFixed(1), +(-Math.cos(a) * RING + 4).toFixed(1)]; });
 const SKY_DECOR = [
-  D('for_gate_arch_v01', 0, 50, 0, 0), D('map3_house_tower_v01', 0, 4, 0, 2.8, 1.4), D('for_stall_willow_v01', 10, 44, 0, 1.8), D('vil_tent_v01', -11, 46, 0.5, 2.2),
+  D('for_gate_arch_v01', 0, 50, 0, 0), D('cloud_palace_v01', 0, 4, 0, 3.4, 0.75), D('for_stall_willow_v01', 10, 44, 0, 1.8), D('vil_tent_v01', -11, 46, 0.5, 2.2),
   D('ev_arena_v01', 0, -58, 0, 0), D('for_portal_v01', 0, -30, 0, 0), D('map3_house_tower_v01', 44, 10, 0.4, 2.6), D('for_tower_v01', -44, 6, -0.4, 2.4),
   D('nat_blossom_v01', 14, 16, 0, 0.6), D('nat_blossom_v01', -14, 16, 1, 0.6), D('nat_blossom_v01', 16, -8, 2, 0.6), D('nat_blossom_v01', -16, -8, 3, 0.6), D('nat_blossom_v01', 30, 40, 1.4, 0.6), D('nat_blossom_v01', -30, 40, 0.4, 0.6),
   D('nat_blossom_v01', 46, -18, 0.9, 0.6), D('nat_blossom_v01', -46, -18, 2.2, 0.6), D('nat_autumn_v01', 24, -40, 0.3, 0.6), D('nat_autumn_v01', -24, -40, 1.3, 0.6),
@@ -174,7 +174,7 @@ const blocks = (list) => list.map(([x, z, r]) => ({ x, z, r }));
 
 // ---------------------------------------------------------------- Map 8: Fairy Isle (Unit 8)
 const FAIRY_DECOR = [
-  D('for_gate_arch_v01', 0, 50, 0, 0), D('nat_mushroom_big_v01', -14, 36, 0.4, 3.0, 5), D('nat_mushroom_big_v01', 15, 40, 1.2, 2.6, 4.2), D('nat_mushroom_big_v01', -24, 24, 2.2, 2.4, 3.8),
+  D('for_gate_arch_v01', 0, 50, 0, 0), D('fairy_mushroom_house_v01', -14, 36, 0.4, 3.0), D('nat_mushroom_big_v01', 15, 40, 1.2, 2.6, 4.2), D('nat_mushroom_big_v01', -24, 24, 2.2, 2.4, 3.8),
   D('stall_flowers', 9, 30, 0, 1.8), D('stall_sweets', -6, 27, 0.3, 1.6), D('for_waterfall_v01', -54, -4, 0.9, 6), D('vil_windmill_v01', 46, 6, -0.6, 3.2), D('for_portal_v01', 0, -44, 0, 0),
   D('nat_blossom_v01', 10, 14, 0, 0.6), D('nat_blossom_v01', -10, 14, 1, 0.6), D('nat_blossom_v01', 12, -6, 2, 0.6), D('nat_blossom_v01', -12, -6, 3, 0.6), D('nat_blossom_v01', 24, 46, 1.4, 0.6), D('nat_blossom_v01', -24, 46, 0.4, 0.6),
   D('nat_blossom_v01', 40, -30, 0.9, 0.6), D('nat_blossom_v01', -40, -30, 2.2, 0.6), D('nat_blossom_v01', 6, -34, 0.3, 0.6), D('nat_blossom_v01', -6, -34, 1.3, 0.6),
@@ -213,7 +213,7 @@ const fairy = makeRegion({
 const LAVA = [[-22, 38, 5], [26, 22, 6], [-30, -2, 7], [30, -16, 5.5], [-20, -36, 6], [48, 40, 6], [-52, 20, 5]];      // pools of lava: [x, z, r]
 const VOLCANO_DECOR = [
   D('bld_village_forge', -13, 46, 1.4, 4.8), D('vil_tent_v01', 11, 48, -0.6, 2.2), D('vil_campfire_logs_v01', 4, 42, 0, 1.2, 0.8), D('for_stall_willow_v01', 10, 38, 0, 1.8),
-  D('for_tower_v01', -44, -18, 0.6, 2.4), D('for_cave_v01', 50, -6, -0.9, 4.2), D('map3_ruin_arch_v01', 0, -42, 0, 0), D('map3_obelisk_v01', -6, -40, 0, 0.8, 1.4), D('map3_obelisk_v01', 6, -40, 0, 0.8, 1.4),
+  D('for_tower_v01', -44, -18, 0.6, 2.4), D('for_cave_v01', 50, -6, -0.9, 4.2), D('volcano_forge_gate_v01', 0, -42, 0, 0),
   D('nat_rock_c_v01', 14, 30, 1, 2.2), D('nat_rock_c_v01', -12, 16, 2, 2.2), D('nat_rock_c_v01', 12, -4, 0.4, 2.2), D('nat_rock_c_v01', -14, -22, 1.7, 2.2), D('nat_rock_c_v01', 40, 6, 2.6, 2.2), D('nat_rock_c_v01', -44, 36, 0.8, 2.2),
   D('nat_rock_cluster_v01', 36, 34, 0.5, 1.4), D('nat_rock_cluster_v01', -36, 12, 1.5, 1.4), D('nat_rock_cluster_v01', 22, -34, 2.5, 1.4), D('for_woodpile_v01', -18, 40, 0.3, 1.2), D('map3_skeleton_v01', 34, -30, 0.6, 0),
   D('vil_lamp_v01', -3, 52, 0, 0.3), D('vil_lamp_v01', 3, 36, 0, 0.3), D('vil_lamp_v01', -3, -30, 0, 0.3), D('map3_signpost_v01', 2.6, 34, 0, 0.5),
@@ -249,7 +249,7 @@ const HUB = 15, hubPts = (n = 25) => Array.from({ length: n }, (_, i) => { const
 const GEMS = [[46, -22, 9, 0x6ad8ff], [-48, -20, 8, 0xd08cff], [44, 32, 7, 0xff8ad8], [-44, 34, 7, 0x8affc8], [0, -44, 6, 0xb48cff], [14, 22, 4, 0x6ad8ff], [-14, 22, 4, 0xff8ad8], [22, -8, 4.5, 0x8affc8], [-22, -8, 4.5, 0xd08cff]];      // great crystals: [x, z, height, colour]
 const CRYSTAL_DECOR = [
   D('vil_tent_v01', -12, 42, 0.6, 2.2), D('for_stall_willow_v01', 10, 38, 0, 1.8), D('harbor_crate_stack_v01', -6, 46, 0.4, 1.0), D('for_woodpile_v01', 14, 46, 0.3, 1.2), D('vil_campfire_logs_v01', 3, 42, 0, 1.2, 0.8),
-  D('for_cave_v01', -58, 6, 1.5, 4.2), D('for_cave_v01', 58, 4, -1.5, 4.2), D('for_gate_arch_v01', 0, -42, 0, 0), D('map3_chest_v01', 46, 28, -0.6, 0.6),
+  D('for_cave_v01', -58, 6, 1.5, 4.2), D('for_cave_v01', 58, 4, -1.5, 4.2), D('for_gate_arch_v01', 0, -42, 0, 0), D('crystal_gate_v01', 0, -74, 0, 0), D('map3_chest_v01', 46, 28, -0.6, 0.6),
   D('nat_rock_c_v01', 28, 14, 1, 2.2), D('nat_rock_c_v01', -28, 14, 2, 2.2), D('nat_rock_c_v01', 30, -30, 0.4, 2.2), D('nat_rock_c_v01', -30, -30, 1.7, 2.2), D('nat_rock_c_v01', 20, 50, 2.6, 2.2), D('nat_rock_c_v01', -22, 52, 0.8, 2.2),
   D('nat_rock_cluster_v01', 8, -24, 0.5, 1.4), D('nat_rock_cluster_v01', -8, -24, 1.5, 1.4), D('vil_lamp_v01', -3, 52, 0, 0.3), D('vil_lamp_v01', 3, 30, 0, 0.3), D('vil_lamp_v01', -3, -30, 0, 0.3), D('vil_lamp_v01', 30, 2, 0, 0.3), D('vil_lamp_v01', -30, 2, 0, 0.3),
 ];
@@ -289,7 +289,7 @@ const TOWERS = [
   [-52, 28, 9, 9, 28, 0xffd24a], [52, 27, 9, 8, 20, 0x8affc8], [-52, -26, 8, 9, 24, 0xff8ad8], [52, -27, 9, 9, 36, 0xb48cff], [-34, 58, 8, 7, 18, 0x6ad8ff], [34, 58, 8, 7, 24, 0xff8ad8],
 ];
 const CITY_DECOR = [
-  D('stall_potions', 9, 46, 0, 1.8), D('stall_gifts', -8, 48, 0.2, 1.8), D('harbor_lamp_post_v01', -4, 56, 0, 0.3), D('harbor_lamp_post_v01', 4, 34, 0, 0.3), D('harbor_lamp_post_v01', -4, 8, 0, 0.3), D('harbor_lamp_post_v01', 4, -30, 0, 0.3),
+  D('future_station_v01', 0, 63, Math.PI, 0), D('stall_potions', 9, 46, 0, 1.8), D('stall_gifts', -8, 48, 0.2, 1.8), D('harbor_lamp_post_v01', -4, 56, 0, 0.3), D('harbor_lamp_post_v01', 4, 34, 0, 0.3), D('harbor_lamp_post_v01', -4, 8, 0, 0.3), D('harbor_lamp_post_v01', 4, -30, 0, 0.3),
   D('harbor_lamp_post_v01', 32, 44, 0, 0.3), D('harbor_lamp_post_v01', -32, 44, 0, 0.3), D('harbor_lamp_post_v01', 40, 10, 0, 0.3), D('harbor_lamp_post_v01', -40, 10, 0, 0.3), D('harbor_lamp_post_v01', 32, -42, 0, 0.3), D('harbor_lamp_post_v01', -32, -42, 0, 0.3),
   D('harbor_container_blue_v01', 50, 4, 0.3, 2.4), D('harbor_container_orange_v01', 53, 0, 1.2, 2.4), D('harbor_crane_v01', -56, 0, 0.8, 3.0, 0.4), D('harbor_crate_stack_v01', -48, 6, 0.4, 1.0),
   D('nat_oak_a_v01', 14, -50, 0, 0.7), D('nat_oak_b_v01', -14, -50, 1, 0.7), D('nat_blossom_v01', 8, 20, 2, 0.6), D('nat_blossom_v01', -8, 20, 3, 0.6), D('yard_bench_v01', 6, 22, -1.2, 0.7), D('yard_bench_v01', -6, 22, 1.2, 0.7),
@@ -324,7 +324,7 @@ const city = makeRegion({
 const STAR = [90, 162, 234, 306, 18].map((deg) => { const a = deg * Math.PI / 180; return [+(Math.cos(a) * 46).toFixed(1), +(-Math.sin(a) * 46).toFixed(1)]; });      // the five points of the star of roads; the first one is in the north
 const [S0, S1, S2, S3, S4] = STAR;
 const DREAM_DECOR = [
-  D('for_gate_arch_v01', 0, 52, 0, 0), D('stall_sweets', 9, 46, 0, 1.8), D('stall_gifts', -8, 48, 0.2, 1.8), D('bld_castle_villa_f3', 0, -84, 0, 0, 1.5), D('for_portal_v01', 0, -50, 0, 0),
+  D('for_gate_arch_v01', 0, 52, 0, 0), D('stall_sweets', 9, 46, 0, 1.8), D('stall_gifts', -8, 48, 0.2, 1.8), D('star_castle_v01', 0, -84, 0, 0), D('for_portal_v01', 0, -50, 0, 0),
   D('ev_lantern_star_v01', -4, 40, 0, 0.3), D('ev_lantern_star_v01', 4, 24, 1, 0.3), D('ev_lantern_star_v01', -4, 8, 2, 0.3), D('ev_lantern_star_v01', 4, -8, 3, 0.3), D('ev_lantern_star_v01', -4, -30, 1.5, 0.3),
   D('ev_lantern_star_v01', S1[0] + 3, S1[1], 0, 0.3), D('ev_lantern_star_v01', S4[0] - 3, S4[1], 0, 0.3), D('ev_lantern_star_v01', S2[0] - 3, S2[1] + 2, 0, 0.3), D('ev_lantern_star_v01', S3[0] + 3, S3[1] + 2, 0, 0.3),
   D('ev_gift_box_v01', 20, 14, 0.4, 1.6, 4), D('ev_gift_box_v01', -22, 10, 1.2, 1.6, 4), D('ev_candy_bucket_v01', 14, -24, 0, 1.0, 3.5), D('ev_candy_bucket_v01', -16, -22, 1, 1.0, 3.5), D('ev_ghost_friendly_v01', -12, 44, 0.8, 0.5),
@@ -394,7 +394,7 @@ export const LAND_GAMES = [
   { id: 'g_mine', game: 'mine', region: 'crystal', x: 16, z: 56, text: 'E · Đào mỏ đá quý với bác Garnet', sign: '💎 Gem Mine', board: true, host: { name: 'Garnet', file: 'npc_forge_blacksmith_v01', tint: [1.0, 0.9, 1.25], hello: 'Ten strokes of the pick. Good luck!' } },
   { id: 'g_rune', game: 'rune', region: 'ruins', x: -20, z: 52, text: 'E · Giải mã phiến đá với cô Iris', sign: '🗿 Rune Decoder', board: true, host: { name: 'Iris', file: 'npc_mia_tailor_v01', tint: [0.95, 1.05, 0.9], hello: 'The stones are mixed up. Put the words in order!' } },
   { id: 'g_balloon', game: 'balloon', region: 'sky', x: 20, z: 52, text: 'E · Bay khinh khí cầu với chú Felix', sign: '🎈 Balloon Ride', board: true, host: { name: 'Felix', file: 'npc_sam_fisherman_v02', tint: [1.2, 1.0, 0.8], hello: 'Catch the letters in the right order!' } },
-  { id: 'g_robot', game: 'robot', region: 'city', x: -28, z: 52, text: 'E · Lắp robot với kỹ sư Nova', sign: '🤖 Robot Builder', board: true, host: { name: 'Nova', file: 'npc_mia_tailor_v01', tint: [0.8, 1.0, 1.3], hello: 'Read the order and paint the robot!' } },
+  { id: 'g_robot', game: 'robot', region: 'city', x: -28, z: 52, text: 'E · Lắp robot với kỹ sư Nova', sign: '🤖 Robot Builder', board: true, host: { name: 'Nova', file: 'npc_nova_inventor_v01', tint: [1.15, 1.15, 1.15], hello: 'Read the order and paint the robot!' } },
   { id: 'g_mountain', game: 'sling', region: 'mountain', x: -20, z: 52, text: 'E · Ném bóng tuyết với cô Ingrid', sign: '🎯 Snowball Shot', board: true, host: { name: 'Ingrid', file: 'npc_forest_herbalist', tint: [0.9, 1.0, 1.2], hello: 'Aim at the snowmen!' } },
   { id: 'g_ruins', game: 'blocks', region: 'ruins', x: 20, z: 52, text: 'E · Xếp đá cổ với bác Tobias', sign: '🧱 Rune Blocks', board: true, host: { name: 'Tobias', file: 'npc_forge_blacksmith_v01', tint: [0.95, 0.95, 0.85], hello: 'Every stone has its place.' } },
   { id: 'g_sky', game: 'candy', region: 'sky', x: -20, z: 52, text: 'E · Xếp kẹo mây với cô Skye', sign: '🍬 Cloud Candy', board: true, host: { name: 'Skye', file: 'npc_ben_merchant_v02', tint: [0.9, 1.05, 1.25], hello: 'Sweet clouds, three in a row!' } },

@@ -1167,7 +1167,14 @@ import { existsSync as tripoExists, statSync as tripoSize } from 'node:fs';
 import { PETS as TRIPO_PETS, buyPet as tripoBuy } from '../src/core/pet.js';
 test('tripo batch: model files exist and are game-sized, the ember fox is a shop pet', () => {
   for (const f of ['mob_golem_lava', 'mob_mushroom_giant', 'mob_treant_elder', 'pet_ember_v01', 'pet_puppy_v01', 'pet_kitten_v01', 'chr_girl1_v01', 'chr_girl2_v01',
-    'npc_kit_boy_v01', 'npc_mai_girl_v01', 'chr_boy1_v01', 'npc_minh_boy_v01', 'npc_sora_girl_v01', 'npc_bella_girl_v01']) {      // (29/11) Tripo A1-A6
+    'npc_kit_boy_v01', 'npc_mai_girl_v01', 'chr_boy1_v01', 'npc_minh_boy_v01', 'npc_sora_girl_v01', 'npc_bella_girl_v01',      // (29/11) Tripo A1-A6
+    // (29/11) Tripo A7-A12, B1-B5, C1-C8, D1-D12 (E1-E16 keep the old names: home_sv_*, home_trophy, home_gm_* are checked by the home tests)
+    'chr_hugh_boy_v01', 'npc_flora_fairy_v01', 'npc_brann_firewatcher_v01', 'npc_opal_miner_v01', 'npc_nova_inventor_v01', 'npc_luma_dreamweaver_v01',
+    'boss_thorn_queen_v01', 'boss_magma_titan_v01', 'boss_crystal_dragon_v01', 'boss_iron_warden_v02', 'boss_lord_hush_v01',
+    'mob_fairy_wisp_v01', 'mob_thorn_sprout_v01', 'mob_lava_fox_v01', 'mob_ash_beetle_v01', 'mob_cave_bat_v01', 'mob_gem_crab_v01', 'mob_dream_sheep_v01', 'mob_grumpy_cloud_v01',
+    'lighthouse_isle_v01', 'ancient_tree_v01', 'east_watchtower_v01', 'desert_temple_v01', 'mountain_lodge_v01', 'ruins_statue_v01', 'cloud_palace_v01',
+    'fairy_mushroom_house_v01', 'volcano_forge_gate_v01', 'crystal_gate_v01', 'future_station_v01', 'star_castle_v01',
+    ...['carpet', 'snowman', 'gemchest', 'runestone', 'starlamp', 'robot'].map((k) => `home_gm_${k}_v01`)]) {
     const path = new URL(`../assets/models/${f}.glb`, import.meta.url);
     assert.ok(tripoExists(path), f); assert.ok(tripoSize(path).size < 6e6, `${f} is under 6 MB`);
   }

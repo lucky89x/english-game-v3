@@ -21,13 +21,12 @@ function piers(g) {
   }
 }
 const tint = (m, f) => m.traverse((c) => { if (c.isMesh) f(c); });
-/** Blender lighthouse with the turning beam kept from the code version (the lamp sits near the top of the tower). */
+/** Lighthouse on its rocky islet (29/11: Tripo D1, before that a Blender tower) with the turning beam kept from the code version (the lamp sits near the top of the tower). */
 async function lighthouse(add, loadModel, shadowed) {
   const { x, z } = HARBOR.lighthouse, y = L.groundHeight(x, z) - 0.2, g = new THREE.Group();
-  let m = null; try { m = shadowed(await loadModel('harbor_lighthouse_v01')); } catch { /* falls back to nothing: the beam alone */ }
-  const SC = 1.6;      // (20/11) taller tower and a wider rocky hill; the beam now sweeps down over the sea
-  if (m) { m.position.set(x, y, z); m.scale.setScalar(SC); g.add(m); }
-  const lampY = y + 12.2 * SC;
+  let m = null, top = 12.2 * 1.6; try { m = shadowed(await loadModel('lighthouse_isle_v01')); m.scale.setScalar(1.125); top = 14.3; } catch { try { m = shadowed(await loadModel('harbor_lighthouse_v01')); m.scale.setScalar(1.6); } catch { /* the beam alone */ } }      // the islet model is 16 m tall: 18 m in the harbor, lamp at ~80 % of it
+  if (m) { m.position.set(x, y, z); g.add(m); }
+  const lampY = y + top;
   const lamp = mesh(g, new THREE.SphereGeometry(0.01, 4, 3), M(0xfff2b0, 0.3, { emissive: 0xffd060, emissiveIntensity: 2.4 }), x, lampY, z);
   const pivot = new THREE.Group(); pivot.position.set(x, lampY, z); g.add(pivot);
   const geo = new THREE.ConeGeometry(5, 50, 20, 1, true); geo.translate(0, -25, 0); geo.rotateZ(Math.PI / 2);      // apex at the lamp, opening along +x

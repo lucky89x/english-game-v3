@@ -118,7 +118,12 @@ export function stonesAndLilies() {
   return g;
 }
 export async function forestExtras(add, loadModel, shadowed) {
-  add(ancientTree()); add(mushrooms()); add(camp()); add(cave()); add(ruins()); add(tower()); add(blossomTree()); add(stonesAndLilies());
+  // (29/11) Tripo D2, D3: the ancient tree with its lanterns and the stone watchtower; the shapes drawn in code stay as the fallback
+  const model = async (name, x, z, dy, ry) => { try { const m = shadowed(await loadModel(name)); m.position.set(x, L.groundHeight(x, z) + dy, z); m.rotation.y = ry; return m; } catch (e) { return null; } };
+  const oak = await model('ancient_tree_v01', 17, -30, -0.2, 0.4);
+  if (oak) { const glow = new THREE.PointLight(0xffc670, 26, 20, 1.6); glow.position.set(2, 5, 5); oak.add(glow); add(oak); } else add(ancientTree());
+  const watch = await model('east_watchtower_v01', 49, -44, -0.15, -0.6); add(watch || tower());
+  add(mushrooms()); add(camp()); add(cave()); add(ruins()); add(blossomTree()); add(stonesAndLilies());
   const still = new THREE.Group(); still.add(woodpile());
   for (const [x, z] of [[-31, 56], [-29, 42], [-36, 27], [-33, 4], [-12, -11], [11, -17], [20, -9], [38, -4], [33, 14], [36, 30], [10, 41], [24, 46], [-27, -19], [38, -27], [13, -33]]) still.add(lampPost(x + 1.9, z + 0.4));
   add(bake(still));

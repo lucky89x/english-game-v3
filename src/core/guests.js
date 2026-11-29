@@ -15,11 +15,11 @@ export const GUESTS = [
   { id: 'bjorn', who: 'Bjorn', file: 'npc_forge_blacksmith_v01', unit: 5, needs: 'boss6', hi: 'Ho ho! Your home is warmer than my lodge.' },
   { id: 'ada', who: 'Professor Ada', file: 'npc_village_professor', unit: 6, needs: 'boss7', hi: 'Good day! Every home tells a story. Let me read yours.' },
   { id: 'aria', who: 'Aria', file: 'npc_desert_guide_v01', unit: 7, needs: 'boss8', hi: 'Hi! I flew down from the sky to see you.' },
-  { id: 'flora', who: 'Flora', file: 'npc_lily_druid_v02', unit: 8, needs: 'boss9', hi: 'Hello, hello! Is this where the hero lives? How pretty!' },
-  { id: 'brann', who: 'Brann', file: 'npc_forge_blacksmith_v01', unit: 9, needs: 'boss10', hi: 'Evening! No lava here. I like it already.' },
-  { id: 'opal', who: 'Opal', file: 'npc_desert_guide_v01', unit: 10, needs: 'boss11', hi: 'Hi! I got your message, so here I am.' },
-  { id: 'nova', who: 'Nova', file: 'npc_village_professor', unit: 11, needs: 'boss12', hi: 'Hello! If you show me round, I will tell you about my new robot.' },
-  { id: 'hugh', who: 'Hugh', file: 'npc_hush_lord_v01', unit: 12, needs: 'boss13', hi: 'Hello… friend. Thank you for asking me to come.' },
+  { id: 'flora', who: 'Flora', file: 'npc_flora_fairy_v01', unit: 8, needs: 'boss9', hi: 'Hello, hello! Is this where the hero lives? How pretty!' },
+  { id: 'brann', who: 'Brann', file: 'npc_brann_firewatcher_v01', unit: 9, needs: 'boss10', hi: 'Evening! No lava here. I like it already.' },
+  { id: 'opal', who: 'Opal', file: 'npc_opal_miner_v01', unit: 10, needs: 'boss11', hi: 'Hi! I got your message, so here I am.' },
+  { id: 'nova', who: 'Nova', file: 'npc_nova_inventor_v01', unit: 11, needs: 'boss12', hi: 'Hello! If you show me round, I will tell you about my new robot.' },
+  { id: 'hugh', who: 'Hugh', file: 'chr_hugh_boy_v01', mul: 1.15, unit: 12, needs: 'boss13', hi: 'Hello… friend. Thank you for asking me to come.' },
 ];
 export const guestById = (id) => GUESTS.find((g) => g.id === id) || null;
 /** The friends who can visit this child now. */
