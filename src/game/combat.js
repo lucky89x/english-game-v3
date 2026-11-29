@@ -125,7 +125,7 @@ export class Wild {
     }
     const shield = new THREE.Mesh(new THREE.IcosahedronGeometry(rad, 1), new THREE.MeshBasicMaterial({ color: 0xffe28a, transparent: true, opacity: 0.3, wireframe: true, depthWrite: false })); shield.position.y = centre; shield.visible = false; g.add(shield);
     const { bar, back } = this.mobBars(g, top, true); g.scale.setScalar(def.size); this.root.add(g); g.visible = false;
-    const m = { i: this.mobs.length, kind: def.id, boss: true, region: def.region, def, g, body, bar, back, shield, home: { ...at }, x: at.x, z: at.z, hp: def.hp, dead: 0, hitCool: 0, flash: 0, ph: 0, broken: 0, shieldOn: false, mats: parts.mats, mixer: parts.mixer, idle: parts.idle, walk: parts.walk, cur: parts.idle };
+    const m = { i: this.mobs.length, kind: def.id, boss: true, region: def.region, def, g, body, bar, back, shield, home: { ...at }, x: at.x, z: at.z, hp: def.hp, dead: 0, hitCool: 0, flash: 0, ph: 0, broken: 0, shieldOn: false, mats: parts.mats, mixer: parts.mixer, idle: parts.idle, walk: parts.walk, acts: parts.acts, cur: parts.idle };      // (29/11) acts: bosses with clips now strike and fall like the monsters
     this.mobs.push(m); return m;
   }
   makeBoss(def, at, eye, gltf) {
@@ -189,6 +189,8 @@ export class Wild {
     if (!act.Attack && (act.Weapon || act.Punch)) act.Attack = act.Weapon || act.Punch;      // (20/11) Quaternius clip names
     if (!act.Hit && act.HitReact) act.Hit = act.HitReact;
     if (!act.Walk && act.Move) act.Walk = act.Move;      // (24/11) the new monsters name their walk 'Move'
+    if (!act.Attack && act.Interact) act.Attack = act.Interact;      // (29/11) Tripo bosses and monsters moved onto Ngoc's bones (tools/tripo/rig_girl.py) use her clips
+    if (!act.Death && act.Fall) { act.Death = act.Fall; act.Death.setLoop(THREE.LoopOnce); act.Death.clampWhenFinished = true; }
     const idle = act.Idle || Object.values(act)[0] || null, walk = act.Walk || idle; if (idle) idle.play();
     return { g, mats, mixer, idle, walk, acts: act, top: box.max.y, box };
   }
@@ -398,6 +400,7 @@ export class Wild {
         m.mixer.update(dt); if (m.idle || m.def.fly) hop = m.def.fly ? (m.def.hover === undefined ? 0.8 : m.def.hover) + Math.sin(this.t * 2 + m.ph) * 0.12 : 0;
       }
       m.g.position.set(m.x, L.groundHeight(m.x, m.z) + hop, m.z); if (vx || vz) m.g.rotation.y = Math.atan2(vx, vz);
+      if (m.mixer && !m.idle && !m.def.fly && m.g.children[0]) m.g.children[0].rotation.z = vx || vz ? Math.sin(this.t * 9 + m.ph) * 0.12 : Math.sin(this.t * 2 + m.ph) * 0.03;      // (29/11) a model with no clips (Tripo fox, sheep, crab) waddles as it walks
       if (m.g.userData.wings) for (const [k, w] of m.g.userData.wings.entries()) w.rotation.z = (k ? -1 : 1) * Math.sin(this.t * 14 + m.ph) * 0.6;   // bats flap
       m.flash = Math.max(0, m.flash - dt); this.lit(m, m.flash > 0);
       if (m.shieldOn) m.shield.rotation.y += dt * 1.5;
