@@ -38,7 +38,8 @@ export default makeRegion({
   name: 'harbor', title: 'Sunny Harbor', sea: true, size: 220, playRadius: 92, seedRadius: 66, extraTrees: { n: 70, inner: 58, outer: 96, seed: 24118, free: (x, z) => x > -26 }, seed: 20261118, trees: 16, rocks: 24,      // an island town: few trees, only on the slope behind the shops
   treeFree: (x, z) => x > -30 || Math.hypot(x, z) > 58,
   riverX: () => 999, riverHalf: () => 0, riverStart: 9999, riverEnd: 9999,      // no river: the sea is made by the ground (hills)
-  bridges: [], stonesZ: null, lowSand: (x, z) => x > coastX(z) - 15 || Math.hypot(x, z) > 74,      // sand along every shore
+  bridges: [], stonesZ: null, lowSand: (x, z) => x > coastX(z) - 15 || Math.hypot(x, z) > 74,
+  palette: { a: 0xd6c98c, b: 0xbfc479, far: 0xa9ad6a, dirt: 0xcdb487, path: 0xe0d2a6, sand: 0xf0e2b0 },      // (29/11) "the harbour ground should be sand and shells, not the forest's green grass"      // sand along every shore
   rim: () => 0,      // no hills round the edge and no mountains: open sea to the horizon on every side
   landmarks: [
     { id: 'lighthouse', en: 'lighthouse', vi: 'ngọn hải đăng', label: 'Lighthouse', x: 34, z: -40, spot: [28, -35] },

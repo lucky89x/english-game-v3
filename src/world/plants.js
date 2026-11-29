@@ -39,7 +39,7 @@ export async function buildPlants(load, region = 'village') {
   // the farm: pumpkins at the south edge of the beds, cabbages in front, a row of corn along the east side
   for (let i = 0; i < 7; i++) put('pumpkin', -28.5 + i * 1.9 + rnd() * 0.4, 37.6 + rnd() * 0.6, 1.5 + rnd() * 0.4, rnd() * 6.28);
   for (let i = 0; i < 5; i++) put('cabbage', -29.2 + i * 2.6, 23.4 + rnd() * 0.3, 1.7, rnd() * 6.28);
-  for (let i = 0; i < 9; i++) put('corn_plant_ripe', -14 + rnd() * 0.5, 24.5 + i * 1.5, 1.35 + rnd() * 0.25, rnd() * 6.28);
+  for (const z of [26.5, 30.2, 33.9]) for (const dx of [-0.9, 0, 0.9]) put('corn_plant_ripe', -18.8 + dx + rnd() * 0.15, z + (rnd() - 0.5) * 0.3, 1.2 + rnd() * 0.2, rnd() * 6.28);      // (29/11) the corn grows in the soil of the east beds, not in a row on the grass
   // the orchard: windfall apples under the trees, a basket and a crate by the gate
   ORCHARD_TREES.forEach(([x, z], i) => { for (let k = 0; k < 2; k++) put('apple_pile', x + 1.3 * Math.cos(i * 2 + k * 3), z + 1.3 * Math.sin(i * 2 + k * 3), 1.5, rnd() * 6.28); });
   put('apple_basket', 38.4, 14.4, 1.5, 0.6); put('apple_crate', 40.6, 14.8, 1.5, -0.4); put('apple_basket', 33.6, 8.2, 1.4, 1.2);

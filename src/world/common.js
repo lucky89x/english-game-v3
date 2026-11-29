@@ -316,9 +316,10 @@ export function buildGrass() {
   const blade = (ry) => { const g = new THREE.PlaneGeometry(0.34, 0.5, 1, 1); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) + 0.25; p.setY(i, y); p.setX(i, p.getX(i) * (1 - y * 1.5)); } g.rotateY(ry); return g; };
   const geo = mergeGeometries([blade(0), blade(1.57)]); geo.deleteAttribute('uv');
   const mat = windy(new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide }), 0.9);
-  const mesh = instanced(geo, mat, scatterGround(7000), (t, p, e, s, i, m) => {
+  const sea = L.isSea();      // (29/11) the harbour: a few dry dune tufts, not a lawn
+  const mesh = instanced(geo, mat, scatterGround(sea ? 2200 : 7000), (t, p, e, s, i, m) => {
     p.set(t.x, L.groundHeight(t.x, t.z) - 0.02, t.z); e.set(0, t.rot, 0); s.set(t.s * 0.55, t.s * R(0.45, 0.85), t.s * 0.55);
-    m.setColorAt(i, C(t.c < 0.5 ? 0x7fd84c : t.c < 0.85 ? 0x9be45a : 0x6cc944));
+    m.setColorAt(i, C(sea ? (t.c < 0.5 ? 0xb8c46a : t.c < 0.85 ? 0xcfcf7e : 0x9fb25a) : t.c < 0.5 ? 0x7fd84c : t.c < 0.85 ? 0x9be45a : 0x6cc944));
   }, false);
   mesh.userData.density = true;
   return mesh;
