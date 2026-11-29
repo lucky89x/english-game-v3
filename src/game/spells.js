@@ -352,8 +352,57 @@ export class Spells {
       try { keep = f.update(f); } catch (e) { console.warn('spell effect', e); }
       if (!keep) { if (f.o) { f.o.removeFromParent(); f.o.traverse((c) => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); }); } this.fx.splice(i, 1); }
     }
-    this.parts.update(dt);
+    this.status(dt); this.parts.update(dt);
+  }
+  // ---------------------------------------------------------------- what a monster suffers after the hit (29/11, turn 78; pictures only)
+  /** How big a monster is on screen: its height and a radius round its feet (from its health bar, which sits just over its head). */
+  bulk(m) { const h = Math.max(0.7, (m.bar ? m.bar.position.y - 0.25 : 1.2) * m.def.size); return { h, r: Math.max(0.38, Math.min(h * 0.42, 1.6)) }; }
+  /** Every frame: ice on the chilled and the frozen, embers and smoke on the burning, sparks on the shocked. */
+  status(dt) {
+    const wild = this.api.wild; if (!wild) return;
+    this.stT = (this.stT || 0) + dt; const tick = this.stT >= 0.09; if (tick) this.stT = 0; this.stN = (this.stN || 0) + (tick ? 1 : 0);
+    for (const m of wild.mobs) {
+      const live = wild.root.visible && !m.dead && m.g.visible, lvl = !live ? 0 : m.stun > 0 && m.stunEl === 'ice' ? 2 : m.slow > 0 ? 1 : 0;
+      if (lvl || m.iceFx) this.ice(m, lvl, dt, live);
+      if (!live || !tick || !(m.burn || (m.stun > 0 && m.stunEl === 'thunder'))) continue;
+      const { h, r } = this.bulk(m), gy = m.g.position.y, a = Math.random() * 6.28, rr = r * rnd(0.3, 0.9), x = m.g.position.x + Math.cos(a) * rr, z = m.g.position.z + Math.sin(a) * rr;
+      if (m.burn) {      // smouldering: small flames licking up the body, embers drifting off, a thread of dark smoke over the head
+        const C = PAL.fire;
+        for (let i = 0; i < 2; i++) this.parts.one({ x: x + rnd(-0.1, 0.1), y: gy + rnd(0.15, 0.8) * h, z: z + rnd(-0.1, 0.1), vy: rnd(0.9, 1.8), life: rnd(0.35, 0.6), size: rnd(0.4, 0.65) * Math.min(1.6, r * 2), size1: 0.06, color: C.mid, color1: C.deep, alpha: 0.85, cell: 2, drag: 1.5 });
+        if (this.stN % 2 === 0) this.parts.one({ x, y: gy + rnd(0.3, 0.9) * h, z, vx: rnd(-0.5, 0.5), vy: rnd(1.2, 2.4), vz: rnd(-0.5, 0.5), life: rnd(0.6, 1), size: 0.13, size1: 0.03, color: C.core, color1: C.mid, glow: true, cell: 0 });
+        if (this.stN % 3 === 0) this.parts.one({ x: m.g.position.x + rnd(-0.15, 0.15), y: gy + h * 0.95, z: m.g.position.z + rnd(-0.15, 0.15), vx: rnd(-0.2, 0.2), vy: rnd(0.7, 1.2), life: rnd(0.9, 1.4), size: 0.4, size1: 1.1, color: C.smoke, alpha: 0.38, cell: 2, fadeIn: 0.25 });
+      } else {      // shocked: sparks hopping off, a small arc crawling over the body now and then, two stars turning over the head
+        const C = PAL.thunder;
+        for (let i = 0; i < 2; i++) this.parts.one({ x, y: gy + rnd(0.2, 0.9) * h, z, vx: rnd(-2, 2), vy: rnd(0.5, 2.5), vz: rnd(-2, 2), life: rnd(0.15, 0.3), size: 0.22, size1: 0.04, color: C.core, color1: C.mid, glow: true, cell: 1, grav: 5 });
+        if (this.stN % 2 === 0) { const b = a + rnd(1.6, 3.2), A = new THREE.Vector3(m.g.position.x + Math.cos(a) * r, gy + rnd(0.2, 0.9) * h, m.g.position.z + Math.sin(a) * r), B = new THREE.Vector3(m.g.position.x + Math.cos(b) * r, gy + rnd(0.2, 0.9) * h, m.g.position.z + Math.sin(b) * r); this.bolt(A, B, { raw: true, w: 0.42, life: 0.14, branches: 0 }); }
+        if (this.stN % 4 === 0) for (const s of [0, Math.PI]) this.parts.one({ x: m.x, y: gy + h + 0.2, z: m.z, life: 0.4, size: 0.42, color: C.mid, color1: C.core, glow: true, cell: 1, spin: 6, orbit: { x: m.g.position.x, z: m.g.position.z, a: this.stN * 0.5 + s, w: 5, r: r * 0.7, grow: 0 } });
+      }
+    }
+  }
+  /** Ice on a monster. lvl 1 (slowed): a crust of small crystals round its feet. lvl 2 (frozen stiff): a block of ice all round it,
+   *  clear enough to see it inside. The ice pops up in a blink and BREAKS into shards when the effect ends. */
+  ice(m, lvl, dt, live) {
+    let f = m.iceFx; if (f && f.lvl !== lvl) { this.iceOff(m, live && lvl < f.lvl); f = null; }
+    if (!lvl) return;
+    if (!f) {
+      const C = PAL.ice, { h, r } = this.bulk(m), g = new THREE.Group();
+      const mat = this.iceMats || (this.iceMats = [V.crystalMat({ core: C.core, mid: C.mid, deep: C.deep }, { alpha: 0.9 }), V.crystalMat({ core: C.core, mid: C.mid, deep: C.deep }, { alpha: 0.46 })]);
+      if (lvl === 2) { const bg = new THREE.CylinderGeometry(r * 1.0, r * 1.3, h * 1.18, 6, 1); bg.translate(0, h * 0.59, 0); const blk = new THREE.Mesh(bg, mat[1]); blk.rotation.y = rnd(0, 1); blk.renderOrder = 9; g.add(blk); }
+      const n = lvl === 2 ? 6 : 5;
+      for (let k = 0; k < n; k++) { const a = k / n * 6.28 + rnd(-0.3, 0.3), d = r * (lvl === 2 ? 1.05 : 0.8), c = new THREE.Mesh(V.crystalGeo(r * rnd(0.22, 0.34), h * (lvl === 2 ? rnd(0.4, 0.75) : rnd(0.22, 0.4))), mat[0]); c.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); c.rotation.set(Math.sin(a) * 0.35, rnd(0, 6), -Math.cos(a) * 0.35); c.renderOrder = 8; g.add(c); }
+      g.traverse((c) => { c.frustumCulled = false; }); this.root.add(g); f = m.iceFx = { g, lvl, t: 0, h, r };
+      this.parts.burst(m.x, this.y(m.x, m.z) + h * 0.4, m.z, lvl === 2 ? 10 : 5, { speed: 2.5, life: 0.5, size: 0.22, color: C.core, color1: C.mid, cell: 3, grav: 6, spin: 8, up: 1.5 });
+      if (lvl === 2) this.parts.burst(m.x, this.y(m.x, m.z) + h * 0.5, m.z, 5, { speed: 1, life: 0.9, size: 0.8, size1: 1.6, color: C.smoke, alpha: 0.35, cell: 2, drag: 2 });
+    }
+    f.t += dt; const up = V.overshoot(f.t / 0.22); f.g.scale.set(1, Math.max(0.01, up), 1); f.g.position.set(m.g.position.x, this.y(m.x, m.z), m.g.position.z);
+  }
+  /** The ice goes: with `shatter` it breaks into flying shards and a puff of cold. */
+  iceOff(m, shatter) {
+    const f = m.iceFx; if (!f) return; m.iceFx = null; f.g.removeFromParent(); f.g.traverse((c) => { if (c.geometry) c.geometry.dispose(); });
+    if (!shatter) return; const C = PAL.ice, y = f.g.position.y + f.h * 0.5, big = f.lvl === 2;
+    this.parts.burst(f.g.position.x, y, f.g.position.z, big ? 22 : 8, { speed: big ? 5 : 3, life: 0.6, size: big ? 0.36 : 0.24, color: C.core, color1: C.mid, cell: 3, grav: 10, spin: 9, up: 1.5 });
+    if (big) { this.parts.burst(f.g.position.x, y, f.g.position.z, 6, { speed: 1.4, life: 0.8, size: 0.8, size1: 1.7, color: C.smoke, alpha: 0.4, cell: 2, drag: 2 }); this.api.sfx('tick'); }
   }
   /** Ends every effect at once (changing region). */
-  clear() { this.fx.splice(0).forEach((f) => { if (f.o) { f.o.removeFromParent(); f.o.traverse((c) => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); }); } }); this.parts.clear(); }
+  clear() { this.fx.splice(0).forEach((f) => { if (f.o) { f.o.removeFromParent(); f.o.traverse((c) => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); }); } }); this.parts.clear(); for (const m of this.api.wild.mobs) if (m.iceFx) this.iceOff(m, false); }
 }
