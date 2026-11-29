@@ -834,6 +834,7 @@ function noteMarks(list) {
 async function noteGo(n) { const w = n.where; if (!w.region || w.x == null) { ui.toast('Ghi chú này không có vị trí trong bản đồ'); return; } if (room) leaveRoom(); await adminGo(w.region, w.x, w.z); if (notesUI && notesUI.open) noteMarks(notesUI.list); }
 // (27/11, turn 72) the redrawn spells: a heavy hit shakes the camera a little and lights the scene round it for a moment
 let shakeAmp = 0, fxLightT = 0, fxLightPow = 0; const fxLight = new THREE.PointLight(0xffffff, 0, 16, 2); scene.add(fxLight);
+let hitStopT = 0, hitStopGap = 0; const fxStop = (sec) => { if (hitStopGap > 0) return; hitStopT = Math.min(0.08, sec); hitStopGap = 0.3; };      // (29/11, turn 78) a hit holds the picture for 50-80 ms; not again within 0.3 s, so a storm of hits does not stutter
 const fxShake = (a) => { shakeAmp = Math.max(shakeAmp, Math.min(1, a)); };
 const fxFlash = (at, hex, power) => { fxLight.color.set(hex); fxLight.position.set(at.x, at.y + 1.2, at.z); fxLightPow = 22 * power; fxLightT = 0.26; };      // (27/11, turn 67) the other explorers (game/crowd.js)
 // (27/11, turn 69) Playing together: the room (net/online.js), the other children drawn here (game/peers.js), the panel (ui/online.js).
@@ -1897,7 +1898,7 @@ async function boot() {
       teach([card], () => arcade.start(g));
     } });
   floaters = new Floaters(scene);
-  wild = new Wild({ scene, player, ui, sfx, profile: () => profile, save, gainItems, owns: (c) => WR.wardrobe(profile).owned.includes(WR.itemId(c.kind, c.color)), onChange: refresh, floater: (x, z, t, c, k) => floaters.add(x, z, t, c, k), goldMul: petGoldMul, wordDrop, onKill: (m) => { track('kill'); if (m && m.region === 'harbor') track('sea_kill'); if (m && m.region === 'harbor') seaFound(m.kind); }, onJob: (region) => { if (region === 'harbor') track('sea_job'); },
+  wild = new Wild({ scene, player, ui, sfx, profile: () => profile, save, gainItems, owns: (c) => WR.wardrobe(profile).owned.includes(WR.itemId(c.kind, c.color)), onChange: refresh, floater: (x, z, t, c, k) => floaters.add(x, z, t, c, k), hitStop: fxStop, goldMul: petGoldMul, wordDrop, onKill: (m) => { track('kill'); if (m && m.region === 'harbor') track('sea_kill'); if (m && m.region === 'harbor') seaFound(m.kind); }, onJob: (region) => { if (region === 'harbor') track('sea_job'); },
     quiz: (bossName, done) => {       // word shield: pick the English word for the Vietnamese meaning (unit vocabulary, due words first)
       // (26/11, turn 63) maps 4-12: every second shield of a land's guard is a GRAMMAR shield, a sentence of the land's unit to complete
       // (the guard holds the kind of words the land lost); units without grammar keep word shields only
@@ -1959,8 +1960,9 @@ const AUTO = !navigator.webdriver && !localStorage.getItem('eq-quality-manual');
 let hiddenWin = false, playT = 0, restN = 0, frozenNow = false;
 const REST_MIN = 40;
 function frame() {
-  const now = performance.now(), raw = (now - last) / 1000, real = Math.min(0.25, raw); last = now;
-  if (hiddenWin) return;      // (26/11) the desktop window is minimised: nothing to draw, nothing moves
+  const now = performance.now(), raw = (now - last) / 1000; let real = Math.min(0.25, raw); last = now;
+  if (hiddenWin) return;
+  hitStopGap -= real; if (hitStopT > 0) { const cut = Math.min(hitStopT, real); hitStopT -= cut; real = Math.max(1e-4, real - cut); }      // hit stop: that much time simply does not pass (on a slow machine a frame is only shortened)      // (26/11) the desktop window is minimised: nothing to draw, nothing moves
   if (profile && started && !navigator.webdriver && !switching && !(intro && intro.active)) {
     if (!profile.flags.taught && profile.flags.arrived && !ui.busy && !(creator && creator.open)) { profile.flags.taught = true; showKeys(true); }      // the keys, once, for a new player
     playT += real;      // (26/11) a rest for the eyes every REST_MIN minutes of play, when nothing is going on

@@ -269,10 +269,13 @@ export class Wild {
     a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; m.once = { a, t: 0 }; if (m.cur !== a) { const prev = m.cur; m.cur = a; a.reset().play(); if (prev) prev.crossFadeTo(a, 0.1, false); }
   }
   /** Lights a monster up for a moment when it is hit (Blender ones: all their materials). */
-  lit(m, on) {
-    if (m.lighted === on) return; m.lighted = on;
-    if (m.mats) for (const t of m.mats) { if (!t.e) continue; if (on) { t.mat.emissive.setRGB(1, 0.85, 0.8); t.mat.emissiveIntensity = 1.1; } else { t.mat.emissive.copy(t.e); t.mat.emissiveIntensity = t.k; } }
-    else if (m.body) m.body.material.emissiveIntensity = on ? 1.4 : 0.12;
+  lit(m) {      // (29/11, turn 78) a hit is a WHITE flash that fades in 0.18 s; under it the monster keeps the colour of what it suffers: orange while it burns, blue while it is chilled or frozen, yellow while a shock holds it. Slow pulses only (children play this)
+    const fl = m.flash > 0 ? Math.min(1, m.flash / 0.12) : 0; let r = 0, g = 0, b = 0;
+    if (m.stun > 0 && m.stunEl === 'ice') { r = 0.16; g = 0.42; b = 0.62; } else if (m.stun > 0 && m.stunEl === 'thunder') { const k = 0.3 + 0.14 * Math.sin(this.t * 14 + m.ph); r = k; g = k * 0.9; b = k * 0.2; }
+    else if (m.burn) { const k = 0.22 + 0.08 * Math.sin(this.t * 7 + m.ph); r = k; g = k * 0.36; b = k * 0.06; } else if (m.slow > 0) { r = 0.1; g = 0.28; b = 0.44; }
+    const on = fl > 0 || r > 0; if (!on && !m.lighted) return; m.lighted = on;
+    if (!m.mats && m.body && m.body.material.emissive) m.blob = m.blob || [{ mat: m.body.material, e: m.body.material.emissive.clone(), k: m.body.material.emissiveIntensity }];
+    for (const t of m.mats || m.blob || []) { if (!t.e) continue; if (on) { t.mat.emissive.setRGB(r + (0.9 - r) * fl, g + (0.9 - g) * fl, b + (0.9 - b) * fl); t.mat.emissiveIntensity = 1; } else { t.mat.emissive.copy(t.e); t.mat.emissiveIntensity = t.k; } }
   }
   place(m) { m.g.position.set(m.x, L.groundHeight(m.x, m.z), m.z); }
   /** K: a quick roll forward. Monsters cannot hurt Ngọc for half a second. */
@@ -307,24 +310,34 @@ export class Wild {
     m.aggro = 6;
     const pw = powers(p), f = elementFactor(el, m.def.el), combo = el && m.mark && m.mark.t > 0 ? comboOf(m.mark.el, el) : null;
     const crit = Math.random() < pw.crit, dmg = Math.max(1, Math.round(amount * f * (combo ? 1 + combo.bonus : 1) * (crit ? 1.8 : 1)));
-    m.hp -= dmg; m.flash = 0.18; this.cue(m, 'Hit');
+    m.hp -= dmg; m.flash = 0.18; this.cue(m, 'Hit'); this.feel(m, o, crit);
     if (pw.lifesteal && o.spell) { const max = maxHp(p); p.stats.hp = Math.min(max, (p.stats.hp ?? max) + Math.max(1, Math.round(dmg * pw.lifesteal))); }
     if (o.burn) m.burn = { t: o.burn, dps: Math.max(1, Math.round(dmg * 0.2)) };
     if (o.slow) m.slow = Math.max(m.slow || 0, o.slow);
     if (o.stun) m.stun = Math.max(m.stun || 0, o.stun);
     if (combo && combo.stun) m.stun = Math.max(m.stun || 0, combo.stun);
+    if (o.stun || (combo && combo.stun)) m.stunEl = el === 'ice' ? 'ice' : 'thunder';      // which picture the stun wears: a block of ice, or a shock
     if (o.mark !== false && el) m.mark = { el, t: 4 };
     if (combo) { m.mark = null; this.api.floater(m.x, m.z, `${combo.en}!`, '#ffffff', 1.25);
       if (combo.chain || combo.spread) { const near = this.targets(p).filter((x) => x !== m && Math.hypot(x.x - m.x, x.z - m.z) < 4).slice(0, combo.chain || combo.spread);
         for (const x of near) this.damage(x, amount * 0.5, '', { burn: combo.spread ? 3 : 0, mark: false }); } }
     const { player } = this.api;
-    if (o.knock) { const dx = m.x - player.pos.x, dz = m.z - player.pos.z, d = Math.hypot(dx, dz) || 1, k = m.boss ? o.knock * 0.3 : o.knock, nx = m.x + dx / d * k, nz = m.z + dz / d * k; if (L.walkable(nx, nz, 0.5)) { m.x = nx; m.z = nz; } }
+    if (o.knock) { const dx = m.x - player.pos.x, dz = m.z - player.pos.z, d = Math.hypot(dx, dz) || 1, k = m.boss ? o.knock * 0.3 : o.knock, nx = m.x + dx / d * k, nz = m.z + dz / d * k; if (L.walkable(nx, nz, 0.5)) { m.slideX = (m.slideX || 0) + m.x - nx; m.slideZ = (m.slideZ || 0) + m.z - nz; m.x = nx; m.z = nz; } }      // the monster IS at the new place at once (rules unchanged); it is drawn sliding there
     this.api.floater(m.x, m.z, (crit ? '💥' : '') + dmg + (f > 1 ? ' ▲' : f < 1 ? ' ▼' : ''), f > 1 ? '#ffe04a' : f < 1 ? '#b8c4d0' : el ? ELEMENTS[el].color : '#ffffff', crit ? 1.15 : 0.9);
     if (m.boss && shieldDue(m.hp, m.def.hp, m.broken)) { m.shieldOn = true; m.shield.visible = true; this.shieldTold = false; this.api.ui.toast('Word shield! Press E'); this.api.sfx('wrong'); m.hp = Math.max(m.hp, 1); }
     if (m.hp <= 0) this.kill(m, p);
     return dmg;
   }
+  /** (29/11, turn 78) What a hit FEELS like, pictures only: the monster is punched back a hand's width away from the hero and
+   *  springs back, squashes for a moment, and the game holds its breath for 50-80 ms. Light ticks (a blizzard's, a burn's) do none of it. */
+  feel(m, o, crit) {
+    if ((o.k || 1) < 0.5 || !(o.spell || o.knock)) return;
+    const { player } = this.api, dx = m.x - player.pos.x, dz = m.z - player.pos.z, d = Math.hypot(dx, dz) || 1, a = m.boss ? 0.1 : 0.24;
+    m.punch = 0.18; m.punchX = dx / d * a; m.punchZ = dz / d * a; m.squash = 0.2;
+    if (this.api.hitStop) this.api.hitStop(crit || (o.knock || 0) >= 2 ? 0.08 : 0.05);
+  }
   kill(m, p) {
+    m.stunEl = null; m.slideX = m.slideZ = 0; m.punch = 0; if (m.squash > 0) { m.squash = 0; m.g.scale.setScalar(m.def.size); }
     m.dead = m.boss ? RESPAWN.boss : m.def.elite ? RESPAWN.elite : RESPAWN.normal; m.burn = null; m.stun = 0; m.slow = 0; m.mark = null;      // (21/11) slower comeback
     const death = m.acts && m.acts.Death;      // (20/11) monsters with a Death clip fall down first, then vanish
     if (death) { death.setLoop(THREE.LoopOnce, 1); death.clampWhenFinished = true; const prev = m.cur; death.reset().play(); if (prev && prev !== death) prev.crossFadeTo(death, 0.1, false); m.cur = death; m.once = null; m.dying = Math.min(1.4, death.getClip().duration); if (m.bar) m.bar.visible = m.back.visible = false; if (m.elDot) m.elDot.visible = false; }
@@ -400,12 +413,20 @@ export class Wild {
       if (m.mixer) {          // Blender monsters walk and idle by their own clips; jellyfish float
         if (m.once) { m.once.t += dt; if (m.once.t >= m.once.a.getClip().duration) m.once = null; }
         const want = m.once ? m.once.a : vx || vz ? m.walk : m.idle; if (want && m.cur !== want) { const prev = m.cur; m.cur = want; want.reset().play(); if (prev) prev.crossFadeTo(want, 0.25, false); }
-        m.mixer.update(dt); if (m.idle || m.def.fly) hop = m.def.fly ? (m.def.hover === undefined ? 0.8 : m.def.hover) + Math.sin(this.t * 2 + m.ph) * 0.12 : 0;
+        if (!(m.stun > 0 && m.stunEl === 'ice')) m.mixer.update(dt);      // frozen in a block of ice: the pose holds
+        if (m.idle || m.def.fly) hop = m.def.fly ? (m.def.hover === undefined ? 0.8 : m.def.hover) + Math.sin(this.t * 2 + m.ph) * 0.12 : 0;
       }
-      m.g.position.set(m.x, L.groundHeight(m.x, m.z) + hop, m.z); if (vx || vz) m.g.rotation.y = Math.atan2(vx, vz);
+      let ox = 0, oz = 0;      // (29/11) drawn a little off its true place: sliding to where a knock sent it, punched back by a hit, trembling under a shock
+      if (m.slideX || m.slideZ) { const k = Math.exp(-dt * 14); m.slideX *= k; m.slideZ *= k; if (Math.abs(m.slideX) + Math.abs(m.slideZ) < 0.01) m.slideX = m.slideZ = 0; ox += m.slideX; oz += m.slideZ; }
+      if (m.punch > 0) { m.punch = Math.max(0, m.punch - dt); const u = 1 - m.punch / 0.18, k = u < 0.3 ? u / 0.3 : 1 - (u - 0.3) / 0.7; ox += m.punchX * k; oz += m.punchZ * k; }
+      if (m.squash > 0) { m.squash = Math.max(0, m.squash - dt); const q = Math.sin(Math.PI * (1 - m.squash / 0.2)) * (m.boss ? 0.5 : 1), s = m.def.size; m.g.scale.set(s * (1 + 0.1 * q), s * (1 - 0.14 * q), s * (1 + 0.1 * q)); }
+      if (m.stun > 0 && m.stunEl === 'thunder') { ox += Math.sin(this.t * 47 + m.ph) * 0.03; oz += Math.cos(this.t * 41 + m.ph) * 0.03; }
+      if (m.stun > 0 && m.stunEl && !m.def.fly) hop = 0;
+      if (!(m.stun > 0)) m.stunEl = null;
+      m.g.position.set(m.x + ox, L.groundHeight(m.x, m.z) + hop, m.z + oz); if (vx || vz) m.g.rotation.y = Math.atan2(vx, vz);
       if (!hopper && !m.idle && !m.def.fly && m.g.children[0]) { const c0 = m.g.children[0], mv = vx || vz; c0.rotation.z = mv ? Math.sin(this.t * 4.2 + m.ph) * 0.07 : Math.sin(this.t * 1.6 + m.ph) * 0.02; c0.rotation.x += ((mv ? 0.08 : 0) - c0.rotation.x) * Math.min(1, dt * 6); }      // (29/11) a model with no clips sways from foot to foot and leans into the walk
       if (m.g.userData.wings) for (const [k, w] of m.g.userData.wings.entries()) w.rotation.z = (k ? -1 : 1) * Math.sin(this.t * 14 + m.ph) * 0.6;   // bats flap
-      m.flash = Math.max(0, m.flash - dt); this.lit(m, m.flash > 0);
+      m.flash = Math.max(0, m.flash - dt); this.lit(m);
       if (m.shieldOn) m.shield.rotation.y += dt * 1.5;
       m.bar.scale.x = Math.max(0.001, m.hp / m.def.hp); const show = m.hp < m.def.hp || d < 9; m.bar.visible = m.back.visible = show; if (m.elDot) m.elDot.visible = show;
       m.hitCool = Math.max(0, m.hitCool - dt);
