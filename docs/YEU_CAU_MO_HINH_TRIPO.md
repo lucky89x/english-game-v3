@@ -24,6 +24,8 @@ So với danh sách cũ: bỏ 2 mục không cần (tượng nhân sư tuỳ ch�
 
 ## Nhóm A. Người (12 mô hình)
 
+> **(29/11) A1–A6 ĐÃ XONG, đã vào game** (Claude tạo qua Tripo Studio MCP, gắn xương bằng Tripo, chuyển sang xương Ngọc bằng `tools/tripo/rig_girl.py`): `npc_kit_boy_v01`, `npc_mai_girl_v01`, `chr_boy1_v01` (Leo, người chơi), `npc_minh_boy_v01`, `npc_sora_girl_v01`, `npc_bella_girl_v01` trong `assets/models/`. Bella có thêm vào câu lệnh "big friendly dark brown eyes with pupils and white highlights, rosy cheeks, cheerful open smile" (hai lần đầu ra mặt trống). Task/model ID: CLAUDE.md, Lượt 75. Còn lại: A7–A12.
+
 Cài đặt: Face limit **40.000** (em giảm còn 8–12 nghìn). Tư thế chữ T; nếu có nút Auto-rig / Rigging thì bật (humanoid). Ảnh vân 1024 hoặc mặc định. Chọn bản nháp có **hai tay tách hẳn khỏi thân, ngón tay không dính vào quần áo, tóc không che mặt**.
 
 | # | Tên file | Ai, dùng ở đâu | Câu lệnh (dán nguyên dòng) |
