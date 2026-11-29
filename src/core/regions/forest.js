@@ -4,7 +4,7 @@ import { outerSolids } from './outer.js';
 const riverX = (z) => -6 + 12 * Math.sin((z + 50) * 0.05) + 5 * Math.sin(z * 0.11);
 const bw = (b) => [b.x - BRIDGE_LEN / 2 - 0.8, b.z], be = (b) => [b.x + BRIDGE_LEN / 2 + 0.8, b.z];
 export default makeRegion({
-  name: 'forest', title: 'Forest of Memories', size: 220, playRadius: 92, seedRadius: 68, extraTrees: { n: 260, inner: 62, outer: 112, seed: 24113 }, seed: 20261113, trees: 420, rocks: 70, waterfall: true,
+  name: 'forest', title: 'Forest of Memories', size: 220, playRadius: 92, seedRadius: 68, extraTrees: { n: 260, inner: 62, outer: 112, seed: 24113 }, seed: 20261113, thinTrees: 0.4, thinOuter: 0.25, trees: 420, rocks: 70, waterfall: true,
   riverX, riverHalf: (z) => 3.4 + 2.6 * gauss(z - 22, 5), riverStart: -52,
   bridges: [{ id: 'north', z: -14, name: 'North Bridge' }, { id: 'south', z: 34, name: 'South Bridge' }], stonesZ: 8,
   landmarks: [

@@ -148,8 +148,8 @@ export function buildHomeWalk(opts) {
       t += dt; if (Math.abs(camera.aspect - aspect) > 1e-3) { camera.aspect = aspect; camera.updateProjectionMatrix(); }
       const yaw = ctl.yaw || 0, inp = ctl.input || {};      // (24/11) the camera turns all the way round, looks up and down, zooms: drag with the mouse, wheel
       let mx = 0, mz = 0, speed = 0;
-      if (!editing && (inp.x || inp.z)) { me.route = null; const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw); mx = fx * inp.z + rx * inp.x; mz = fz * inp.z + rz * inp.x; const l = Math.hypot(mx, mz) || 1; mx /= l; mz /= l; speed = inp.run ? 4.6 : 3.0; }
-      else if (me.route) { const dx = me.route.x - me.x, dz = me.route.z - me.z, d = Math.hypot(dx, dz); if (d < 0.25) me.route = null; else { mx = dx / d; mz = dz / d; speed = 3.0; } }
+      if (!editing && (inp.x || inp.z)) { me.route = null; const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw); mx = fx * inp.z + rx * inp.x; mz = fz * inp.z + rz * inp.x; const l = Math.hypot(mx, mz) || 1; mx /= l; mz /= l; speed = inp.run ? 6.4 : 4.6; }      // (29/11) "slow inside the house"
+      else if (me.route) { const dx = me.route.x - me.x, dz = me.route.z - me.z, d = Math.hypot(dx, dz); if (d < 0.25) me.route = null; else { mx = dx / d; mz = dz / d; speed = 4.6; } }
       let moved = false;
       if (speed) { const n = Math.ceil(speed * dt / 0.12); for (let i = 0; i < n; i++) moved = step(mx * speed * dt / n, mz * speed * dt / n) || moved; if (!moved) me.route = null; let d = Math.atan2(mx, mz) - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * Math.min(1, dt * 12); }
       play(moved ? (speed > 3.5 ? 'Run' : 'Walk') : 'Idle'); mixer.update(dt); if (guestMix) guestMix.update(dt);

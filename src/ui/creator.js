@@ -46,7 +46,8 @@ export class Creator {
     const body = w.worn.body && parse(w.worn.body), bottom = w.worn.bottom && parse(w.worn.bottom);
     if (mode === 'new') p.lookPending = true;      // closed half way (the game shut): the creator opens again next time
     this.mode = mode; this.before = JSON.stringify({ look: p.look || null, worn: w.worn, avatar: p.avatar || null });
-    this.d = { avatar: p.avatar || (mode === 'new' ? 'hero' : 'ngoc'), ...lookOf(p), style: val('style', 'short'), hair: val('haircolor', 'brown'), outfit: body ? 'dress' : bottom ? bottom.kind : 'trousers', top: val('top', 'white'), bottom: bottom ? bottom.color : 'brown', dress: body ? body.color : 'pink' };
+    this.d = { avatar: p.avatar && p.avatar !== 'ngoc' ? p.avatar : 'hero',      // (29/11) Ngoc (classic) is gone from the choices: "she looks stiff"
+      ...lookOf(p), style: val('style', 'short'), hair: val('haircolor', 'brown'), outfit: body ? 'dress' : bottom ? bottom.kind : 'trousers', top: val('top', 'white'), bottom: bottom ? bottom.color : 'brown', dress: body ? body.color : 'pink' };
     this.el.classList.remove('hidden'); this.api.focus(true); this.preview(); this.draw();
     return new Promise((ok) => (this.resolve = ok));
   }
@@ -90,7 +91,7 @@ export class Creator {
     const swatches = (act, cur) => `<div class="row">${COLOR_NAMES.map((c) => `<button class="sw${on(c, cur)}" data-a="${act}" data-v="${c}" title="${c} · ${COL_VI[c]}" style="background:${COLORS[c]}"></button>`).join('')}</div>`;
     const name = String(p.name).replace(/[&<>"]/g, '');
     let html = `<h2>${this.mode === 'new' ? `✨ Create your hero` : '🪞 Magic mirror'}</h2><div class="sub">${this.mode === 'new' ? `Tạo nhân vật của <b>${name}</b>. Bấm để chọn, nhân vật bên phải đổi ngay. Kéo chuột trên nhân vật để xoay.` : 'Gương thần: đổi khuôn mặt và màu da miễn phí.'}</div>
-      ${this.mode === 'new' ? `<h3>Hero <small>· nhân vật</small></h3><div class="row"><button class="${on('hero', d.avatar)}" data-a="avatar" data-v="hero">Ruby (new · mới)</button><button class="${on('girl1', d.avatar)}" data-a="avatar" data-v="girl1">Luna (new · mới)</button><button class="${on('girl2', d.avatar)}" data-a="avatar" data-v="girl2">Mika (new · mới)</button><button class="${on('boy1', d.avatar)}" data-a="avatar" data-v="boy1">Leo (boy · bạn nam)</button><button class="${on('ngoc', d.avatar)}" data-a="avatar" data-v="ngoc">Ngoc (classic · cũ)</button></div>` : ''}
+      ${this.mode === 'new' ? `<h3>Hero <small>· nhân vật</small></h3><div class="row"><button class="${on('hero', d.avatar)}" data-a="avatar" data-v="hero">Ruby (new · mới)</button><button class="${on('girl1', d.avatar)}" data-a="avatar" data-v="girl1">Luna (new · mới)</button><button class="${on('girl2', d.avatar)}" data-a="avatar" data-v="girl2">Mika (new · mới)</button><button class="${on('boy1', d.avatar)}" data-a="avatar" data-v="boy1">Leo (boy · bạn nam)</button></div>` : ''}
       ${BAKED.includes(d.avatar) ? '' : `<h3>Face <small>· khuôn mặt</small></h3><div class="row">${FACES.map((f) => `<button class="face${on(f, d.face)}" data-a="face" data-v="${f}"><img src="./assets/tex/face_${f}_thumb.jpg" alt="">${FACE_NAMES[f]}</button>`).join('')}</div>
       <h3>Skin <small>· màu da</small></h3><div class="row">${Object.keys(SKINS).map((s) => `<button class="sw${on(s, d.skin)}" data-a="skin" data-v="${s}" title="${SKIN_NAMES[s]}" style="background:${SKINS[s]}"></button>`).join('')}</div>`}`;
     if (d.avatar === 'hero') html += `<div class="hint">Ruby đã mặc sẵn bộ đồ phiêu lưu (khăn đỏ, kính, ủng). Đồ mới sẽ mua ở tiệm may sau.</div>`;

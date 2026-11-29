@@ -87,8 +87,8 @@ export class Spells {
       case 'blizzard': this.blizzard(here, 6, 4, () => { for (const m of near(player.pos, 6)) hit(m, { k: 0.3, slow: 1.5, mark: true }); }); break;
       case 'tornado': { const dir = tgt ? new THREE.Vector3(tgt.x - here.x, 0, tgt.z - here.z).normalize() : fwd; this.twister(here, dir, (at) => { for (const m of targets()) { const d = Math.hypot(m.x - at.x, m.z - at.z); if (d < 3.5 + m.def.size * 0.3) { if (!m.boss && d > 0.6) { const nx = m.x + (at.x - m.x) / d * 0.5, nz = m.z + (at.z - m.z) / d * 0.5; if (L.walkable(nx, nz, 0.45)) { m.x = nx; m.z = nz; } } hit(m, { k: 0.3 }); } } }); break; }
       case 'thunderstorm': {
-        this.cloud(here, 10, 1.9);
-        for (let k = 0; k < 6; k++) this.later(0.2 + k * 0.25, () => { const list = targets().filter((m) => Math.hypot(m.x - player.pos.x, m.z - player.pos.z) < 10); const m = list[Math.floor(Math.random() * list.length)]; const at = m ? new THREE.Vector3(m.x, 0, m.z) : player.pos.clone().add(new THREE.Vector3(rnd(-6, 6), 0, rnd(-6, 6))); this.strike(at); if (m) { hit(m, { k: 0.6 }); this.impact(m, el, 1); } sfx('zap'); });
+        this.cloud(here, 10, 2.6);
+        for (let k = 0; k < 6; k++) this.later(0.3 + k * 0.36, () => { const list = targets().filter((m) => Math.hypot(m.x - player.pos.x, m.z - player.pos.z) < 10); const m = list[Math.floor(Math.random() * list.length)]; const at = m ? new THREE.Vector3(m.x, 0, m.z) : player.pos.clone().add(new THREE.Vector3(rnd(-6, 6), 0, rnd(-6, 6))); this.strike(at); if (m) { hit(m, { k: 0.6 }); this.impact(m, el, 1); } sfx('zap'); });
         break;
       }
       // -------------------------------------------------------------- ultimates (24/11): one per element, big, dear and slow to come back
@@ -99,7 +99,7 @@ export class Spells {
         break;
       }
       case 'absolute_zero': {
-        this.runes(here, el, 9, 1.6, true); this.shock(here, el, 10, 0.7); this.wall(here, el, 6, 2.6, 0.6, { turn: 7, scroll: [3, -0.4], tile: [3, 1], edge: 0.5, sharp: 0.8, alpha: 0.6, hold: 0.3 });
+        this.runes(here, el, 9, 1.6, true); this.shock(here, el, 10, 0.7); this.wall(here, el, 5, 2.2, 0.8, { turn: 7, scroll: [3, -0.4], tile: [3, 1.5], edge: 0.55, sharp: 0.95, alpha: 0.38, hold: 0.3 });
         for (let k = 0; k < 40; k++) { const a = rnd(0, 6.28), r0 = rnd(6, 10); this.parts.one({ x: here.x + Math.cos(a) * r0, y: here.y + rnd(0.3, 2.5), z: here.z + Math.sin(a) * r0, vx: -Math.cos(a) * r0 * 2, vz: -Math.sin(a) * r0 * 2, life: 0.45, size: rnd(0.2, 0.4), size1: 0.05, color: C.core, color1: C.mid, glow: true, cell: k % 2 ? 0 : 3 }); }
         this.later(0.45, () => { for (const m of near(here, 9)) { hit(m, { stun: 2.5, slow: 4, mark: true }); this.impact(m, el, 1.2); } this.dome(new THREE.Vector3(here.x, here.y + 0.3, here.z), el, 9, 0.9, { rim: 2.2, fill: 0.2, bulge: 0.5 }); for (let k = 0; k < 10; k++) { const a = k / 10 * 6.28 + 0.3; this.spike(here.x + Math.cos(a) * 3.4, here.z + Math.sin(a) * 3.4, rnd(1.8, 2.6)); } for (let k = 0; k < 18; k++) { const a = rnd(0, 6.28), d = rnd(5, 8.5); this.later(0.04 + k * 0.012, () => this.spike(here.x + Math.cos(a) * d, here.z + Math.sin(a) * d, rnd(1.0, 1.7))); } this.explode(here, el, 7); sfx('boom'); });
         break;
@@ -111,9 +111,9 @@ export class Spells {
         break;
       }
       case 'judgement': {
-        this.cloud(here, 14, 3.4); this.runes(here, el, 10, 3.6, true);
-        this.later(3.3, () => { this.pillar(player.pos, el, 2.8, 16, 0.9); this.shock(player.pos, el, 12, 0.8); this.flash(new THREE.Vector3(player.pos.x, player.pos.y + 1.5, player.pos.z), el, 2.4); this.shake(0.7); });
-        for (let k = 0; k < 14; k++) this.later(0.2 + k * 0.22, () => { const list = targets().filter((m) => Math.hypot(m.x - player.pos.x, m.z - player.pos.z) < 14), m = list[Math.floor(Math.random() * list.length)]; const at = m ? new THREE.Vector3(m.x, 0, m.z) : player.pos.clone().add(new THREE.Vector3(rnd(-10, 10), 0, rnd(-10, 10))); this.strike(at); if (m) { hit(m, { k: 0.45, stun: 0.5 }); this.impact(m, el, 1.1); } sfx('zap'); });
+        this.cloud(here, 14, 4.4); this.runes(here, el, 10, 4.6, true);
+        this.later(4.3, () => { this.pillar(player.pos, el, 2.8, 16, 1.1); this.shock(player.pos, el, 12, 0.8); this.flash(new THREE.Vector3(player.pos.x, player.pos.y + 1.5, player.pos.z), el, 2.4); this.shake(0.7); });
+        for (let k = 0; k < 14; k++) this.later(0.3 + k * 0.29, () => { const list = targets().filter((m) => Math.hypot(m.x - player.pos.x, m.z - player.pos.z) < 14), m = list[Math.floor(Math.random() * list.length)]; const at = m ? new THREE.Vector3(m.x, 0, m.z) : player.pos.clone().add(new THREE.Vector3(rnd(-10, 10), 0, rnd(-10, 10))); this.strike(at); if (m) { hit(m, { k: 0.45, stun: 0.5 }); this.impact(m, el, 1.1); } sfx('zap'); });
         break;
       }
     }
@@ -254,7 +254,7 @@ export class Spells {
   /** Lightning from A to B: a white core in a coloured glow that re-jags a few times while it lasts, with side forks. */
   bolt(a, b, o = {}) {
     if (o === true) o = { chain: true };
-    const C = PAL.thunder, cam = this.api.camera, w = o.w || 1, life = o.life || 0.34;
+    const C = PAL.thunder, cam = this.api.camera, w = o.w || 1, life = (o.life || 0.34) * 1.45;      // (29/11) "thunder comes and goes too fast": every bolt stays half as long again
     const A = o.raw ? a.clone() : new THREE.Vector3(a.x, o.chain ? this.y(a.x, a.z) + 1.0 : a.y + 1.5, a.z), B = o.raw ? b.clone() : new THREE.Vector3(b.x, this.y(b.x, b.z) + 0.8, b.z);
     const coreMat = V.bandMat({ core: 0xffffff, mid: 0xffffff, deep: C.core }, { tile: [1, 1], scroll: [0, 0], edge: 0.5, sharp: 2.6, taper: [0.02, 0.02], soft: 0.3, add: true, boost: 1.5 }), glowMat = V.bandMat({ core: C.core, mid: C.mid, deep: C.deep }, { tile: [2, 1], scroll: [5, 0], edge: 0.5, sharp: 1.5, taper: [0.03, 0.03], soft: 0.4, alpha: 0.5, add: true, boost: 1.0 });
     const g = new THREE.Group(); let next = 0;
@@ -271,7 +271,7 @@ export class Spells {
   /** A strike from the sky: a thick bolt, a pillar of light where it lands, a wave and a burn mark. */
   strike(at) {
     const gy = this.y(at.x, at.z), top = new THREE.Vector3(at.x + rnd(-1.5, 1.5), gy + 12, at.z + rnd(-1.5, 1.5)), B = new THREE.Vector3(at.x, gy + 0.15, at.z);
-    this.bolt(top, B, { raw: true, w: 1.7, life: 0.36, branches: 3 }); this.pillar(at, 'thunder', 0.32, 6, 0.28); this.shock(at, 'thunder', 2.6, 0.4); this.scorch(at, 1.1, 2.4);
+    this.bolt(top, B, { raw: true, w: 1.5, life: 0.36, branches: 4 }); this.pillar(at, 'thunder', 0.26, 6, 0.4); this.shock(at, 'thunder', 2.6, 0.4); this.scorch(at, 1.1, 2.4);
     this.sparks(B, 1.6, 26); this.flash(new THREE.Vector3(at.x, gy + 0.8, at.z), 'thunder', 1.3); this.shake(0.22);
   }
   /** A dark storm ceiling turning over the hero. */
@@ -314,12 +314,12 @@ export class Spells {
   blizzard(at, r, life, tick) {
     const pl = this.api.player, C = PAL.ice; let acc = 0, sp = 0;
     const frost = V.groundMat(C, { kind: 'disc', radius: 0.97, alpha: 0.55, spin: 0.1, tile: [3, 2], soft: 0.25, boost: 1.05 }), sign = V.groundMat({ core: 0xffffff, mid: C.core, deep: C.mid }, { kind: 'map', map: V.circleTex('ice'), spin: 0.25, soft: 0.25, add: true, boost: 1.2 });
-    const g = new THREE.Group(), a = new THREE.Mesh(V.groundGeo(r * 1.15), frost), b = new THREE.Mesh(V.groundGeo(r * 0.9), sign); b.position.y = 0.02; g.add(a, b);
-    const w1 = this.wall(at, 'ice', r * 0.95, 3.4, life, { follow: pl.pos, turn: 2.2, scroll: [1.8, -0.5], tile: [1, 5], edge: 0.45, sharp: 0.7, alpha: 0.55, hold: 0.85, turns: 2, base: 0.5 }), w2 = this.wall(at, 'ice', r * 0.55, 2.4, life, { follow: pl.pos, turn: -3, scroll: [-2.2, -0.4], tile: [1, 4], edge: 0.5, sharp: 0.8, alpha: 0.45, hold: 0.85, turns: 2, base: 0.5 }); void w1; void w2;
+    const g = new THREE.Group(), a = new THREE.Mesh(V.groundGeo(r * 0.95), frost), b = new THREE.Mesh(V.groundGeo(r * 0.8), sign); b.position.y = 0.02; g.add(a, b);      // (29/11) "ice covers too much": smaller frost, thinner walls, finer crystals
+    const w1 = this.wall(at, 'ice', r * 0.78, 2.6, life, { follow: pl.pos, turn: 2.2, scroll: [1.8, -0.5], tile: [1, 7], edge: 0.55, sharp: 0.95, alpha: 0.32, hold: 0.85, turns: 2, base: 0.62 }), w2 = this.wall(at, 'ice', r * 0.45, 1.9, life, { follow: pl.pos, turn: -3, scroll: [-2.2, -0.4], tile: [1, 6], edge: 0.6, sharp: 0.95, alpha: 0.3, hold: 0.85, turns: 2, base: 0.62 }); void w1; void w2;
     this.play(g, [frost, sign], life, (k, f) => { const p = pl.pos; g.position.set(p.x, this.y(p.x, p.z) + 0.08, p.z); const edge = Math.min(1, f.t * 3, (life - f.t) * 2); frost.uniforms.uErode.value = 0.08 + (1 - edge) * 1.3; sign.uniforms.uErode.value = (1 - edge) * 1.5; sign.uniforms.uReveal.value = Math.min(1, f.t * 3);
-      for (let i = 0; i < 6; i++) { const an = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * r; this.parts.one({ x: p.x + Math.cos(an) * rr, y: p.y + rnd(3, 5), z: p.z + Math.sin(an) * rr, vx: rnd(-1, 1) + Math.cos(an + 1.6) * 3, vy: -rnd(3, 5), vz: rnd(-1, 1) + Math.sin(an + 1.6) * 3, life: rnd(0.8, 1.3), size: rnd(0.1, 0.24), color: C.core, color1: C.mid, cell: i % 3 ? 0 : 3, spin: rnd(-6, 6) }); }
-      if (Math.random() < 0.5) { const an = Math.random() * 6.28; this.parts.one({ x: p.x, y: p.y + 0.6, z: p.z, life: 1.1, size: 1.3, size1: 2.4, color: C.smoke, alpha: 0.3, cell: 2, orbit: { x: p.x, z: p.z, a: an, w: 2.2, r: 1, grow: r * 0.8 } }); }
-      sp += f.dt; if (sp > 0.3) { sp = 0; const an = Math.random() * 6.28, rr = rnd(1.5, r); this.spike(p.x + Math.cos(an) * rr, p.z + Math.sin(an) * rr, rnd(0.8, 1.4)); }
+      for (let i = 0; i < 9; i++) { const an = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * r * 0.8; this.parts.one({ x: p.x + Math.cos(an) * rr, y: p.y + rnd(3, 5), z: p.z + Math.sin(an) * rr, vx: rnd(-1, 1) + Math.cos(an + 1.6) * 3, vy: -rnd(3, 5), vz: rnd(-1, 1) + Math.sin(an + 1.6) * 3, life: rnd(0.8, 1.3), size: rnd(0.06, 0.14), color: C.core, color1: C.mid, cell: i % 3 ? 0 : 3, spin: rnd(-6, 6) }); }
+      if (Math.random() < 0.25) { const an = Math.random() * 6.28; this.parts.one({ x: p.x, y: p.y + 0.6, z: p.z, life: 1.1, size: 0.9, size1: 1.6, color: C.smoke, alpha: 0.18, cell: 2, orbit: { x: p.x, z: p.z, a: an, w: 2.2, r: 1, grow: r * 0.8 } }); }
+      sp += f.dt; if (sp > 0.16) { sp = 0; const an = Math.random() * 6.28, rr = rnd(1.2, r * 0.85); this.spike(p.x + Math.cos(an) * rr, p.z + Math.sin(an) * rr, rnd(0.45, 0.85)); }
       acc += f.dt; if (acc >= 0.5) { acc = 0; tick(); } });
   }
   /** Whirlwind: walls of wind spinning out from the hero, leaves and dust flung round. */
@@ -327,7 +327,7 @@ export class Spells {
     const C = PAL.wind, pl = this.api.player;
     this.wall(at, 'wind', r * 0.55, 1.9, life, { turn: 14, scroll: [3, -0.4], tile: [1, 4], edge: 0.5, sharp: 0.75, alpha: 0.85, hold: 0.35, flare: 1.5, turns: 2, base: 0.42 });
     this.wall(at, 'wind', r * 0.95, 1.3, life * 1.1, { turn: -10, scroll: [-2.6, -0.3], tile: [1, 5], edge: 0.5, sharp: 0.9, alpha: 0.7, hold: 0.3, flare: 1.25, turns: 2, base: 0.45 });
-    for (let i = 0; i < 36; i++) { const a = i / 36 * 6.28; this.parts.one({ x: at.x, y: at.y + rnd(0.3, 1.6), z: at.z, life: life * rnd(0.7, 1), size: rnd(0.25, 0.4), color: i % 3 ? C.mid : 0xc8a050, color1: C.deep, cell: 4, spin: 14, orbit: { x: pl.pos.x, z: pl.pos.z, a, w: 9, r: 0.8, grow: r * 1.6 } }); }
+    for (let i = 0; i < 56; i++) { const a = i / 56 * 6.28; this.parts.one({ x: at.x, y: at.y + rnd(0.2, 1.9), z: at.z, life: life * rnd(0.7, 1.1), size: rnd(0.12, 0.3), color: i % 4 === 0 ? 0x7cc24a : i % 3 ? C.mid : 0xc8a050, color1: C.deep, cell: 4, spin: 14, orbit: { x: pl.pos.x, z: pl.pos.z, a, w: 9, r: 0.8, grow: r * 1.6 } }); }
     for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; this.parts.one({ x: at.x, y: at.y + 0.15, z: at.z, life: life * 0.9, size: 0.9, size1: 1.8, color: 0xd8c8a0, alpha: 0.35, cell: 2, orbit: { x: pl.pos.x, z: pl.pos.z, a, w: 5, r: 0.6, grow: r * 2.2 } }); }
   }
   /** Tornado: a leaning funnel of wind (three sleeves turning at different speeds) that walks forward and pulls monsters in. */
@@ -340,7 +340,7 @@ export class Spells {
     this.play(g, [...sleeves.map((s) => s.mat), dust], life, (k, f) => { const nx = at.x + dir.x * 4.5 * f.dt, nz = at.z + dir.z * 4.5 * f.dt; if (L.walkable(nx, nz, 0.5)) { at.x = nx; at.z = nz; } const y = this.y(at.x, at.z);
       g.position.set(at.x, y, at.z); g.rotation.x = Math.sin(f.t * 2.3) * 0.07; g.rotation.z = Math.cos(f.t * 1.7) * 0.07; const grow = V.easeOut(k * 6), end = Math.max(0, (k - 0.85) / 0.15);
       for (const s of sleeves) { s.mesh.rotation.y += f.dt * s.w; s.mesh.scale.set(grow, grow, grow); s.mat.uniforms.uErode.value = s.base + end * 1.3; } dust.uniforms.uErode.value = 0.1 + end * 1.4;
-      for (let i = 0; i < 4; i++) { const h = Math.random() * 5 * size, a = Math.random() * 6.28; this.parts.one({ x: at.x, y: y + h, z: at.z, vy: 1.5, life: rnd(0.5, 0.8), size: rnd(0.25, 0.4), color: i % 2 ? C.mid : 0x8a6a3a, color1: C.deep, cell: 4, spin: 15, orbit: { x: at.x, z: at.z, a, w: 7, r: (0.5 + h * 0.4) * size, grow: 0.5 } }); }
+      for (let i = 0; i < 7; i++) { const h = Math.random() * 5 * size, a = Math.random() * 6.28; this.parts.one({ x: at.x, y: y + h, z: at.z, vy: 1.5, life: rnd(0.5, 0.9), size: rnd(0.12, 0.32), color: i % 3 === 0 ? 0x7cc24a : i % 2 ? C.mid : 0x8a6a3a, color1: C.deep, cell: 4, spin: 15, orbit: { x: at.x, z: at.z, a, w: 7, r: (0.5 + h * 0.4) * size, grow: 0.5 } }); }
       acc += f.dt; if (acc >= 0.5) { acc = 0; tick(at); } });
   }
   update(dt) {

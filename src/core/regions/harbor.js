@@ -28,7 +28,7 @@ export const HARBOR = {
 /** Map 2 play places (pure data, so node tests can check them): the hunt board by the square, Captain Octopus's cove beside the
  *  lighthouse, six word chests and ten word bubbles. */
 export const PLAY = {
-  board: { x: -3.2, z: -1.6 }, boss: { x: 33, z: -47 },
+  board: { x: -3.2, z: -1.6 }, boss: { x: -18, z: -46 },      // (29/11) out on open ground: by the lighthouse it hid behind the tower
   chests: [[4, 44], [-2, -30], [-40, -26], [16, 36], [-34, 20], [22, -38]],
   spots: [[-16, 6], [-20, -9], [-20, 12], [-12, -14], [3, 13], [22, 2], [12, 36], [26, 28], [1, -26], [28, -34]],
 };
@@ -79,7 +79,7 @@ export default makeRegion({
   keepClear: [{ x: -12, z: 2, r: 10 }, { x: -30, z: -8, r: 7 }, { x: -30, z: 14, r: 7 }, { x: -12, z: -24, r: 7 }, { x: 2, z: 16, r: 6 }, { x: 34, z: -40, r: 6 }, { x: 5, z: -9, r: 9 }, { x: 14, z: 40, r: 9 }],
   solids: [
     { x: -30, z: -8, r: 4.6 }, { x: -30, z: 14, r: 4.6 }, { x: -12, z: -24, r: 4.6 },      // the three shops
-    { x: 34, z: -40, r: 5.4 },                                            // lighthouse tower (x1.6)
+    { x: 34, z: -40, r: 3.6 },                                            // lighthouse tower: (29/11) the foot of the new tower, so its stairs can be climbed
     { x: 0, z: -8.5, r: 3.4 }, { x: 6.5, z: -8.5, r: 3.4 }, { x: 12, z: -8.5, r: 2.4 },      // container yard
     { x: 14.5, z: -15, r: 2.6 }, { x: 14.5, z: -5, r: 2.6 },              // quay crane legs
     { x: -1, z: 18, r: 1.6 }, { x: 5, z: 18, r: 1.6 },                    // fish market stalls

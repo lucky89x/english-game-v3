@@ -154,6 +154,9 @@ export function makeRegion(cfg) {
   R.walkable = (x, z, r = 0.38) => {
     if (Math.hypot(x, z) > R.PLAY_RADIUS) return false;
     if (R.inWater(x, z)) return false;
+    // (29/11) "walking past the bridge railing drops you into the water": the railings hold. Over the river (away from the two ends)
+    // a band beside the deck is blocked, so the hero stays on the planks and cannot step off sideways onto the low bank or the water.
+    for (const b of openBridges()) { const dz = Math.abs(z - b.z); if (dz > 1.0 && dz < 2.8 && Math.abs(x - b.x) < BRIDGE_LEN / 2 - 0.2) return false; }
     for (const s of R.solidsNear(x, z)) if (Math.hypot(x - s.x, z - s.z) < s.r + r) return false;
     return true;
   };

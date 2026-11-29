@@ -35,6 +35,6 @@ export class DayNight {
     scene.environmentIntensity = mix(0.12, 0.22, d);
     if (sky.material.uniforms.uNight) { sky.material.uniforms.uNight.value = n; sky.material.uniforms.uWarm.value = ph.warm; sky.material.uniforms.uSun.value.copy(ph.sun); sky.material.uniforms.uMoon.value.copy(ph.moon); }
     // windows and lamps come on in the dark
-    const k = mix(0.45, 2.4, ph.lamps); for (const g of this.glow) g.m.emissiveIntensity = g.base * k;
+    const k = mix(0.45, 1.15, ph.lamps); for (const g of this.glow) g.m.emissiveIntensity = g.base * k;      // (29/11) "the lights in the houses are too bright outside at night": a soft glow
   }
 }

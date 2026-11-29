@@ -1,4 +1,5 @@
 // DOM interface: profile menu, HUD, clue card with progressive hints, dialogue with choices, prompt.
+import { explain } from '../core/explain.js';
 import * as Save from '../core/save.js';
 import { speak, stop } from './speech.js';
 import { ADMIN_PASS } from './admin.js';
@@ -16,7 +17,10 @@ export class UI {
       const w = e.target.closest('.w'); if (w) { this.showGloss(w.dataset.w); return; }
       if (e.target.closest('[data-act="say"]')) { const p = this.pages && this.pages[0]; if (p) speak(p.card ? p.card.word : p.en, true); return; }
       if (e.target.closest('[data-act="skip"]')) { this.skip(); return; }
-      if (!e.target.closest('button')) this.advance(); }); }
+      if (e.target.closest('[data-act="why"]')) { this.why(); return; }
+      if (e.target.closest('[data-act="got"]')) { this.advance(); return; }
+      const sw = e.target.closest('[data-say]'); if (sw) { speak(sw.dataset.say, true, 0.75); return; }
+      if (!e.target.closest('button') && !e.target.closest('.why')) this.advance(); }); }
   get modal() { return this.busy || !$('menu').classList.contains('hidden'); }
 
   // ---------------------------------------------------------------- profiles
@@ -116,10 +120,27 @@ export class UI {
       speak(p.card.word, true, 0.75);
     } else {
       el.innerHTML = `<div class="who">${esc(p.who === 'Ngọc' && this.hero ? this.hero : p.who)}</div>${tools}<div class="en">${this.onPick ? esc(p.en) : this.marked(p.en)}</div>${p.vi ? `<div class="vi">${esc(p.vi)}</div>` : ''}<div class="gl hidden"></div>` +
-        (this.onPick ? `<div class="opts">${this.options.map((o, i) => `<button data-i="${i}">${i + 1}. ${esc(o)}</button>`).join('')}</div>` : '<div class="next">E / Space / bấm chuột ▸</div>');
+        (this.onPick ? `<div class="opts">${this.options.map((o, i) => `<button data-i="${i}">${i + 1}. ${esc(o)}</button>`).join('')}</div>` : this.askBar(p));
       speak(p.en);
     }
     el.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => this.pick(Number(b.dataset.i))));
+  }
+  /** (29/11) Under every line someone says: "do you understand?" E (or ✔) goes on as before; ❓ (or H) opens the explanation. */
+  askBar(p) {
+    if (!p.en || p.book || !/[A-Za-z]{2}/.test(p.en)) return '<div class="next">E / Space / bấm chuột ▸</div>';
+    return `<div class="ask"><span>Con hiểu câu này chưa?</span><button data-act="got">✔ Hiểu rồi · E</button><button data-act="why">❓ Chưa hiểu · H</button></div><div class="why hidden"></div>`;
+  }
+  /** The explanation of the line on screen: the main idea (the Vietnamese line when there is one), each word, then the sentence pattern. */
+  why() {
+    const p = this.pages && this.pages[0], el = $('dialog').querySelector('.why'); if (!p || !p.en || !el || this.onPick) return;
+    if (!el.classList.contains('hidden')) { el.classList.add('hidden'); return; }
+    const x = explain(p.en, this.gloss), chip = (w) => `<button class="wd ${w.src}" data-say="${esc(w.w)}" title="Bấm để nghe"><b>${esc(w.w)}</b>${w.vi ? ` = ${esc(w.vi)}` : ' <i>(chưa có trong sổ: bấm nghe, hỏi bố mẹ nhé)</i>'}</button>`;
+    el.innerHTML = (p.vi ? `<div class="mean"><b>Ý chính:</b> ${esc(p.vi)}</div>` : '') +
+      `<div class="sub">Từng từ <small>(bấm một từ để nghe)</small></div><div class="wds">${x.words.map(chip).join('')}</div>` +
+      (x.notes.length ? `<div class="sub">Cấu trúc câu</div>${x.notes.map((n) => `<div class="pat"><b>${esc(n.name)}:</b> ${esc(n.vi)}</div>`).join('')}` : '') +
+      `<div class="sub">Đọc lại cả câu: <button data-say="${esc(p.en)}">🔊 Nghe chậm</button></div>`;
+    el.classList.remove('hidden'); speak(p.en, true, 0.7);
+    if (this.onWhy) try { this.onWhy(p.en, x); } catch (e) { console.warn('why hook', e); }
   }
   /** Jumps to the last page of a long talk (it carries the Vietnamese "what to do now" line). */
   skip() { if (this.busy && this.pages && this.pages[0].book) this.close(); }      // Esc closes only the word book; talks have no skip
@@ -135,6 +156,7 @@ export class UI {
     if (!this.busy) return false;
     if (this.onPick) { const i = e.code.startsWith('Digit') ? Number(e.code.slice(5)) - 1 : -1; if (i >= 0) this.pick(i); return true; }
     if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') { this.advance(); return true; }
+    if (e.code === 'KeyH') { this.why(); return true; }
     if (e.code === 'Escape' || e.code === 'Tab') { this.skip(); return true; }
     return true;
   }

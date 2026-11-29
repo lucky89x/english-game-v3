@@ -1507,3 +1507,34 @@ test('backups (desktop app): a day is named, its children are listed, one child 
   const evil = JSON.stringify({ version: 2, profiles: [{ ...S.newProfile('X', 6, 'adm'), admin: true }, S.newProfile('Y', 6, 'adm')] });
   assert.equal(S.backupInfo(evil).length, 1, 'an admin profile in a copy is not offered'); assert.throws(() => S.restoreProfile(store, evil, 'adm'), /Quản trị/); assert.equal(JSON.stringify(store.profiles.find((p) => p.id === 'adm')), bossText);
 });
+
+test('(29/11) "do you understand?": every talk line of the game is explained word by word, with its sentence pattern', async () => {
+  const fs = await import('node:fs'), { explain, PATTERNS } = await import('../src/core/explain.js'), { fileURLToPath } = await import('node:url'), path = await import('node:path');
+  const root = fileURLToPath(new URL('../src/', import.meta.url)), lines = [];
+  const walk = (d) => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.js')) {
+    const t = fs.readFileSync(p, 'utf8'); for (const m of t.matchAll(/\b(?:en|easy|hard|ask)\s*:\s*'((?:[^'\\]|\\.)*)'/g)) { const s = m[1].replace(/\$\{[^}]*\}/g, ' '); if (/[a-z]{3}/.test(s)) lines.push(s); } } } };
+  walk(root);
+  assert.ok(lines.length > 500, 'found the talk lines');
+  let all = 0, unknown = 0; for (const s of lines) { const x = explain(s); all += x.words.length; unknown += x.unknown.length; }
+  assert.ok(unknown / all < 0.02, `words without a meaning: ${unknown} of ${all}`);
+  const g = new Map([['yoga', 'yoga'], ['pencil case', 'hộp bút']]);
+  const a = explain("Can you help Ben at the market?", g); assert.ok(a.notes.some((n) => n.name.startsWith('Can')));
+  assert.equal(a.words.find((w) => w.w === 'Ben').src, 'name');
+  const b = explain('My pencil case is under the table.', g); assert.ok(b.words.some((w) => w.w === 'pencil case' && w.src === 'unit'));
+  assert.ok(!explain("She thinks it's boring.").notes.some((n) => n.name === 'Hiện tại tiếp diễn'), 'boring is not "is …ing"');
+  assert.ok(explain('There are three slimes near the river.').notes.some((n) => n.name.startsWith('There')));
+  assert.ok(explain('found').words[0].vi.length > 0 && explain('slimes').words[0].vi.includes('slime'));
+  assert.ok(PATTERNS.every((p) => p.vi.length > 10));
+  const { clean } = await import('../src/ui/speech.js');
+  assert.ok(!/_/.test(clean('Anna ___ like yoga.')), 'a gap is not read as "underscore"');
+});
+
+test('(29/11) the quest trail: a goal on another island answers at once; Ben behind his stall is reached from the front', async () => {
+  const L = await import('../src/core/layout.js'), { findPath, snapNear } = await import('../src/core/nav.js');
+  L.setRegion('village');
+  const t = snapNear(-10.8, 47.5, 6, 0, 0); assert.ok(t, 'a reachable cell beside Ben');
+  const p = findPath(0, 0, t.x, t.z); assert.ok(p && p.length > 10, 'a way to Ben');
+  const t0 = performance.now(); findPath(0, 0, -11.5, 47.5); assert.ok(performance.now() - t0 < 50, 'the fenced cell behind the stall is refused at once');
+  // the bridge rail: on the deck yes, beside the deck over the river no
+  const b = L.BRIDGES.find((x) => x.open) || L.BRIDGES[0]; if (b && b.open) { assert.ok(L.walkable(b.x, b.z)); assert.ok(!L.walkable(b.x, b.z + 1.6)); }
+});

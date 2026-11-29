@@ -21,10 +21,22 @@ export function nextPace() { pace = PACES[(PACES.indexOf(paceOf()) + 1) % PACES.
 export const voiceOn = () => on;
 export function setVoice(v) { on = !!v; try { localStorage.setItem('eq-voice', on ? '1' : '0'); } catch { /* ignore */ } if (!on) stop(); }
 export function stop() { const s = synth(); if (s) s.cancel(); }
+/** (29/11) "the blank in 'Anna ___ like yoga' is read out as underscore, twice": a gap is read as a short pause; signs are dropped. */
+export const clean = (text) => String(text).replace(/_+/g, ', ').replace(/[★✉●▸…]/g, ' ').replace(/\s*,\s*,/g, ',').replace(/\s+/g, ' ').trim();
+/** (29/11) Reads a line and calls next() when it has been read (or at once when reading aloud is off), so the next question does not
+ *  cut the line off half way ("the sentence is read again too fast"). A timer stands in when the browser never says it has finished. */
+export function speakThen(text, next, force = true) {
+  const s = synth(); if (!s || (!on && !force) || !text) { next(); return; }
+  let done = false; const go = () => { if (done) return; done = true; clearTimeout(timer); next(); };
+  const timer = setTimeout(go, Math.min(7000, 900 + clean(text).length * 85 / paceOf().k));
+  s.cancel(); voice = voice || pickVoice();
+  const u = new SpeechSynthesisUtterance(clean(text)); u.lang = 'en-US'; u.rate = Math.max(0.5, 0.85 * paceOf().k); if (voice) u.voice = voice;
+  u.onend = () => setTimeout(go, 250); u.onerror = go; s.speak(u);
+}
 /** Reads English text aloud. force: read even when reading aloud is off (the 🔊 buttons). */
 export function speak(text, force = false, rate = 0.85) {
   const s = synth(); if (!s || (!on && !force) || !text) return;
   s.cancel(); voice = voice || pickVoice();
-  const u = new SpeechSynthesisUtterance(String(text).replace(/[★✉●▸…]/g, ' ')); u.lang = 'en-US'; u.rate = Math.max(0.5, rate * paceOf().k); if (voice) u.voice = voice;
+  const u = new SpeechSynthesisUtterance(clean(text)); u.lang = 'en-US'; u.rate = Math.max(0.5, rate * paceOf().k); if (voice) u.voice = voice;
   s.speak(u);
 }

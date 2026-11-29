@@ -4,7 +4,7 @@
 // when the goal changes. When no path is found (the goal is across water), the dots go straight there.
 import * as THREE from 'three';
 import * as L from '../core/layout.js';
-import { findPath, snap, dotsAlong, simplify } from '../core/nav.js';
+import { findPath, snap, snapNear, dotsAlong, simplify } from '../core/nav.js';
 export { dotsAlong, simplify };
 
 const MAX = 70;
@@ -27,7 +27,8 @@ export class GuideTrail {
     const key = `${L.NAME}:${Math.round(goal.x)}:${Math.round(goal.z)}`;
     if (key !== this.key || this.again <= 0) {
       this.key = key; this.again = 0.6;
-      const t = snap(goal.x, goal.z, 4); let path = t ? findPath(from.x, from.z, t.x, t.z) : null;
+      const t = snapNear(goal.x, goal.z, 6, from.x, from.z) || snap(goal.x, goal.z, 4); let path = t ? findPath(from.x, from.z, t.x, t.z) : null;      // (29/11) the reachable side of the goal
+      if (!path) this.again = 4;      // no way there (across water): the straight dots stay, and the search waits a few seconds
       if (!path) path = [{ x: from.x, z: from.z }, { x: goal.x, z: goal.z }];
       else path[0] = { x: from.x, z: from.z };
       this.dots = dotsAlong(simplify(path));
