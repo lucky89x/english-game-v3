@@ -1441,7 +1441,7 @@ const heroFit = (kind) => (globalThis.__heroFit && globalThis.__heroFit[kind]) |
 const accScene = {};                       // kind -> loaded glTF scene, or null when the file is missing (the shapes from outfit.js take over)
 let lookShown = [], faceShown = '';
 /** (25/11) The body: Ngọc (older saves) or the Tripo hero (profile.avatar === 'hero', the default of new players). The model is swapped in place. */
-const AVATAR_FILES = { hero: 'chr_hero_v01', girl1: 'chr_girl1_v01', girl2: 'chr_girl2_v01' };      // (26/11) Ruby and the two new Tripo girls (Luna, Mika): painted outfits, own rig on Ngọc's bones
+const AVATAR_FILES = { hero: 'chr_hero_v01', girl1: 'chr_girl1_v01', girl2: 'chr_girl2_v01', boy1: 'chr_boy1_v01' };      // (29/11) boy1: Leo, the boy (Tripo A3, rigged by Tripo then tools/tripo/rig_girl.py, baked to stand 1.6 m)      // (26/11) Ruby and the two new Tripo girls (Luna, Mika): painted outfits, own rig on Ngọc's bones
 let avatarKind = 'ngoc', ngocGltf = null, swappingAvatar = false; const outlined = new WeakSet();
 const avatarFailed = {};
 async function swapAvatar(kind) {
@@ -1795,8 +1795,8 @@ async function boot() {
   const usedFiles = new Set();      // two friends may share a model file (Mia uses Rose's): the second gets its own copy
   let oldRigClips = null; for (const f of Object.values(FRIENDS)) { let g = await gltf(f.file); if (usedFiles.has(f.file)) { const sc = SkeletonUtils.clone(g.scene); sc.traverse((o) => { if (o.isMesh) o.material = o.material.clone(); }); g = { ...g, scene: sc }; } usedFiles.add(f.file); if (!g.animations.length && !oldRigClips) { try { oldRigClips = (await gltf('chr_ngoc_adventurer_v04')).animations; } catch (e) { oldRigClips = []; } } let bun = false; g.scene.traverse((o) => { if (o.isBone && o.name === 'bun') bun = true; }); const npc = new Npc(g, ...f.at, bun && oldRigClips && oldRigClips.length ? oldRigClips : ngoc.animations); if (f.tint) tintBody(npc.root, f.tint); scene.add(npc.root); friends.push({ ...f, npc }); }      // (25/11) Lily, Rose, Anna are on the OLD skeleton (v04, with a 'bun' bone): Ngọc v05's clips lifted their hips and folded their legs away
   // (27/11, turn 66) the hero's two friends, Kit and Mai (core/buddies.js): borrowed models at a child's size until their own arrive
-  // (29/11) Kit has his own Tripo model (A1 of docs/YEU_CAU_MO_HINH_TRIPO.md, rigged onto Ngoc's bones by tools/tripo/rig_girl.py): 2.8 m in the file (big chibi head on Ngoc's hip height), scaled to ~1.6 m; Mai still borrows Mia
-  for (const [id, file, tint, mul, size] of [['kit', 'npc_kit_boy_v01', null, 1.15, 0.58], ['mai', 'npc_mia_tailor_v01', { hair: '#2a2030', top: '#ffd24a', bottom: '#3f6fc6' }, null, 0.84]]) {
+  // (29/11) Kit and Mai have their own Tripo models (A1, A2 of docs/YEU_CAU_MO_HINH_TRIPO.md, rigged by Tripo, moved onto Ngoc's bones by tools/tripo/rig_girl.py, which also bakes their height into the file: size 1)
+  for (const [id, file, tint, mul, size] of [['kit', 'npc_kit_boy_v01', null, 1.15, 1], ['mai', 'npc_mai_girl_v01', null, 1.15, 1]]) {
     try { const g = await gltf(file), sc = SkeletonUtils.clone(g.scene); sc.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); if (mul) o.material.color.multiplyScalar(mul); } });      // Tripo textures read darker than the painted world: +15 % (as for the hero)
       const npc = new Npc({ scene: sc, animations: g.animations }, 0, 0, 0, ngoc.animations); if (tint) tintBody(npc.root, tint); npc.root.scale.setScalar(size); npc.hide(); scene.add(npc.root);
       buddies.push({ id, who: Buddies.BUDDIES[id].who, npc, follow: false, followT: 0, sayT: 60, mode: 'roam', home: [0, 0], tx: 0, tz: 0, idleT: 0, askT: 30, called: false, callT: 0, why: '' }); } catch (e) { console.warn('buddy ' + id + ': ' + e.message); }

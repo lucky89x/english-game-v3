@@ -7,9 +7,9 @@
 import { opened } from './world.js';
 import { mobGold } from './progress.js';
 export const BOTS = [
-  { id: 'minh', name: 'Minh', file: 'npc_desert_guide_v01', mul: [0.85, 1.05, 1.25], scale: 0.86, up: 1 },
-  { id: 'sora', name: 'Sora', file: 'npc_mia_tailor_v01', tint: { hair: '#3a2a50', top: '#7ad8c0', bottom: '#f4f0e0' }, scale: 0.84, up: 0 },
-  { id: 'bella', name: 'Bella', file: 'npc_mia_tailor_v01', tint: { hair: '#e0a030', top: '#f07aa8', bottom: '#6a5ad0' }, scale: 0.88, up: 2 },
+  { id: 'minh', name: 'Minh', file: 'npc_minh_boy_v01', mul: [1.15, 1.15, 1.15], scale: 1, up: 1 },      // (29/11) own Tripo model (A4), 1.62 m in the file
+  { id: 'sora', name: 'Sora', file: 'npc_sora_girl_v01', mul: [1.15, 1.15, 1.15], scale: 1, up: 0 },      // (29/11) own Tripo model (A5), 1.5 m
+  { id: 'bella', name: 'Bella', file: 'npc_bella_girl_v01', mul: [1.15, 1.15, 1.15], scale: 1, up: 2 },      // (29/11) own Tripo model (A6), 1.55 m
 ];
 /** The level on an explorer's name tag in a land whose levels run lo…hi: near the hero's, never above the land's top. */
 export const botLevel = (bot, lo, hi) => Math.max(1, Math.min(hi, lo + bot.up));

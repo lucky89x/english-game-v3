@@ -1,7 +1,7 @@
 """Re-rig a Tripo character that came with Tripo's own skeleton (Hip, Pelvis, L_Thigh, ... + twist bones, T-pose) onto Ngoc v05's
 19-bone skeleton, so it plays Ngoc's ten clips in the game (same idea as tools/hero/rig_body.py, but the joint positions and the skin
 weights come from Tripo's rig instead of being guessed).
-Run: <python with bpy 4.2> tools/tripo/rig_girl.py -- <src.glb> <out.glb> [tex=1024] [max_tris=60000]
+Run: <python with bpy 4.2> tools/tripo/rig_girl.py -- <src.glb> <out.glb> [tex=1024] [max_tris=60000] [height_m=0: keep]
  - the joints are read from the source skeleton and made symmetric (Tripo's left and right bones differ by a centimetre or two),
    the character is centred on the hip and scaled so the hip height is Ngoc's 0.771 (her clips move the hips by absolute amounts)
  - Tripo's weights are merged onto Ngoc's bones (twist bones go to their limb bone); the head and neck bones keep the face and hair
@@ -13,6 +13,7 @@ argv = sys.argv[sys.argv.index('--') + 1:]
 SRC, OUT = argv[0], argv[1]
 TEX = int(argv[2]) if len(argv) > 2 else 1024
 MAXTRI = int(argv[3]) if len(argv) > 3 else 60000
+FINAL_H = float(argv[4]) if len(argv) > 4 else 0.0      # (29/11) optional: the whole rig (and so the clips) is scaled on its node so the model stands this tall
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 NGOC = os.path.join(ROOT, 'assets/models/chr_ngoc_adventurer_v05.glb')
 HIP_Z = 0.771
@@ -36,7 +37,7 @@ for o in new:
     if o.type == 'MESH' and o not in meshes: bpy.data.objects.remove(o, do_unlink=True)
 bpy.context.view_layer.update()
 # (29/11) a rig made by tripo_rig_model can face sideways (arms along Y): turn it so the left hand points to +X, like Ngoc
-_l, _r = sa.matrix_world @ sa.data.bones['L_Hand'].head_local, sa.matrix_world @ sa.data.bones['R_Hand'].head_local
+_l, _r = sa.matrix_world @ sa.data.bones['L_Upperarm'].head_local, sa.matrix_world @ sa.data.bones['R_Upperarm'].head_local      # the shoulder line: the hands of a T-pose are not always level
 _turn = -math.atan2(_l.y - _r.y, _l.x - _r.x)
 if abs(_turn) > 0.05:
     # rotation_euler is ignored here (glTF imports in quaternion mode), so turn the world matrix
@@ -135,6 +136,8 @@ for m in bpy.data.materials:
 for im in bpy.data.images:
     if im.size[0] > TEX or im.size[1] > TEX:
         s = TEX / max(im.size); im.scale(max(1, int(im.size[0] * s)), max(1, int(im.size[1] * s)))
+if FINAL_H > 0:
+    rig.scale = (FINAL_H / (ztop * S),) * 3; print('rig scaled by', round(FINAL_H / (ztop * S), 3), 'to stand', FINAL_H, 'm')
 rig.animation_data_create()
 for act in actions:
     act.name = act.name.replace('_CharacterRig', '')

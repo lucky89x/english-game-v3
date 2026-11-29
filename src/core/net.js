@@ -27,7 +27,7 @@ export function roomUrl(server, code) {
 }
 
 // ---- what a child shows of itself
-export const AVATARS = ['ngoc', 'hero', 'girl1', 'girl2'];
+export const AVATARS = ['ngoc', 'hero', 'girl1', 'girl2', 'boy1'];      // (29/11) boy1 = Leo (Tripo A3)
 export const SKINS = ['light', 'fair', 'tan', 'deep'];
 export const HAIRS = ['short', 'long', 'curly', 'wavy', 'ponytail', 'braids'];
 export const TOPS = ['tshirt', 'hoodie', 'jacket', 'aodai'], BOTTOMS = ['shorts', 'trousers', 'skirt'], DRESSES = ['sundress', 'party'];

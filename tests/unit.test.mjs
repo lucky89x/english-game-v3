@@ -1166,7 +1166,8 @@ test('hero accessory styles: five per type, files, prices', () => {
 import { existsSync as tripoExists, statSync as tripoSize } from 'node:fs';
 import { PETS as TRIPO_PETS, buyPet as tripoBuy } from '../src/core/pet.js';
 test('tripo batch: model files exist and are game-sized, the ember fox is a shop pet', () => {
-  for (const f of ['mob_golem_lava', 'mob_mushroom_giant', 'mob_treant_elder', 'pet_ember_v01', 'pet_puppy_v01', 'pet_kitten_v01', 'chr_girl1_v01', 'chr_girl2_v01']) {
+  for (const f of ['mob_golem_lava', 'mob_mushroom_giant', 'mob_treant_elder', 'pet_ember_v01', 'pet_puppy_v01', 'pet_kitten_v01', 'chr_girl1_v01', 'chr_girl2_v01',
+    'npc_kit_boy_v01', 'npc_mai_girl_v01', 'chr_boy1_v01', 'npc_minh_boy_v01', 'npc_sora_girl_v01', 'npc_bella_girl_v01']) {      // (29/11) Tripo A1-A6
     const path = new URL(`../assets/models/${f}.glb`, import.meta.url);
     assert.ok(tripoExists(path), f); assert.ok(tripoSize(path).size < 6e6, `${f} is under 6 MB`);
   }
@@ -1308,7 +1309,7 @@ test('friends (27/11): Kit and Mai have one job in every land, in order, counted
 });
 test('other explorers (27/11): three of them, a level for the land, tales that use the places of the land', async () => {
   const C = await import('../src/core/crowd.js'), LY = await import('../src/core/layout.js');
-  assert.equal(C.BOTS.length, 3); assert.equal(new Set(C.BOTS.map((b) => b.name)).size, 3); for (const b of C.BOTS) { assert.ok(hexists(new URL(`../assets/models/${b.file}.glb`, import.meta.url)), b.id + ' has a model'); assert.ok(b.scale > 0.7 && b.scale < 1, 'a child-sized figure'); }
+  assert.equal(C.BOTS.length, 3); assert.equal(new Set(C.BOTS.map((b) => b.name)).size, 3); for (const b of C.BOTS) { assert.ok(hexists(new URL(`../assets/models/${b.file}.glb`, import.meta.url)), b.id + ' has a model'); assert.ok(b.scale > 0.7 && b.scale <= 1, 'a child-sized figure (29/11: the Tripo models have the child height in the file, scale 1)'); }
   for (const b of C.BOTS) { assert.ok(C.botLevel(b, 1, 5) >= 1 && C.botLevel(b, 1, 5) <= 5); assert.ok(C.botLevel(b, 65, 70) >= 65 && C.botLevel(b, 65, 70) <= 70); assert.equal(C.botLevel(b, 5, 5), 5); }
   for (const [en, vi] of C.TALES) assert.ok(en && vi && !/[àáảãạăâđêôơư]/i.test(en) && /[.!?]$/.test(en)); for (const h of C.HELLOS) assert.ok(!/[àáảãạăâđêôơư]/i.test(h));
   for (const id of ['village', 'harbor', 'forest', 'desert', 'city', 'dream']) { const places = LY.REGIONS[id].LANDMARKS, seen = new Set();
