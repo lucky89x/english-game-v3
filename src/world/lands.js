@@ -159,7 +159,7 @@ export async function landExtras(add, loadModel, shadowed) {
     // the glass towers stay only as the skyline behind them. Signs: one atlas (signsTex), each sign a lit panel.
     const signs = [], B = (w, h, d) => new THREE.BoxGeometry(w, h, d).toNonIndexed(), box = (list, w, h, d, x, y, z, col, ry = 0) => list.push([put(B(w, h, d), x, y, z, 0, ry, 0), col]);
     const sign = (cell, wd, ht, x, y, z, ry) => { const g = new THREE.PlaneGeometry(wd, ht).toNonIndexed(), uv = g.attributes.uv, u0 = (cell % 4) / 4, v0 = 1 - (Math.floor(cell / 4) + 1) / 4; for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) / 4, v0 + uv.getY(i) / 4); signs.push([put(g, x, y, z, 0, ry, 0), 0xffffff]); };
-    let bi = 0;
+    let bi = 0; const tubs = [];
     for (const [x, z, w, d, h, col] of R.towers || []) {
       if (Math.abs(x) < 30 && Math.abs(z) < 60) {
         const y = gy(x, z), k = bi++, H = Math.min(15, Math.max(8.5, h * 0.36)), dark = k % 4 === 3, wall = dark ? 0x4a3f78 : [0xffecc8, 0xffe4ea, 0xfff0bc][k % 3], trim = [0xff9a3a, 0x3fc8d8, 0xff6fa8, 0xffc23a][k % 4], roof = dark ? 0x2f2752 : [0x9a6a3a, 0x7a6ab0, 0xb0703a][k % 3];
@@ -174,7 +174,7 @@ export async function landExtras(add, loadModel, shadowed) {
         } else sign(k % 8, Math.min(D - 0.6, 7), Math.min(D - 0.6, 7) * 0.5, x + sx * (W / 2 + 0.07), yS, z, sx * Math.PI / 2);
         sign((k + 3) % 8, Math.min(W - 0.6, 7), Math.min(W - 0.6, 7) * 0.5, x, yS, z + sz * (D / 2 + 0.07), sz > 0 ? 0 : Math.PI);
         box(lights, 0.2, 2.8, 0.2, x + W * 0.3, y + H + 2.9, z - D * 0.2, trim); body.push([put(new THREE.SphereGeometry(0.45, 10, 8).toNonIndexed(), x + W * 0.3, y + H + 4.5, z - D * 0.2), trim]);      // a mast with a ball on the roof
-        for (const q of [-1, 1]) { const tx2 = x + sx * (W / 2 + 0.9), tz2 = z + q * (D / 2 - 0.6), ty2 = gy(tx2, tz2); box(body, 0.9, 0.5, 0.9, tx2, ty2 + 0.25, tz2, 0xb8b0dc); body.push([put(new THREE.ConeGeometry(0.62, 2.0, 10).toNonIndexed(), tx2, ty2 + 1.5, tz2), 0x5fbe5a]); }      // little cone trees in tubs by the door
+        for (const q of [-1, 1]) { const tx2 = x + sx * (W / 2 + 0.9), tz2 = z + q * (D / 2 - 0.6), ty2 = gy(tx2, tz2); box(body, 0.9, 0.5, 0.9, tx2, ty2 + 0.25, tz2, 0xb8b0dc); tubs.push([tx2, ty2 + 0.5, tz2]); }      // tubs by the door: the owner's small pine stands in each (below; a cone before, which he found crude)
         continue;
       }
       const y = gy(x, z), tall = h > 26, base = 4.2, upper = tall ? h * 0.32 : 0, tint = new THREE.Color(col).lerp(new THREE.Color(0xdfe9f4), 0.72).getHex();
@@ -203,6 +203,7 @@ export async function landExtras(add, loadModel, shadowed) {
     const winTex = windowsTex(); add(shadowed(mergedUV(glass, new THREE.MeshStandardMaterial({ vertexColors: true, map: winTex, emissiveMap: winTex, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.2, metalness: 0.35 }))));
     add(streets(R, gy));
     for (const [kx, kz, ry] of R.kiosks || []) add(shadowed(kiosk(kx, gy(kx, kz), kz, ry)));
+    try { const pine = await loadModel('nat_tree_pine_v02_lo'); tubs.forEach(([x2, y2, z2], i) => { const m = shadowed(pine.clone(true)); m.position.set(x2, y2, z2); m.scale.setScalar(0.42); m.rotation.y = i * 1.7; add(m); }); } catch (e) { /* empty tubs */ }
     const signTex = signsTex(); if (signs.length) add(mergedUV(signs, new THREE.MeshBasicMaterial({ map: signTex, vertexColors: true, toneMapped: false })));
     // giant game pads floating in the sky and soap bubbles drifting over the streets
     const padOf = (cA, cB) => { const ps = [], S2 = (r, x, y, z, c, sx2 = 1, sy2 = 1, sz2 = 1) => { const g = new THREE.SphereGeometry(r, 14, 10).toNonIndexed(); g.scale(sx2, sy2, sz2); ps.push([put(g, x, y, z), c]); };

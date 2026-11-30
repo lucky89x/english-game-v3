@@ -1553,6 +1553,14 @@ test('character sizes: children and grown-ups at even heights', () => {
 // (30/11) the owner's six Tripo models from incoming/: shrunk game files exist and stay light (the raw 15-60 MB files stay in incoming/, out of the app)
 test('owner tripo trees and lamp (30/11): game-sized files in assets, raw files kept out of assets', async () => {
   const { readdirSync, statSync } = await import('node:fs');
-  for (const f of ['nat_tree_pine_v02', 'nat_tree_fir_v01', 'nat_tree_autumn_v01', 'nat_tree_willow_v01', 'fairy_tree_crystal_v01', 'prop_lamp_old_v01']) { const n = statSync(new URL(`../assets/models/${f}.glb`, import.meta.url)).size; assert.ok(n > 20000 && n < 600000, `${f} ${n} bytes`); }
+  for (const f of ['nat_tree_pine_v02', 'nat_tree_fir_v01', 'nat_tree_autumn_v01', 'nat_tree_willow_v01', 'fairy_tree_crystal_v01', 'prop_lamp_old_v01']) { const n = statSync(new URL(`../assets/models/${f}.glb`, import.meta.url)).size; assert.ok(n > 20000 && n < 1300000, `${f} ${n} bytes`); }      // the fine tree files (8 000 triangles, 1024 px) are about 1 MB; their `_lo` twins about 0.3 MB
   assert.ok(!readdirSync(new URL('../assets/models/', import.meta.url)).some((f) => f.startsWith('tripo_convert_')), 'raw Tripo downloads do not go into the app');
+});
+
+// (30/11) "do the skills have sounds?": each of the 16 spells has its own sound, and each element a sound for a landing missile
+test('every spell has its own sound', async () => {
+  const { SOUND_NAMES } = await import('../src/audio.js'); const SKm = await import('../src/core/skills.js');
+  const spells = Object.values(SKm.NODES).filter((n) => n.kind === 'outer').map((n) => n.id); assert.equal(spells.length, 16);
+  for (const id of spells) assert.ok(SOUND_NAMES.includes('cast_' + id), 'cast_' + id);
+  for (const el of ['fire', 'ice', 'wind', 'thunder']) assert.ok(SOUND_NAMES.includes('pop_' + el), 'pop_' + el);
 });

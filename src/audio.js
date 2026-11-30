@@ -42,12 +42,37 @@ const SOUNDS = {
   spell_ice: () => { [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, i * 0.04, 0.35, 'sine', 0.12)); noise(0, 0.3, 0.2, 'highpass', 4000, 7000, 0.7); },
   spell_wind: () => { noise(0, 0.55, 0.4, 'bandpass', 400, 2600, 2.5); noise(0.08, 0.45, 0.2, 'bandpass', 1800, 600, 3); },
   spell_thunder: () => { noise(0, 0.12, 0.6, 'highpass', 2500, 1500, 0.7); tone(80, 0, 0.3, 'square', 0.1, -30); },
+  // (30/11) "do the skills have sounds? if not, make them": until now one sound per element; each of the 16 spells has its own, made from
+  // tones and filtered noise like every sound here (no files). Kept soft and short: the players are children.
+  cast_flame_slash: () => { noise(0, 0.22, 0.4, 'bandpass', 700, 3000, 1.2); noise(0.05, 0.35, 0.28, 'lowpass', 500, 1800, 0.8); tone(140, 0, 0.25, 'sawtooth', 0.1, 60); },
+  cast_fireball: () => { noise(0, 0.45, 0.4, 'lowpass', 300, 2200, 0.9); tone(180, 0, 0.35, 'sawtooth', 0.1, 220); },
+  cast_meteor: () => { [0.25, 0.6, 0.95].forEach((t, i) => tone(1500 - i * 120, t, 0.5, 'sine', 0.1, -1100)); noise(0, 1.3, 0.22, 'lowpass', 220, 90, 0.7); },
+  cast_inferno: () => { noise(0, 1.0, 0.45, 'lowpass', 200, 2600, 0.8); tone(70, 0, 0.9, 'sawtooth', 0.13, 90); noise(0.9, 0.9, 0.3, 'lowpass', 900, 200, 0.7); },
+  cast_frost_strike: () => { noise(0, 0.16, 0.3, 'highpass', 3000, 6000, 0.8); [2093, 2637, 3136].forEach((f, i) => tone(f, 0.02 + i * 0.03, 0.25, 'sine', 0.1)); },
+  cast_ice_spear: () => { tone(2637, 0, 0.3, 'triangle', 0.12, 900); tone(3520, 0.04, 0.25, 'sine', 0.08); noise(0, 0.25, 0.2, 'highpass', 5000, 8000, 0.7); },
+  cast_blizzard: () => { noise(0, 2.2, 0.28, 'bandpass', 900, 2600, 3); noise(0.3, 2.4, 0.18, 'highpass', 3500, 6000, 1); [2093, 2794, 3136, 2349, 2637].forEach((f, i) => tone(f, 0.3 + i * 0.5, 0.5, 'sine', 0.06)); },
+  cast_absolute_zero: () => { tone(1760, 0, 0.5, 'sine', 0.14, -1500); noise(0, 0.45, 0.2, 'highpass', 6000, 2500, 0.8); noise(0.45, 0.25, 0.45, 'highpass', 2500, 5000, 0.8); [1047, 1568, 2093, 2637].forEach((f) => tone(f, 0.45, 0.9, 'sine', 0.09)); },
+  cast_whirlwind: () => { [0, 0.2, 0.4].forEach((t, i) => noise(t, 0.3, 0.4 - i * 0.08, 'bandpass', 500 + i * 150, 2400 + i * 300, 2.5)); },
+  cast_wind_blade: () => { noise(0, 0.14, 0.45, 'bandpass', 1500, 5000, 1.5); tone(900, 0, 0.1, 'triangle', 0.06, 1200); },
+  cast_tornado: () => { noise(0, 2.0, 0.38, 'bandpass', 300, 1400, 4); tone(160, 0, 1.8, 'sine', 0.08, 140); noise(1.0, 2.4, 0.24, 'bandpass', 600, 1800, 5); },
+  cast_storm_eye: () => { noise(0, 3.2, 0.42, 'bandpass', 200, 1200, 4); noise(0.5, 3.0, 0.28, 'bandpass', 900, 2400, 5); tone(90, 0, 3, 'sine', 0.1, 60); },
+  cast_thunder_fist: () => { tone(150, 0, 0.14, 'sine', 0.5, -90); noise(0.02, 0.18, 0.5, 'highpass', 2500, 1200, 0.7); tone(1200, 0.02, 0.1, 'square', 0.05, -800); },
+  cast_lightning: () => { noise(0, 0.1, 0.6, 'highpass', 3500, 1500, 0.6); noise(0.06, 0.6, 0.35, 'lowpass', 400, 70, 0.7); },
+  cast_thunderstorm: () => { noise(0, 2.4, 0.3, 'lowpass', 180, 70, 0.7); tone(60, 0, 1.2, 'sine', 0.2, -20); },
+  cast_judgement: () => { [262, 392, 523, 784].forEach((f, i) => tone(f, i * 0.12, 2.2, 'triangle', 0.09, f * 0.12)); noise(0, 3, 0.24, 'lowpass', 160, 60, 0.7); },
+  // what a spell does when it lands: a small blast, ice breaking, a gust, a crackle
+  pop_fire: () => { tone(120, 0, 0.3, 'sine', 0.4, -70); noise(0, 0.35, 0.35, 'lowpass', 1500, 150, 0.7); },
+  pop_ice: () => { [3136, 2637, 3520, 2093, 2794].forEach((f, i) => tone(f, i * 0.025, 0.18, 'triangle', 0.09)); noise(0, 0.2, 0.3, 'highpass', 4500, 8000, 0.8); },
+  pop_wind: () => noise(0, 0.22, 0.32, 'bandpass', 1400, 400, 1.5),
+  pop_thunder: () => { noise(0, 0.14, 0.4, 'highpass', 3000, 1200, 0.6); tone(900, 0, 0.08, 'square', 0.05, -600); },
   zap: () => { noise(0, 0.25, 0.55, 'highpass', 3000, 900, 0.6); noise(0.05, 0.5, 0.3, 'lowpass', 300, 80, 0.7); },
   boom: () => { tone(90, 0, 0.6, 'sine', 0.6, -55); noise(0, 0.7, 0.45, 'lowpass', 1200, 90, 0.7); },
   splash: () => noise(0, 0.4, 0.35, 'bandpass', 1500, 500, 0.9),
   coin: () => { tone(988, 0, 0.08, 'square', 0.12); tone(1319, 0.07, 0.25, 'square', 0.12); },
 };
 export function sfx(name) { if (enabled && ensure() && SOUNDS[name]) SOUNDS[name](); }
+/** The names of every sound (node tests check each spell has its own). */
+export const SOUND_NAMES = Object.keys(SOUNDS);
 export function setSound(on) { enabled = on; try { localStorage.setItem('eq-sound', on ? '1' : '0'); } catch { /* ignore */ } if (!on) stopEngine(); if (musicBus) musicBus.gain.setTargetAtTime(on && musicEnabled && cur ? STYLES[cur].vol : 0, ctx.currentTime, 0.3); }
 export function soundOn() { return enabled; }
 export function unlock() { if (!ensure()) return; if (cur && musicEnabled && enabled) { startLoop(); musicBus.gain.setTargetAtTime(musicVol(), ctx.currentTime, 0.5); } }

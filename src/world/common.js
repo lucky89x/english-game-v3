@@ -276,21 +276,33 @@ export function leafyGeo(trunkHex, palette, { h = 2.6, r = 2.1, clumps = 15, tru
   }
   return mergeGeometries(parts);
 }
-/** (30/11) The owner's Tripo trees (incoming 30/11, shrunk by tools/tripo/optimize.py): kind -> [file, wind]. A missing file keeps the code tree. */
-const TREE_FILES = { pine2: ['nat_tree_pine_v02', 0.010], fir: ['nat_tree_fir_v01', 0.008], autumn: ['nat_tree_autumn_v01', 0.014], willow: ['nat_tree_willow_v01', 0.02], crystal: ['fairy_tree_crystal_v01', 0.012] };
-export async function loadTreeModels(loadModel) {
-  const out = {};
-  for (const [kind, [file, wind]] of Object.entries(TREE_FILES)) {
+/** (30/11) The owner's Tripo trees (incoming 30/11, shrunk by tools/tripo/optimize.py): kind -> [file, wind]. A missing file keeps the code tree.
+ *  (30/11, later) "the trees look rough: round blobs, and trees put together from triangles": the triangles were these models cut down too far
+ *  (2 400 triangles from 2 million). Now each has two files: the fine one for trees beside the roads, `_lo` for the rest and for weak machines. */
+const TREE_FILES = { pine2: ['nat_tree_pine_v02', 0.010], fir: ['nat_tree_fir_v01', 0.008, false], autumn: ['nat_tree_autumn_v01', 0.014], willow: ['nat_tree_willow_v01', 0.02], crystal: ['fairy_tree_crystal_v01', 0.012] };
+/** A copy of a tree's picture with its leaves painted another colour (green for the oaks, pink for the blossom trees): bright warm pixels are leaves, the dark trunk stays. */
+function repaint(map, kind) {
+  const img = map.image, cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const c = cv.getContext('2d'); c.drawImage(img, 0, 0); const d = c.getImageData(0, 0, cv.width, cv.height), q = d.data;
+  for (let i = 0; i < q.length; i += 4) { const r = q[i], g = q[i + 1], b = q[i + 2]; if (r < 120 || r < b + 40) continue; if (kind === 'green') { q[i] = g * 0.5 + 12; q[i + 1] = Math.min(255, r * 0.78 + 14); q[i + 2] = b * 0.5 + 18; } else { q[i] = Math.min(255, r * 1.02 + 6); q[i + 1] = g * 0.58 + 40; q[i + 2] = Math.min(255, g * 0.7 + 84); } }
+  c.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(cv); t.flipY = map.flipY; t.colorSpace = map.colorSpace; t.wrapS = map.wrapS; t.wrapT = map.wrapT; t.anisotropy = 4; return t;
+}
+let TREE_MEMO = null;      // loaded once: the village asks three times (the trees of the map, the orchard, the extra trees of plants.js)
+export function loadTreeModels(loadModel) { return TREE_MEMO || (TREE_MEMO = loadTreeModelsOnce(loadModel)); }
+async function loadTreeModelsOnce(loadModel) {
+  const out = {}, geoOf = async (file) => { const m = await loadModel(file); m.updateMatrixWorld(true); let mesh = null; m.traverse((o) => { if (o.isMesh && !mesh) mesh = o; }); return mesh ? [mesh.geometry.clone().applyMatrix4(mesh.matrixWorld), mesh.material] : null; };
+  for (const [kind, [file, wind, twin = true]] of Object.entries(TREE_FILES)) {
     try {
-      const m = await loadModel(file); m.updateMatrixWorld(true); let mesh = null; m.traverse((o) => { if (o.isMesh && !mesh) mesh = o; }); if (!mesh) continue;
-      const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld), mat = mesh.material.clone(); mat.metalness = 0; mat.roughness = 0.9; if (mat.color) mat.color.multiplyScalar(1.12);      // Tripo colours read a little dark in the painted world
-      out[kind] = [geo, windy(mat, wind)];
+      const hi = await geoOf(file); if (!hi) continue; let lo = null; if (twin) { try { lo = await geoOf(file + '_lo'); } catch (e) { /* one file serves both */ } }      // the fir has no `_lo` file (it would not shrink further): not asked for, so no 404 in the console
+      const mat = hi[1].clone(); mat.metalness = 0; mat.roughness = 0.9; if (mat.color) mat.color.multiplyScalar(1.12);      // Tripo colours read a little dark in the painted world
+      out[kind] = [hi[0], windy(mat, wind), lo ? lo[0] : hi[0]];
+      if (kind === 'autumn' && mat.map && mat.map.image) for (const [k2, paint] of [['oakg', 'green'], ['pink', 'pink']]) { try { const m2 = hi[1].clone(); m2.metalness = 0; m2.roughness = 0.9; m2.map = repaint(mat.map, paint); if (m2.color) m2.color.multiplyScalar(1.1); out[k2] = [hi[0], windy(m2, wind), lo ? lo[0] : hi[0]]; } catch (e) { /* no canvas: that kind stays a code tree */ } }
     } catch (e) { /* this kind stays a code tree */ }
   }
   return out;
 }
-/** Round, lumpy crowns (the look the owner preferred over leaf cards, which were removed on 17/11). (30/11) "the round blob trees": with
- *  `models` (loadTreeModels) the pines, the autumn trees, some oaks (willows by the water) and the fairy isle's trees use the Tripo models. */
+/** Round, lumpy crowns drawn in code: only the fallback now, for a tree kind whose model file is missing. With `models` (loadTreeModels) every
+ *  tree is one of the owner's Tripo models: pines and firs, autumn oaks, green oaks and pink blossom trees (the oak repainted), willows, and
+ *  the crystal trees of the fairy isle. Trees within 10 m of a road use the fine model (hidden on the lowest quality, where the light one stands in). */
 export function buildTrees(models = {}) {
   const g = new THREE.Group();
   const kinds = {
@@ -307,13 +319,17 @@ export function buildTrees(models = {}) {
     const k = look0(t), h = Math.abs(Math.sin(t.x * 39.346 + t.z * 11.135) * 24634.6345) % 1;
     if (fairy && models.crystal && (k === 'oak' || k === 'birch')) return 'crystal';
     if (k === 'pine') return hills && models.fir && h < 0.35 ? 'fir' : models.pine2 ? 'pine2' : 'pine';
-    if ((k === 'maple' || k === 'gold') && models.autumn && !fairy) return 'autumn';
-    if (k === 'oak' && models.willow && !fairy && (L.riverDistance(t.x, t.z) < 16 || h < 0.22)) return 'willow';
+    if ((k === 'maple' || k === 'gold') && models.autumn) return 'autumn';
+    if (k === 'blossom' && models.pink) return 'pink';
+    if (k === 'oak' || k === 'birch') { if (models.willow && (L.riverDistance(t.x, t.z) < 16 || h < (k === 'birch' ? 0.5 : 0.18))) return 'willow'; if (models.oakg) return 'oakg'; }
     return k;
   };
-  for (const [kind, [geo, mat]] of Object.entries(models)) {      // Tripo trees: the file is already a tree's real height
+  const place = (t, p, e, s) => { p.set(t.x, L.groundHeight(t.x, t.z) - 0.08, t.z); e.set(0, t.rot, 0); s.setScalar(t.s * 1.3 * L.treeScale()); };      // the files are already a tree's real height
+  for (const [kind, [geo, mat, lo]] of Object.entries(models)) {
     const list = L.TREES.filter((t) => look(t) === kind); if (!list.length) continue;
-    g.add(instanced(geo, mat, list, (t, p, e, s) => { p.set(t.x, L.groundHeight(t.x, t.z) - 0.08, t.z); e.set(0, t.rot, 0); s.setScalar(t.s * 1.3 * L.treeScale()); }));
+    const near = list.filter((t) => L.pathDistance(t.x, t.z) < 8), rest = list.filter((t) => L.pathDistance(t.x, t.z) >= 8);
+    if (near.length) { const a = instanced(geo, mat, near, place); a.userData.treeFine = true; g.add(a); if (lo !== geo) { const b = instanced(lo, mat, near, place); b.userData.treeLight = true; b.visible = false; g.add(b); } }
+    if (rest.length) g.add(instanced(lo, mat, rest, place));
   }
   for (const [kind, [geo, wind]] of Object.entries(kinds)) {
     const list = L.TREES.filter((t) => look(t) === kind); if (!list.length) continue;
@@ -490,6 +506,7 @@ export function riverside() {
 export function bushes() {
   const g = new THREE.Group();
   const list = scatterGround(L.NAME === 'village' ? 150 : L.isSea() ? 60 : 190, (x, z) => L.pathDistance(x, z) > 1.3 && L.pathDistance(x, z) < 9 && L.walkable(x, z, 1.2) && Math.hypot(x, z) < L.PLAY_RADIUS && !(L.NAME === 'village' && x < -12 && x > -36 && z > 22 && z < 40) && Math.hypot(x + 6.4, z - 19.5) > 6 && Math.hypot(x, z - 4) > 7);
+  { const half = list.filter((t, i) => i % 2 === 0); list.length = 0; list.push(...half); for (const t of list) t.s *= 0.78; }      // (30/11) "round blobs look crude": half as many of these round bushes, and smaller (the same seeded places, so nothing else moves)
   const parts = [];
   for (let i = 0; i < 5; i++) { const a = i * 1.257; parts.push(lumpy(new THREE.IcosahedronGeometry(i ? 0.34 : 0.46, 1), 0.14, i + 2).translate(i ? Math.cos(a) * 0.34 : 0, i ? 0.28 : 0.42, i ? Math.sin(a) * 0.34 : 0)); }
   const geo = mergeGeometries(parts);

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import * as L from '../core/layout.js';
 import { restyle } from './foliage.js';
+import { loadTreeModels, instanced } from './common.js';
 import { NEW_TREES, ORCHARD_TREES, STALLS } from '../core/regions/village.js';
 
 const FILES = ['tree_birch', 'tree_apple', 'bush_red_berries', 'bush_white_flowers', 'grass_daisies', 'grass_buttercups', 'grass_lavender', 'grass_meadow', 'grass_dense', 'fern_lush', 'fern_upright', 'dandelion', 'wild_herb', 'clover_patch',
@@ -28,7 +29,10 @@ export async function buildPlants(load, region = 'village') {
   const solids = [...(R.solids || []), ...(R.lateSolids || [])];
   const ok = (x, z, clear = 0.7) => R.walkable(x, z, 0.3) && !R.inWater(x, z) && R.pathDistance(x, z) > 1.3 && R.groundHeight(x, z) > 0.05 && R.riverDistance(x, z) > 5.6 && !solids.some((o) => Math.hypot(x - o.x, z - o.z) < o.r + clear);
   // trees (solid: NEW_TREES is also in the region's lateSolids)
-  if (V) NEW_TREES.forEach(([x, z], i) => put(i % 2 ? 'tree_apple' : 'tree_birch', x, z, 1.55 + (i % 3) * 0.12, rnd() * 6.28));
+  // (30/11) "the round trees look crude": these extra trees are now the owner's Tripo trees (green oak, willow, autumn oak, pink blossom); the pack's restyled round crowns only when those files are missing
+  if (V) { const tm = await loadTreeModels(load), kinds = ['oakg', 'willow', 'autumn', 'pink'].filter((k) => tm[k]), per = {};
+    NEW_TREES.forEach(([x, z], i) => { const ry = rnd() * 6.28; if (!kinds.length) { put(i % 2 ? 'tree_apple' : 'tree_birch', x, z, 1.55 + (i % 3) * 0.12, ry); return; } const k = kinds[i % kinds.length]; (per[k] || (per[k] = [])).push({ x, z, ry, s: 1.9 + (i % 3) * 0.2 }); });
+    for (const [k, list] of Object.entries(per)) root.add(instanced(tm[k][2], tm[k][1], list, (t, p, e, s) => { p.set(t.x, R.groundHeight(t.x, t.z) - 0.08, t.z); e.set(0, t.ry, 0); s.setScalar(t.s); })); }
   // bushes
   let n = 0; for (let k = 0; k < 2400 && n < (V ? 110 : 90); k++) { const a = rnd() * 6.28, r = (V ? 12 : 8) + rnd() * 82, x = Math.sin(a) * r, z = Math.cos(a) * r; if (!ok(x, z, 1.4) || R.lateClear && R.lateClear(x, z)) continue; put(n % 2 ? 'bush_red_berries' : 'bush_white_flowers', x, z, 0.9 + rnd() * 0.45, rnd() * 6.28); n++; }
   // grass, ferns and wild flowers: many small ones, clustered

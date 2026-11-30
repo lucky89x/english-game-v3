@@ -46,7 +46,7 @@ export class Spells {
     if (!wild.root.visible) { ui.toast('Ở đây không dùng phép được'); return 'place'; }
     if (!free && this.wait(id) > 0) return 'cool';
     if (!free && !SK.spend(p, SK.spellCost(id))) { ui.toast('Hết mana (thanh xanh). Uống bình mana (phím 5–8) hoặc chờ một chút!'); sfx('wrong'); return 'mp'; }
-    if (!free) this.cool[id] = SK.spellCool(p, id); sfx('spell_' + n.el); this.last = { id, at: Date.now() };
+    if (!free) this.cool[id] = SK.spellCool(p, id); sfx('cast_' + id); this.last = { id, at: Date.now() };      // (30/11) each spell has its own sound (audio.js cast_<id>)
     const el = n.el, dmg = SK.spellDamage(p, id, playerAtk(p)), C = PAL[el], targets = () => wild.targets(p);
     const range = n.type === 'melee' ? 7 : n.type === 'single' ? 18 : 16, tgt = this.aim(range);
     if (tgt) player.yaw = Math.atan2(tgt.x - player.pos.x, tgt.z - player.pos.z);
@@ -247,6 +247,7 @@ export class Spells {
   explode(at, el, r) {
     const gy = this.y(at.x, at.z), p = new THREE.Vector3(at.x, (at.y > 0.01 ? at.y : gy + 0.8), at.z), C = PAL[el], big = r >= 5;
     this.pop(p, el, Math.min(2.2, 1 + r * 0.25)); this.dome(new THREE.Vector3(at.x, gy + (big ? 0.3 : 0.7), at.z), el, r * (big ? 0.95 : 0.85), big ? 0.75 : 0.5, { bulge: 0.2 + r * 0.05 });
+    if (r < 2 && this.api.sfx) this.api.sfx('pop_' + el);      // a missile landing; the big blasts have their own boom
     if (!big) { this.sprite(el === 'fire' ? 'boom' : 'burst_' + el, p, Math.min(5.5, r * 1.9), 0.34, { grow: 0.35, rot: el === 'fire' ? 0 : rnd(0, 6), snap: 14 }); if (el === 'fire') { this.mark(at, 'target', 'fire', r * 1.05, 1.1, { spin: 0.4, hold: 0.5, mid: 0xffb03a, deep: 0xff5a1a }); for (let q = 0; q < 2; q++) { const fx0 = at.x + rnd(-r, r) * 0.35, fz0 = at.z + rnd(-r, r) * 0.35; this.sprite('flame', new THREE.Vector3(fx0, this.y(fx0, fz0), fz0), rnd(0.7, 1.1), rnd(1.2, 1.9), { base: true, flick: true }); } } }
     this.shock(at, el, r * 1.35, big ? 0.75 : 0.5); if (big) this.later(0.12, () => this.shock(at, el, r * 1.1, 0.6));
     this.flash(p, el, Math.min(2.4, 0.7 + r * 0.22)); this.shake(Math.min(0.9, 0.08 + r * 0.075));
@@ -438,7 +439,7 @@ export class Spells {
     const f = m.iceFx; if (!f) return; m.iceFx = null; f.g.removeFromParent(); f.g.traverse((c) => { if (c.geometry) c.geometry.dispose(); });
     if (!shatter) return; const C = PAL.ice, y = f.g.position.y + f.h * 0.5, big = f.lvl === 2;
     this.parts.burst(f.g.position.x, y, f.g.position.z, big ? 22 : 8, { speed: big ? 5 : 3, life: 0.6, size: big ? 0.36 : 0.24, color: C.core, color1: C.mid, cell: 3, grav: 10, spin: 9, up: 1.5 });
-    if (big) { this.parts.burst(f.g.position.x, y, f.g.position.z, 6, { speed: 1.4, life: 0.8, size: 0.8, size1: 1.7, color: C.smoke, alpha: 0.4, cell: 2, drag: 2 }); this.api.sfx('tick'); }
+    if (big) { this.parts.burst(f.g.position.x, y, f.g.position.z, 6, { speed: 1.4, life: 0.8, size: 0.8, size1: 1.7, color: C.smoke, alpha: 0.4, cell: 2, drag: 2 }); this.api.sfx('pop_ice'); }
   }
   /** Ends every effect at once (changing region). */
   clear() { this.fx.splice(0).forEach((f) => { if (f.o) { f.o.removeFromParent(); f.o.traverse((c) => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); }); } }); this.parts.clear(); for (const m of this.api.wild.mobs) if (m.iceFx) this.iceOff(m, false); }

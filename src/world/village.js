@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as L from '../core/layout.js';
 import { ORCHARD_TREES, ORCHARD_H, ORCHARD_R, GATE, SOUTH, FIRE_SCALE, TENT_SCALE, BEN_MARKET } from '../core/regions/village.js';
-import { at, std, windy, label, bake, leafyGeo, lampPost, prop, bunting, smoke, signs, lantern } from './common.js';
+import { at, std, windy, label, bake, leafyGeo, lampPost, prop, bunting, smoke, signs, lantern, loadTreeModels } from './common.js';
 
 // ------------------------------------------------------------------ village landmarks
 export const MARKET_JARS = BEN_MARKET.jars;      // (24/11) at the campfire in the south
@@ -84,13 +84,13 @@ function fruitMesh(f, s = 1, models = null) {
   const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.07 * s, 6, 4), leafM); leaf.scale.set(1.4, 0.3, 0.7); leaf.position.set(0.07 * s, (f.shape === 'pear' ? 0.29 : 0.24) * s, 0); leaf.rotation.z = -0.4; g.add(leaf);
   return g;
 }
-export function orchard(list, fruitModels = null) {
+export function orchard(list, fruitModels = null, tree = null) {      // tree: [geometry, material] of the owner's oak painted green (30/11: no more round blob crowns); the code tree only when its file is missing
   const g = new THREE.Group(), still = new THREE.Group(), H = ORCHARD_H, R = ORCHARD_R;
   const geo = leafyGeo(0x7a4a26, [0x3f9a3a, 0x5fbe3f, 0x8fd04a], { h: H, r: R, clumps: 12, trunkR: 0.32, seed: 6 }), mat = windy(std(), 0.008);
   const wood = new THREE.MeshStandardMaterial({ color: 0xa8743f, roughness: 0.9 });
   list.forEach(([x, z], k) => {
     const f = FRUITS[k % FRUITS.length], y = L.groundHeight(x, z);
-    const t = new THREE.Mesh(geo, mat); t.castShadow = true; t.position.set(x, y - 0.05, z); t.rotation.y = k * 1.3; g.add(t);
+    const t = tree ? new THREE.Mesh(tree[0], tree[1]) : new THREE.Mesh(geo, mat); t.castShadow = true; t.position.set(x, y - 0.05, z); t.rotation.y = k * 1.3; if (tree) t.scale.set(0.82, 1.5, 0.82); g.add(t);      // the model is 5.4 m tall with a crown 6 m wide: made slimmer and taller so the fruit still hangs on the outside of its crown
     const cy = y + H + R * 0.55;
     for (let i = 0; i < 16; i++) {           // fruit hanging all round the lower half of the crown, big enough to read from afar
       const a = i * 2.399 + k, e = -0.15 - 0.5 * ((i * 7) % 5) / 5, rr = R * 0.92;
@@ -189,7 +189,7 @@ export async function villageExtras(add, loadModel, shadowed) {
   };
   const [gardenM, fountainM, fireM, boatM, appleM, orangeM] = await Promise.all(['prop_vegetable_garden_v01', 'prop_plaza_fountain_v01', 'prop_campfire_v01', 'prop_boat_v01', 'prop_apple_v01', 'prop_orange_v01'].map(tryModel));
   const still = new THREE.Group(); for (const g of [marketStall(), dock(!!boatM), farm(!!gardenM)]) still.add(g);      // the well in the square was removed (17/11): it blocked the main road
-  add(jarRow()); add(orchard(ORCHARD_TREES, appleM && orangeM ? { Apple: appleM, Orange: orangeM } : null));
+  add(jarRow()); const treeM = await loadTreeModels(loadModel); add(orchard(ORCHARD_TREES, appleM && orangeM ? { Apple: appleM, Orange: orangeM } : null, treeM.oakg ? [treeM.oakg[2], treeM.oakg[1]] : null));
   if (boatM) { const bg = new THREE.Group(); const x0 = L.riverX(18) - 3.4; bg.add(setup(boatM, x0 + 3.2, 20.2, 0.25, 0.9, 0)); bg.children[0].position.y = L.WATER_LEVEL - 0.3; add(bake(bg)); }
   if (gardenM) {      // nine raised vegetable beds on the farm, three rows of three
     const gg = new THREE.Group();

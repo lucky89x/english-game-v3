@@ -56,6 +56,7 @@ export async function buildWorld(scene, loadModel, loadAnimated) {
       detail.cobbles.count = Math.floor(detail.cobbles.userData.full * Math.max(0.5, density));
       root.traverse((o) => { if (o.userData.particles) o.visible = particles; });
       detail.far.visible = far;
+      root.traverse((o) => { if (o.userData.treeFine) o.visible = far; else if (o.userData.treeLight) o.visible = !far; });      // (30/11) the fine tree models beside the roads; the lowest quality shows the light ones instead
     },
     setJars(texts) {
       for (const s of jarLabels.splice(0)) { root.remove(s); s.material.map.dispose(); s.material.dispose(); }
