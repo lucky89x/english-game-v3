@@ -1,6 +1,7 @@
 // Player (Ngọc, skinned GLB with 10 clips), orbit camera with collision, NPCs and memory crystals.
 import * as THREE from 'three';
 import * as L from '../core/layout.js';
+import { cullable } from '../render/cull.js';
 
 const WALK = 6.4, RUN = 9.2, JUMP = 6.6, GRAVITY = 19;      // (21/11) "the hero walks slowly next to the monsters: twice as fast" (was 3.4 / 6.3)
 
@@ -218,6 +219,7 @@ export class Npc {
     this.root = gltf.scene; this.mixer = anims.length ? new THREE.AnimationMixer(this.root) : null; this.actions = {}; this.cur = '';
     for (const c of anims) this.actions[c.name] = this.mixer.clipAction(c);
     this.root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    cullable(this.root, anims);      // (30/11) a villager out of view is not drawn (render/cull.js)
     this.move(x, z, yaw); this.play('Idle');
   }
   move(x, z, yaw) { this.x = x; this.z = z; this.home = yaw; this.root.position.set(x, L.walkHeight(x, z), z); this.root.rotation.y = yaw; this.root.visible = true; }

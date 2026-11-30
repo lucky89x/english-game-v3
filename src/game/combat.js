@@ -8,7 +8,8 @@ import { PLAY } from '../core/regions/harbor.js';
 import { ITEMS, bag, lootRoll, giveLoot, lootCloth, MONSTERS, SPAWNS, FOREST_SPAWNS, HARBOR_SPAWNS, HUNT_KEY, forestChapter, inSafe, CHASE, RESPAWN, playerAtk, hurt, inArc, huntsOf, hunt, countKill, huntLine, BOSSES, BOSS4, shieldDue, LAND_BOSSES, BOSS_VI } from '../core/rules.js';
 import { LAND, isLand } from '../core/regions/lands.js';
 import { spawnsOf } from '../core/zones.js';
-import { mobIntent, tickAggro, homeHeal, tickStun, canShoot } from '../core/mobstep.js';
+import { cullable } from '../render/cull.js';
+import { mobIntent, tickAggro, homeHeal, tickStun, canShoot, asleep } from '../core/mobstep.js';
 
 // BOARD: on the Quest Square since 17/11 (was out at 29, -14), facing the fountain
 export const BOARD = { x: -6.2, z: 0.6 }, BOSS_AT = { x: 38, z: -52 }, BOSS2_AT = { x: 58, z: -44 };      // (26/11) beside the watchtower, not inside it      // (24/11) the Slime King in the meadow's far north, the Ancient Golem on the clearing in the north-east of the FOREST
@@ -186,6 +187,7 @@ export class Wild {
     inner.scale.setScalar((def.fit || 1) / def.size);
     inner.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; const c = o.material.clone(); if (def.tint && c.color) c.color.multiply(new THREE.Color(def.tint)); o.material = c; mats.push({ mat: c, e: c.emissive ? c.emissive.clone() : null, k: c.emissiveIntensity === undefined ? 1 : c.emissiveIntensity }); });
     inner.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(inner); g.add(inner);
+    cullable(inner, gltf.animations);      // (30/11) a monster out of view is not drawn (render/cull.js)
     const mixer = new THREE.AnimationMixer(inner), act = {}; for (const c of gltf.animations) act[c.name] = mixer.clipAction(c);
     if (!act.Attack && (act.Weapon || act.Punch)) act.Attack = act.Weapon || act.Punch;      // (20/11) Quaternius clip names
     if (!act.Hit && act.HitReact) act.Hit = act.HitReact;
@@ -379,8 +381,9 @@ export class Wild {
   }
   /** Short text for the HUD while a hunt of this region's board is running. */
   huntNote() { const p = this.api.profile(); if (!p) return ''; const k = HUNT_KEY[this.region] || 'hunt', h = p[k]; if (!h || !h.active) return ''; const list = huntsOf(this.region), q = list[h.i % list.length]; return `⚔ ${Math.min(h.got, q.need)}/${q.need}`; }
-  update(dt, frozen) {
+  update(dt, frozen, indoors = false) {
     if (!this.root.visible) return;
+    if (indoors) { this.fighting = false; return; }      // (30/11, review step 2.1) the hero is inside a house: the world outside is not drawn, so nothing out there is worked out
     const { player, profile } = this.api, p = profile(); if (!p) return;
     this.t += dt; this.cool = Math.max(0, this.cool - dt); this.rollCool = Math.max(0, (this.rollCool || 0) - dt); this.iframes = Math.max(0, (this.iframes || 0) - dt);
     if (this.slash.visible) { this.slashT -= dt; this.slash.material.opacity = Math.max(0, this.slashT / 0.16); if (this.slashT <= 0) this.slash.visible = false; }
@@ -394,6 +397,9 @@ export class Wild {
       if (m.dying > 0) { m.dying -= dt; if (m.mixer) m.mixer.update(dt); if (m.dying <= 0) m.g.visible = false; }
       if (m.dead) { m.dead -= dt; if (m.dead <= 0) { if (m.acts && m.acts.Death) { m.acts.Death.stop(); if (m.idle) { m.idle.reset().play(); m.cur = m.idle; } } m.dying = 0; m.dead = 0; m.aggro = 0; m.hp = m.def.hp; if (m.boss) { m.broken = 0; m.shieldOn = false; m.shield.visible = false; } m.x = m.home.x; m.z = m.home.z; m.g.visible = true; this.place(m); } continue; }
       const dx = player.pos.x - m.x, dz = player.pos.z - m.z, d = Math.hypot(dx, dz), far = Math.hypot(m.x - m.home.x, m.z - m.home.z);
+      // (30/11, review step 2.3) a monster far from the hero that stands at home, unhurt and calm, is neither drawn nor animated
+      if (asleep({ d, far, was: !!m.away, boss: !!m.boss, busy: m.aggro > 0 || !!m.burn || m.stun > 0 || m.slow > 0 || !!m.mark || m.dying > 0 || !!m.dead || m.hp < m.def.hp || m.flash > 0 })) { if (!m.away) { m.away = m.g.children.map((c) => c.visible); for (const c of m.g.children) c.visible = false; } continue; }
+      if (m.away) { m.g.children.forEach((c, i) => { c.visible = m.away[i] !== false; }); m.away = null; }
       let vx = 0, vz = 0, chasing = false;
       const keep = m.def.ranged && !m.boss ? 5.5 : 0.9;      // (20/11) ranged monsters stop at about 5.5 m and cast
       // (26/11) a monster that was hit comes for the hero from any distance (spells reach 18 m: it used to stand and take them)

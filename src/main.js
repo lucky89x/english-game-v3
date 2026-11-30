@@ -97,7 +97,8 @@ import { SAM_LINES, BRIDGE, BRIDGE_SPOTS, FRIENDS, OPENING, LAND_TALK } from './
 import { LAND, LAND_IDS, isLand } from './core/regions/lands.js';
 import { UI } from './ui/ui.js';
 import { Post } from './render/post.js';
-import { addOutline, showOutlines, syncOutlines } from './render/outline.js';
+import { addOutline, showOutlines, syncOutlines, cullOutlines } from './render/outline.js';
+import { cullCheck } from './render/cull.js';
 import { Minimap } from './ui/minimap.js';
 import { initTouch, touchWanted } from './ui/touch.js';
 import { sfx, setSound, soundOn, unlock, setMusic, musicOn, playMusic } from './audio.js';
@@ -111,9 +112,9 @@ import { WordSpots } from './game/wordspots.js';
 
 const $ = (id) => document.getElementById(id);
 const QUALITY = {
-  low: { label: 'Thấp', ratio: 0.6, plants: 0.2, plantFar: 40, shadow: 0, shadowDist: 0, density: 0.22, particles: false, far: false, post: false, samples: 0 },
-  medium: { label: 'Vừa', ratio: 1.0, plants: 0.55, plantFar: 65, shadow: 2048, shadowDist: 55, density: 0.6, particles: true, far: true, post: true, samples: 2 },
-  high: { label: 'Cao', ratio: 1.5, plants: 1, plantFar: 100, shadow: 4096, shadowDist: 85, density: 1.0, particles: true, far: true, post: true, samples: 4 },
+  low: { label: 'Thấp', ratio: 0.6, plants: 0.2, plantFar: 40, treeFar: 95, shadow: 0, shadowDist: 0, density: 0.22, particles: false, far: false, post: false, samples: 0 },
+  medium: { label: 'Vừa', ratio: 1.0, plants: 0.55, plantFar: 65, treeFar: 1e9, shadow: 2048, shadowDist: 55, density: 0.6, particles: true, far: true, post: true, samples: 2 },
+  high: { label: 'Cao', ratio: 1.5, plants: 1, plantFar: 100, treeFar: 1e9, shadow: 4096, shadowDist: 85, density: 1.0, particles: true, far: true, post: true, samples: 4 },
 };
 const errors = [];
 const where = (x) => (x && x.stack ? ' @ ' + String(x.stack).split('\n').slice(1, 4).map((l) => l.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+\//, '')).join(' < ') : '');      // (21/11) the first frames, so a test report says where
@@ -220,7 +221,7 @@ let shopWin = null, walkers = null, talkW = -1, touch = null, quality = localSto
 const keys = new Set();
 let raceAssets = null;
 const game = { friendsStay: false, errors, voiceDisable, get reader() { return reader; }, SK, games: { raceGame, raceGame3d, slingGame, candyGame }, goHome: (o, mine) => goHome(o || profile, mine !== false), get room() { return room; }, get homes() { return homes; }, get buddies() { return buddies; }, get crowd() { return crowd; }, get notes() { return notesUI; }, get online() { return online; }, get peers() { return peers; }, get onlineUI() { return onlineUI; }, Farm, get trail() { return guide && guide.trail; }, get tom() { return tom; }, get fishing() { return fishing; }, get profile() { return profile; }, get quest() { return quest; }, get story() { return story; }, get player() { return player; }, get cam() { return cam; }, get minimap() { return minimap; }, ui, L, stats: { fps: 0, ms: 0, calls: 0, tris: 0 },
-  teleport(x, z) { player.place(x, z); cam.target.set(x, player.pos.y + 1.25, z); }, applyLook, syncPet, get dayNight() { return dayNight; }, get digs() { return digMeshes; }, catchFish, gainItems, cardsOfUnit: (n) => cardsOfUnit(n), get pet() { return petObj; }, get petPanel() { return petPanel; },  setQuality, key: (code) => onKey({ code, preventDefault() {} }), get started() { return started && !switching; }, get worldUI() { return worldUI; }, openPortal, travelTo, get portals() { return portalGroup; }, get region() { return L.NAME; }, chooseProfile, enterRegion, MARKET_JARS, BRIDGE_SPOTS, get mini() { return mini; }, get wild() { return wild; }, get scene() { return scene; }, openShop, get sword() { return swordMesh; }, get armor() { return armorShown; }, setWear, openBag: () => openBag(), get arcade() { return arcade; }, get chests() { return chests; }, get spots() { return spots; }, get admin() { return admin; }, get friends() { return friends; }, get walkers() { return walkers; }, get shopWin() { return shopWin; }, get music() { return music; }, get journal() { return journal; }, get homePanel() { return homePanel; }, get homeGuest() { return homeGuest; }, guestTalk: () => guestTalk(), get packUI() { return packUI; }, get fxGate() { return fxGate; }, get spells() { return spells; }, get floaters() { return floaters; }, get skillUI() { return skillUI; }, get intro() { return intro; }, cardOf: (id) => cardOfFn(id), pause: (on) => renderer.setAnimationLoop(on ? null : frame), renderNow: () => { post.setSun(camera, sunDir); post.render(scene, camera); },      // tests: stop drawing while another page is checked
+  teleport(x, z) { player.place(x, z); cam.target.set(x, player.pos.y + 1.25, z); }, cullCheck: () => cullCheck(scene), applyLook, syncPet, get dayNight() { return dayNight; }, get digs() { return digMeshes; }, catchFish, gainItems, cardsOfUnit: (n) => cardsOfUnit(n), get pet() { return petObj; }, get petPanel() { return petPanel; },  setQuality, key: (code) => onKey({ code, preventDefault() {} }), get started() { return started && !switching; }, get worldUI() { return worldUI; }, openPortal, travelTo, get portals() { return portalGroup; }, get region() { return L.NAME; }, chooseProfile, enterRegion, MARKET_JARS, BRIDGE_SPOTS, get mini() { return mini; }, get wild() { return wild; }, get scene() { return scene; }, openShop, get sword() { return swordMesh; }, get armor() { return armorShown; }, setWear, openBag: () => openBag(), get arcade() { return arcade; }, get chests() { return chests; }, get spots() { return spots; }, get admin() { return admin; }, get friends() { return friends; }, get walkers() { return walkers; }, get shopWin() { return shopWin; }, get music() { return music; }, get journal() { return journal; }, get homePanel() { return homePanel; }, get homeGuest() { return homeGuest; }, guestTalk: () => guestTalk(), get packUI() { return packUI; }, get fxGate() { return fxGate; }, get spells() { return spells; }, get floaters() { return floaters; }, get skillUI() { return skillUI; }, get intro() { return intro; }, cardOf: (id) => cardOfFn(id), pause: (on) => renderer.setAnimationLoop(on ? null : frame), renderNow: () => { post.setSun(camera, sunDir); post.render(scene, camera); },      // tests: stop drawing while another page is checked
   post, refresh: () => refresh(), refreshGear: () => { setSword(); setWear(); } };
 if (navigator.webdriver || /[?&]debug=1/.test(location.search)) globalThis.__eq = game;      // (26/11) the test hook is not in the children's game (a console line gave gold)
 
@@ -1982,7 +1983,7 @@ async function boot() {
   if (globalThis.eqDesktop && globalThis.eqDesktop.onHidden) globalThis.eqDesktop.onHidden((h) => { hiddenWin = h; });
 }
 
-let worst = 0, worstNow = 0, mapT = 1, last = performance.now(), acc = 0, frames = 0, autosave = 0, slow = 0;
+let worst = 0, worstNow = 0, mapT = 1, promptT = 0, last = performance.now(), acc = 0, frames = 0, autosave = 0, slow = 0;
 const AUTO = !navigator.webdriver && !localStorage.getItem('eq-quality-manual');     // step the graphics down by itself until the child picks a level
 let hiddenWin = false, playT = 0, restN = 0, frozenNow = false;
 const REST_MIN = 40;
@@ -2016,19 +2017,22 @@ function frame() {
   if (fxLightT > 0) { fxLightT -= real; fxLight.intensity = fxLightPow * Math.max(0, fxLightT / 0.26); } else if (fxLight.intensity) fxLight.intensity = 0;
   guideArrow(real); swimHud(); if (fishing) fishing.update(real, performance.now() / 1000);
   const talkingTo = ui.busy && ui.pages ? ui.pages[0].who : '';
-  tom.update(dt, player.pos, talkingTo === 'Tom'); sam.update(dt, player.pos, talkingTo === 'Sam'); ben.update(dt, player.pos, talkingTo === 'Ben');
-  for (const f of friends) f.npc.update(dt, player.pos, talkingTo === f.who);
+  // (30/11, review step 2.1) inside a house the world outside is not drawn: its people, monsters, water and portals rest too
+  const out = !room;
+  if (out) { tom.update(dt, player.pos, talkingTo === 'Tom'); sam.update(dt, player.pos, talkingTo === 'Sam'); ben.update(dt, player.pos, talkingTo === 'Ben'); }
+  if (out) for (const f of friends) f.npc.update(dt, player.pos, talkingTo === f.who);
   for (const b of buddies) updateBuddy(b, dt, talkingTo === b.who, real);
   if (crowd && started && !room) crowd.update(dt, player.pos, talkingTo, ui.busy || !!(wild && wild.fighting) || !!(arcade && arcade.open), real);
   if (peers) peers.update(dt, real);
   if (online && started && profile) online.tick(performance.now());
-  if (walkers && started) walkers.update(real, player.pos, ui.busy ? talkW : -1);
-  if (pip.root.visible) pip.update(dt, t, player, started && ((L.NAME === 'forest' && quest && quest.step !== 'intro') || isLand(L.NAME)));      // (26/11) Pip flies along in maps 4-7
+  if (walkers && started && out) walkers.update(real, player.pos, ui.busy ? talkW : -1);
+  if (pip.root.visible && out) pip.update(dt, t, player, started && ((L.NAME === 'forest' && quest && quest.step !== 'intro') || isLand(L.NAME)));      // (26/11) Pip flies along in maps 4-7
   if (floaters) floaters.update(real); if (spells) spells.update(real);
   if (profile && !profile.admin) SK.regen(profile, real, !(wild && wild.fighting));      // (21/11) faster out of a fight
   if (skillUI) skillUI.sync(started && !switching && !room && !frozen && !(mini && mini.active) && !(intro && intro.active));
-  if (portalGroup) for (const m of portalGroup.children) m.userData.update(t);
-  crystals.update(t); if (world) world.update(t); if (homeDoor && homeDoor.visible) homeDoor.userData.star.rotation.y = t * 1.6;
+  if (portalGroup && out) for (const m of portalGroup.children) m.userData.update(t);
+  if (out) crystals.update(t);
+  if (world && out) world.update(t); if (homeDoor && homeDoor.visible) homeDoor.userData.star.rotation.y = t * 1.6;
   if (mini && started && !switching && !ui.modal && !arcade.open) mini.update(real, player.pos);      // real time, so timers stay honest on slow machines
   if (chests && started) chests.update(real);
   if (petObj && started && !switching) petObj.update(real, player.pos, player.yaw);
@@ -2039,10 +2043,10 @@ function frame() {
     const boss = wild && wild.root.visible && wild.bosses.some((b) => b.g.visible && !b.dead && b.region === L.NAME && Math.hypot(b.x - player.pos.x, b.z - player.pos.z) < 16);
     playMusic(room ? (room.kind === 'home' ? 'home' : room.kind === 'music' ? null : L.NAME === 'forest' ? 'forest' : 'village') : boss ? 'boss' : ({ village: 'village', forest: 'forest', harbor: 'harbor', isle: 'isle', desert: 'desert', mountain: 'mountain', ruins: 'ruins', sky: 'sky', fairy: 'fairy', volcano: 'volcano', crystal: 'crystal', city: 'city', dream: 'dream' })[L.NAME] || 'village');
   }
-  if (wild && started && !switching && wild.root.visible) { hoverTick = (hoverTick || 0) + real; if (hoverTick > 0.1) { hoverTick = 0; hoverPick(); } if (!frozen && !(player && player.swim) && !(input.x || input.z)) wild.autoHit(); }      // (21/11) hover ring; auto attack the locked target in reach
-  if (wild && started && !switching) wild.update(real, !!frozen || !!(mini && mini.active));      // (26/11) no bites while ANY panel is open: the hero cannot move then (bag, skills, journal, home, world map…)      // (21/11) no monster bites during a mini game
-  if (marks3d) marks3d.update(real);
-  for (const sp of markPool) if (sp.visible) {      // bob, pulse and glow so the eye finds them (feedback 17/11)
+  if (wild && started && !switching && out && wild.root.visible) { hoverTick = (hoverTick || 0) + real; if (hoverTick > 0.1) { hoverTick = 0; hoverPick(); } if (!frozen && !(player && player.swim) && !(input.x || input.z)) wild.autoHit(); }      // (21/11) hover ring; auto attack the locked target in reach
+  if (wild && started && !switching) wild.update(real, !!frozen || !!(mini && mini.active), !out);      // (26/11) no bites while ANY panel is open: the hero cannot move then (bag, skills, journal, home, world map…)      // (21/11) no monster bites during a mini game
+  if (marks3d && out) marks3d.update(real);
+  if (out) for (const sp of markPool) if (sp.visible) {      // bob, pulse and glow so the eye finds them (feedback 17/11)
     const k = 0.5 + 0.5 * Math.sin(t * 5 + sp.position.x), h = sp.userData.halo;
     sp.position.y = sp.userData.y + Math.sin(t * 3 + sp.position.x) * 0.06; sp.scale.setScalar(0.3 + 0.05 * k);      // (21/11) a third of the old size
     h.position.copy(sp.position); h.material.opacity = 0.35 + 0.65 * k; h.scale.setScalar(0.5 + 0.2 * k);
@@ -2053,7 +2057,8 @@ function frame() {
     shadowAt.set(snap(player.pos.x), player.pos.y, snap(player.pos.z)); sun.position.copy(shadowAt).addScaledVector(sunDir, 90); sun.target.position.copy(shadowAt); }
   sky.position.copy(camera.position); dayNight.update(real);
   if (started && !switching) {
-    const it = ui.modal || room ? null : interactTarget(); ui.prompt(it ? it.text : '');
+    // (30/11, review step 2.1) what E would do is looked up ten times a second, not every frame (the key itself looks again when pressed)
+    promptT -= real; if (promptT <= 0) { promptT = 0.1; const it = ui.modal || room ? null : interactTarget(); ui.prompt(it ? it.text : ''); }
     mapT += real; const markers = [];
     if (mapT >= 0.08) { mapT = 0;            // minimap and markers 12 times a second, not every frame
     if (L.NAME === 'harbor') {
@@ -2097,7 +2102,7 @@ function frame() {
       markers.push(...wild.markers(), ...chests.markers(), ...spots.markers()); if (peers) markers.push(...peers.markers());
       if (Save.gateWaiting(profile)) markers.push({ x: OWL.x, z: OWL.z, text: '🦉', color: '#ffe28a' });
     }
-    minimap.level = profile && !profile.admin ? profile.stats.level : 0; minimap.draw(player.pos, player.yaw, markers); questMarks(markers); guideGoal = pickGoal(markers); if (homes) homes.refresh(); plantCull(player.pos.x, player.pos.z, QUALITY[quality].plantFar); }
+    minimap.level = profile && !profile.admin ? profile.stats.level : 0; minimap.draw(player.pos, player.yaw, markers); questMarks(markers); guideGoal = pickGoal(markers); if (homes) homes.refresh(); plantCull(player.pos.x, player.pos.z, QUALITY[quality].plantFar); if (world) world.cullTrees(player.pos.x, player.pos.z, QUALITY[quality].treeFar); cullOutlines(player.pos.x, player.pos.z); }
     autosave += dt; if (autosave > 20 && !(tailor && tailor.open)) { autosave = 0; save(); }      // (26/11) not while clothes are being tried on at the tailor's (they were saved as worn)
   }
   renderer.info.reset();

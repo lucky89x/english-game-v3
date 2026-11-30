@@ -2,6 +2,7 @@
 // the west meadow and twelve hidden stars. They exist so the village is fun between lessons; rewards are small.
 import * as THREE from 'three';
 import * as L from '../core/layout.js';
+import { cullable } from '../render/cull.js';
 import { today } from '../core/review.js';
 import { gameMusic, endMusic } from '../audio.js';
 import { addGood } from '../core/goods.js';
@@ -82,6 +83,7 @@ export class MiniGames {
       root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(...s.host.tint)); } });
       const y = L.REGIONS[s.region || 'village'].walkHeight(s.x, s.z); root.position.set(s.x - 0.6, y, s.z + 0.4); root.rotation.y = 0.6; this.roots[s.region || 'village'].add(root);
       if (act.Idle) act.Idle.play();
+      cullable(root, gltf.animations);
       this.hosts.push({ s, root, mixer, act, cur: 'Idle' });
     }
   }

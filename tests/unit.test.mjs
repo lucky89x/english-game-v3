@@ -1701,3 +1701,82 @@ test('review bug 2: no spell lights the scene more than 3 times a second (2 with
   assert.equal(s.split('this.api.flash(').length - 1, 1); assert.ok(s.includes('power = this.gate.take(performance.now() / 1000') && s.includes('this.api.shake(this.gate.shake(a))') && s.includes('this.gate.flick(Math.random())'));
   assert.ok(m.includes('gate: fxGate') && m.includes('id="gc"') && m.includes("writeCalm(localStorage, fxGate.calm)"));
 });
+
+// ---- (30/11, turn 88) phase 2 of the review roadmap: lighter and smoother ----
+// Step 2.1 (bug 11): the quest trail keeps the way it found. A hero who stands still, or walks along the dots, asks for no search.
+test('review bug 11: the quest trail searches once, not twice a second; walking along the way cuts it, leaving it searches again', async () => {
+  const L = await import('../src/core/layout.js'), { TrailPlan, findPath, snapNear, pathCalls } = await import('../src/core/nav.js');
+  L.setRegion('village');
+  const goal = snapNear(-10.8, 47.5, 6, 0, 0), from = { x: 0.5, z: 0.5 }, plan = new TrailPlan(), key = 'village:' + goal.x + ':' + goal.z;
+  let n0 = pathCalls(); const first = plan.update(0.016, from, goal, key);
+  assert.equal(pathCalls() - n0, 1, 'one search for a new goal'); assert.ok(first.changed && first.line.length > 10 && plan.found);
+  n0 = pathCalls(); for (let i = 0; i < 600; i++) { const w = plan.update(0.016, from, goal, key); assert.equal(w.changed, false); }
+  assert.equal(pathCalls() - n0, 0, 'ten seconds standing still: no search at all (it was 16)');
+  const full = first.line.length, way = plan.path.slice(); n0 = pathCalls(); let last = null;
+  for (let i = 1; i < Math.min(40, way.length - 2); i++) last = plan.update(0.1, { x: way[i].x + 0.2, z: way[i].z - 0.2 }, goal, key);
+  assert.equal(pathCalls() - n0, 0, 'walking along the way: no search'); assert.ok(last.line.length < full, 'the part behind the hero is cut off');
+  assert.ok(Math.hypot(last.line[last.line.length - 1].x - goal.x, last.line[last.line.length - 1].z - goal.z) < 1.5, 'and it still ends at the goal');
+  n0 = pathCalls(); const side = { x: way[5].x + 9, z: way[5].z + 9 }; for (let i = 0; i < 100; i++) plan.update(0.1, side, goal, key);
+  assert.ok(pathCalls() - n0 >= 1 && pathCalls() - n0 <= 2, 'ten seconds standing 12 m off the way: searched again once (twice at most), not every 0.6 s');
+  n0 = pathCalls(); plan.update(0.016, side, { x: goal.x + 3, z: goal.z }, key + 'b'); assert.equal(pathCalls() - n0, 1, 'a new goal: one search');
+  // no way there (the goal is on another island): the straight line, and no search again until the hero has moved
+  const isle = new TrailPlan(); n0 = pathCalls(); const far = { x: 500, z: 500 };
+  for (let i = 0; i < 300; i++) { const w = isle.update(0.1, from, far, 'nowhere'); assert.equal(w.line.length, 2); }
+  assert.ok(pathCalls() - n0 <= 1, 'thirty seconds with no way: one try at most');
+  // the search keeps its work arrays: the same question gives the same answer every time
+  const a = findPath(0, 0, goal.x, goal.z), b = findPath(0, 0, goal.x, goal.z), c = findPath(30, -20, goal.x, goal.z), d = findPath(0, 0, goal.x, goal.z);
+  assert.deepEqual(a, b); assert.deepEqual(a, d); assert.ok(c && c.length > 5);
+  const t = srcOf('game/trail.js'); assert.ok(t.includes('this.plan.update(dt, from, goal, key)') && !t.includes('findPath('), 'the trail asks the plan, never the search itself');
+});
+
+// Step 2.1: inside a house the world outside rests; the E prompt and the spell bar are looked at ten times a second.
+test('review step 2.1: indoors the outside world is not worked out; the prompt and the spell bar are not rebuilt every frame', () => {
+  const m = srcOf('main.js'), c = srcOf('game/combat.js'), s = srcOf('ui/skills.js');
+  for (const k of ['const out = !room;', 'if (world && out) world.update(t);', 'if (walkers && started && out)', "wild.update(real, !!frozen || !!(mini && mini.active), !out);", 'promptT -= real; if (promptT <= 0) { promptT = 0.1;']) assert.ok(m.includes(k), 'main.js: ' + k);
+  assert.ok(c.includes('if (indoors) { this.fighting = false; return; }'), 'no monster is moved or animated while the hero is in a house');
+  assert.ok(s.includes('now - (this.sigAt || 0) < 100'), 'the spell bar');
+  assert.ok(/if \(e\.code === 'KeyE'\) \{ const t = interactTarget\(\); if \(t\) t\.run\(\); \}/.test(m), 'the E key still looks for itself when pressed');
+});
+
+// Step 2.2: the trees stand in squares, so the renderer can skip the squares out of view and outside the shadow box.
+test('review step 2.2 (bug 12): every tree is in exactly one square of 48 m; the lowest quality hides far squares', async () => {
+  const L = await import('../src/core/layout.js'), src = srcOf('world/common.js');
+  const size = Number(/export const TREE_CELL = (\d+);/.exec(src)[1]); assert.equal(size, 48);
+  const body = /export function cellsOf\(list, size = TREE_CELL\) \{([\s\S]*?)\n\}/.exec(src); assert.ok(body, 'cellsOf is there');
+  const cellsOf = new Function('list', 'size', body[1]);
+  for (const region of ['village', 'forest', 'mountain']) {
+    L.setRegion(region); const cells = cellsOf(L.TREES, size); let n = 0;
+    for (const part of cells) { n += part.length; const xs = part.map((t) => t.x), zs = part.map((t) => t.z); assert.ok(Math.max(...xs) - Math.min(...xs) <= size && Math.max(...zs) - Math.min(...zs) <= size); }
+    assert.equal(n, L.TREES.length, region + ': no tree lost, none twice'); assert.ok(cells.length >= 6, region + ': several squares (' + cells.length + ')');
+  }
+  L.setRegion('village');
+  assert.ok(!/g\.add\(instanced\((geo|lo), mat, (near|rest|list)/.test(src.slice(src.indexOf('export function buildTrees'), src.indexOf('export function buildRocks'))), 'no tree mesh for the whole map is left in buildTrees');
+  const w = srcOf('world/index.js'), m = srcOf('main.js');
+  assert.ok(w.includes('cullTrees(x, z, far)') && m.includes('world.cullTrees(player.pos.x, player.pos.z, QUALITY[quality].treeFar)'));
+  assert.ok(/low: \{[^}]*treeFar: 95,/.test(m) && /medium: \{[^}]*treeFar: 1e9,/.test(m), 'only the lowest quality hides far trees');
+});
+
+// Step 2.3 (first part): far monsters at home, unhurt and calm, are put away; anything going on keeps them awake.
+test('review step 2.3: a far, calm monster at home is neither drawn nor animated; a hurt, angry, burning one or a boss stays', async () => {
+  const { asleep, SLEEP_FAR, WAKE_NEAR } = await import('../src/core/mobstep.js');
+  const calm = { far: 0, was: false, boss: false, busy: false };
+  assert.equal(asleep({ ...calm, d: SLEEP_FAR + 1 }), true); assert.equal(asleep({ ...calm, d: SLEEP_FAR - 1 }), false);
+  assert.equal(asleep({ ...calm, d: SLEEP_FAR - 1, was: true }), true, 'no blinking at the edge'); assert.equal(asleep({ ...calm, d: WAKE_NEAR - 1, was: true }), false);
+  assert.equal(asleep({ ...calm, d: 200, busy: true }), false); assert.equal(asleep({ ...calm, d: 200, boss: true }), false); assert.equal(asleep({ ...calm, d: 200, far: 3 }), false, 'on its way home: still worked out');
+  assert.ok(SLEEP_FAR >= 45 && WAKE_NEAR < SLEEP_FAR);
+  const c = srcOf('game/combat.js');
+  assert.ok(c.includes('m.aggro > 0 || !!m.burn || m.stun > 0 || m.slow > 0 || !!m.mark || m.dying > 0 || !!m.dead || m.hp < m.def.hp || m.flash > 0'), 'what keeps a monster awake');
+  assert.ok(c.indexOf('if (asleep({') < c.indexOf('m.aggro = tickAggro(m.aggro, dt, frozen);'), 'decided before anything is worked out for it');
+});
+
+// Step 2.3 (second part): people, walkers, hosts and monsters out of view are skipped by the renderer; far outlines are not drawn.
+test('review step 2.3: characters are cullable with a padded sphere; outlines beyond 20 m of the hero are hidden', () => {
+  const cull = srcOf('render/cull.js'), out = srcOf('render/outline.js'), m = srcOf('main.js');
+  assert.ok(/export const PAD = 2;/.test(cull) && cull.includes('new THREE.Sphere(s.c.clone(), s.r * pad)') && cull.includes('o.frustumCulled = true;'));
+  assert.ok(cull.includes('for (const k of [0.1, 0.5, 0.9])'), 'measured in the poses of every clip, not only at rest');
+  assert.ok(cull.includes('if (!s) { o.boundingSphere = null; o.frustumCulled = false; continue; }'), 'a mesh that cannot be measured is always drawn, as before');
+  for (const [f, k] of [['game/actors.js', 'cullable(this.root, anims);'], ['game/walkers.js', 'cullable(root, gltf.animations);'], ['game/minigames.js', 'cullable(root, gltf.animations);'], ['game/combat.js', 'cullable(inner, gltf.animations);']]) assert.ok(srcOf(f).includes(k), f);
+  assert.ok(out.includes('export function cullOutlines(x, z, far = 20)') && out.includes('(o.userData.far ? far : far + 3)'), 'two distances: no blinking');
+  assert.equal(out.split('!o.userData.far').length - 1, 3, 'the three places that show an outline all respect the distance');
+  assert.ok(m.includes('cullOutlines(player.pos.x, player.pos.z);'));
+});

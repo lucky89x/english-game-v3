@@ -1,10 +1,11 @@
 // The quest trail (21/11: "the arrow is hard to follow: draw a line of small dots along the nearest way to the quest").
 // Small glowing dots on the ground follow the A* path (core/nav.js) from the hero to the goal; a soft wave runs along
-// them towards the goal so the eye reads the direction. The path is worked out again about twice a second, or at once
-// when the goal changes. When no path is found (the goal is across water), the dots go straight there.
+// them towards the goal so the eye reads the direction. The path is kept (core/nav.js TrailPlan): it is searched again only when
+// the goal changes or the hero leaves it (30/11: it was searched twice a second even when the hero stood still, a steady stutter).
+// When no path is found (the goal is across water), the dots go straight there.
 import * as THREE from 'three';
 import * as L from '../core/layout.js';
-import { findPath, snap, snapNear, dotsAlong, simplify } from '../core/nav.js';
+import { TrailPlan, dotsAlong, simplify } from '../core/nav.js';
 export { dotsAlong, simplify };
 
 const MAX = 70;
@@ -18,21 +19,15 @@ export class GuideTrail {
     this.mat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, toneMapped: false, color: 0xffffff });
     this.mesh = new THREE.InstancedMesh(geo, this.mat, MAX); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.renderOrder = 3;
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
-    scene.add(this.mesh); this.dots = []; this.t = 0; this.again = 0; this.key = ''; this.m4 = new THREE.Matrix4(); this.col = new THREE.Color();
+    scene.add(this.mesh); this.dots = []; this.t = 0; this.plan = new TrailPlan(); this.m4 = new THREE.Matrix4(); this.col = new THREE.Color();
   }
   /** from: the hero's position; goal: {x, z} or null; show: false hides it. */
   update(dt, from, goal, show) {
-    this.t += dt; this.again -= dt;
-    if (!show || !goal || Math.hypot(goal.x - from.x, goal.z - from.z) < 3) { this.mesh.visible = false; this.key = ''; return; }
+    this.t += dt;
+    if (!show || !goal || Math.hypot(goal.x - from.x, goal.z - from.z) < 3) { this.mesh.visible = false; return; }
     const key = `${L.NAME}:${Math.round(goal.x)}:${Math.round(goal.z)}`;
-    if (key !== this.key || this.again <= 0) {
-      this.key = key; this.again = 0.6;
-      const t = snapNear(goal.x, goal.z, 6, from.x, from.z) || snap(goal.x, goal.z, 4); let path = t ? findPath(from.x, from.z, t.x, t.z) : null;      // (29/11) the reachable side of the goal
-      if (!path) this.again = 4;      // no way there (across water): the straight dots stay, and the search waits a few seconds
-      if (!path) path = [{ x: from.x, z: from.z }, { x: goal.x, z: goal.z }];
-      else path[0] = { x: from.x, z: from.z };
-      this.dots = dotsAlong(simplify(path));
-    }
+    const way = this.plan.update(dt, from, goal, key);
+    if (way.changed) this.dots = dotsAlong(simplify(way.line));
     const n = this.dots.length; this.mesh.count = n; this.mesh.visible = n > 0;
     for (let i = 0; i < n; i++) {
       const d = this.dots[i], wave = 0.5 + 0.5 * Math.sin(i * 0.9 - this.t * 6), far = 1 - Math.max(0, (i - (MAX - 20)) / 20);      // the wave runs towards the goal; the last dots fade

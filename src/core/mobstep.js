@@ -8,6 +8,12 @@
 
 export const HEAL_PER_S = 12;
 
+// (30/11, review step 2.3) A monster far from the hero that stands at home, unhurt and calm, has nothing to work out: it is neither
+// drawn nor animated until the hero comes near (every monster of a land used to be drawn, with its shadow, wherever the hero stood).
+// Two distances, so one at the edge does not blink. Bosses are never put away (few, and seen from far).
+export const SLEEP_FAR = 50, WAKE_NEAR = 46;
+export function asleep({ d, far, was, boss, busy }) { return !boss && !busy && far <= 0.6 && d > (was ? WAKE_NEAR : SLEEP_FAR); }
+
 /** What a monster does this frame: 'chase' the hero, walk 'home' (and heal on the way), or 'wait' where it stands. */
 export function mobIntent({ frozen, safe, d, far, aggro, ranged }) {
   if (frozen) return 'wait';

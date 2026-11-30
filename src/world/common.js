@@ -93,6 +93,19 @@ export function instanced(geo, mat, list, place, shadow = true) {
   mesh.computeBoundingSphere();
   return mesh;
 }
+/** (30/11, review step 2.2) The same instances as one mesh per square of TREE_CELL metres. One mesh for the whole map has a bounding
+ *  sphere as wide as the map, so every tree was drawn (and drawn again for the shadows) even behind the camera; a square that is out of
+ *  view or outside the shadow box is skipped by the renderer. `userData.treeCell` is the middle of the square's trees (world/index.js
+ *  cullTrees hides far squares on the lowest quality). */
+export const TREE_CELL = 48;
+export function cellsOf(list, size = TREE_CELL) {
+  const cells = new Map();
+  for (const t of list) { const k = Math.floor(t.x / size) + ':' + Math.floor(t.z / size); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(t); }
+  return [...cells.values()];
+}
+export function instancedCells(geo, mat, list, place, shadow = true) {
+  return cellsOf(list).map((part) => { const m = instanced(geo, mat, part, place, shadow); let x = 0, z = 0; for (const t of part) { x += t.x; z += t.z; } m.userData.treeCell = { x: x / part.length, z: z / part.length }; return m; });
+}
 export function label(text, { size = 34, color = '#4a2a10', bg = 'rgba(255,246,222,0.92)', scale = 1 } = {}) {
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
   ctx.font = `700 ${size}px "Nunito", "Trebuchet MS", sans-serif`;
@@ -328,12 +341,14 @@ export function buildTrees(models = {}) {
   for (const [kind, [geo, mat, lo]] of Object.entries(models)) {
     const list = L.TREES.filter((t) => look(t) === kind); if (!list.length) continue;
     const near = list.filter((t) => L.pathDistance(t.x, t.z) < 8), rest = list.filter((t) => L.pathDistance(t.x, t.z) >= 8);
-    if (near.length) { const a = instanced(geo, mat, near, place); a.userData.treeFine = true; g.add(a); if (lo !== geo) { const b = instanced(lo, mat, near, place); b.userData.treeLight = true; b.visible = false; g.add(b); } }
-    if (rest.length) g.add(instanced(lo, mat, rest, place));
+    for (const a of instancedCells(geo, mat, near, place)) { a.userData.treeFine = true; g.add(a); }
+    if (lo !== geo) for (const b of instancedCells(lo, mat, near, place)) { b.userData.treeLight = true; b.visible = false; g.add(b); }
+    for (const c of instancedCells(lo, mat, rest, place)) g.add(c);
   }
   for (const [kind, [geo, wind]] of Object.entries(kinds)) {
     const list = L.TREES.filter((t) => look(t) === kind); if (!list.length) continue;
-    g.add(instanced(geo, windy(std(), wind), list, (t, p, e, s) => { p.set(t.x, L.groundHeight(t.x, t.z) - 0.08, t.z); e.set(0, t.rot, 0); const k = t.s * (kind === 'pine' ? 1.25 : 1.15) * L.treeScale(); s.set(k, k * (kind === 'pine' ? 1.05 : 1.12), k); }));      // treeScale: taller trees (village 17/11)
+    // treeScale: taller trees (village 17/11)
+    for (const c of instancedCells(geo, windy(std(), wind), list, (t, p, e, s) => { p.set(t.x, L.groundHeight(t.x, t.z) - 0.08, t.z); e.set(0, t.rot, 0); const k = t.s * (kind === 'pine' ? 1.25 : 1.15) * L.treeScale(); s.set(k, k * (kind === 'pine' ? 1.05 : 1.12), k); })) g.add(c);
   }
   return g;
 }

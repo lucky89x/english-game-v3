@@ -3,6 +3,7 @@
 // road, stop when Ngọc stands in their way and greet her in short English lines (E). Only in the village.
 import * as THREE from 'three';
 import * as L from '../core/layout.js';
+import { cullable } from '../render/cull.js';
 
 /** Routes along the village roads (walked there and back). */
 export const ROUTES = [
@@ -24,7 +25,7 @@ export class Walkers {
       const gltf = await this.load(MODELS[i]), root = gltf.scene, mixer = new THREE.AnimationMixer(root), act = {};
       for (const c of gltf.animations) act[c.name] = mixer.clipAction(c);
       root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(...TINTS[i])); } });
-      root.scale.setScalar(0.92 + (i % 3) * 0.04);
+      root.scale.setScalar(0.92 + (i % 3) * 0.04); cullable(root, gltf.animations);
       const route = ROUTES[i], w = { root, mixer, act, cur: '', route, seg: 0, dir: 1, t: (i * 0.37) % 1, x: route[0][0], z: route[0][1], speed: 1.15 + (i % 3) * 0.15, wait: 0, line: i };
       this.scene.add(root); this.list.push(w); this.play(w, 'Walk');
     }

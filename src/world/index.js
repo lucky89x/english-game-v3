@@ -48,14 +48,19 @@ export async function buildWorld(scene, loadModel, loadAnimated) {
   if (HERE.land) await landExtras(add, loadModel, shadowed); else if (L.NAME === 'forest') await forestExtras(add, loadModel, shadowed); else if (L.NAME === 'harbor') await harborExtras(add, loadModel, shadowed); else if (L.NAME === 'isle') await isleExtras(add, loadModel, shadowed); else await villageExtras(add, loadModel, shadowed);
   // jar labels (village market): four pooled sprites, text swapped per customer
   const jarLabels = [];
+  // (30/11, review step 2.2) the trees stand in squares (common.js instancedCells): the lowest quality hides the far squares
+  const treeCells = []; let fineTrees = true;
+  root.traverse((o) => { if (o.userData.treeCell) treeCells.push(o); });
   return {
-    root, detail, setBridgeOpen,
+    root, detail, setBridgeOpen, treeCells,
+    cullTrees(x, z, far) { for (const o of treeCells) { const c = o.userData.treeCell, kind = o.userData.treeFine ? fineTrees : o.userData.treeLight ? !fineTrees : true; o.visible = kind && Math.hypot(c.x - x, c.z - z) < far; } },
     update(t) { for (const u of updaters) u(t); },
     setDetail(density, particles, far) {
       for (const k of ['grass', 'flowers']) detail[k].count = Math.floor(detail[k].userData.full * density);
       detail.cobbles.count = Math.floor(detail.cobbles.userData.full * Math.max(0.5, density));
       root.traverse((o) => { if (o.userData.particles) o.visible = particles; });
       detail.far.visible = far;
+      fineTrees = !!far;
       root.traverse((o) => { if (o.userData.treeFine) o.visible = far; else if (o.userData.treeLight) o.visible = !far; });      // (30/11) the fine tree models beside the roads; the lowest quality shows the light ones instead
     },
     setJars(texts) {

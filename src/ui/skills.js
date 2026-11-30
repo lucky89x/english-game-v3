@@ -72,6 +72,8 @@ export class SkillUI {
   sync(show) {
     const p = this.api.profile(); if (!p || !show) { this.bar.classList.add('hidden'); return; }
     this.bar.classList.remove('hidden');
+    // (30/11, review step 2.1) looked at ten times a second: every frame it read the bag, the powers and built a JSON key
+    const now = performance.now(); if (this.sig && this.sigP === p && now - (this.sigAt || 0) < 100) return; this.sigAt = now; this.sigP = p;
     const m = SK.magic(p), mp = SK.mpOf(p), max = SK.powers(p).mpMax, free = SK.free(p), sp = this.api.spells;
     const q = quick(p), cons = consumables(p), qn = q.map((id) => (id ? (cons.find((c) => c.id === id) || { n: 0 }).n : -1));
     const key = JSON.stringify([m.bar, Math.floor(mp), max, free, m.bar.map((id) => (id ? Math.ceil(sp.wait(id) * 4) : 0)), q, qn]); if (key === this.sig) return; this.sig = key;
