@@ -18,3 +18,6 @@ export function keyCode(e) {
   if (/^[0-9]$/.test(base)) return 'Digit' + base;
   return '';
 }
+/** (30/11, review bug 20) Which answer a number key picks: the top row AND the keypad on the right (the prompt says "phím 1-2-3", and
+ *  the keypad did nothing). 0-based; -1 for any other key or a number above `max`. */
+export function pickIndex(code, max = 9) { const m = /^(?:Digit|Numpad)([1-9])$/.exec(String(code || '')), i = m ? Number(m[1]) - 1 : -1; return i < max ? i : -1; }

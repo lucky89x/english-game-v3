@@ -8,6 +8,7 @@ import { PLAY } from '../core/regions/harbor.js';
 import { ITEMS, bag, lootRoll, giveLoot, lootCloth, MONSTERS, SPAWNS, FOREST_SPAWNS, HARBOR_SPAWNS, HUNT_KEY, forestChapter, inSafe, CHASE, RESPAWN, playerAtk, hurt, inArc, huntsOf, hunt, countKill, huntLine, BOSSES, BOSS4, shieldDue, LAND_BOSSES, BOSS_VI } from '../core/rules.js';
 import { LAND, isLand } from '../core/regions/lands.js';
 import { spawnsOf } from '../core/zones.js';
+import { mobIntent, tickAggro, homeHeal, tickStun, canShoot } from '../core/mobstep.js';
 
 // BOARD: on the Quest Square since 17/11 (was out at 29, -14), facing the fountain
 export const BOARD = { x: -6.2, z: 0.6 }, BOSS_AT = { x: 38, z: -52 }, BOSS2_AT = { x: 58, z: -44 };      // (26/11) beside the watchtower, not inside it      // (24/11) the Slime King in the meadow's far north, the Ancient Golem on the clearing in the north-east of the FOREST
@@ -395,11 +396,14 @@ export class Wild {
       const dx = player.pos.x - m.x, dz = player.pos.z - m.z, d = Math.hypot(dx, dz), far = Math.hypot(m.x - m.home.x, m.z - m.home.z);
       let vx = 0, vz = 0, chasing = false;
       const keep = m.def.ranged && !m.boss ? 5.5 : 0.9;      // (20/11) ranged monsters stop at about 5.5 m and cast
-      if (m.aggro > 0) m.aggro -= dt;      // (26/11) a monster that was hit comes for the hero from any distance (spells reach 18 m: it used to stand and take them)
-      if (!frozen && !safe && (d < (m.def.ranged ? 10 : 8) || m.aggro > 0) && far < (m.aggro > 0 ? 30 : 13)) { fighting = chasing = true; if (d > keep) { vx = dx / d; vz = dz / d; } else if (m.def.ranged && !m.boss) m.g.rotation.y = Math.atan2(dx, dz); }
-      else if (far > 0.6) { vx = (m.home.x - m.x) / far; vz = (m.home.z - m.z) / far; if (far > 2) m.hp = Math.min(m.def.hp, m.hp + dt * 12); }
+      // (26/11) a monster that was hit comes for the hero from any distance (spells reach 18 m: it used to stand and take them)
+      // (30/11) while a question or a panel is open (frozen) it WAITS: no walking home, no healing, its anger does not cool (core/mobstep.js)
+      m.aggro = tickAggro(m.aggro, dt, frozen);
+      const intent = mobIntent({ frozen, safe, d, far, aggro: m.aggro, ranged: m.def.ranged });
+      if (intent === 'chase') { fighting = chasing = true; if (d > keep) { vx = dx / d; vz = dz / d; } else if (m.def.ranged && !m.boss) m.g.rotation.y = Math.atan2(dx, dz); }
+      else if (intent === 'home') { vx = (m.home.x - m.x) / far; vz = (m.home.z - m.z) / far; m.hp = homeHeal(m.hp, m.def.hp, far, dt); }
       // (20/11) spells: stunned monsters stand still, slowed ones walk at half speed, burning ones lose health, marks fade
-      if (m.stun > 0) { m.stun -= dt; vx = vz = 0; }
+      if (m.stun > 0) { m.stun = tickStun(m.stun, dt); vx = vz = 0; }
       if (m.slow > 0) m.slow -= dt;
       if (m.mark && (m.mark.t -= dt) <= 0) m.mark = null;
       if (m.burn) { m.burn.t -= dt; m.burnTick = (m.burnTick || 0) + dt; if (m.burnTick >= 1 && !m.shieldOn) { m.burnTick = 0; m.hp -= m.burn.dps; m.flash = 0.08; this.api.floater(m.x, m.z, String(m.burn.dps), '#ff8a3a', 0.75); if (m.hp <= 0) { m.burn = null; this.kill(m, p); continue; } } if (m.burn && m.burn.t <= 0) m.burn = null; }
@@ -432,7 +436,7 @@ export class Wild {
       m.hitCool = Math.max(0, m.hitCool - dt);
       if (m.shotCool === undefined) m.shotCool = 1 + (m.ph % 2);      // not all at once
       m.shotCool -= dt;
-      if (!frozen && !safe && !m.dead && !m.stun && (m.def.ranged || m.boss) && m.shotCool <= 0 && d > 2.6 && d < (m.aggro > 0 ? 22 : m.boss ? 14 : 11)) {
+      if (canShoot({ frozen, safe, dead: m.dead, stun: m.stun, shooter: m.def.ranged || m.boss, cool: m.shotCool, d, aggro: m.aggro, boss: m.boss })) {
         m.shotCool = m.boss ? 3.6 : 2.4 + (m.ph % 1.2); this.cue(m, m.acts && m.acts.Cast ? 'Cast' : 'Attack'); this.shoot(m, player.pos, m.boss ? 3 : 1);
       }
       if (!frozen && !safe && !this.iframes && d < 0.95 + m.def.size * 0.35 && m.hitCool <= 0) {

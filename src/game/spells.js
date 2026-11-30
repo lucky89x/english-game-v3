@@ -14,6 +14,7 @@ import * as SK from '../core/skills.js';
 import { playerAtk, inArc } from '../core/rules.js';
 import { Particles, PAL } from './fx.js';
 import * as V from './vfx.js';
+import { FlashGate } from '../core/calm.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 /** The colours of the big shapes: like PAL, but wind and ice keep more of their own colour (their palettes for the small particles end in white). */
@@ -21,7 +22,7 @@ const SHAPE = { fire: PAL.fire, ice: { core: 0xf4fdff, mid: 0x8fe0ff, deep: 0x2f
 
 export class Spells {
   /** api: { scene, wild, player, profile(), sfx(name), ui, onChange(), camera? } */
-  constructor(api) { this.api = api; this.fx = []; this.cool = {}; this.last = null; this.root = new THREE.Group(); api.scene.add(this.root); this.parts = new Particles(api.scene); this.slow = 1; }
+  constructor(api) { this.api = api; this.gate = api.gate || new FlashGate(true); this.fx = []; this.cool = {}; this.last = null; this.root = new THREE.Group(); api.scene.add(this.root); this.parts = new Particles(api.scene); this.slow = 1; }
   /** (27/11) A free cast for looking at an effect (the admin's review panel, tests/fx_look.mjs): no mana, no cooldown, any element. */
   demo(id) { return this.cast(id, true); }
   /** Seconds left before a spell can be cast again. */
@@ -100,7 +101,8 @@ export class Spells {
         this.warn(here, el, 9, 0.9); this.wall(here, el, 8.6, 3.2, 1.5, { turn: 0.5, scroll: [0.4, -2.2], tile: [5, 0.7], edge: 0.18, sharp: 0.8, hold: 0.7, rise: 1.6, turns: 6, base: 0.4 }); this.wall(here, el, 4.2, 1.8, 1.3, { turn: -0.8, scroll: [-0.5, -2.6], tile: [4, 0.7], edge: 0.2, sharp: 0.9, hold: 0.7, rise: 1.4, turns: 4, alpha: 0.8, base: 0.42 });
         for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, fx0 = here.x + Math.cos(a) * 8.4, fz0 = here.z + Math.sin(a) * 8.4; this.later(rnd(0.05, 0.4), () => this.sprite('flame', new THREE.Vector3(fx0, this.y(fx0, fz0), fz0), rnd(1.7, 2.5), 1.4, { base: true, flick: true })); }
         this.later(0.9, () => { for (const m of near(here, 9)) { hit(m, { burn: 5, knock: 2.5 }); this.impact(m, el, 1.3); this.burst(m, el); } this.explode(here, el, 9); this.mark(here, 'starcrack', 'fire', 9, 3.4, { spin: 0, hold: 0.6, boost: 1.6 }); for (let w = 1; w < 3; w++) this.later(w * 0.16, () => this.shock(here, el, 9 * (0.5 + w * 0.25), 0.6)); this.pillar(here, el, 2.6, 11, 1.2); this.later(0.1, () => this.pillar(here, el, 1.3, 14, 0.9)); sfx('boom'); });
-        for (let k = 0; k < 6; k++) this.later(0.95 + k * 0.18, () => { const at = here.clone().add(new THREE.Vector3(rnd(-6, 6), 0, rnd(-6, 6))); for (const m of near(at, 2.6)) hit(m, { k: 0.3, burn: 2 }); this.explode(at, el, 3); });
+        // (30/11) with "Giảm chớp và rung" on, only every other one of the six small blasts is DRAWN (three bursts in a second, not six); all six still hit
+        for (let k = 0; k < 6; k++) this.later(0.95 + k * 0.18, () => { const at = here.clone().add(new THREE.Vector3(rnd(-6, 6), 0, rnd(-6, 6))); for (const m of near(at, 2.6)) hit(m, { k: 0.3, burn: 2 }); if (!this.gate.calm || k % 2 === 0) this.explode(at, el, 3); });
         break;
       }
       case 'absolute_zero': {      // (30/11) after the reference sheet: a big snowflake circle, frost racing out, every monster in a clear ice block (the block itself is drawn by status()), no white dome
@@ -137,12 +139,13 @@ export class Spells {
   }
   /** A burst of light where something big happens: a white-hot dot, a four-point star, and the scene lit for a moment. */
   flash(at, el, power = 1) {
-    const C = PAL[el]; power = Math.min(1.5, power);
+    // (30/11, review bug 2) every flash goes through the gate (core/calm.js): never more than 3 a second, 2 with "Giảm chớp và rung" on
+    const C = PAL[el]; power = this.gate.take(performance.now() / 1000, Math.min(1.5, power)); if (!(power > 0)) return;
     this.parts.one({ x: at.x, y: at.y, z: at.z, life: 0.16, size: 2.6 * power, size1: 4.2 * power, color: C.core, color1: C.mid, glow: true, cell: 0, alpha: 0.9, fadeIn: 0.01 });
     this.parts.one({ x: at.x, y: at.y, z: at.z, life: 0.22, size: 3.4 * power, size1: 5.5 * power, color: 0xffffff, color1: C.core, glow: true, cell: 1, alpha: 0.9, fadeIn: 0.01, rot: rnd(0, 1.5) });
     if (this.api.flash) this.api.flash(at, C.mid, power);
   }
-  shake(a) { if (this.api.shake) this.api.shake(a); }
+  shake(a) { if (this.api.shake) this.api.shake(this.gate.shake(a)); }
   /** Melee: the hero dashes up to the target (stops at `stop` metres from it), leaving a streak of the element. */
   lunge(m, stop, el = 'fire') {
     const pl = this.api.player, dx = m.x - pl.pos.x, dz = m.z - pl.pos.z, d = Math.hypot(dx, dz); if (d <= stop + 0.3) return;
@@ -302,7 +305,7 @@ export class Spells {
       for (let k = 0; k < (o.branches ?? 3); k++) { const s = main[2 + Math.floor(Math.random() * (main.length - 4))], e = s.clone().add(new THREE.Vector3(rnd(-1.6, 1.6), rnd(-1.2, 0.4), rnd(-1.6, 1.6)).multiplyScalar(w)), pts = V.jagPoints(s, e, 0.3 * w); g.add(new THREE.Mesh(V.stripGeo(pts, 0.28 * w, cam), glowMat), new THREE.Mesh(V.stripGeo(pts, 0.08 * w, cam), coreMat)); }
       g.traverse((c) => { if (c.isMesh) { c.frustumCulled = false; c.renderOrder = 12; } });
     };
-    this.play(g, [coreMat, glowMat], life, (k, f) => { if (f.t >= next) { next = f.t + 0.055; build(); } const flick = 0.55 + 0.45 * Math.random(); coreMat.uniforms.uAlpha.value = (1 - k * k) * flick; glowMat.uniforms.uAlpha.value = 0.5 * (1 - k) * flick; });
+    this.play(g, [coreMat, glowMat], life, (k, f) => { if (f.t >= next) { next = f.t + 0.055; build(); } const flick = this.gate.flick(Math.random()); coreMat.uniforms.uAlpha.value = (1 - k * k) * flick; glowMat.uniforms.uAlpha.value = 0.5 * (1 - k) * flick; });
     if (!o.raw) { this.sparks(B, 1.2 * w, 24); this.flash(B, 'thunder', 0.9 * w); }
   }
   jag(A, B, w, life) { this.bolt(A, B, { raw: true, w: w * 9, life, branches: 0 }); }

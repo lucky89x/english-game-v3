@@ -145,6 +145,14 @@ export const atCap = (profile) => profile.stats.level >= levelCap(profile);
 /** (27/11) After a sleep at home (core/homeplay.js) monsters give a little more EXP until `rest.until`. */
 export const restMul = (profile, now = Date.now()) => (profile && profile.rest && profile.rest.until > now ? 1 + (Number(profile.rest.pct) || 0) / 100 : 1);
 export function killExp(profile, base, mLevel) { return atCap(profile) ? 0 : Math.max(1, Math.round(base * expFactor(profile.stats.level, mLevel || 1) * restMul(profile))); }
+/** (30/11, review bug 6) Pays `exp` and `gold` as if the hero stood in `region` (the best land opened), then puts the hero's real region back.
+ *  For learning done where the hero does not train: at home (the home belongs to the village, cap 5), with a friend met in an old land.
+ *  Returns what was really given: { e, gold }. */
+export function payIn(profile, region, exp, gold = 0) {
+  const here = profile.region; if (region) profile.region = region;
+  try { const e = atCap(profile) ? 0 : Math.max(0, Math.round(Number(exp) || 0)), g = gold ? capGold(profile, gold) : 0; addExp(profile, e); profile.stats.gold = (profile.stats.gold || 0) + g; return { e, gold: g }; }
+  finally { profile.region = here; }
+}
 /** (24/11) Gold of a monster or a quest for this hero: full below the map's top level; at the top level half, fading to none with every reward
  *  taken there (`profile.capN[cap]` counts them; a new map has a new cap, so the gold comes back). */
 export function capGold(profile, gold) {

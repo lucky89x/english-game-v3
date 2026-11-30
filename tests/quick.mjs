@@ -1,4 +1,4 @@
-// Quick browser checks (3–5 min) for small changes: node tests/quick.mjs [--only boot,combat,unit,owl,exam,arcade,map2,harbor,extras,forest,bag,shop,intro,admin,voice,world,lands,friends,touch] [--lands desert,sky]
+// Quick browser checks (3–5 min) for small changes: node tests/quick.mjs [--only boot,combat,unit,owl,exam,arcade,map2,harbor,extras,forest,bag,shop,intro,admin,voice,world,lands,friends,touch,review1] [--lands desert,sky]
 // Each group sets up the state it needs through the debug API, so groups run on their own. The full story
 // (Chapter I, bridge, forest quest, reload) stays in tests/e2e.mjs, run once per batch of changes.
 import { serve, open } from './shot.mjs';
@@ -514,6 +514,75 @@ await run('touch', async () => {         // T4: a tablet page (?touch=1) with th
   check(await tp.isVisible('#touch .dpad') && !(await tp.isVisible('#touch .stick')), 'Board game open: the direction pad replaces the joystick');
   check(await tp.evaluate(() => __eq.errors.length === 0), 'Tablet page: no script errors ' + await tp.evaluate(() => __eq.errors.join(' | ').slice(0, 300)));
   await tp.close(); await ev(() => __eq.pause(false));
+});
+
+// (30/11, turn 87) Phase 1 of the review of 30/11: every bug fixed there is pressed for real here (the unit tests only see src/core).
+await run('review1', async () => {
+  await ev(() => { const p = __eq.profile; p.stats.level = 12; p.gates = { 5: true, 10: true }; p.god = true; __eq.friendsStay = true; return __eq.enterRegion('village'); });
+  await page.waitForFunction(() => __eq.region === 'village' && __eq.started, null, { timeout: 600000 }); await wait(800); await closeDialogs();
+  await ev(() => __eq.teleport(0, 13)); await wait(600);
+  // bug 8: the world map
+  await page.keyboard.press('KeyO'); await page.waitForFunction(() => __eq.worldUI.open, null, { timeout: 60000 }).catch(() => {});
+  check(await ev(() => __eq.worldUI.open), 'O opens the world map');
+  await page.keyboard.press('KeyV'); await wait(1500);
+  check(await ev(() => __eq.worldUI.open && !(__eq.packUI && __eq.packUI.open)), 'With the map open, V does not open the bag behind it');
+  await page.keyboard.press('Escape'); await page.waitForFunction(() => !__eq.worldUI.open, null, { timeout: 60000 }).catch(() => {});
+  check(await ev(() => !__eq.worldUI.open), 'Esc closes the world map');
+  await page.keyboard.press('KeyO'); await page.waitForFunction(() => __eq.worldUI.open, null, { timeout: 60000 }).catch(() => {}); await page.keyboard.press('KeyO'); await page.waitForFunction(() => !__eq.worldUI.open, null, { timeout: 60000 }).catch(() => {});
+  check(await ev(() => !__eq.worldUI.open), 'O still opens and closes it');
+  // bug 20: the keypad answers a question
+  await ev(() => { globalThis.__picked = -1; __eq.ui.choose({ who: 'Test', en: 'Which one is two?' }, ['one', 'two', 'three'], (i) => { globalThis.__picked = i; }); }); await wait(600);
+  await page.keyboard.press('Numpad2'); await page.waitForFunction(() => globalThis.__picked >= 0, null, { timeout: 60000 }).catch(() => {});
+  check(await ev(() => globalThis.__picked === 1 && !__eq.ui.busy), 'Numpad 2 picks the second answer');
+  // bug 2: the switch in the gear panel
+  await page.click('#gopen'); const c0 = await page.textContent('#gc');
+  check(/Giảm chớp và rung: bật/.test(c0) && await ev(() => __eq.fxGate.calm === true), 'The gear panel has "Giảm chớp và rung", ON for a new machine [' + c0 + ']');
+  await page.click('#gc'); check(await ev(() => __eq.fxGate.calm === false && localStorage.getItem('eq-calm') === '0') && /tắt/.test(await page.textContent('#gc')), 'A click turns it off and the machine remembers');
+  await page.click('#gc'); check(await ev(() => __eq.fxGate.calm === true && localStorage.getItem('eq-calm') === '1'), 'Another click turns it back on'); await page.click('#gclose');
+  { const n = await ev(() => { const s = __eq.spells, t0 = performance.now() / 1000; let shown = 0; const api = s.api.flash; s.api.flash = () => { shown += 1; }; for (let k = 0; k < 30; k++) s.flash(__eq.player.pos, 'fire', 1); s.api.flash = api; return shown; });
+    check(n === 1, 'Thirty flashes asked in one frame light the scene once [' + n + ']'); }
+  // bug 1: a monster waits while a question is open; bug 7: a stun ends at zero
+  const mi = await ev(() => { const w = __eq.wild, i = w.mobs.findIndex((m) => !m.boss && w.here(m, __eq.profile)); const m = w.mobs[i]; m.dead = 0; m.dying = 0; m.hp = Math.round(m.def.hp / 2); m.g.visible = true; m.x = m.home.x + 5; m.z = m.home.z; m.aggro = 6; m.hitCool = 99; __eq.teleport(m.x + 2.2, m.z); return i; });
+  await page.waitForFunction(() => __eq.wild.fighting, null, { timeout: 120000 }).catch(() => {});
+  check(await ev(() => __eq.wild.fighting), 'A monster that was hit comes for the hero');
+  await ev(() => __eq.ui.dialogue([{ who: 'Pip', en: 'A question is open.' }])); await page.waitForFunction(() => !__eq.wild.fighting, null, { timeout: 120000 }).catch(() => {});
+  const a0 = await ev((i) => { const m = __eq.wild.mobs[i]; m.hp = Math.round(m.def.hp / 2); m.aggro = 5; return { hp: m.hp, x: m.x, z: m.z, aggro: m.aggro, far: Math.hypot(m.x - m.home.x, m.z - m.home.z) }; }, mi);
+  await wait(9000);
+  const a1 = await ev((i) => { const m = __eq.wild.mobs[i]; return { hp: m.hp, x: m.x, z: m.z, aggro: m.aggro, max: m.def.hp }; }, mi);
+  check(a0.far > 2 && a1.hp === a0.hp && a1.x === a0.x && a1.z === a0.z && a1.aggro === a0.aggro, `Nine seconds with a question open: the monster stands, does not heal, stays angry [hp ${a0.hp}→${a1.hp}/${a1.max}, ${a0.far.toFixed(1)} m from home, anger ${a0.aggro}→${a1.aggro}]`);
+  await page.keyboard.press('KeyE'); await page.waitForFunction(() => !__eq.ui.busy && __eq.wild.fighting, null, { timeout: 120000 }).catch(() => {});
+  check(await ev(() => __eq.wild.fighting), 'The question closed: the fight goes on');
+  await ev((i) => { const m = __eq.wild.mobs[i]; m.stun = 0.3; m.stunEl = 'thunder'; }, mi); await page.waitForFunction((i) => !(__eq.wild.mobs[i].stun > 0), mi, { timeout: 120000 }).catch(() => {}); await wait(2500);
+  check(await ev((i) => __eq.wild.mobs[i].stun === 0, mi), 'A stun that ran out is exactly zero (it used to end below zero and silence ranged monsters and bosses)');
+  await ev((i) => { const m = __eq.wild.mobs[i]; m.dead = 999; m.g.visible = false; m.aggro = 0; __eq.teleport(0, 13); }, mi); await wait(500);
+  // bug 5: the quest book inside the home; bug 4: the guest after the home is rebuilt
+  await ev(() => { const p = __eq.profile; p.flags.badge1 = true; delete p.guestDay; return __eq.goHome(); }); await page.waitForFunction(() => !!__eq.room && __eq.homePanel.inside, null, { timeout: 300000 }); await wait(1500);
+  await page.keyboard.press('Escape'); await page.waitForFunction(() => !__eq.homePanel.open, null, { timeout: 60000 }).catch(() => {});
+  await page.keyboard.press('KeyN'); await page.waitForFunction(() => __eq.journal.open, null, { timeout: 60000 }).catch(() => {});
+  check(await ev(() => __eq.journal.open && !!__eq.room), 'N opens the quest book inside the home');
+  await page.keyboard.press('Escape'); await page.waitForFunction(() => !__eq.journal.open, null, { timeout: 60000 }).catch(() => {}); await wait(1500);
+  check(await ev(() => !__eq.journal.open && !!__eq.room && __eq.room.kind === 'home' && document.body.classList.contains('inroom') && __eq.homePanel.inside), 'Closing the book leaves the child inside the home');
+  const g0 = await ev(() => (__eq.homeGuest ? __eq.homeGuest.who : ''));
+  check(!!g0 && await ev(() => !!__eq.room.guestAt), 'A guest waits in the home [' + g0 + ']');
+  await ev(() => __eq.homePanel.api.rebuild(__eq.profile)); await page.waitForFunction(() => !!__eq.room && !!__eq.room.guestAt, null, { timeout: 300000 }).catch(() => {}); await wait(1500);
+  check(await ev((who) => !!__eq.homeGuest && __eq.homeGuest.who === who, g0), 'After the home is rebuilt (a purchase, a new colour, an upgrade) the guest is still known');
+  await ev(() => { __eq.homePanel.hide(); __eq.guestTalk(); }); await wait(1200);
+  check(await ev((who) => { const d = document.getElementById('dialog'); return !d.classList.contains('hidden') && d.textContent.includes(who); }, g0), 'And the guest still answers');
+  await ev(() => { __eq.ui.close(); __eq.homePanel.close(); }); await wait(800);
+  check(await ev(() => !__eq.room && !document.body.classList.contains('inroom') && !__eq.homePanel.inside && !document.querySelector('#hometools.on, .hometools.on')), 'Leaving the home puts the room, the panel and its tool bar away');
+  // bug 3: E beside Kit and Mai outside the village
+  for (const [region, who] of [['harbor', 'kit'], ['desert', 'mai']]) {
+    await ev((r) => { const p = __eq.profile; p.flags.map2 = true; p.flags.forest_open = true; return __eq.enterRegion(r); }, region);
+    await page.waitForFunction((r) => __eq.region === r && __eq.started, region, { timeout: 600000 }); await wait(1500); await ev(() => { if (__eq.ui.busy) __eq.ui.close(); });
+    const name = await ev((id) => { const b = __eq.buddies.find((x) => x.id === id); b.follow = false; b.mode = 'roam'; b.idleT = 9999; __eq.teleport(b.npc.x + 1.1, b.npc.z + 0.6); return b.who; }, who);
+    await page.waitForFunction((n) => { const e = document.getElementById('prompt'); return !e.classList.contains('hidden') && e.textContent.includes(n); }, name, { timeout: 120000 }).catch(() => {});
+    const pr = await ev(() => { const e = document.getElementById('prompt'); return e.classList.contains('hidden') ? '(hidden)' : e.textContent; });
+    check(pr.includes('Nói chuyện với ' + name), `${region}: standing beside ${name} shows the E prompt [${pr}]`);
+    await page.keyboard.press('KeyE'); await page.waitForFunction(() => __eq.ui.busy, null, { timeout: 60000 }).catch(() => {});
+    check(await ev((n) => { const d = document.getElementById('dialog'); return __eq.ui.busy && !d.classList.contains('hidden') && d.textContent.includes(n); }, name), `${region}: E opens the talk with ${name}`);
+    await ev(() => __eq.ui.close()); await wait(500);
+  }
+  check(await ev(() => __eq.errors.length === 0), 'Review fixes: no script errors ' + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
 });
 
 check(await ev(() => __eq.errors.length === 0), 'No script errors at the end');

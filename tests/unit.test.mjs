@@ -1564,3 +1564,139 @@ test('every spell has its own sound', async () => {
   for (const id of spells) assert.ok(SOUND_NAMES.includes('cast_' + id), 'cast_' + id);
   for (const el of ['fire', 'ice', 'wind', 'thunder']) assert.ok(SOUND_NAMES.includes('pop_' + el), 'pop_' + el);
 });
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// (30/11, turn 87) Phase 1 of the review of 30/11 (docs/RA_SOAT_2026-11-30.md, table C): each bug fixed has its test here.
+// ---------------------------------------------------------------------------------------------------------------------------------
+import { readFileSync as rsrc } from 'node:fs';
+const srcOf = (f) => rsrc(new URL('../src/' + f, import.meta.url), 'utf8');
+
+// Bug 1: answering a question in the middle of a fight no longer heals the monster or makes it forget the hero.
+// Bug 7: a stun stops at zero, so a ranged monster or a boss fires again after it.
+test('review bug 1 and 7: a frozen monster waits (no healing, anger kept); a stun ends at zero and the monster can shoot again', async () => {
+  const M = await import('../src/core/mobstep.js');
+  const fight = { safe: false, d: 3, far: 6, aggro: 4, ranged: false };
+  assert.equal(M.mobIntent({ ...fight, frozen: false }), 'chase');
+  assert.equal(M.mobIntent({ ...fight, frozen: true }), 'wait', 'a question is open: the monster stands where it is');
+  assert.equal(M.mobIntent({ ...fight, frozen: false, safe: true }), 'home', 'the hero in a safe place: the monster walks home (as before)');
+  assert.equal(M.mobIntent({ frozen: false, safe: false, d: 40, far: 0.2, aggro: 0, ranged: false }), 'wait', 'at home with nobody near');
+  // ten seconds of an open question at 60 frames a second: health and anger do not move
+  let hp = 90, aggro = 4; const max = 180;
+  for (let i = 0; i < 600; i++) { aggro = M.tickAggro(aggro, 1 / 60, true); if (M.mobIntent({ ...fight, aggro, frozen: true }) === 'home') hp = M.homeHeal(hp, max, 6, 1 / 60); }
+  assert.equal(hp, 90, 'the golem of the report went from 90 to 180 while the child was answering'); assert.equal(aggro, 4);
+  // walking home still heals, only beyond 2 m from home and never above the maximum
+  assert.equal(M.homeHeal(90, max, 1.5, 1), 90); assert.equal(M.homeHeal(90, max, 6, 1), 102); assert.equal(M.homeHeal(175, max, 6, 1), max);
+  // anger cools when the game runs
+  assert.ok(Math.abs(M.tickAggro(4, 0.5, false) - 3.5) < 1e-9); assert.equal(M.tickAggro(undefined, 0.5, false), 0);
+  // the stun: counted down in uneven frames it lands on exactly zero, never below
+  let stun = 0.5; for (let i = 0; i < 200; i++) stun = M.tickStun(stun, 0.0167); assert.equal(stun, 0);
+  const shot = { frozen: false, safe: false, dead: 0, shooter: true, cool: 0, d: 8, aggro: 0, boss: true };
+  assert.equal(M.canShoot({ ...shot, stun: 0.3 }), false, 'stunned: no shot');
+  assert.equal(M.canShoot({ ...shot, stun }), true, 'the stun is over: the boss fires again');
+  assert.equal(M.canShoot({ ...shot, stun: -1e-7 }), true, 'even a save or a mod that left a tiny negative stun does not silence it');
+  assert.equal(M.canShoot({ ...shot, stun: 0, frozen: true }), false); assert.equal(M.canShoot({ ...shot, stun: 0, d: 1 }), false);
+  // the game really uses these rules (game/combat.js cannot be loaded in node: it imports three)
+  const c = srcOf('game/combat.js');
+  for (const s of ['mobIntent({ frozen, safe', 'm.stun = tickStun(m.stun, dt)', 'canShoot({ frozen, safe', 'tickAggro(m.aggro, dt, frozen)', 'homeHeal(m.hp, m.def.hp, far, dt)']) assert.ok(c.includes(s), 'combat.js: ' + s);
+  assert.ok(!/m\.stun -= dt/.test(c) && !/!m\.stun &&/.test(c), 'the old count below zero and the "exactly zero" test are gone');
+});
+
+// Bug 3: E beside Kit, Mai, an explorer or a friend of the room works in every region.
+test('review bug 3: every region ends its E targets with the friends (Kit, Mai, explorers, the online room)', () => {
+  const m = srcOf('main.js'), a = m.indexOf('\nfunction interactTarget() {'), b = m.indexOf('\nfunction onKey(e) {'); assert.ok(a > 0 && b > a);
+  const body = m.slice(a, b);
+  for (const start of ["if (L.NAME === 'harbor') {", 'if (isLand(L.NAME)) {', "if (L.NAME === 'forest') {"]) {
+    const i = body.indexOf(start); assert.ok(i > 0, start); const end = body.indexOf('\n  }\n', i), block = body.slice(i, end);
+    assert.ok(/return friendTarget\(\);\s*$/.test(block), start + ' ends with the friends'); assert.ok(!/return null;\s*$/.test(block));
+  }
+  assert.ok(/return friendTarget\(\);\n}\s*$/.test(body.trimEnd() + '\n'), 'the village too');
+  const f = m.slice(m.indexOf('\nfunction friendTarget() {'), a);
+  for (const s of ['crowd.interact(player.pos)', 'peers.near(player.pos)', 'for (const b of buddies)', 'buddyTalk(b)']) assert.ok(f.includes(s), s);
+});
+
+// Bug 4 and 5: the guest still answers after the home is rebuilt; the quest book does not throw the child out of the home.
+test('review bug 4 and 5: the guest is named after the home is rebuilt; closing the quest book leaves only the book\'s own rooms', () => {
+  const m = srcOf('main.js'), g = m.slice(m.indexOf('async function goHome('), m.indexOf('\nfunction enterRoom('));
+  assert.ok(g.indexOf('homeGuest = guest ? gdef : null') > g.indexOf("enterRoom('home'"), 'homeGuest is set AFTER enterRoom (which leaves the old room and forgets the guest)');
+  assert.equal(g.split('homeGuest = ').length - 1, 1, 'and only once');
+  assert.ok(m.includes("onClose: () => { if (room && (room.kind === 'hall' || room.kind === 'herb')) leaveRoom(); }"), 'the quest book');
+  assert.ok(!m.includes('onClose: leaveRoom'), 'no panel hands leaveRoom its own arguments any more');
+  assert.ok(m.includes('function enterRoom(kind, opts) { leaveRoom(true);'), 'a rebuild keeps the home panel');
+  assert.ok(m.includes('if (rebuild !== true && homePanel && homePanel.inside) homePanel.close();'), 'leaving for good puts the home panel and its tool bar away');
+});
+
+// Bug 6: learning at home is paid against the best land opened, not the village the home stands in.
+test('review bug 6: a level-22 hero is paid for learning at home whichever door she came in by', () => {
+  const p = S.newProfile ? S.newProfile('An', 6) : null; assert.ok(p, 'a fresh profile');
+  p.stats.level = 22; p.stats.exp = 0; p.stats.gold = 0; p.gates = { 5: true, 10: true, 15: true, 20: true }; p.region = 'village';
+  assert.ok(S.atCap(p), 'standing in the village (cap 5) she is at the cap');
+  const old = S.payIn(p, 'village', 600, 100); assert.equal(old.e, 0, 'counted in the village: nothing (the bug)');
+  const gold0 = p.stats.gold, out = S.payIn(p, 'desert', 600, 100);
+  assert.equal(out.e, 600); assert.equal(out.gold, 100); assert.equal(p.stats.gold, gold0 + 100); assert.ok(p.stats.exp > 0 || p.stats.level > 22);
+  assert.equal(p.region, 'village', 'her real region is put back');
+  const q = S.newProfile('Binh', 8); q.stats.level = 25; q.gates = { 5: true, 10: true, 15: true, 20: true, 25: true }; q.region = 'village';
+  assert.equal(S.payIn(q, 'desert', 600).e, 0, 'at the cap of the best land opened there is still nothing: she must move on');
+  const m = srcOf('main.js');
+  for (const s of ['learnPay(LEARN.bubbleNew).e', 'learnPay(LEARN.gate, out.gold)', 'learnPay(LEARN.bubbleOld, out.gold)', 'learnPay(LEARN.chest + LEARN.bubbleOld * v.right, r.gold)']) assert.ok(m.includes(s), s);
+});
+
+// Bug 8 and 20: the world map closes with Esc and takes the keys; the keypad answers questions.
+test('review bug 8 and 20: Esc closes the world map and nothing runs behind it; Numpad 1-3 pick an answer', async () => {
+  const K = await import('../src/core/keys.js');
+  assert.deepEqual(['Digit1', 'Digit2', 'Digit3', 'Numpad1', 'Numpad2', 'Numpad3'].map((c) => K.pickIndex(c)), [0, 1, 2, 0, 1, 2]);
+  assert.deepEqual(['KeyE', 'Digit0', 'Numpad0', 'NumpadEnter', '', undefined].map((c) => K.pickIndex(c)), [-1, -1, -1, -1, -1, -1]);
+  assert.equal(K.pickIndex('Numpad4', 3), -1, 'a game with three answers ignores 4'); assert.equal(K.pickIndex('Numpad3', 3), 2);
+  assert.ok(srcOf('ui/ui.js').includes('const i = pickIndex(e.code); if (i >= 0) this.pick(i)'));
+  assert.equal(srcOf('ui/landgames.js').split('pickIndex(code, 3)').length - 1, 3);
+  const m = srcOf('main.js'), k = m.slice(m.indexOf('\nfunction onKey(e) {'));
+  const w = k.indexOf("if (worldUI && worldUI.open) {"); assert.ok(w > 0, 'the world map has its own key line');
+  assert.ok(k.slice(w, w + 300).includes("e.code === 'Escape' || e.code === 'KeyO'") && k.slice(w, w + 300).includes('e.preventDefault(); return; }'));
+  for (const later of ['arcade.key(e.code)', 'packUI.open && packUI.key', "e.code === 'KeyV'", "e.code === 'KeyJ'", 'skillUI.show()']) assert.ok(k.indexOf(later) > w, later + ' comes after the world map line, so it cannot run while the map is open');
+});
+
+// Bug 10: Mai's "learn N words" jobs can always be finished.
+test('review bug 10: Mai\'s word jobs count right answers and word bubbles, so they never run dry; a job taken before the fix keeps its progress', async () => {
+  const B = await import('../src/core/buddies.js');
+  const p = S.newProfile('An', 6); p.flags = p.flags || {};
+  // every word of the unit already answered right once: no NEW word is left anywhere
+  p.words = {}; for (let i = 0; i < 40; i++) p.words['w' + i] = { right: 1, wrong: 0, box: 1, due: 0, seen: 1 };
+  assert.equal(B.state(p, 'mai').status, 'offer'); const q = B.accept(p, 'mai'); assert.equal(q.kind, 'words');
+  assert.equal(B.state(p, 'mai').got, 0);
+  for (let i = 0; i < 3; i++) p.words['w' + i].right += 1;      // three old words answered right again
+  assert.equal(B.state(p, 'mai').got, 3, 'reviews count');
+  p.tally = { bubble: 2 };                                      // two word bubbles read aloud
+  const s = B.state(p, 'mai'); assert.equal(s.got, Math.min(q.need, 5)); assert.equal(s.status, 'ready', 'the job the report called stuck is done');
+  assert.ok(B.turnIn(p, 'mai'));
+  // a job taken with the OLD count (the number of new words as its start, no version mark): two new words learned since then stay two
+  const o = S.newProfile('Cu', 6); o.words = {}; for (let i = 0; i < 10; i++) o.words['w' + i] = { right: 4 };
+  B.accept(o, 'mai'); const rec = Object.values(o).find((v) => v && v.active && v.active.mai); assert.ok(rec, 'the record of the friends');
+  rec.active.mai = { id: rec.active.mai.id, base: 8 };          // as saved before the fix: 8 words known when the job was taken, 10 now
+  const st = B.state(o, 'mai'); assert.equal(st.got, 2, 'progress carried over, not lost and not jumped to the end'); assert.equal(rec.active.mai.v, 2);
+  o.words.w0.right += 1; assert.equal(B.state(o, 'mai').got, 3);
+});
+
+// Bug 15: the lesson and the guest's visit pay once, at the end.
+test('review bug 15: the daily lesson and the guest\'s visit pay their EXP at the end, with the stamp of the day', () => {
+  const m = srcOf('main.js'), w = m.slice(m.indexOf('\nfunction wordLesson('), m.indexOf('\nfunction teach('));
+  assert.equal(w.split('Save.addExp(').length - 1, 1, 'one payment in the lesson'); assert.ok(w.indexOf('Save.addExp(profile, gained)') < w.indexOf('[land] = Review.today()') && w.indexOf('Save.addExp(profile, gained)') > w.indexOf('const finish = () => {'), 'inside finish(), beside the stamp');
+  const v = m.slice(m.indexOf('\nfunction visitRight()'), m.indexOf('\nfunction visitGrammar()')); assert.ok(!v.includes('learnPay') && !v.includes('addExp'), 'a step of the visit pays nothing by itself');
+});
+
+// Bug 2: flashes are rare and soft, and there is a switch.
+test('review bug 2: no spell lights the scene more than 3 times a second (2 with "Giảm chớp và rung" on, the default)', async () => {
+  const C = await import('../src/core/calm.js');
+  const most = (times, calm) => { const g = new C.FlashGate(calm), shown = times.filter((t) => g.take(t, 1) > 0); let worst = 0; for (const t of shown) worst = Math.max(worst, shown.filter((u) => u >= t && u < t + 1).length); return worst; };
+  const inferno = [0.9, ...[0, 1, 2, 3, 4, 5].map((k) => 0.95 + k * 0.18)], judgement = Array.from({ length: 14 }, (_, k) => 0.3 + k * 0.29).concat(4.3), frames = Array.from({ length: 300 }, (_, k) => k / 60);
+  for (const [name, times] of Object.entries({ inferno, judgement, 'a flash asked every frame': frames })) { assert.ok(most(times, false) <= 3, name + ' (switch off)'); assert.ok(most(times, true) <= 2, name + ' (switch on)'); }
+  assert.equal(most(inferno, false) >= 1, true);
+  const on = new C.FlashGate(true), off = new C.FlashGate(false);
+  assert.equal(on.take(10, 1), 0.5); assert.equal(off.take(10, 1), 1); assert.ok(on.shake(1) < 0.5 && off.shake(1) === 1);
+  assert.ok(on.flick(1) >= 0.85, 'lightning barely flickers with the switch on'); assert.ok(off.flick(1) >= 0.5);
+  // the switch: ON until somebody turns it off, remembered on the machine
+  const st = mem(); assert.equal(C.readCalm(st), true); C.writeCalm(st, false); assert.equal(C.readCalm(st), false); C.writeCalm(st, true); assert.equal(C.readCalm(st), true);
+  assert.equal(C.readCalm({ getItem() { throw new Error('blocked'); } }), true);
+  // every flash and shake of a spell goes through the gate, and the gear panel has the switch
+  const s = srcOf('game/spells.js'), m = srcOf('main.js');
+  assert.equal(s.split('this.api.flash(').length - 1, 1); assert.ok(s.includes('power = this.gate.take(performance.now() / 1000') && s.includes('this.api.shake(this.gate.shake(a))') && s.includes('this.gate.flick(Math.random())'));
+  assert.ok(m.includes('gate: fxGate') && m.includes('id="gc"') && m.includes("writeCalm(localStorage, fxGate.calm)"));
+});

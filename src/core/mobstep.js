@@ -1,0 +1,30 @@
+// (30/11, review bugs 1 and 7) The two small decisions of a monster's frame that went wrong, kept here as pure rules so node can test them.
+//
+// 1. A question about a dropped word opens in the middle of a fight. While any panel or question is open the game is "frozen"; the
+//    monster used to fall into the "go home" branch then: it walked back, healed 12 a second and forgot who it was after, so answering
+//    a question undid the fight. Now a frozen monster WAITS: it stands where it is, does not heal and keeps its anger.
+// 2. A stun was counted down below zero (a tiny negative number) while the shot test asked "is it exactly zero": after one stun a
+//    ranged monster or a boss never fired again until it died. The count now stops at zero.
+
+export const HEAL_PER_S = 12;
+
+/** What a monster does this frame: 'chase' the hero, walk 'home' (and heal on the way), or 'wait' where it stands. */
+export function mobIntent({ frozen, safe, d, far, aggro, ranged }) {
+  if (frozen) return 'wait';
+  if (!safe && (d < (ranged ? 10 : 8) || aggro > 0) && far < (aggro > 0 ? 30 : 13)) return 'chase';
+  return far > 0.6 ? 'home' : 'wait';
+}
+
+/** Anger after this frame: it does not cool down while the game is frozen. */
+export function tickAggro(aggro, dt, frozen) { return aggro > 0 && !frozen ? aggro - dt : aggro || 0; }
+
+/** Health after a frame of walking home: only more than 2 m from home, never above the maximum. */
+export function homeHeal(hp, max, far, dt) { return far > 2 ? Math.min(max, hp + dt * HEAL_PER_S) : hp; }
+
+/** A stun after this frame: never below zero. */
+export function tickStun(stun, dt) { return Math.max(0, (stun || 0) - dt); }
+
+/** May a ranged monster or a boss fire now? */
+export function canShoot({ frozen, safe, dead, stun, shooter, cool, d, aggro, boss }) {
+  return !frozen && !safe && !dead && !(stun > 0) && !!shooter && cool <= 0 && d > 2.6 && d < (aggro > 0 ? 22 : boss ? 14 : 11);
+}

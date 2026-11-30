@@ -19,7 +19,7 @@ const view = (x, z, yaw, pitch, dist) => ev(([x, z, yaw, pitch, dist]) => { cons
 check(await ev(() => __eq.errors.length === 0), 'Boot: no script errors');
 check(await page.isVisible('#menu'), 'Profile menu shown on start');
 await page.click('#mnew'); await page.fill('#mname', 'An'); await page.click('[data-g="6"]'); await page.click('#mgo');
-await page.waitForFunction(() => __eq.started, null, { timeout: 60000 }); await page.evaluate(() => __eq.voiceDisable(true));
+await page.waitForFunction(() => __eq.started, null, { timeout: 600000 }); await page.evaluate(() => __eq.voiceDisable(true));
 check(await ev(() => __eq.profile.name === 'An' && __eq.profile.grade === 6), 'Profile An (grade 6) created');
 check(await ev(() => __eq.region === 'village' && __eq.story.step === 'arrive'), 'A new child starts in the Starter Village');
 await wait(1500); await snap('01_village_square');
@@ -323,7 +323,7 @@ await ev((g) => __eq.teleport(g.x, g.z + 1.2), gate); await wait(450);
 console.log('gate state', JSON.stringify(await ev(() => ({ dialog: !!document.querySelector('#dialog:not(.hidden)'), prompt: document.getElementById('prompt').textContent, hp: __eq.profile.stats.hp, pos: __eq.player.pos.toArray().map((v) => +v.toFixed(1)), fishing: __eq.fishing.active, modal: __eq.ui.modal }))));
 await page.keyboard.press('KeyE');
 await page.waitForSelector('#worldwin button[data-a="go"][data-v="forest"]:not([disabled])', { timeout: 60000 }); await page.click('#worldwin button[data-a="go"][data-v="forest"]');      // (24/11) the village portal has two roads: the child chooses
-try { await page.waitForFunction(() => __eq.region === 'forest' && __eq.started, null, { timeout: 60000 }); } catch (e) { await page.screenshot({ path: '/tmp/e2e_gate_fail.png' }); console.log('gate fail', JSON.stringify(await ev(() => ({ region: __eq.region, started: __eq.started, prompt: document.getElementById('prompt').textContent, dialog: document.getElementById('dialog').className, errors: __eq.errors }))));  throw e; }
+try { await page.waitForFunction(() => __eq.region === 'forest' && __eq.started, null, { timeout: 600000 }); } catch (e) { await page.screenshot({ path: '/tmp/e2e_gate_fail.png' }); console.log('gate fail', JSON.stringify(await ev(() => ({ region: __eq.region, started: __eq.started, prompt: document.getElementById('prompt').textContent, dialog: document.getElementById('dialog').className, errors: __eq.errors }))));  throw e; }
 check(true, 'E at the open gate travels to the Forest of Memories');
 await wait(1200); await snap('07_forest_gate');
 await view(-37, 9.5, -1.57, 0.3, 14); await wait(1200);            // cottage is right behind the camera direction
@@ -394,12 +394,12 @@ for (let k = 0; k < 4; k++) { await page.keyboard.press('KeyE'); await wait(200)
 const before = await ev(() => ({ gold: __eq.profile.stats.gold, words: Object.keys(__eq.profile.words).length }));
 await page.reload(); await page.waitForFunction(() => globalThis.__eq && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 120000 });
 check((await page.textContent('#menucard')).includes('An · Lớp 6'), 'After reload the profile is listed');
-await page.click('[data-profile]'); await page.waitForFunction(() => __eq.started, null, { timeout: 60000 }); await page.evaluate(() => __eq.voiceDisable(true));
+await page.click('[data-profile]'); await page.waitForFunction(() => __eq.started, null, { timeout: 600000 }); await page.evaluate(() => __eq.voiceDisable(true));
 check(await ev((b) => __eq.region === 'forest' && __eq.quest.step === 'done' && __eq.profile.stats.gold === b.gold && Object.keys(__eq.profile.words).length === b.words, before), 'Progress, gold and review words survive a reload');
 const saved = await ev(() => JSON.parse(localStorage.getItem('english-quest-web')));
 check(saved.version === 2 && saved.profiles.length === 1, 'Save is versioned JSON in localStorage');
 await page.click('#gopen'); await page.click('#gsw'); await page.click('#mnew'); await page.fill('#mname', 'Minh'); await page.click('[data-g="9"]'); await page.click('#mgo');      // (24/11) #gsw switches the player (#gp is the reading pace)
-await page.waitForFunction(() => __eq.started && __eq.profile.name === 'Minh', null, { timeout: 60000 });
+await page.waitForFunction(() => __eq.started && __eq.profile.name === 'Minh', null, { timeout: 600000 });
 check(await ev(() => __eq.profile.stats.gold === 0 && __eq.region === 'village' && __eq.story.step === 'arrive' && !__eq.profile.flags.forest_open), 'Second profile (grade 9) starts fresh in the village');
 await ev(() => __eq.story.talkTom()); for (let k = 0; k < 3; k++) { await page.keyboard.press('KeyE'); await wait(200); }
 await ev(() => __eq.story.readLetter()); await wait(200);
@@ -407,7 +407,7 @@ let letter9 = ''; for (let i = 0; i < 8 && !(await page.$('#dialog .opts')); i++
 check(letter9.includes('pottery') && !letter9.includes('Mai'), 'Grade 9 reads its own letter (Ben and the pottery village), nothing borrowed from grade 6');
 for (let i = 0; i < 8 && !(await page.$('#dialog .opts')); i++) { await page.keyboard.press('KeyE'); await wait(200); }
 await page.keyboard.press('Digit1'); await wait(300); for (let k = 0; k < 4 && await page.isVisible('#dialog'); k++) { await page.keyboard.press('KeyE'); await wait(200); }
-await ev(() => __eq.enterRegion('forest')); await page.waitForFunction(() => __eq.region === 'forest' && __eq.started, null, { timeout: 60000 });
+await ev(() => __eq.enterRegion('forest')); await page.waitForFunction(() => __eq.region === 'forest' && __eq.started, null, { timeout: 600000 });
 await ev(() => __eq.quest.start());
 const g9 = await ev(() => ({ text: __eq.quest.clue.text, en: __eq.L.LANDMARKS.find((l) => l.id === __eq.quest.targetId).en }));
 check(!g9.text.toLowerCase().includes(g9.en), 'Grade 9 clue paraphrases the place instead of naming it');

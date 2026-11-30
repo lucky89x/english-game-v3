@@ -23,12 +23,14 @@ const sum = (o) => Object.values(o || {}).reduce((a, b) => a + (Number(b) || 0),
 export const COUNTERS = {
   kills: (p) => p.kills || 0,
   hunts: (p) => ['hunt', 'hunt2', 'hunt3', 'hunt4', 'hunt5', 'hunt6', 'hunt7', 'hunt8', 'hunt9', 'hunt10', 'hunt11', 'hunt12'].reduce((n, k) => n + ((p[k] && p[k].done) || 0), 0),
-  words: (p) => learned(p.words || {}),
+  // (30/11, review bug 10) every RIGHT answer about a word and every word bubble read aloud counts, not only words never answered before:
+  // the new words of a Unit run out after a few hundred monsters, and the job (and the diary page it earns) could never be finished
+  words: (p) => Object.values(p.words || {}).reduce((n, r) => n + (Number(r && r.right) || 0), 0) + ((p.tally && p.tally.bubble) || 0),
   lessons: (p) => sum(p.lessons),
   labels: (p) => Object.keys((p.home && p.home.labels) || {}).length,
   guests: (p) => sum(p.guests),
 };
-const TASK_VI = { kills: (n) => `Hạ ${n} con quái (ở vùng nào cũng được).`, hunts: (n) => `Làm xong ${n} việc ở bảng săn quái.`, words: (n) => `Học thêm ${n} từ mới (bong bóng chữ, rương, chữ rơi từ quái, hũ chữ…).`, lessons: (n) => `Học ${n} buổi với người giữ vùng (5 từ + trang ngữ pháp).`, labels: (n) => `Về nhà dán nhãn tiếng Anh cho ${n} món đồ (đứng cạnh món đồ bấm F).`, guests: (n) => `Tiếp ${n} vị khách tới thăm nhà (bấm F cạnh khách).` };
+const TASK_VI = { kills: (n) => `Hạ ${n} con quái (ở vùng nào cũng được).`, hunts: (n) => `Làm xong ${n} việc ở bảng săn quái.`, words: (n) => `Học ${n} từ: trả lời đúng một từ (mới hoặc cũ) hay đọc to một bong bóng chữ đều được tính (rương, chữ rơi từ quái, hũ chữ…).`, lessons: (n) => `Học ${n} buổi với người giữ vùng (5 từ + trang ngữ pháp).`, labels: (n) => `Về nhà dán nhãn tiếng Anh cho ${n} món đồ (đứng cạnh món đồ bấm F).`, guests: (n) => `Tiếp ${n} vị khách tới thăm nhà (bấm F cạnh khách).` };
 
 /** Kit's twelve jobs: [kind, how many, what he says]. */
 const KIT = [
@@ -77,11 +79,13 @@ export const nextQuest = (p, who) => QUESTS.find((q) => q.who === who && q.map =
 export function state(p, who) {
   const r = record(p), q = nextQuest(p, who); if (!q) return { status: 'done', quest: null, got: 0, need: 0 };
   const a = r.active[who];
+  // a words job taken before 30/11 kept the count of NEW words as its start: its progress is carried over to the new count once
+  if (a && a.id === q.id && q.kind === 'words' && a.v !== 2) { const had = Math.max(0, Math.min(q.need, learned(p.words || {}) - a.base)); a.base = COUNTERS.words(p) - had; a.v = 2; }
   if (a && a.id === q.id) { const got = Math.max(0, Math.min(q.need, COUNTERS[q.kind](p) - a.base)); return { status: got >= q.need ? 'ready' : 'active', quest: q, got, need: q.need }; }
   return { status: reached(p, q.map) ? 'offer' : 'later', quest: q, got: 0, need: q.need };
 }
 /** Takes the job the friend offers. Returns the quest or null. */
-export function accept(p, who) { const s = state(p, who); if (s.status !== 'offer') return null; record(p).active[who] = { id: s.quest.id, base: COUNTERS[s.quest.kind](p) }; return s.quest; }
+export function accept(p, who) { const s = state(p, who); if (s.status !== 'offer') return null; record(p).active[who] = { id: s.quest.id, base: COUNTERS[s.quest.kind](p), v: 2 }; return s.quest; }
 /** Hands the job in. Returns { quest, gold, page } or null when it is not done. The caller adds the gold and the EXP. */
 export function turnIn(p, who) {
   const s = state(p, who); if (s.status !== 'ready') return null; const r = record(p); delete r.active[who]; r[who] += 1;

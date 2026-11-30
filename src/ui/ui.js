@@ -1,5 +1,6 @@
 // DOM interface: profile menu, HUD, clue card with progressive hints, dialogue with choices, prompt.
 import { explain } from '../core/explain.js';
+import { pickIndex } from '../core/keys.js';
 import * as Save from '../core/save.js';
 import { speak, stop } from './speech.js';
 import { ADMIN_PASS } from './admin.js';
@@ -154,7 +155,7 @@ export class UI {
   close() { stop(); this.busy = false; this.pages = null; this.onPick = null; this.onDone = null; $('dialog').classList.add('hidden'); }
   key(e) {
     if (!this.busy) return false;
-    if (this.onPick) { const i = e.code.startsWith('Digit') ? Number(e.code.slice(5)) - 1 : -1; if (i >= 0) this.pick(i); return true; }
+    if (this.onPick) { const i = pickIndex(e.code); if (i >= 0) this.pick(i); return true; }
     if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') { this.advance(); return true; }
     if (e.code === 'KeyH') { this.why(); return true; }
     if (e.code === 'Escape' || e.code === 'Tab') { this.skip(); return true; }

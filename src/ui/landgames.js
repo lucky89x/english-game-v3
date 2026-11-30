@@ -2,6 +2,7 @@
 // Rules and words are in core/landgames.js; this file draws them and takes the clicks and keys.
 // A game is { title, help, info(), update(dt, held), draw(ctx, w, h, t), click(x, y), key(code), done() -> result | null }.
 import { speak } from './speech.js';
+import { pickIndex } from '../core/keys.js';
 import { PRIZES, bazaarRound, slideGate, slideOrder, MINE_SIDE, MINE_PICKS, mineWall, mineGems, mineQuestion, RUNE_ROUNDS, runeRound, runeOrder, BALLOON_COLS, balloonWords, balloonRow, ROBOT_COLOURS, ROBOT_PARTS, ROBOT_ROUNDS, robotOrder, robotRight } from '../core/landgames.js';
 
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
@@ -21,7 +22,7 @@ export function bazaarGame(rnd = Math.random) {
   const answer = (i) => { if (g.over || g.shown || !g.q) return; const ok = i === g.q.a; if (ok) g.right += 1; g.shown = { i, ok, t: ok ? 0.9 : 2.2 }; if (ok) speak(`${g.q.options[g.q.a]} gold`, true); };
   g.info = () => `Khách ${Math.min(g.n + 1, ROUNDS)}/${ROUNDS} · đúng ${g.right} · ⏱ ${Math.max(0, Math.ceil(g.left))} s`;
   g.click = (x, y) => { for (let i = 0; i < 3; i++) if (inBox(x, y, btn(i))) answer(i); };
-  g.key = (code) => { const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(code); if (i >= 0) answer(i); };
+  g.key = (code) => { const i = pickIndex(code, 3); if (i >= 0) answer(i); };
   g.update = (dt) => {
     if (!g.q && !g.over) next();
     if (g.over) { g.endT += dt; return; }
@@ -97,7 +98,7 @@ export function mineGame(cards = [], rnd = Math.random) {
     else { g.open[i] = kind; g.gems += mineGems(kind); }
     g.pop.push({ x: X0 + cx * S + S / 2, y: Y0 + cy * S + S / 2, t: 0.7, s: kind === 'none' ? '…' : '+1' });
   };
-  g.key = (code) => { const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(code); if (i >= 0) answer(i); };
+  g.key = (code) => { const i = pickIndex(code, 3); if (i >= 0) answer(i); };
   g.update = (dt) => {
     g.pop = g.pop.filter((p) => (p.t -= dt) > 0);
     if (g.shown) { g.shown.t -= dt; if (g.shown.t <= 0) { g.shown = null; g.q = null; } return; }
@@ -208,7 +209,7 @@ export function robotGame(rnd = Math.random) {
   const build = () => { if (g.over || g.shown || !g.q) return; const ok = robotRight(g.q.want, g.got); if (ok) g.right += 1; g.shown = { ok, t: ok ? 1.3 : 3 }; };
   g.info = () => `Robot ${Math.min(g.k + 1, ROUNDS)}/${ROUNDS} · đúng ${g.right} · ⏱ ${Math.max(0, Math.ceil(g.left))} s`;
   g.click = (x, y) => { if (inBox(x, y, BUILD)) return build(); for (const p of ROBOT_PARTS) if (inBox(x, y, BOX[p])) turn(p); };
-  g.key = (code) => { const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(code); if (i >= 0) turn(ROBOT_PARTS[i]); if (code === 'Enter' || code === 'NumpadEnter') build(); };
+  g.key = (code) => { const i = pickIndex(code, 3); if (i >= 0) turn(ROBOT_PARTS[i]); if (code === 'Enter' || code === 'NumpadEnter') build(); };
   g.update = (dt) => {
     g.t += dt; if (!g.q && !g.over) next();
     if (g.over) { g.endT += dt; return; }
