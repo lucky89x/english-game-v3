@@ -198,7 +198,8 @@ export async function villageExtras(add, loadModel, shadowed) {
   }
   const stallName = label("Ben's Word Jars", { size: 28, scale: 0.8 }); stallName.position.set(BEN_MARKET.stall[0] + 0.6, L.groundHeight(BEN_MARKET.stall[0], BEN_MARKET.stall[1]) + 3.5, BEN_MARKET.stall[1]);
   add(stallName);      // (24/11) the sign over his own stall (26/11: this call had been swallowed by the comment, the sign never showed)
-  for (const [x, z] of [[3.6, -12], [-3.6, -2], [3.8, 10], [-4, 16], [2.6, 27], [6, 8.2], [-8, 1.5], [-20, -10], [-26, -26], [32, 9], [42.6, 22], [8, 38]]) still.add(lampPost(x, z));
+  let lampModel = null; try { lampModel = await loadModel('prop_lamp_old_v01'); } catch { /* the code lamp */ }      // (30/11) the owner's old street lamp
+  for (const [x, z] of [[3.6, -12], [-3.6, -2], [3.8, 10], [-4, 16], [2.6, 27], [6, 8.2], [-8, 1.5], [-20, -10], [-26, -26], [32, 9], [42.6, 22], [8, 38]]) { const lp = lampPost(x, z, lampModel); if (lampModel) add(lp); else still.add(lp); }
   signs(add, [[2.9, 14.5, '← Market\nFarm ↓'], [30.5, 9.5, 'Orchard']]);
   // Quest Square: fountain in the middle, a signpost where each road leaves (17/11)
   if (fountainM) { setup(fountainM, 0, 4, 0, 1); const sh = glow(fountainM, ['water', 'water_spray'], 0.25, 0.7, 2.2); add(bake(fountainM)); add(sh); } else add(fountain(0, 4));

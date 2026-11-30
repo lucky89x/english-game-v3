@@ -276,8 +276,22 @@ export function leafyGeo(trunkHex, palette, { h = 2.6, r = 2.1, clumps = 15, tru
   }
   return mergeGeometries(parts);
 }
-/** Round, lumpy crowns (the look the owner preferred over leaf cards, which were removed on 17/11). */
-export function buildTrees() {
+/** (30/11) The owner's Tripo trees (incoming 30/11, shrunk by tools/tripo/optimize.py): kind -> [file, wind]. A missing file keeps the code tree. */
+const TREE_FILES = { pine2: ['nat_tree_pine_v02', 0.010], fir: ['nat_tree_fir_v01', 0.008], autumn: ['nat_tree_autumn_v01', 0.014], willow: ['nat_tree_willow_v01', 0.02], crystal: ['fairy_tree_crystal_v01', 0.012] };
+export async function loadTreeModels(loadModel) {
+  const out = {};
+  for (const [kind, [file, wind]] of Object.entries(TREE_FILES)) {
+    try {
+      const m = await loadModel(file); m.updateMatrixWorld(true); let mesh = null; m.traverse((o) => { if (o.isMesh && !mesh) mesh = o; }); if (!mesh) continue;
+      const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld), mat = mesh.material.clone(); mat.metalness = 0; mat.roughness = 0.9; if (mat.color) mat.color.multiplyScalar(1.12);      // Tripo colours read a little dark in the painted world
+      out[kind] = [geo, windy(mat, wind)];
+    } catch (e) { /* this kind stays a code tree */ }
+  }
+  return out;
+}
+/** Round, lumpy crowns (the look the owner preferred over leaf cards, which were removed on 17/11). (30/11) "the round blob trees": with
+ *  `models` (loadTreeModels) the pines, the autumn trees, some oaks (willows by the water) and the fairy isle's trees use the Tripo models. */
+export function buildTrees(models = {}) {
   const g = new THREE.Group();
   const kinds = {
     pine: [pineGeo(), 0.010], oak: [leafyGeo(0x7a4a26, [0x3f9a3a, 0x5fbe3f, 0x9ad64a]), 0.016],
@@ -287,9 +301,22 @@ export function buildTrees() {
     maple: [leafyGeo(0x6b4024, [0xd8482e, 0xf0683a, 0xf99a5a], { seed: 5 }), 0.016],
   };
   // some oaks become golden, blossom or autumn-red trees (same map data, just a different look)
-  const look = (t) => { if (t.kind !== 'oak') return t.kind; const k = Math.abs(Math.sin(t.x * 12.9898 + t.z * 78.233) * 43758.5453) % 1; return k < 0.14 ? 'gold' : k < 0.24 ? 'blossom' : k < 0.31 ? 'maple' : 'oak'; };
+  const look0 = (t) => { if (t.kind !== 'oak') return t.kind; const k = Math.abs(Math.sin(t.x * 12.9898 + t.z * 78.233) * 43758.5453) % 1; return k < 0.14 ? 'gold' : k < 0.24 ? 'blossom' : k < 0.31 ? 'maple' : 'oak'; };
+  const fairy = L.NAME === 'fairy', hills = L.NAME === 'mountain';
+  const look = (t) => {
+    const k = look0(t), h = Math.abs(Math.sin(t.x * 39.346 + t.z * 11.135) * 24634.6345) % 1;
+    if (fairy && models.crystal && (k === 'oak' || k === 'birch')) return 'crystal';
+    if (k === 'pine') return hills && models.fir && h < 0.35 ? 'fir' : models.pine2 ? 'pine2' : 'pine';
+    if ((k === 'maple' || k === 'gold') && models.autumn && !fairy) return 'autumn';
+    if (k === 'oak' && models.willow && !fairy && (L.riverDistance(t.x, t.z) < 16 || h < 0.22)) return 'willow';
+    return k;
+  };
+  for (const [kind, [geo, mat]] of Object.entries(models)) {      // Tripo trees: the file is already a tree's real height
+    const list = L.TREES.filter((t) => look(t) === kind); if (!list.length) continue;
+    g.add(instanced(geo, mat, list, (t, p, e, s) => { p.set(t.x, L.groundHeight(t.x, t.z) - 0.08, t.z); e.set(0, t.rot, 0); s.setScalar(t.s * 1.3 * L.treeScale()); }));
+  }
   for (const [kind, [geo, wind]] of Object.entries(kinds)) {
-    const list = L.TREES.filter((t) => look(t) === kind);
+    const list = L.TREES.filter((t) => look(t) === kind); if (!list.length) continue;
     g.add(instanced(geo, windy(std(), wind), list, (t, p, e, s) => { p.set(t.x, L.groundHeight(t.x, t.z) - 0.08, t.z); e.set(0, t.rot, 0); const k = t.s * (kind === 'pine' ? 1.25 : 1.15) * L.treeScale(); s.set(k, k * (kind === 'pine' ? 1.05 : 1.12), k); }));      // treeScale: taller trees (village 17/11)
   }
   return g;
@@ -374,7 +401,13 @@ export function lantern(x, y, z) {
   g.position.set(x, y, z);
   return g;
 }
-export function lampPost(x, z) {
+export function lampPost(x, z, model = null) {
+  if (model) {      // (30/11) the owner's old street lamp (Tripo): the model and a warm bulb in its lantern that lights up at night
+    const y = L.groundHeight(x, z), g = new THREE.Group(), m = model.clone(true); m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); g.add(m);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshStandardMaterial({ name: 'lamp_glow', color: 0xffe2a0, emissive: 0xffc860, emissiveIntensity: 1.6 })); bulb.position.y = 2.95; g.add(bulb);
+    g.position.set(x, y, z); g.rotation.y = R(0, 6.28);      // the same draw from the seeded random as the code lamp, so the scenery after it does not change
+    return g;
+  }
   const y = L.groundHeight(x, z), g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x6b4024, roughness: 0.85 });
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 2.5, 7), wood); pole.position.y = 1.25; pole.castShadow = true; g.add(pole);
   const arm = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.09, 0.09), wood); arm.position.set(0.3, 2.4, 0); g.add(arm);

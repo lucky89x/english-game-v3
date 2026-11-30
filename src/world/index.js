@@ -2,7 +2,7 @@
 // the region's own landmarks (village.js or forest.js). Returns handles for detail level, bridges and jar labels.
 import * as THREE from 'three';
 import * as L from '../core/layout.js';
-import { paint, PAINT, label, buildTerrain, buildCobbles, buildWater, buildTrees, buildRocks, buildGrass, buildFlowers, buildFences, mountains, critters, fallRocks, riverside, bushes, creatures } from './common.js';
+import { paint, PAINT, label, buildTerrain, buildCobbles, buildWater, buildTrees, loadTreeModels, buildRocks, buildGrass, buildFlowers, buildFences, mountains, critters, fallRocks, riverside, bushes, creatures } from './common.js';
 import { MARKET_JARS, villageExtras, brokenBits } from './village.js';
 import { forestExtras } from './forest.js';
 import { harborExtras } from './harbor.js';
@@ -22,8 +22,9 @@ export async function buildWorld(scene, loadModel, loadAnimated) {
   add(buildTerrain());
   const HERE = L.REGIONS[L.NAME], flora = HERE.flora || 'full', none = () => { const g = new THREE.Group(); g.userData.full = 0; return g; };      // (26/11) maps 4-7: no meadow grass on sand and snow, no far mountains round the sky island
   const detail = { cobbles: add(HERE.noCobbles ? none() : buildCobbles()), grass: add(flora === 'none' ? none() : buildGrass()), flowers: add(flora === 'full' ? buildFlowers() : none()), far: add(L.isSea() || HERE.noFar ? new THREE.Group() : mountains()), critters: add(flora === 'full' ? critters() : none()) };      // no mountains round a harbour: open sea to the horizon
-  if (HERE.land) { add(buildTrees()); add(buildRocks()); if (flora === 'sparse') add(bushes()); }      // a dry land: no river, no fences, no farm animals
-  else { add(buildWater()); add(buildTrees()); add(buildRocks()); add(buildFences()); add(riverside()); add(bushes()); add(creatures(await animalModels(loadModel, loadAnimated))); if (L.WATERFALL) add(fallRocks()); }
+  const treeModels = L.TREES.length ? await loadTreeModels(loadModel) : {};      // (30/11) the owner's Tripo trees
+  if (HERE.land) { add(buildTrees(treeModels)); add(buildRocks()); if (flora === 'sparse') add(bushes()); }      // a dry land: no river, no fences, no farm animals
+  else { add(buildWater()); add(buildTrees(treeModels)); add(buildRocks()); add(buildFences()); add(riverside()); add(bushes()); add(creatures(await animalModels(loadModel, loadAnimated))); if (L.WATERFALL) add(fallRocks()); }
   // models from files (houses, bridge, gate) get the same painted surface as the generated scenery
   const shadowed = (o) => { o.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; for (const m of [].concat(c.material)) if (m.isMeshStandardMaterial && !m.userData.painted) { m.userData.painted = true; paint(m); } } }); return o; };
   const bridges = {};

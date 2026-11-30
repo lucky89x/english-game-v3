@@ -1549,3 +1549,10 @@ test('character sizes: children and grown-ups at even heights', () => {
   for (const f of ['chr_hero_v01', 'chr_girl1_v01', 'chr_girl2_v01', 'chr_boy1_v01', 'npc_kit_boy_v01', 'npc_mai_girl_v01']) { const h = tall(f) * ssizeOf(f); assert.ok(h > 1.5 && h < 1.65, `${f} stands ${h.toFixed(2)} m`); }
   for (const f of ['npc_desert_elder_v01', 'npc_desert_guide_v01', 'npc_desert_merchant_v01', 'npc_desert_smith_v01', 'npc_tom_elder_v03', 'npc_sam_fisherman_v02']) { const h = tall(f) * ssizeOf(f); assert.ok(h > 1.62 && h < 1.85, `${f} stands ${h.toFixed(2)} m`); }
 });
+
+// (30/11) the owner's six Tripo models from incoming/: shrunk game files exist and stay light (the raw 15-60 MB files stay in incoming/, out of the app)
+test('owner tripo trees and lamp (30/11): game-sized files in assets, raw files kept out of assets', async () => {
+  const { readdirSync, statSync } = await import('node:fs');
+  for (const f of ['nat_tree_pine_v02', 'nat_tree_fir_v01', 'nat_tree_autumn_v01', 'nat_tree_willow_v01', 'fairy_tree_crystal_v01', 'prop_lamp_old_v01']) { const n = statSync(new URL(`../assets/models/${f}.glb`, import.meta.url)).size; assert.ok(n > 20000 && n < 600000, `${f} ${n} bytes`); }
+  assert.ok(!readdirSync(new URL('../assets/models/', import.meta.url)).some((f) => f.startsWith('tripo_convert_')), 'raw Tripo downloads do not go into the app');
+});
