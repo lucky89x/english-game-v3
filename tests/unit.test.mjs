@@ -1569,7 +1569,8 @@ test('every spell has its own sound', async () => {
 // (30/11, turn 87) Phase 1 of the review of 30/11 (docs/RA_SOAT_2026-11-30.md, table C): each bug fixed has its test here.
 // ---------------------------------------------------------------------------------------------------------------------------------
 import { readFileSync as rsrc } from 'node:fs';
-const srcOf = (f) => rsrc(new URL('../src/' + f, import.meta.url), 'utf8');
+// Windows checks the files out with CRLF line ends: read them as LF so tests on blocks of lines hold on both.
+const srcOf = (f) => rsrc(new URL('../src/' + f, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 // Bug 1: answering a question in the middle of a fight no longer heals the monster or makes it forget the hero.
 // Bug 7: a stun stops at zero, so a ranged monster or a boss fires again after it.
