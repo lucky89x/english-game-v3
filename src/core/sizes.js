@@ -1,0 +1,16 @@
+// (30/11) "the characters are not the same size": the files came from different tools (Blender chibi, Tripo, ChatGPT) and stand
+// 1.22-1.71 m tall. Children (the hero's looks, Kit, Mai, the explorers) should stand about 1.6 m, grown-ups (keepers, merchants,
+// Tom) about 1.75 m. Measured heights of the files (scratch heights.mjs, unit test 'character sizes'); the factor is set on the
+// model's root when it is loaded (main.js gltf), so every copy (NPC, guest, friend online, the hero) gets it. Pure data: node tests read it.
+/** file -> [height of the file in metres, height it should stand] */
+export const FIT = {
+  chr_hero_v01: [1.71, 1.62],      // Ruby, the hero's default look: was the tallest child
+  chr_girl1_v01: [1.36, 1.58],     // Luna
+  chr_girl2_v01: [1.49, 1.6],      // Mika
+  npc_desert_elder_v01: [1.30, 1.74],      // Zara, keeper of the desert (a grown-up shorter than the children)
+  npc_desert_guide_v01: [1.22, 1.68],      // Aria
+  npc_desert_merchant_v01: [1.35, 1.76],   // Omar, Nimbus, Flint
+  npc_desert_smith_v01: [1.40, 1.78],      // Milo, Cinder, Bolt
+};
+/** Scale for a model file (1 when it is already the right size). */
+export const sizeOf = (file) => { const f = FIT[file]; return f ? +(f[1] / f[0]).toFixed(3) : 1; };

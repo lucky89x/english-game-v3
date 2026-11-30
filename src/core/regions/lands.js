@@ -29,7 +29,7 @@ const DESERT_DECOR = [
  *  Places checked free of roads, hunting grounds, chests and the boss; (11, -13) is kept for the sphinx (Tripo G3). */
 const PYRAMIDS = [[-25, -43, 9, 12], [23, -67, 8.5, 11], [-49, -52, 6.5, 8]];
 const desert = makeRegion({
-  name: 'desert', title: 'Golden Desert', land: true, size: 200, playRadius: 82, seed: 20261126, trees: 0, rocks: 26, roughness: 0.3, ...DRY,
+  name: 'desert', title: 'Golden Desert', land: true, size: 200, playRadius: 82, seed: 20261126, trees: 0, rocks: 26, roughness: 0.3, ...DRY, rolling: 1.4,
   palette: { a: 0xe8d08c, b: 0xf2dea2, far: 0xdcbc74, path: 0xd0ac70, dirt: 0xc8a062, sand: 0xf4e4b4, rock: 0xc9a070, rockL: 0xdcb88a }, flora: 'none', sun: 1.1,
   landmarks: [
     { id: 'oasis', en: 'oasis', vi: 'ốc đảo', label: 'Oasis', x: 12, z: 20, spot: [6, 22] },
@@ -67,7 +67,7 @@ const MOUNTAIN_DECOR = [
 ];
 const valley = (z) => 14 * Math.sin((z - 40) * 0.045);      // the road winds up the valley
 const mountain = makeRegion({
-  name: 'mountain', title: 'Snowy Peaks', land: true, size: 200, playRadius: 82, seed: 20261127, trees: 240, rocks: 60, treeMix: [1, 1], roughness: 0.5, ...DRY,
+  name: 'mountain', title: 'Snowy Peaks', land: true, size: 200, playRadius: 82, seed: 20261127, trees: 240, rocks: 60, treeMix: [1, 1], roughness: 0.5, ...DRY, rolling: 3.0,
   palette: { a: 0xf2f6fc, b: 0xe0eaf6, far: 0xcfdcee, path: 0xbcc8d6, dirt: 0xaab6c4, sand: 0xdde6f0, rock: 0x8f98a8, rockL: 0xb6becb }, flora: 'none', snow: true,
   landmarks: [
     { id: 'lodge', en: 'lodge', vi: 'nhà nghỉ trên núi', label: 'Mountain Lodge', x: -12, z: 30, spot: [-6, 31] },
@@ -105,7 +105,7 @@ const RUINS_DECOR = [
   D('vil_lamp_v01', -3, 42, 0, 0.3), D('vil_lamp_v01', 3, 18, 0, 0.3), D('vil_lamp_v01', -3, -20, 0, 0.3), D('map3_chest_v01', -41, -1, 0.6, 0.6),
 ];
 const ruins = makeRegion({
-  name: 'ruins', title: 'Ancient Ruins', land: true, size: 200, playRadius: 82, seed: 20261128, trees: 170, rocks: 70, treeMix: [0.12, 0.8], roughness: 0.45, ...DRY,
+  name: 'ruins', title: 'Ancient Ruins', land: true, size: 200, playRadius: 82, seed: 20261128, trees: 170, rocks: 70, treeMix: [0.12, 0.8], roughness: 0.45, ...DRY, rolling: 2.2,
   palette: { a: 0x6fa65a, b: 0x93bd6c, far: 0x4f8a4a, path: 0xb9b3a4, dirt: 0x9c968a, sand: 0xc8c2ae, rock: 0x8e8b86, rockL: 0xb0aca4 }, flora: 'sparse',
   landmarks: [
     { id: 'gate', en: 'old gate', vi: 'cổng cũ', label: 'Old Gate', x: 0, z: 48, spot: [0, 44] },
@@ -187,7 +187,7 @@ const FAIRY_DECOR = [
   D('vil_lantern_hang_v01', -3, 44, 0, 0.3), D('vil_lantern_hang_v01', 3, 22, 0, 0.3), D('vil_lantern_hang_v01', -3, -26, 0, 0.3), D('yard_bench_v01', 6, 36, -1.2, 0.7),
 ];
 const fairy = makeRegion({
-  name: 'fairy', title: 'Fairy Isle', land: true, size: 200, playRadius: 82, seed: 20261201, trees: 150, rocks: 30, treeMix: [0.7, 0.95], roughness: 0.4, ...DRY,
+  name: 'fairy', title: 'Fairy Isle', land: true, size: 200, playRadius: 82, seed: 20261201, trees: 150, rocks: 30, treeMix: [0.7, 0.95], roughness: 0.4, ...DRY, rolling: 2.4,
   palette: { a: 0x86d67a, b: 0xb4ee98, far: 0x5fb07a, path: 0xf2cfe6, dirt: 0xe0b8d2, sand: 0xf8e6f2, rock: 0xa9a4c0, rockL: 0xcfc8e6 }, flora: 'full', noFar: true,
   landmarks: [
     { id: 'gate', en: 'fairy gate', vi: 'cổng tiên', label: 'Fairy Gate', x: 0, z: 50, spot: [0, 46] },
@@ -224,7 +224,7 @@ const VOLCANO_DECOR = [
   D('vil_lamp_v01', -3, 52, 0, 0.3), D('vil_lamp_v01', 3, 36, 0, 0.3), D('vil_lamp_v01', -3, -30, 0, 0.3), D('map3_signpost_v01', 2.6, 34, 0, 0.5),
 ];
 const volcano = makeRegion({
-  name: 'volcano', title: 'Volcano Valley', land: true, size: 200, playRadius: 82, seed: 20261202, trees: 0, rocks: 90, roughness: 0.6, ...DRY,
+  name: 'volcano', title: 'Volcano Valley', land: true, size: 200, playRadius: 82, seed: 20261202, trees: 0, rocks: 90, roughness: 0.6, ...DRY, rolling: 2.0,
   palette: { a: 0x7c665a, b: 0x8e7566, far: 0x5c4a42, path: 0xb89070, dirt: 0x90705a, sand: 0x8a766a, rock: 0x4a4040, rockL: 0x645656 }, flora: 'none', hour: 16.8, embers: true,
   landmarks: [
     { id: 'forge', en: 'forge', vi: 'lò rèn', label: 'Ember Forge', x: -13, z: 46, spot: [-7, 45] },
@@ -261,7 +261,7 @@ const CRYSTAL_DECOR = [
 /** (29/11) "make the crystal cave a mine": loaded carts by the roads [x, z, turn]; rails, timber frames and lamps along the tunnels are drawn in world/lands.js. */
 const MINE_CARTS = [[29, -4, 0.2], [-34, -4, -0.3], [20, 32, 0.8]];
 const crystal = makeRegion({
-  name: 'crystal', title: 'Crystal Cave', land: true, size: 200, playRadius: 82, seed: 20261203, trees: 0, rocks: 110, roughness: 0.55, ...DRY,
+  name: 'crystal', title: 'Crystal Cave', land: true, size: 200, playRadius: 82, seed: 20261203, trees: 0, rocks: 110, roughness: 0.55, ...DRY, rolling: 1.6,
   palette: { a: 0x3c3868, b: 0x4e4a84, far: 0x2a2650, path: 0x8a84c0, dirt: 0x6a64a0, sand: 0x9a94cc, rock: 0x45416e, rockL: 0x6e6aa8 }, flora: 'none', hour: 21.5,
   landmarks: [
     { id: 'camp', en: 'miners\' camp', vi: 'trại thợ mỏ', label: 'Miners\' Camp', x: -12, z: 42, spot: [-7, 43] },
@@ -347,7 +347,7 @@ const seg = (a, b, w = 2.6) => P(w, a, [+((a[0] + b[0]) / 2).toFixed(1), +((a[1]
  *  [x, z, turn, kind]; places checked free of roads, grounds, people, chests and bubbles. */
 const DREAM_HOUSES = [[26, 8, -1.6, 'mushroom'], [-34, 2, 1.5, 'teapot'], [29, 20, -2.2, 'candy'], [-28, -22, 0.8, 'moon'], [23, -22, -0.9, 'candy'], [-34, 17, 1.9, 'mushroom']];
 const dream = makeRegion({
-  name: 'dream', title: 'Dream Kingdom', land: true, size: 200, playRadius: 82, seed: 20261205, trees: 0, rocks: 14, roughness: 0.2, ...DRY,
+  name: 'dream', title: 'Dream Kingdom', land: true, size: 200, playRadius: 82, seed: 20261205, trees: 0, rocks: 14, roughness: 0.2, ...DRY, rolling: 2.2,
   palette: { a: 0xc6b6f0, b: 0xe0d2fa, far: 0xf4ecff, path: 0xfff0c2, dirt: 0xeedca8, sand: 0xfaf2ff, rock: 0xd8ccf4, rockL: 0xffffff }, flora: 'none', noFar: true, clouds: true, hour: 18.25,
   landmarks: [
     { id: 'gate', en: 'dream gate', vi: 'cổng mộng mơ', label: 'Dream Gate', x: 0, z: 52, spot: [0, 48] },

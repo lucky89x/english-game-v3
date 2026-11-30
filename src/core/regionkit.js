@@ -45,12 +45,26 @@ export function makeRegion(cfg) {
     return best;
   };
   const noise = (x, z) => Math.sin(x * 0.11 + 1.3) * Math.cos(z * 0.09 - 0.4) * 0.55 + Math.sin(x * 0.043 - z * 0.051) * 0.6 + Math.sin(x * 0.27 + z * 0.31) * 0.08;
+  // (30/11) "every map is a ring of hills round a circle": on the lands of maps 4-12 the rim is a broken range instead, peaks and saddles of
+  // different heights starting at different distances (never inside the play radius); maps 1-3 keep their old rim (their trees are seeded on it).
+  const ph = ((cfg.seed || 1) % 997) * 0.37;
+  const rimAt = (x, z) => {
+    const d = Math.hypot(x, z); if (d < R.PLAY_RADIUS + 2) return 0;
+    if (!cfg.land) return 7.0 * smooth(R.PLAY_RADIUS + 2, R.PLAY_RADIUS + 16, d);
+    const a = Math.atan2(z, x), peaks = 1 + 0.55 * Math.sin(a * 3 + ph) + 0.3 * Math.sin(a * 7 + ph * 2.1) + 0.18 * Math.sin(a * 13 - ph);
+    const start = R.PLAY_RADIUS + 2 + 2 * (1 + Math.sin(a * 5 + ph * 1.7)), k = smooth(start, start + 6 + 2 * (1 + Math.sin(a * 4 - ph)), d);      // full height by the edge of the ground (r 98)
+    return 7.0 * Math.max(0.7, peaks) * k + 3.0 * k * Math.max(0, Math.sin(x * 0.09 + ph) * Math.cos(z * 0.08 - ph));      // knobbly crests
+  };
+  const roll = (x, z) => Math.max(0, Math.sin(x * 0.075 + ph) * Math.cos(z * 0.062 - ph * 0.7) + 0.45 * Math.sin((x + z) * 0.041 + ph * 1.3) + 0.15);
+  const clear = [...(cfg.keepClear || []), ...((cfg.landmarks || []).map((l) => ({ x: l.x, z: l.z, r: 5 }))), ...(cfg.entrance ? [{ ...cfg.entrance, r: 8 }] : []), ...R.PONDS.map((p) => ({ x: p.x, z: p.z, r: (p.r || 4) + 2 }))];
+  const clearMask = (x, z) => { let m = 1; for (const c of clear) { const d = Math.hypot(x - c.x, z - c.z); if (d < c.r + 8) m *= smooth(c.r, c.r + 8, d); } return m; };
   R.groundHeight = (x, z) => {
     let h = 0.35 + noise(x, z) * (cfg.roughness ?? 0.55);
     h = cfg.hills(x, z, h);
     const pd = R.pathDistance(x, z);
+    if (cfg.rolling) h += cfg.rolling * roll(x, z) * smooth(3, 12, pd) * smooth(WATER_LEVEL + 0.4, WATER_LEVEL + 1.4, h) * clearMask(x, z);      // (30/11) "the ground should go up and down": gentle knolls away from roads and places
     if (pd < 1.5) h = h * (0.75 + 0.25 * smooth(-0.5, 1.5, pd));
-    h += 7.0 * smooth(R.PLAY_RADIUS + 2, R.PLAY_RADIUS + 16, Math.hypot(x, z)) * (cfg.rim ? cfg.rim(x, z) : 1);      // rim hills hide the map edge (not over a sea)
+    h += rimAt(x, z) * (cfg.rim ? cfg.rim(x, z) : 1);      // rim hills hide the map edge (not over a sea)
     if (z > R.RIVER_START - 3 && z < R.RIVER_END + 3) {
       const d = Math.abs(x - R.riverX(z)), hw = R.riverHalf(z);
       const k = 1 - smooth(hw - 0.6, hw + 2.6, d);

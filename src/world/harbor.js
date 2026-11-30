@@ -114,10 +114,17 @@ export async function harborExtras(add, loadModel, shadowed) {
   // boats at the fishing pier
   for (const [bx, bz, r] of [[22, 31.2, 0.2], [30, 24.8, -0.3], [44, 5.6, 1.6]]) { try { const b = shadowed(await loadModel('prop_boat_v01')); b.position.set(bx, L.WATER_LEVEL - 0.25, bz); b.rotation.y = r; b.scale.setScalar(1.2); add(b); } catch { /* no boat model: the piers are enough */ } }
   // palms and umbrellas on the beach, crates and barrels on the main pier
+  const palmSpots = [];
   [[10, 34], [16, 46], [4, 42], [14, 22], [-2, 30], [20, 52], [-6, -8], [-18, 22], [-4, 24], [10, -14], [-22, -14], [-26, 4], [-14, 36], [-2, 50], [-18, 46], [-8, -34], [4, -40], [-26, -36], [-34, 30], [22, 40]]
-    .filter(([x, z]) => L.walkable(x, z, 1.0) && L.pathDistance(x, z) > 3.2 && !L.inWater(x, z)).forEach(([x, z], k) => palm(still, x, z, k));      // palms instead of forest
+    .filter(([x, z]) => L.walkable(x, z, 1.0) && L.pathDistance(x, z) > 3.2 && !L.inWater(x, z)).forEach(([x, z], k) => palmSpots.push([x, z, k]));      // palms instead of forest
   [[10, 40, 0xe2483e], [15, 34, 0x2f6fd0], [6, 47, 0xffb020], [18, 44, 0x2e9a5a]].forEach(([x, z, c]) => umbrella(still, x, z, c));
   for (const [x, z] of [[22, 0.5], [38, 0.6]]) mesh(still, new THREE.CylinderGeometry(0.4, 0.4, 0.95, 12), M(0x7a4a24), x, 0.7, z);
+  // (30/11) "the palms look cut into pieces": the two smooth Blender palms of Treasure Isle; the code palm only if their files are missing
+  const palms = []; for (const f of ['isle_palm_v01', 'isle_palm_v02']) { try { palms.push(await loadModel(f)); } catch { /* fall back below */ } }
+  for (const [x, z, k] of palmSpots) {
+    if (!palms.length) { palm(still, x, z, k); continue; }
+    const m = shadowed(palms[k % palms.length].clone(true)); m.position.set(x, L.groundHeight(x, z) - 0.05, z); m.rotation.y = k * 1.9; m.scale.setScalar(0.85 + (k % 3) * 0.12); add(m);
+  }
   add(bake(still));
   await props(add, loadModel, shadowed);
   await lighthouse(add, loadModel, shadowed); await ship(add, loadModel, shadowed);

@@ -1,4 +1,5 @@
 // English Quest (web) — boot, render loop, quality presets, perf panel and the debug API for tests.
+import { sizeOf } from './core/sizes.js';      // (30/11) children and grown-ups at even heights
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -184,7 +185,7 @@ function prepModel(g) {
   });
   return g;
 }
-const gltf = (name) => { if (!modelCache.has(name)) modelCache.set(name, loader.loadAsync(`./assets/models/${name}.glb`).then(prepModel).catch((e) => { modelCache.delete(name); throw e; })); return modelCache.get(name); };      // (26/11) a failed load is not remembered: the next try loads again
+const gltf = (name) => { if (!modelCache.has(name)) modelCache.set(name, loader.loadAsync(`./assets/models/${name}.glb`).then(prepModel).then((g) => { const k = sizeOf(name); if (k !== 1) g.scene.scale.multiplyScalar(k); return g; }).catch((e) => { modelCache.delete(name); throw e; })); return modelCache.get(name); };      // (26/11) a failed load is not remembered: the next try loads again
 /** Map 2 monsters (crab, jellyfish, pirate, Captain Octopus): fetched when the hero first sails to the harbor. */
 const SEA_FILES = { crab: 'harbor_mob_crab_v01', jelly: 'harbor_mob_jellyfish_v01', pirate: 'harbor_mob_pirate_v01', octopus: 'harbor_boss_octopus_v02', gull: 'mob_gull_storm_v01' };
 const seaModel = (k) => gltf(SEA_FILES[k]).catch(() => null);

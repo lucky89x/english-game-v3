@@ -75,6 +75,8 @@ export default makeRegion({
     if (onPier(x, z)) h = Math.max(h, 0.05);                              // under the piers: just above the water line
     return h;
   },
+  latePaths: () => [P(3.0, [-18, 2], [-34, 2], [-48, 0]), P(2.6, [-34, 2], [-40, 10], [-44, 18]), P(2.6, [-12, -18], [-24, -26], [-30, -34])],      // (30/11) "more houses and roads": a fishermen's lane west of the square and a lane past the salon
+  thinTrees: 0.45, thinOuter: 0.3,      // (30/11) "too many trees" on a harbour island
   lateClear: (x, z) => onPier(x, z) || x > coastX(z) - 7 || Math.hypot(x + 7.5, z - 9.5) < 3.6,              // no trees on the piers or the sand
   lateSolids: outerSolids('harbor'),      // (24/11) the new cottages round the outer ring
   keepClear: [{ x: -12, z: 2, r: 10 }, { x: -30, z: -8, r: 7 }, { x: -30, z: 14, r: 7 }, { x: -12, z: -24, r: 7 }, { x: 2, z: 16, r: 6 }, { x: 34, z: -40, r: 6 }, { x: 5, z: -9, r: 9 }, { x: 14, z: 40, r: 9 }],
