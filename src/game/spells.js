@@ -53,34 +53,38 @@ export class Spells {
     if (n.type === 'melee' && tgt) this.lunge(tgt, wild.reach(tgt) - 0.6, el);
     player.emote('Interact'); if (player.swing) player.swing();
     const here = player.pos.clone(), yaw = player.yaw, fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-    const hit = (m, o = {}) => wild.damage(m, dmg * (o.k || 1), el, { spell: true, ...o });
+    const hit = (m, o = {}) => { if (o.burn) this.flameOn(m, o.burn); return wild.damage(m, dmg * (o.k || 1), el, { spell: true, ...o }); };
     const near = (at, r) => targets().filter((m) => Math.hypot(m.x - at.x, m.z - at.z) < r + m.def.size * 0.3);
     this.runes(here, el, n.type === 'ultimate' ? 4.5 : n.type === 'aoe' ? 2.6 : 1.7);
+    // (30/11) bolts of a storm: a ring marks the monster a moment before its bolt lands (the bolt and its damage come when they always did)
+    const rain = (count, t0, gap, r, o) => { for (let k = 0; k < count; k++) { let pick = null, spot = null; const live = () => targets().filter((m) => Math.hypot(m.x - player.pos.x, m.z - player.pos.z) < r), any = () => { const list = live(); return list[Math.floor(Math.random() * list.length)] || null; };
+      this.later(Math.max(0, t0 + k * gap - 0.32), () => { pick = any(); spot = pick ? null : player.pos.clone().add(new THREE.Vector3(rnd(-r * 0.6, r * 0.6), 0, rnd(-r * 0.6, r * 0.6))); this.mark(pick || spot, 'target', 'thunder', 1.5, 0.55, { spin: 2 }); });
+      this.later(t0 + k * gap, () => { if (!pick || pick.dead || !pick.g.visible) pick = any(); const at = pick ? new THREE.Vector3(pick.x, 0, pick.z) : spot || player.pos.clone(); this.strike(at); if (pick) { hit(pick, o); this.impact(pick, el, 1); this.burst(pick, el, 0.9); } sfx('zap'); }); } };
     switch (id) {
       // -------------------------------------------------------------- melee: a crescent slash with the element's particles
       case 'flame_slash': case 'frost_strike': case 'thunder_fist': {
         const reach = id === 'thunder_fist' ? 2.8 : 3.0;
-        for (const m of targets()) if (inArc(here.x, here.z, yaw, m.x, m.z, reach + m.def.size * 0.3, 0.15)) { hit(m, { burn: id === 'flame_slash' ? 3 : 0, slow: id === 'frost_strike' ? 3 : 0, stun: id === 'thunder_fist' ? 0.8 : 0, knock: 0.5 }); this.impact(m, el, 0.8); }
+        for (const m of targets()) if (inArc(here.x, here.z, yaw, m.x, m.z, reach + m.def.size * 0.3, 0.15)) { hit(m, { burn: id === 'flame_slash' ? 3 : 0, slow: id === 'frost_strike' ? 3 : 0, stun: id === 'thunder_fist' ? 0.8 : 0, knock: 0.5 }); this.impact(m, el, 0.8); this.burst(m, el); if (id === 'frost_strike') this.mark(m, 'frost', 'ice', 1.3, 3, { spin: 0.4 }); }
         this.slash(here, yaw, el, reach, id === 'thunder_fist' ? { sweep: Math.PI * 0.8, tilt: 0.05, life: 0.3 } : id === 'frost_strike' ? { tilt: 0.22, sweep: Math.PI * 1.35 } : {}); this.shake(0.12);
         if (id === 'flame_slash') this.later(0.07, () => this.slash(here, yaw, el, reach * 0.8, { tilt: -0.25, life: 0.32, h: 0.75 }));
-        if (id === 'frost_strike') for (let k = 0; k < 5; k++) { const a = yaw + (k - 2) * 0.32, d = reach * rnd(0.7, 1.05); this.later(0.05 + k * 0.03, () => this.spike(here.x + Math.sin(a) * d, here.z + Math.cos(a) * d, rnd(0.8, 1.3))); }
+        if (id === 'frost_strike') for (let k = 0; k < 3; k++) { const a = yaw + (k - 1) * 0.5, d = reach * rnd(0.8, 1.05); this.later(0.05 + k * 0.03, () => this.spike(here.x + Math.sin(a) * d, here.z + Math.cos(a) * d, rnd(0.5, 0.8))); }      // (30/11) thin and crisp: three small shards
         if (id === 'thunder_fist') { const at = here.clone().addScaledVector(fwd, 1.6); this.sparks(at, 1.0, 30); this.shock(at, el, 2.8, 0.35); for (let k = 0; k < 4; k++) { const a = yaw + (k - 1.5) * 0.5, gy = this.y(at.x, at.z) + 0.2; this.bolt(new THREE.Vector3(here.x, gy + 0.7, here.z), new THREE.Vector3(here.x + Math.sin(a) * 3.6, gy, here.z + Math.cos(a) * 3.6), { raw: true, w: 0.4, life: 0.26, branches: 1 }); } this.flash(new THREE.Vector3(at.x, at.y + 1, at.z), el, 0.9); }
         break;
       }
-      case 'whirlwind': for (const m of near(here, 3.2)) { hit(m, { knock: 2.4 }); this.impact(m, el, 0.7); } this.cyclone(here, 3.2, 0.7); this.shock(here, el, 3.6, 0.5); this.shake(0.12); break;
+      case 'whirlwind': for (const m of near(here, 3.2)) { hit(m, { knock: 2.4 }); this.impact(m, el, 0.7); this.burst(m, el, 0.8); } this.cyclone(here, 3.2, 0.7); this.shock(here, el, 3.6, 0.5); this.shake(0.12); break;
       // -------------------------------------------------------------- single target: flies after the target
       case 'fireball': this.missile(here, fwd, tgt, el, { speed: 15, size: 0.5, onHit: (at, m) => { if (m) hit(m, { burn: 3 }); for (const o of near(at, 1.6)) if (o !== m) hit(o, { k: 0.4, burn: 2 }); this.explode(at, el, 1.6); } }); break;
-      case 'ice_spear': this.missile(here, fwd, tgt, el, { speed: 20, size: 0.32, spear: true, onHit: (at, m) => { if (m) hit(m, { slow: 3 }); this.explode(at, el, 1.2); } }); break;
-      case 'wind_blade': this.missile(here, fwd, tgt, el, { speed: 26, size: 0.38, blade: true, onHit: (at, m) => { if (m) hit(m, { knock: 0.8 }); this.explode(at, el, 1.2); } }); break;
+      case 'ice_spear': this.missile(here, fwd, tgt, el, { speed: 20, size: 0.32, spear: true, onHit: (at, m) => { if (m) { hit(m, { slow: 3 }); this.mark(m, 'frost', 'ice', 1.3, 3, { spin: 0.4 }); } this.explode(at, el, 1.2); } }); break;
+      case 'wind_blade': this.missile(here, fwd, tgt, el, { speed: 26, size: 0.38, blade: true, onHit: (at, m) => { if (m) hit(m, { knock: 0.8 }); this.explode(at, el, 1.2); this.sprite('cut', at, 3.4, 0.24, { rot: rnd(-0.5, 0.5), add: true, snap: 20 }); } }); break;
       case 'lightning': {
         const first = tgt; if (!first) { this.bolt(here, here.clone().addScaledVector(fwd, 9)); this.shake(0.1); break; }
-        hit(first); const at = new THREE.Vector3(first.x, 0, first.z); this.bolt(here, at); this.impact(first, el, 1.2); this.shock(at, el, 1.8, 0.35); this.scorch(at, 0.8, 2); this.shake(0.16);
+        hit(first); const at = new THREE.Vector3(first.x, 0, first.z), gy0 = this.y(first.x, first.z), top = new THREE.Vector3(first.x + 0.4, gy0 + 7.2, first.z); this.sprite('cloud', new THREE.Vector3(top.x, top.y + 0.9, top.z), 5.2, 1.0, { snap: 12, fade: 0.35 }); this.mark(first, 'target', 'thunder', 1.5, 0.7, { spin: 2 }); this.bolt(top, new THREE.Vector3(first.x, gy0 + 0.3, first.z), { raw: true, w: 1.3, life: 0.36, branches: 3 }); this.sparks(new THREE.Vector3(first.x, gy0 + 0.6, first.z), 1.3, 24); this.flash(new THREE.Vector3(first.x, gy0 + 0.8, first.z), el, 0.9); this.burst(first, el); this.impact(first, el, 1.2); this.shock(at, el, 1.8, 0.35); this.scorch(at, 0.8, 2); this.shake(0.16);
         if (SK.rank(p, id) >= 5) { const next = targets().filter((m) => m !== first && Math.hypot(m.x - first.x, m.z - first.z) < 6)[0]; if (next) { hit(next, { k: 0.7 }); this.later(0.08, () => this.bolt(at, new THREE.Vector3(next.x, 0, next.z), { chain: true })); } }
         break;
       }
       // -------------------------------------------------------------- area
       case 'meteor': {
-        const c = tgt ? new THREE.Vector3(tgt.x, 0, tgt.z) : here.clone().addScaledVector(fwd, 6); this.warn(c, el, 3.2, 1.4);
+        const c = tgt ? new THREE.Vector3(tgt.x, 0, tgt.z) : here.clone().addScaledVector(fwd, 6); [[0, 0], [1.7, 0.9], [-1.3, 1.5]].forEach(([dx, dz], k) => this.mark(c.clone().add(new THREE.Vector3(dx, 0, dz)), 'target', 'fire', 2.3, 0.95 + k * 0.35, { spin: 0.7, mid: 0xff8a3a, deep: 0xff2a1a, hold: 0.85 }));
         [[0, 0], [1.7, 0.9], [-1.3, 1.5]].forEach(([dx, dz], k) => this.later(0.3 + k * 0.35, () => { const at = c.clone().add(new THREE.Vector3(dx, 0, dz)); this.meteor(at, () => { for (const m of near(at, 2.5)) hit(m, { k: 0.75, burn: 2 }); this.explode(at, el, 2.6); sfx('boom'); }); }));
         break;
       }
@@ -88,32 +92,34 @@ export class Spells {
       case 'tornado': { const dir = tgt ? new THREE.Vector3(tgt.x - here.x, 0, tgt.z - here.z).normalize() : fwd; this.twister(here, dir, (at) => { for (const m of targets()) { const d = Math.hypot(m.x - at.x, m.z - at.z); if (d < 3.5 + m.def.size * 0.3) { if (!m.boss && d > 0.6) { const nx = m.x + (at.x - m.x) / d * 0.5, nz = m.z + (at.z - m.z) / d * 0.5; if (L.walkable(nx, nz, 0.45)) { m.x = nx; m.z = nz; } } hit(m, { k: 0.3 }); } } }); break; }
       case 'thunderstorm': {
         this.cloud(here, 10, 2.6);
-        for (let k = 0; k < 6; k++) this.later(0.3 + k * 0.36, () => { const list = targets().filter((m) => Math.hypot(m.x - player.pos.x, m.z - player.pos.z) < 10); const m = list[Math.floor(Math.random() * list.length)]; const at = m ? new THREE.Vector3(m.x, 0, m.z) : player.pos.clone().add(new THREE.Vector3(rnd(-6, 6), 0, rnd(-6, 6))); this.strike(at); if (m) { hit(m, { k: 0.6 }); this.impact(m, el, 1); } sfx('zap'); });
+        this.puffs(here, 8, 2.9, 'cloud'); rain(6, 0.3, 0.36, 10, { k: 0.6 });
         break;
       }
       // -------------------------------------------------------------- ultimates (24/11): one per element, big, dear and slow to come back
       case 'inferno': {
         this.warn(here, el, 9, 0.9); this.wall(here, el, 8.6, 3.2, 1.5, { turn: 0.5, scroll: [0.4, -2.2], tile: [5, 0.7], edge: 0.18, sharp: 0.8, hold: 0.7, rise: 1.6, turns: 6, base: 0.4 }); this.wall(here, el, 4.2, 1.8, 1.3, { turn: -0.8, scroll: [-0.5, -2.6], tile: [4, 0.7], edge: 0.2, sharp: 0.9, hold: 0.7, rise: 1.4, turns: 4, alpha: 0.8, base: 0.42 });
-        this.later(0.9, () => { for (const m of near(here, 9)) { hit(m, { burn: 5, knock: 2.5 }); this.impact(m, el, 1.3); } this.explode(here, el, 9); this.pillar(here, el, 2.6, 11, 1.2); this.later(0.1, () => this.pillar(here, el, 1.3, 14, 0.9)); sfx('boom'); });
+        for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, fx0 = here.x + Math.cos(a) * 8.4, fz0 = here.z + Math.sin(a) * 8.4; this.later(rnd(0.05, 0.4), () => this.sprite('flame', new THREE.Vector3(fx0, this.y(fx0, fz0), fz0), rnd(1.7, 2.5), 1.4, { base: true, flick: true })); }
+        this.later(0.9, () => { for (const m of near(here, 9)) { hit(m, { burn: 5, knock: 2.5 }); this.impact(m, el, 1.3); this.burst(m, el); } this.explode(here, el, 9); this.mark(here, 'starcrack', 'fire', 9, 3.4, { spin: 0, hold: 0.6, boost: 1.6 }); for (let w = 1; w < 3; w++) this.later(w * 0.16, () => this.shock(here, el, 9 * (0.5 + w * 0.25), 0.6)); this.pillar(here, el, 2.6, 11, 1.2); this.later(0.1, () => this.pillar(here, el, 1.3, 14, 0.9)); sfx('boom'); });
         for (let k = 0; k < 6; k++) this.later(0.95 + k * 0.18, () => { const at = here.clone().add(new THREE.Vector3(rnd(-6, 6), 0, rnd(-6, 6))); for (const m of near(at, 2.6)) hit(m, { k: 0.3, burn: 2 }); this.explode(at, el, 3); });
         break;
       }
-      case 'absolute_zero': {
-        this.runes(here, el, 9, 1.6, true); this.shock(here, el, 10, 0.7); this.wall(here, el, 5, 2.2, 0.8, { turn: 7, scroll: [3, -0.4], tile: [3, 1.5], edge: 0.55, sharp: 0.95, alpha: 0.38, hold: 0.3 });
+      case 'absolute_zero': {      // (30/11) after the reference sheet: a big snowflake circle, frost racing out, every monster in a clear ice block (the block itself is drawn by status()), no white dome
+        this.mark(here, 'frost', 'ice', 9, 2.4, { spin: 0.15, hold: 0.7 }); this.shock(here, el, 10, 0.7);
         for (let k = 0; k < 40; k++) { const a = rnd(0, 6.28), r0 = rnd(6, 10); this.parts.one({ x: here.x + Math.cos(a) * r0, y: here.y + rnd(0.3, 2.5), z: here.z + Math.sin(a) * r0, vx: -Math.cos(a) * r0 * 2, vz: -Math.sin(a) * r0 * 2, life: 0.45, size: rnd(0.2, 0.4), size1: 0.05, color: C.core, color1: C.mid, glow: true, cell: k % 2 ? 0 : 3 }); }
-        this.later(0.45, () => { for (const m of near(here, 9)) { hit(m, { stun: 2.5, slow: 4, mark: true }); this.impact(m, el, 1.2); } this.dome(new THREE.Vector3(here.x, here.y + 0.3, here.z), el, 9, 0.9, { rim: 2.2, fill: 0.2, bulge: 0.5 }); for (let k = 0; k < 10; k++) { const a = k / 10 * 6.28 + 0.3; this.spike(here.x + Math.cos(a) * 3.4, here.z + Math.sin(a) * 3.4, rnd(1.8, 2.6)); } for (let k = 0; k < 18; k++) { const a = rnd(0, 6.28), d = rnd(5, 8.5); this.later(0.04 + k * 0.012, () => this.spike(here.x + Math.cos(a) * d, here.z + Math.sin(a) * d, rnd(1.0, 1.7))); } this.explode(here, el, 7); sfx('boom'); });
+        this.later(0.45, () => { for (const m of near(here, 9)) { hit(m, { stun: 2.5, slow: 4, mark: true }); this.impact(m, el, 1.2); this.mark(m, 'frost', 'ice', 1.6, 2.6, { spin: 0.3 }); for (let q = 0; q < 3; q++) { const a = rnd(0, 6.28); this.spike(m.x + Math.cos(a) * 1.1, m.z + Math.sin(a) * 1.1, rnd(0.45, 0.75)); } }
+          this.shock(here, el, 9.5, 0.9); this.flash(new THREE.Vector3(here.x, here.y + 1.2, here.z), el, 1.2); this.shake(0.4); for (let q = 0; q < 10; q++) { const a = rnd(0, 6.28), d = rnd(2, 8); this.sprite('snow', new THREE.Vector3(here.x + Math.cos(a) * d, here.y + rnd(0.8, 2.6), here.z + Math.sin(a) * d), rnd(0.5, 0.9), rnd(0.9, 1.5), { rise: -0.4, turn: 2, rot: 0.01 }); } sfx('boom'); });
         break;
       }
       case 'storm_eye': {
         const pull = (at) => { for (const m of near(at, 8)) { const d = Math.hypot(m.x - at.x, m.z - at.z); if (!m.boss && d > 0.8) { const nx = m.x + (at.x - m.x) / d * 0.7, nz = m.z + (at.z - m.z) / d * 0.7; if (L.walkable(nx, nz, 0.45)) { m.x = nx; m.z = nz; } } hit(m, { k: 0.22 }); } };
-        const still = new THREE.Vector3(0, 0, 0), a = here.clone(), b = here.clone().add(new THREE.Vector3(3, 0, 2));
-        this.runes(here, el, 8, 4, true); this.twister(a, still, pull, 1.5); this.twister(b, still, () => {}, 1.1); this.cyclone(here, 6, 1.2); this.shock(here, el, 8, 0.6); this.wall(here, el, 7.5, 2.2, 4, { turn: 3.5, scroll: [2.2, -0.3], tile: [1, 5], edge: 0.4, sharp: 0.8, alpha: 0.55, hold: 0.88, turns: 3, base: 0.5 }); this.shake(0.3);
+        const still = new THREE.Vector3(0, 0, 0), a = here.clone().add(new THREE.Vector3(-4.4, 0, -1.2)), b = here.clone().add(new THREE.Vector3(4.4, 0, 1.2));
+        this.runes(here, el, 8, 4, true); this.mark(here, 'swirl', 'wind', 8, 4, { spin: -1.7, hold: 0.85 }); this.twister(a, still, () => pull(here), 1.25); this.twister(b, still, () => {}, 1.25); this.puffs(here, 9, 4, 'cloud_wind'); this.shock(here, el, 8, 0.6); for (let w = 0; w < 3; w++) this.later(w * 1.25, () => this.cyclone(here, 7, 1.35)); this.shake(0.3);
         break;
       }
       case 'judgement': {
         this.cloud(here, 14, 4.4); this.runes(here, el, 10, 4.6, true);
         this.later(4.3, () => { this.pillar(player.pos, el, 2.8, 16, 1.1); this.shock(player.pos, el, 12, 0.8); this.flash(new THREE.Vector3(player.pos.x, player.pos.y + 1.5, player.pos.z), el, 2.4); this.shake(0.7); });
-        for (let k = 0; k < 14; k++) this.later(0.3 + k * 0.29, () => { const list = targets().filter((m) => Math.hypot(m.x - player.pos.x, m.z - player.pos.z) < 14), m = list[Math.floor(Math.random() * list.length)]; const at = m ? new THREE.Vector3(m.x, 0, m.z) : player.pos.clone().add(new THREE.Vector3(rnd(-10, 10), 0, rnd(-10, 10))); this.strike(at); if (m) { hit(m, { k: 0.45, stun: 0.5 }); this.impact(m, el, 1.1); } sfx('zap'); });
+        this.sky(here, 9, 4.6); this.puffs(here, 13, 4.6, 'cloud'); rain(14, 0.3, 0.29, 14, { k: 0.45, stun: 0.5 });
         break;
       }
     }
@@ -145,6 +151,35 @@ export class Spells {
     const C = PAL[el]; for (let k = 0; k < 8; k++) { const t = k / 8; this.parts.one({ x: x0 + (x - x0) * t, y: pl.pos.y + 0.6, z: z0 + (z - z0) * t, life: 0.3, size: 0.8, size1: 0.15, color: C.mid, color1: C.deep, alpha: 0.45, cell: 2 }); }
     const yaw = pl.yaw; pl.place(x, z); pl.yaw = yaw;
   }
+  // ---------------------------------------------------------------- (30/11, turn 84) toon pieces after the owner's reference sheets (docs/ref/chieu_*.webp)
+  /** A flat picture that always faces the camera (game/vfx.js toonTex): pops up, may rise, flicker or follow a monster, then fades. */
+  sprite(kind, at, size, life, o = {}) {
+    const mat = new THREE.MeshBasicMaterial({ map: V.toonTex(kind), transparent: true, depthWrite: false, toneMapped: false, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending }), geo = new THREE.PlaneGeometry(1, 1); if (o.base) geo.translate(0, 0.5, 0);
+    const m = new THREE.Mesh(geo, mat), who = o.follow || null, p = at.clone(); m.position.copy(p); m.renderOrder = o.order || 11; m.frustumCulled = false;
+    this.add(m, (f) => { const k = f.t / life, cam = this.api.camera; if (k >= 1 || (who && (who.dead || !who.g.visible))) return false;
+      if (who) m.position.set(who.x, this.y(who.x, who.z) + (o.dy || 0), who.z); else if (o.rise) m.position.y = p.y + o.rise * f.t;
+      if (cam) m.quaternion.copy(cam.quaternion); if (o.rot) m.rotateZ(o.rot + (o.turn || 0) * f.t);
+      const pop = V.overshoot(Math.min(1, f.t * (o.snap || 9))), grow = 1 + (o.grow || 0) * k, fl = o.flick ? 1 + 0.13 * Math.sin(f.t * 23 + p.x * 3) : 1, fw = o.flick ? 1 + 0.07 * Math.sin(f.t * 17 + p.z) : 1;
+      m.scale.set(size * pop * grow * fw, size * pop * grow * fl, 1); mat.opacity = (o.alpha ?? 1) * Math.min(1, (1 - k) / (o.fade ?? 0.3)); return true; });
+    return m;
+  }
+  /** A drawn mark on the ground (vfx.js markTex): under a point, or under a monster (it follows it and goes when the monster does). */
+  mark(at, kind, el, r, life, o = {}) {
+    const C = PAL[el], ice = el === 'ice', who = at && at.def ? at : null, hold = o.hold ?? 0.75, mat = V.groundMat({ core: 0xffffff, mid: o.mid ?? (ice ? 0x7fd0ff : C.core), deep: o.deep ?? (ice ? 0x2a7fe0 : C.mid) }, { kind: 'map', map: V.markTex(kind), spin: o.spin ?? 0.5, soft: 0.25, add: !ice, boost: o.boost ?? (ice ? 1.12 : 1.4) });      // ice marks are painted, not added: added light on bright grass turns white and the blue is lost
+    const m = new THREE.Mesh(V.groundGeo(r), mat), put = () => { const x = who ? who.x : at.x, z = who ? who.z : at.z; m.position.set(x, this.y(x, z) + 0.09, z); }; put(); m.renderOrder = 8;
+    this.play(m, [mat], life, (k, f) => { if (who) { if (who.dead || !who.g.visible) { f.t = 1e9; return; } put(); } mat.uniforms.uReveal.value = Math.min(1, f.t * 6); mat.uniforms.uErode.value = Math.max(0, (k - hold) / (1 - hold)) * 1.5; m.scale.setScalar(0.7 + 0.3 * V.overshoot(Math.min(1, f.t * 5))); });
+  }
+  /** The spiky star where a monster is hit. */
+  burst(m, el, k = 1) { const b = this.bulk(m); this.sprite('burst_' + el, new THREE.Vector3(m.x, this.y(m.x, m.z) + b.h * 0.55, m.z), (1.6 + b.r * 1.6) * k, 0.28, { grow: 0.35, rot: rnd(0.01, 6), snap: 16, add: el === 'thunder' }); }
+  /** A small flame sitting on a burning monster for as long as it burns. */
+  flameOn(m, sec) { const now = performance.now(); if ((m.fxFlame || 0) > now) return; m.fxFlame = now + sec * 1000; const b = this.bulk(m); this.sprite('flame', new THREE.Vector3(m.x, 0, m.z), 0.7 + b.r * 0.9, sec, { follow: m, dy: b.h * 0.8, base: true, flick: true, fade: 0.15 }); }
+  /** Storm clouds hanging in a ring over a place. */
+  puffs(at, r, life, kind) { const y = this.y(at.x, at.z) + 9; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + 0.4; this.sprite(kind, new THREE.Vector3(at.x + Math.cos(a) * r * 0.6, y + rnd(-0.6, 0.8), at.z + Math.sin(a) * r * 0.6), rnd(5.5, 7.5), life, { snap: 3, fade: 0.25, alpha: 0.92, order: 10 }); } }
+  /** The golden circle that opens in the sky over a judgement. */
+  sky(at, r, life) {
+    const mat = V.groundMat({ core: 0xffffff, mid: 0xfff0b0, deep: 0xffc23a }, { kind: 'map', map: V.circleTex('thunder'), spin: 0.3, soft: 0.25, add: true, boost: 1.6 }), m = new THREE.Mesh(V.groundGeo(r), mat), pl = this.api.player;
+    this.play(m, [mat], life, (k, f) => { m.position.set(pl.pos.x, pl.pos.y + 8.6, pl.pos.z); mat.uniforms.uReveal.value = Math.min(1, f.t * 1.6); mat.uniforms.uErode.value = Math.max(0, (k - 0.85) / 0.15) * 1.5; });
+  }
   /** The magic circle of the element under the caster: drawn round in a blink, turning, then eaten away. */
   runes(at, el, r, life = 0.95, slow = false) {
     const C = PAL[el], y = this.y(at.x, at.z) + 0.07;
@@ -162,6 +197,7 @@ export class Spells {
     spin.add(new THREE.Mesh(V.arcGeo(r * 0.42, r * 1.04, a0, sweep, 56, r * 0.06), body), new THREE.Mesh(V.arcGeo(r * 0.84, r * 1.02, a0, sweep, 56, r * 0.06), edge));
     this.play(pivot, [body, edge], life, (k) => { spin.rotation.y = 1.15 - 1.7 * V.easeOut(k * 2.4); const e = Math.max(0, (k - 0.22) / 0.78); body.uniforms.uErode.value = e * 1.5; edge.uniforms.uErode.value = Math.max(0, (k - 0.12) / 0.5) * 1.6; spin.scale.setScalar(0.82 + 0.3 * V.easeOut(k * 2)); });
     const y0 = at.y + 0.95;
+    if (el === 'fire' && o.h === undefined) for (let i = 0; i < 6; i++) { const a = yaw + (i / 5 - 0.5) * sweep * 0.7, fx0 = at.x + Math.sin(a) * r * 0.95, fz0 = at.z + Math.cos(a) * r * 0.95; this.later(i * 0.025, () => this.sprite('flame', new THREE.Vector3(fx0, at.y + 0.3, fz0), rnd(0.9, 1.5), 0.42, { base: true, flick: true, grow: 0.3 })); }      // (30/11) flame tongues along the crescent
     for (let i = 0; i < 26; i++) {
       const a = yaw + (i / 25 - 0.5) * sweep * 0.8, rr = r * rnd(0.6, 1.0), x = at.x + Math.sin(a) * rr, z = at.z + Math.cos(a) * rr, out = rnd(1, 3.5);
       if (el === 'fire') this.parts.one({ x, y: y0, z, vx: Math.sin(a) * out, vy: rnd(1, 3.4), vz: Math.cos(a) * out, life: rnd(0.4, 0.75), size: rnd(0.45, 0.85), size1: 0.12, color: i % 2 ? C.mid : C.core, color1: C.deep, glow: i % 3 === 0, alpha: 0.9, cell: 2, drag: 2 });
@@ -211,6 +247,7 @@ export class Spells {
   explode(at, el, r) {
     const gy = this.y(at.x, at.z), p = new THREE.Vector3(at.x, (at.y > 0.01 ? at.y : gy + 0.8), at.z), C = PAL[el], big = r >= 5;
     this.pop(p, el, Math.min(2.2, 1 + r * 0.25)); this.dome(new THREE.Vector3(at.x, gy + (big ? 0.3 : 0.7), at.z), el, r * (big ? 0.95 : 0.85), big ? 0.75 : 0.5, { bulge: 0.2 + r * 0.05 });
+    if (!big) { this.sprite(el === 'fire' ? 'boom' : 'burst_' + el, p, Math.min(5.5, r * 1.9), 0.34, { grow: 0.35, rot: el === 'fire' ? 0 : rnd(0, 6), snap: 14 }); if (el === 'fire') { this.mark(at, 'target', 'fire', r * 1.05, 1.1, { spin: 0.4, hold: 0.5, mid: 0xffb03a, deep: 0xff5a1a }); for (let q = 0; q < 2; q++) { const fx0 = at.x + rnd(-r, r) * 0.35, fz0 = at.z + rnd(-r, r) * 0.35; this.sprite('flame', new THREE.Vector3(fx0, this.y(fx0, fz0), fz0), rnd(0.7, 1.1), rnd(1.2, 1.9), { base: true, flick: true }); } } }
     this.shock(at, el, r * 1.35, big ? 0.75 : 0.5); if (big) this.later(0.12, () => this.shock(at, el, r * 1.1, 0.6));
     this.flash(p, el, Math.min(2.4, 0.7 + r * 0.22)); this.shake(Math.min(0.9, 0.08 + r * 0.075));
     if (el === 'fire') { this.scorch(at, Math.min(3.2, r * 0.75)); for (let i = 0; i < 6 + r * 2; i++) this.parts.one({ x: at.x + rnd(-r, r) * 0.5, y: gy + 0.2, z: at.z + rnd(-r, r) * 0.5, vy: rnd(1, 3.2), life: rnd(0.7, 1.3), size: rnd(0.7, 1.2), size1: rnd(1.6, 2.4), color: C.mid, color1: C.smoke, alpha: 0.7, cell: 2, drag: 1, fadeIn: 0.1 }); }
@@ -310,36 +347,36 @@ export class Spells {
     const g = new THREE.Group(), a = new THREE.Mesh(V.groundGeo(r * 1.2), dark), b = new THREE.Mesh(V.groundGeo(r), hot); b.position.y = 0.01; a.renderOrder = 7; b.renderOrder = 8; g.add(a, b); g.position.set(at.x, y, at.z); g.rotation.y = rnd(0, 6.28);
     this.play(g, [dark, hot], life, (k) => { dark.uniforms.uErode.value = Math.max(0, (k - 0.6) / 0.4) * 1.5; hot.uniforms.uErode.value = Math.min(1.5, k * 5); });
   }
-  /** The blizzard: frost creeping over the ground, a wall of driving snow round the hero, ice growing out of the ground. */
+  /** The blizzard (30/11, after the reference sheet): a snowflake circle on the ground, thin arcs of cold wind circling the hero and big snowflakes drifting round. No wall, no mist, no spikes. */
   blizzard(at, r, life, tick) {
-    const pl = this.api.player, C = PAL.ice; let acc = 0, sp = 0;
-    const frost = V.groundMat(C, { kind: 'disc', radius: 0.97, alpha: 0.55, spin: 0.1, tile: [3, 2], soft: 0.25, boost: 1.05 }), sign = V.groundMat({ core: 0xffffff, mid: C.core, deep: C.mid }, { kind: 'map', map: V.circleTex('ice'), spin: 0.25, soft: 0.25, add: true, boost: 1.2 });
-    const g = new THREE.Group(), a = new THREE.Mesh(V.groundGeo(r * 0.95), frost), b = new THREE.Mesh(V.groundGeo(r * 0.8), sign); b.position.y = 0.02; g.add(a, b);      // (29/11) "ice covers too much": smaller frost, thinner walls, finer crystals
-    const w1 = this.wall(at, 'ice', r * 0.78, 2.6, life, { follow: pl.pos, turn: 2.2, scroll: [1.8, -0.5], tile: [1, 7], edge: 0.55, sharp: 0.95, alpha: 0.32, hold: 0.85, turns: 2, base: 0.62 }), w2 = this.wall(at, 'ice', r * 0.45, 1.9, life, { follow: pl.pos, turn: -3, scroll: [-2.2, -0.4], tile: [1, 6], edge: 0.6, sharp: 0.95, alpha: 0.3, hold: 0.85, turns: 2, base: 0.62 }); void w1; void w2;
-    this.play(g, [frost, sign], life, (k, f) => { const p = pl.pos; g.position.set(p.x, this.y(p.x, p.z) + 0.08, p.z); const edge = Math.min(1, f.t * 3, (life - f.t) * 2); frost.uniforms.uErode.value = 0.08 + (1 - edge) * 1.3; sign.uniforms.uErode.value = (1 - edge) * 1.5; sign.uniforms.uReveal.value = Math.min(1, f.t * 3);
-      for (let i = 0; i < 9; i++) { const an = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * r * 0.8; this.parts.one({ x: p.x + Math.cos(an) * rr, y: p.y + rnd(3, 5), z: p.z + Math.sin(an) * rr, vx: rnd(-1, 1) + Math.cos(an + 1.6) * 3, vy: -rnd(3, 5), vz: rnd(-1, 1) + Math.sin(an + 1.6) * 3, life: rnd(0.8, 1.3), size: rnd(0.06, 0.14), color: C.core, color1: C.mid, cell: i % 3 ? 0 : 3, spin: rnd(-6, 6) }); }
-      if (Math.random() < 0.25) { const an = Math.random() * 6.28; this.parts.one({ x: p.x, y: p.y + 0.6, z: p.z, life: 1.1, size: 0.9, size1: 1.6, color: C.smoke, alpha: 0.18, cell: 2, orbit: { x: p.x, z: p.z, a: an, w: 2.2, r: 1, grow: r * 0.8 } }); }
-      sp += f.dt; if (sp > 0.16) { sp = 0; const an = Math.random() * 6.28, rr = rnd(1.2, r * 0.85); this.spike(p.x + Math.cos(an) * rr, p.z + Math.sin(an) * rr, rnd(0.45, 0.85)); }
+    const pl = this.api.player, C = PAL.ice; let acc = 0, sn = 0;
+    const sign = V.groundMat({ core: 0xffffff, mid: 0x7fd0ff, deep: 0x2a7fe0 }, { kind: 'map', map: V.markTex('frost'), spin: 0.25, soft: 0.25, boost: 1.12 }), g = new THREE.Group(), b = new THREE.Mesh(V.groundGeo(r * 0.92), sign), arcs = []; g.add(b);
+    for (let i = 0; i < 9; i++) { const rr = r * (0.3 + 0.62 * ((i * 5) % 9) / 8), wd = 0.1 + rr * 0.022, mat = V.toonMat({ core: 0xffffff, mid: 0x9fe2ff, deep: 0x2f8fe0 }), m = new THREE.Mesh(V.arcGeo(rr - wd, rr + wd, 0, 1.6 + (i % 3) * 0.55, 40), mat); m.position.y = 0.4 + (i % 4) * 0.5; m.rotation.y = i * 2.4; m.renderOrder = 10; g.add(m); arcs.push({ m, mat, w: 2.6 + (i % 3) * 0.8 }); }
+    this.play(g, [sign], life, (k, f) => { const p = pl.pos; g.position.set(p.x, this.y(p.x, p.z) + 0.08, p.z); const edge = Math.max(0, Math.min(1, f.t * 3, (life - f.t) * 2)); sign.uniforms.uErode.value = (1 - edge) * 1.5; sign.uniforms.uReveal.value = Math.min(1, f.t * 3);
+      for (const s of arcs) { s.m.rotation.y -= f.dt * s.w; s.mat.uniforms.uAlpha.value = edge * 0.92; }
+      for (let i = 0; i < 5; i++) { const an = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * r * 0.85; this.parts.one({ x: p.x + Math.cos(an) * rr, y: p.y + rnd(2.4, 4), z: p.z + Math.sin(an) * rr, vx: Math.cos(an + 1.6) * 3, vy: -rnd(2.5, 4), vz: Math.sin(an + 1.6) * 3, life: rnd(0.8, 1.2), size: rnd(0.06, 0.13), color: C.core, color1: C.mid, cell: i % 3 ? 0 : 3, spin: rnd(-6, 6) }); }
+      sn += f.dt; if (sn > 0.2 && edge > 0.5) { sn = 0; const an = Math.random() * 6.28, rr = rnd(1.2, r * 0.85); this.sprite('snow', new THREE.Vector3(p.x + Math.cos(an) * rr, p.y + rnd(0.6, 2.4), p.z + Math.sin(an) * rr), rnd(0.6, 1.05), rnd(0.8, 1.2), { rise: -0.5, rot: 0.01, turn: rnd(-2.5, 2.5) }); }
       acc += f.dt; if (acc >= 0.5) { acc = 0; tick(); } });
   }
-  /** Whirlwind: walls of wind spinning out from the hero, leaves and dust flung round. */
+  /** Whirlwind (30/11, after the reference sheet): clean crescents of wind spinning out round the hero, leaves and dust flung round. */
   cyclone(at, r, life) {
-    const C = PAL.wind, pl = this.api.player;
-    this.wall(at, 'wind', r * 0.55, 1.9, life, { turn: 14, scroll: [3, -0.4], tile: [1, 4], edge: 0.5, sharp: 0.75, alpha: 0.85, hold: 0.35, flare: 1.5, turns: 2, base: 0.42 });
-    this.wall(at, 'wind', r * 0.95, 1.3, life * 1.1, { turn: -10, scroll: [-2.6, -0.3], tile: [1, 5], edge: 0.5, sharp: 0.9, alpha: 0.7, hold: 0.3, flare: 1.25, turns: 2, base: 0.45 });
+    const C = PAL.wind, S = SHAPE.wind, pl = this.api.player, g = new THREE.Group(), arcs = [];
+    for (let i = 0; i < 7; i++) { const rr = r * (0.34 + 0.66 * i / 6), wd = 0.14 + rr * 0.075, mat = V.toonMat({ core: 0xffffff, mid: S.core, deep: S.mid }, { add: i % 2 === 0 }), m = new THREE.Mesh(V.arcGeo(rr - wd, rr + wd, 0, 2.2 + (i % 3) * 0.6, 44), mat); m.position.y = 0.3 + (i % 3) * 0.45; m.rotation.y = i * 1.9; m.renderOrder = 10; g.add(m); arcs.push({ m, mat, w: 13 - i * 0.9 }); }
+    g.position.set(at.x, this.y(at.x, at.z), at.z);
+    this.play(g, [], life, (k, f) => { const grow = 0.45 + 0.6 * V.easeOut(k * 2.2), a = Math.min(1, k * 8) * (1 - Math.max(0, (k - 0.55) / 0.45)); g.scale.set(grow, 1, grow); for (const s of arcs) { s.m.rotation.y -= f.dt * s.w; s.mat.uniforms.uAlpha.value = a; } });
     for (let i = 0; i < 56; i++) { const a = i / 56 * 6.28; this.parts.one({ x: at.x, y: at.y + rnd(0.2, 1.9), z: at.z, life: life * rnd(0.7, 1.1), size: rnd(0.12, 0.3), color: i % 4 === 0 ? 0x7cc24a : i % 3 ? C.mid : 0xc8a050, color1: C.deep, cell: 4, spin: 14, orbit: { x: pl.pos.x, z: pl.pos.z, a, w: 9, r: 0.8, grow: r * 1.6 } }); }
     for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; this.parts.one({ x: at.x, y: at.y + 0.15, z: at.z, life: life * 0.9, size: 0.9, size1: 1.8, color: 0xd8c8a0, alpha: 0.35, cell: 2, orbit: { x: pl.pos.x, z: pl.pos.z, a, w: 5, r: 0.6, grow: r * 2.2 } }); }
   }
-  /** Tornado: a leaning funnel of wind (three sleeves turning at different speeds) that walks forward and pulls monsters in. */
+  /** Tornado (30/11, after the reference sheet): four clean spiral bands winding up a funnel, with gaps between them, over a faint sleeve; it walks forward and pulls monsters in. */
   twister(from, dir, tick, size = 1) {
-    const C = PAL.wind, at = from.clone(), life = 4; let acc = 0;
-    const mk = (r0, r1, h, o) => { const mat = V.bandMat(SHAPE.wind, { heat: 0.62, tile: o.tile, scroll: o.scroll, edge: 0.5, sharp: o.sharp, taper: [0, 0], soft: 0.22, alpha: o.alpha, boost: 1.08 }); return { mat, mesh: new THREE.Mesh(V.wallGeo(r0 * size, r1 * size, h * size, 44, 3), mat), w: o.w, base: o.base }; };
-    const sleeves = [mk(0.35, 2.3, 6, { tile: [0.7, 6], scroll: [1.6, -0.9], sharp: 0.55, alpha: 0.95, w: 9, base: 0.42 }), mk(0.6, 2.9, 5.2, { tile: [1, 4], scroll: [-1.2, -0.6], sharp: 0.9, alpha: 0.6, w: -6, base: 0.5 }), mk(0.2, 1.4, 6.4, { tile: [0.5, 8], scroll: [2.2, -1.4], sharp: 0.7, alpha: 0.95, w: 13, base: 0.38 })];
-    const g = new THREE.Group(); for (const s of sleeves) g.add(s.mesh);
+    const C = PAL.wind, S = SHAPE.wind, at = from.clone(), life = 4; let acc = 0;
+    const g = new THREE.Group(), bands = [];
+    for (let i = 0; i < 4; i++) { const mat = V.toonMat({ core: 0xeafff0, mid: S.mid, deep: S.deep }), m = new THREE.Mesh(V.helixGeo(0.45 * size, (2.0 + (i % 2) * 0.5) * size, 6 * size, 2.2, 0.8 * size, 84), mat); m.rotation.y = i * Math.PI / 2; m.renderOrder = 10; g.add(m); bands.push({ m, mat, w: 7 + (i % 2) * 2 }); }
+    const sm = V.bandMat(SHAPE.wind, { heat: 0.62, tile: [0.7, 6], scroll: [1.6, -0.9], edge: 0.5, sharp: 0.6, taper: [0, 0], soft: 0.22, alpha: 0.3, boost: 1.05 }), sleeve = new THREE.Mesh(V.wallGeo(0.3 * size, 1.8 * size, 6 * size, 44, 3), sm); g.add(sleeve);
     const dust = V.groundMat({ core: 0xf0e8c8, mid: 0xc8b890, deep: 0x8a7a58 }, { kind: 'disc', radius: 0.9, alpha: 0.5, spin: 1.4, tile: [3, 1], soft: 0.3 }), base = new THREE.Mesh(V.groundGeo(3.2 * size), dust); base.position.y = 0.08; g.add(base);
-    this.play(g, [...sleeves.map((s) => s.mat), dust], life, (k, f) => { const nx = at.x + dir.x * 4.5 * f.dt, nz = at.z + dir.z * 4.5 * f.dt; if (L.walkable(nx, nz, 0.5)) { at.x = nx; at.z = nz; } const y = this.y(at.x, at.z);
-      g.position.set(at.x, y, at.z); g.rotation.x = Math.sin(f.t * 2.3) * 0.07; g.rotation.z = Math.cos(f.t * 1.7) * 0.07; const grow = V.easeOut(k * 6), end = Math.max(0, (k - 0.85) / 0.15);
-      for (const s of sleeves) { s.mesh.rotation.y += f.dt * s.w; s.mesh.scale.set(grow, grow, grow); s.mat.uniforms.uErode.value = s.base + end * 1.3; } dust.uniforms.uErode.value = 0.1 + end * 1.4;
+    this.play(g, [sm, dust], life, (k, f) => { const nx = at.x + dir.x * 4.5 * f.dt, nz = at.z + dir.z * 4.5 * f.dt; if (L.walkable(nx, nz, 0.5)) { at.x = nx; at.z = nz; } const y = this.y(at.x, at.z);
+      g.position.set(at.x, y, at.z); g.rotation.x = Math.sin(f.t * 2.3) * 0.07; g.rotation.z = Math.cos(f.t * 1.7) * 0.07; const grow = Math.max(0.01, V.easeOut(k * 6)), end = Math.max(0, (k - 0.85) / 0.15);
+      for (const b of bands) { b.m.rotation.y -= f.dt * b.w; b.m.scale.set(grow, grow, grow); b.mat.uniforms.uAlpha.value = (1 - end) * 0.95; } sleeve.rotation.y += f.dt * 9; sleeve.scale.set(grow, grow, grow); sm.uniforms.uErode.value = 0.5 + end * 1.3; dust.uniforms.uErode.value = 0.1 + end * 1.4;
       for (let i = 0; i < 7; i++) { const h = Math.random() * 5 * size, a = Math.random() * 6.28; this.parts.one({ x: at.x, y: y + h, z: at.z, vy: 1.5, life: rnd(0.5, 0.9), size: rnd(0.12, 0.32), color: i % 3 === 0 ? 0x7cc24a : i % 2 ? C.mid : 0x8a6a3a, color1: C.deep, cell: 4, spin: 15, orbit: { x: at.x, z: at.z, a, w: 7, r: (0.5 + h * 0.4) * size, grow: 0.5 } }); }
       acc += f.dt; if (acc >= 0.5) { acc = 0; tick(at); } });
   }

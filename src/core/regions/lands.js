@@ -307,7 +307,7 @@ const CITY_DECOR = [
 ];
 const city = makeRegion({
   name: 'city', title: 'Future City', land: true, size: 200, playRadius: 82, seed: 20261204, trees: 0, rocks: 0, roughness: 0.12, ...DRY,
-  palette: { a: 0xb9bfc4, b: 0xc9cdd0, far: 0x9aa4ae, path: 0x3b444f, dirt: 0x59636f, sand: 0xd0dae4, rock: 0x7a8694, rockL: 0x9aa6b4 }, flora: 'none', noCobbles: true,      // smooth dark roads, not village cobbles
+  palette: { a: 0xcfc8ea, b: 0xdcd6f2, far: 0xb4aedc, path: 0x7a74ae, dirt: 0x9690c4, sand: 0xe4def6, rock: 0x8a84b8, rockL: 0xaaa4d0 }, flora: 'none', noCobbles: true,      // (30/11) a lavender plaza with purple lanes, as in the owner's picture      // smooth dark roads, not village cobbles
  
   landmarks: [
     { id: 'station', en: 'station', vi: 'nhà ga', label: 'Sky Station', x: 0, z: 50, spot: [0, 46] },

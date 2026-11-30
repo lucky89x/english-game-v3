@@ -154,7 +154,29 @@ export async function landExtras(add, loadModel, shadowed) {
     const glassBox = (w, h, d, x, y, z, col) => { const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(), pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv;
       for (let i = 0; i < pos.count; i++) { const nx = Math.abs(nor.getX(i)), nz = Math.abs(nor.getZ(i)), py = pos.getY(i) + h / 2; uv.setXY(i, nx > 0.5 ? (pos.getZ(i) + d / 2) / 3.2 : nz > 0.5 ? (pos.getX(i) + w / 2) / 3.2 : 0.02, nx > 0.5 || nz > 0.5 ? py / 3.4 : 0.02); }
       glass.push([put(g, x, y + h / 2, z), col]); };
+    // (30/11) "the future city is boring; I want it like the picture" (docs/ref/city_style.webp): an arcade town. The blocks along the avenues
+    // are chunky cream shops with coloured roofs, glowing shop windows, big neon signs in English and giant game buttons on their walls;
+    // the glass towers stay only as the skyline behind them. Signs: one atlas (signsTex), each sign a lit panel.
+    const signs = [], B = (w, h, d) => new THREE.BoxGeometry(w, h, d).toNonIndexed(), box = (list, w, h, d, x, y, z, col, ry = 0) => list.push([put(B(w, h, d), x, y, z, 0, ry, 0), col]);
+    const sign = (cell, wd, ht, x, y, z, ry) => { const g = new THREE.PlaneGeometry(wd, ht).toNonIndexed(), uv = g.attributes.uv, u0 = (cell % 4) / 4, v0 = 1 - (Math.floor(cell / 4) + 1) / 4; for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) / 4, v0 + uv.getY(i) / 4); signs.push([put(g, x, y, z, 0, ry, 0), 0xffffff]); };
+    let bi = 0;
     for (const [x, z, w, d, h, col] of R.towers || []) {
+      if (Math.abs(x) < 30 && Math.abs(z) < 60) {
+        const y = gy(x, z), k = bi++, H = Math.min(15, Math.max(8.5, h * 0.36)), dark = k % 4 === 3, wall = dark ? 0x4a3f78 : [0xf4e8d2, 0xf1e4ec, 0xf6eccf][k % 3], trim = [0xff9a3a, 0x3fc8d8, 0xff6fa8, 0xffc23a][k % 4], roof = dark ? 0x2f2752 : [0x9a6a3a, 0x7a6ab0, 0xb0703a][k % 3];
+        const W = w + 1, D = d + 1, sx = x > 0 ? -1 : 1, sz = z > 14 ? -1 : 1, yS = y + H * 0.52 + 2.3;      // sx, sz: the walls that look at the main avenue and at the square
+        box(body, W + 0.7, 0.5, D + 0.7, x, y + 0.25, z, 0x8a84b8); box(body, W, H, D, x, y + H / 2, z, wall); box(body, W + 0.9, 0.8, D + 0.9, x, y + H + 0.4, z, roof); box(body, W + 0.4, 0.5, D + 0.4, x, y + H * 0.52, z, trim); box(body, W - 2, 1.2, D - 2, x, y + H + 1.2, z, wall);
+        box(lights, W + 0.08, 2.5, D + 0.08, x, y + 2.0, z, dark ? 0xffd24a : 0x4ab8dc); box(body, W + 0.5, 0.3, D + 0.5, x, y + 3.4, z, trim);      // the glowing shop windows and the awning over them
+        for (const q of [-0.5, -0.25, 0, 0.25, 0.5]) { box(body, 0.55, 2.6, D + 0.14, x + q * W * 0.98, y + 2.0, z, wall); box(body, W + 0.14, 2.6, 0.55, x, y + 2.0, z + q * D * 0.98, wall); } box(body, W + 0.16, 0.5, D + 0.16, x, y + 0.95, z, wall);      // piers between the windows
+        for (const q of [-1, 0, 1]) { box(lights, 0.12, 1.5, 1.3, x - sx * (W / 2 + 0.02), y + H * 0.78, z + q * D * 0.3, 0xffe9a8); box(lights, 1.3, 1.5, 0.12, x + q * W * 0.3, y + H * 0.78, z - sz * (D / 2 + 0.02), 0x9fe8ff); }      // upstairs windows on the back walls
+        if (k % 3 === 1) {      // giant game buttons on the wall that looks at the avenue: a cross on the left, four coloured buttons on the right
+          const fx = x + sx * (W / 2 + 0.12), cy = yS - 0.2; box(body, 0.3, 0.8, 2.6, fx, cy, z - D * 0.24, 0x4a4466); box(body, 0.3, 2.6, 0.8, fx, cy, z - D * 0.24, 0x4a4466);
+          [[0, 1, 0xffd23a], [1, 0, 0xe2483e], [0, -1, 0x4ac86a], [-1, 0, 0x3a8ae8]].forEach(([a2, b2, c2]) => { const g = new THREE.CylinderGeometry(0.62, 0.62, 0.34, 16).toNonIndexed(); body.push([put(g, fx, cy + b2 * 0.95, z + D * 0.24 + a2 * 0.95, 0, 0, Math.PI / 2), c2]); });
+        } else sign(k % 8, Math.min(D - 0.6, 7), Math.min(D - 0.6, 7) * 0.5, x + sx * (W / 2 + 0.07), yS, z, sx * Math.PI / 2);
+        sign((k + 3) % 8, Math.min(W - 0.6, 7), Math.min(W - 0.6, 7) * 0.5, x, yS, z + sz * (D / 2 + 0.07), sz > 0 ? 0 : Math.PI);
+        box(lights, 0.2, 2.8, 0.2, x + W * 0.3, y + H + 2.9, z - D * 0.2, trim); body.push([put(new THREE.SphereGeometry(0.45, 10, 8).toNonIndexed(), x + W * 0.3, y + H + 4.5, z - D * 0.2), trim]);      // a mast with a ball on the roof
+        for (const q of [-1, 1]) { const tx2 = x + sx * (W / 2 + 0.9), tz2 = z + q * (D / 2 - 0.6), ty2 = gy(tx2, tz2); box(body, 0.9, 0.5, 0.9, tx2, ty2 + 0.25, tz2, 0xb8b0dc); body.push([put(new THREE.ConeGeometry(0.62, 2.0, 10).toNonIndexed(), tx2, ty2 + 1.5, tz2), 0x5fbe5a]); }      // little cone trees in tubs by the door
+        continue;
+      }
       const y = gy(x, z), tall = h > 26, base = 4.2, upper = tall ? h * 0.32 : 0, tint = new THREE.Color(col).lerp(new THREE.Color(0xdfe9f4), 0.72).getHex();
       body.push([put(new THREE.BoxGeometry(w + 1.6, base, d + 1.6).toNonIndexed(), x, y + base / 2, z), 0xe6ecf3]);      // podium
       lights.push([put(new THREE.BoxGeometry(w + 1.7, 0.9, d + 1.7).toNonIndexed(), x, y + 2.4, z), col]);      // the shop windows' glowing band
@@ -166,14 +188,41 @@ export async function landExtras(add, loadModel, shadowed) {
       else { lights.push([put(new THREE.BoxGeometry(0.25, 5, 0.25).toNonIndexed(), x + tw * 0.25, top + 3, z), col]); body.push([put(new THREE.CylinderGeometry(1.1, 1.1, 0.2, 14).toNonIndexed(), x - tw * 0.2, top + 0.72, z - td * 0.15), 0x9aa6b4]); }      // an antenna and a landing pad
       for (let fy = base + 6.8; fy < h - upper - 1; fy += 6.8) lights.push([put(new THREE.BoxGeometry(w + 0.08, 0.16, d + 0.08).toNonIndexed(), x, y + fy, z), col]);      // thin neon lines
     }
-    // the Solar Tower in the middle of the main avenue: a white shaft, a ring that turns, a little sun on top
-    const tx = 0, tz = -12, ty = gy(tx, tz); body.push([put(new THREE.CylinderGeometry(2.2, 3.6, 44, 14).toNonIndexed(), tx, ty + 22, tz), 0xe8eef6]); body.push([put(new THREE.CylinderGeometry(4.4, 4.4, 1, 18).toNonIndexed(), tx, ty + 0.5, tz), 0x9aa6b4]);
-    add(shadowed(mergedC(body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.3 })))); add(mergedC(lights, new THREE.MeshBasicMaterial({ vertexColors: true })));
+    // the Solar Tower in the middle of the main avenue (30/11: a giant game console on a stepped purple base, as in the picture): a screen with
+    // glowing lines, a cross and two buttons under it, neon seams down the shaft; a little sun turns over it. Both faces look the same.
+    const tx = 0, tz = -12, ty = gy(tx, tz);
+    box(body, 11, 1.2, 8, tx, ty + 0.6, tz, 0x6a5cb0); box(body, 9, 2.2, 6.6, tx, ty + 2.3, tz, 0x8474c8); box(body, 5.2, 12, 3.6, tx, ty + 9.4, tz, 0xf2ecf6); box(body, 7.4, 13, 4.2, tx, ty + 21.9, tz, 0xf6f0fa); box(body, 7.9, 0.7, 4.7, tx, ty + 28.7, tz, 0xcfc6e6); box(body, 5.8, 0.6, 4.0, tx, ty + 15.4, tz, 0xcfc6e6);
+    for (const q of [-1, 1]) { const fz = tz + q * 2.14;
+      box(body, 5.8, 4.8, 0.2, tx, ty + 24.8, fz, 0x2a2050); for (let i = 0; i < 3; i++) box(lights, 3.8 - i * 0.9, 0.36, 0.1, tx - i * 0.45, ty + 25.9 - i * 1.0, fz + q * 0.12, i === 1 ? 0xffd24a : 0xff8a3a);      // the screen and its glowing lines
+      box(body, 1.9, 0.6, 0.22, tx - q * 1.7, ty + 19.6, fz, 0x4a4466); box(body, 0.6, 1.9, 0.22, tx - q * 1.7, ty + 19.6, fz, 0x4a4466);      // the cross
+      for (const [bx, by] of [[1.2, 19.2], [2.3, 20.0]]) body.push([put(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 14).toNonIndexed(), tx + q * bx, ty + by, fz, Math.PI / 2, 0, 0), 0xd85a9a]);
+      for (let i = 0; i < 3; i++) box(body, 0.9, 0.14, 0.2, tx + q * 1.9, ty + 17.6 - i * 0.4, fz, 0x9a94b8);      // the speaker slits
+      const sf = tz + q * 1.84; for (const e of [-1, 1]) box(lights, 0.22, 11.4, 0.1, tx + e * 1.3, ty + 9.5, sf, 0xff9a3a); box(lights, 2.8, 0.22, 0.1, tx, ty + 15.0, sf, 0xff9a3a);      // neon seams down the shaft
+      box(body, 2.6, 2.4, 0.3, tx, ty + 4.6, tz + q * 3.2, 0x2a2050); box(lights, 3.0, 0.2, 0.34, tx, ty + 5.9, tz + q * 3.2, 0xffc23a); }      // the dark doorway in the base
+    add(shadowed(mergedC(body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.02 }))));      // (30/11) matte: with metal in it the cream walls of the arcade shops turned grey add(mergedC(lights, new THREE.MeshBasicMaterial({ vertexColors: true })));
     const winTex = windowsTex(); add(shadowed(mergedUV(glass, new THREE.MeshStandardMaterial({ vertexColors: true, map: winTex, emissiveMap: winTex, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.2, metalness: 0.35 }))));
     add(streets(R, gy));
     for (const [kx, kz, ry] of R.kiosks || []) add(shadowed(kiosk(kx, gy(kx, kz), kz, ry)));
-    const sun = new THREE.Mesh(new THREE.SphereGeometry(4.2, 18, 12), new THREE.MeshBasicMaterial({ color: 0xffe27a, fog: false })); sun.position.set(tx, ty + 49, tz); add(sun);
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(7, 0.3, 6, 40), new THREE.MeshBasicMaterial({ color: 0x8affc8 })); halo.position.copy(sun.position); halo.userData.update = (t) => { halo.rotation.set(1.2 + Math.sin(t * 0.4) * 0.3, t * 0.6, 0); }; add(halo);
+    const signTex = signsTex(); if (signs.length) add(mergedUV(signs, new THREE.MeshBasicMaterial({ map: signTex, vertexColors: true, toneMapped: false })));
+    // giant game pads floating in the sky and soap bubbles drifting over the streets
+    const padOf = (cA, cB) => { const ps = [], S2 = (r, x, y, z, c, sx2 = 1, sy2 = 1, sz2 = 1) => { const g = new THREE.SphereGeometry(r, 14, 10).toNonIndexed(); g.scale(sx2, sy2, sz2); ps.push([put(g, x, y, z), c]); };
+      S2(1.9, 0, 0, 0, 0xf4f0fa, 1.7, 0.85, 0.5); S2(1.6, -2.7, -0.7, 0, cA, 1, 1.25, 0.6); S2(1.6, 2.7, -0.7, 0, cB, 1, 1.25, 0.6);
+      ps.push([put(B(1.5, 0.45, 0.3), -2.5, 0.1, 0.95), 0x4a4466]); ps.push([put(B(0.45, 1.5, 0.3), -2.5, 0.1, 0.95), 0x4a4466]);
+      [[0, 0.6, 0xffd23a], [0.6, 0, 0xe2483e], [0, -0.6, 0x4ac86a], [-0.6, 0, 0x3a8ae8]].forEach(([dx2, dy2, c]) => ps.push([put(new THREE.CylinderGeometry(0.3, 0.3, 0.3, 12).toNonIndexed(), 2.5 + dx2, 0.1 + dy2, 0.95, Math.PI / 2, 0, 0), c]));
+      for (const q of [-1, 1]) ps.push([put(new THREE.CylinderGeometry(0.36, 0.36, 0.4, 12).toNonIndexed(), q * 0.9, -0.5, 0.95, Math.PI / 2, 0, 0), 0x6a6488]);
+      return mergedC(ps, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 })); };
+    [[-40, 36, 22, 3.4, 0xff9ac8, 0x8ae0a0, 0.5], [46, 31, 4, 3.0, 0x7ab8ff, 0xffe27a, -0.7], [8, 44, -66, 3.8, 0xc8a0ff, 0xffb070, 0.1]].forEach(([px, py, pz, sc, cA, cB, ry], i) => { const m = padOf(cA, cB); m.castShadow = false; m.position.set(px, py, pz); m.scale.setScalar(sc); m.rotation.set(-0.35, ry, 0.15); m.userData.far = true; m.userData.update = (t) => { m.position.y = py + Math.sin(t * 0.5 + i * 2) * 1.2; m.rotation.z = 0.15 + Math.sin(t * 0.35 + i) * 0.08; }; add(m); });
+    { const bub = new THREE.Group(), br = mulberry32(77), film = new THREE.MeshBasicMaterial({ color: 0xd8f0ff, transparent: true, opacity: 0.22, depthWrite: false }), rim = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false });
+      for (let i = 0; i < 10; i++) { const r = 1.3 + br() * 1.6, g = new THREE.Group(), a = br() * 6.283, d2 = 10 + br() * 50; g.add(new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), film)); const hi = new THREE.Mesh(new THREE.SphereGeometry(r * 0.16, 8, 6), rim); hi.position.set(-r * 0.45, r * 0.5, r * 0.5); g.add(hi);
+        const toy = new THREE.Mesh(i % 2 ? new THREE.OctahedronGeometry(r * 0.38) : new THREE.TorusGeometry(r * 0.3, r * 0.1, 6, 14), new THREE.MeshBasicMaterial({ color: [0xff8ad8, 0xffd24a, 0x8affc8, 0x6ad8ff][i % 4] })); g.add(toy); g.position.set(Math.cos(a) * d2, 12 + br() * 16, Math.sin(a) * d2); g.userData = { y: g.position.y, p: br() * 6, toy }; bub.add(g); }
+      bub.userData.update = (t) => { for (const g of bub.children) { g.position.y = g.userData.y + Math.sin(t * 0.4 + g.userData.p) * 1.5; g.userData.toy.rotation.y = t + g.userData.p; } }; add(bub); }
+    // hologram boards by the main avenue (walk-through; pictures only, because a turning board shows its words mirrored from behind): a cyan panel with a pixel sign, turning slowly on a ring of light
+    { const holoM = new THREE.MeshBasicMaterial({ map: signTex, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }), ringM = new THREE.MeshBasicMaterial({ color: 0x6ad8ff });
+      [[-3.6, 30, 6], [3.6, 50, 0], [3.6, 10, 6], [-3.6, -34, 0]].forEach(([hx, hz, cell], i) => { const g = new THREE.Group(), pg = new THREE.PlaneGeometry(2.2, 1.1), uv = pg.attributes.uv, u0 = (cell % 4) / 4, v0 = 1 - (Math.floor(cell / 4) + 1) / 4; for (let q = 0; q < uv.count; q++) uv.setXY(q, u0 + uv.getX(q) / 4, v0 + uv.getY(q) / 4);
+        const pl = new THREE.Mesh(pg, holoM); pl.position.y = 2.3; g.add(pl); const rg = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.05, 6, 24), ringM); rg.rotation.x = Math.PI / 2; rg.position.y = 0.12; g.add(rg); const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.7, 6), ringM); beam.position.y = 0.95; g.add(beam);
+        g.position.set(hx, gy(hx, hz), hz); g.userData.update = (t) => { pl.rotation.y = t * 0.6 + i; pl.position.y = 2.3 + Math.sin(t * 1.4 + i) * 0.08; }; add(g); }); }
+    const sun = new THREE.Mesh(new THREE.SphereGeometry(2.4, 18, 12), new THREE.MeshBasicMaterial({ color: 0xffe27a, fog: false })); sun.position.set(tx, ty + 33.5, tz); add(sun);
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.22, 6, 40), new THREE.MeshBasicMaterial({ color: 0x8affc8 })); halo.position.copy(sun.position); halo.userData.update = (t) => { halo.rotation.set(1.2 + Math.sin(t * 0.4) * 0.3, t * 0.6, 0); }; add(halo);
     // the sky train: a rail on tall legs all round the city, three cars that never stop
     const rail = [], RR = 74, RY = 15;
     { const g = new THREE.TorusGeometry(RR, 0.4, 5, 120); g.rotateX(Math.PI / 2); rail.push([put(g.toNonIndexed(), 0, RY, 0), 0xdfe6ee]); }
@@ -214,6 +263,20 @@ function windowsTex() {
   g.fillStyle = '#26364a'; g.fillRect(0, 0, 256, 256);
   for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const v = r(); g.fillStyle = v < 0.26 ? '#ffe7a8' : v < 0.44 ? '#bdeeff' : '#34485f'; g.fillRect(i * 32 + 4, j * 32 + 5, 24, 20); g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(i * 32 + 4, j * 32 + 5, 24, 3); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+/** (30/11) The neon signs of the arcade town: 8 panels on one sheet (4 across; each 256 x 128): pixel creatures, English words, icons. */
+function signsTex() {
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const c = cv.getContext('2d');
+  const panel = (i, glow, draw) => { const x = (i % 4) * 256, y = Math.floor(i / 4) * 128; c.save(); c.translate(x, y); c.fillStyle = '#241a4a'; c.fillRect(0, 0, 256, 128); c.strokeStyle = glow; c.lineWidth = 6; c.shadowColor = glow; c.shadowBlur = 12; c.strokeRect(8, 8, 240, 112); c.fillStyle = glow; draw(); c.restore(); };
+  const word = (t) => { c.font = '900 ' + (t.length > 5 ? 50 : 62) + 'px "Trebuchet MS", "Nunito", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, 128, 68); };
+  const bug = (px, py, col, rows) => { c.fillStyle = col; c.shadowColor = col; rows.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === '#') c.fillRect(px + i * 8, py + j * 8, 8, 8); })); };
+  const A = ['..#..#..', '.######.', '##.##.##', '########', '.#.##.#.', '#......#'], Bg = ['.##..##.', '########', '#.####.#', '########', '..#..#..', '.#....#.'];
+  panel(0, '#7af0a0', () => { bug(28, 40, '#7af0a0', A); bug(98, 40, '#ff8ad8', Bg); bug(168, 40, '#ffe27a', A); });
+  panel(1, '#ffe27a', () => word('PLAY')); panel(2, '#ff8ad8', () => word('ARCADE')); panel(3, '#6ad8ff', () => word('GAME ON'));
+  panel(4, '#8affc8', () => word('ROBOT')); panel(5, '#ffb070', () => word('HELLO!'));
+  panel(6, '#6ad8ff', () => { c.fillStyle = '#ff6f8a'; c.shadowColor = '#ff6f8a'; c.beginPath(); c.moveTo(64, 96); c.bezierCurveTo(10, 56, 40, 20, 64, 46); c.bezierCurveTo(88, 20, 118, 56, 64, 96); c.fill(); c.fillStyle = '#ffe27a'; c.shadowColor = '#ffe27a'; c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 15 : 36; c[k ? 'lineTo' : 'moveTo'](190 + Math.cos(a) * r, 64 + Math.sin(a) * r); } c.closePath(); c.fill(); });
+  panel(7, '#ffd24a', () => word('SHOP'));
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 /** mergedC with the uv of each part kept (for the window texture). */
 function mergedUV(parts, mat) {

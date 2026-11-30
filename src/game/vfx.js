@@ -162,3 +162,72 @@ export function stripGeo(pts, width, camera) {
 /** Easing used everywhere: fast out, a little past the end and back (things pop instead of sliding). */
 export const easeOut = (k) => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
 export const overshoot = (k) => { k = Math.min(1, Math.max(0, k)); const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+
+// ---------------------------------------------------------------- (30/11, turn 84) toon pieces after the owner's reference sheets (docs/ref/chieu_*.webp)
+/** Ground marks drawn in white (their alpha is the shape; groundMat kind 'map' colours them): 'target' = the ring under something that is
+ *  about to be hit, 'frost' = a snowflake circle, 'starcrack' = cracks running out like a star, 'swirl' = three spiral arms. */
+export function markTex(kind) {
+  const key = 'mark_' + kind; if (cache[key]) return cache[key];
+  const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d'); c.translate(S / 2, S / 2);
+  c.strokeStyle = '#fff'; c.fillStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; c.shadowColor = '#fff'; c.shadowBlur = 12;
+  const line = (x0, y0, x1, y1, w) => { c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
+  if (kind === 'target') {
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; c.lineWidth = 9; c.beginPath(); c.arc(0, 0, 232, a + 0.2, a + Math.PI / 2 - 0.2); c.stroke(); c.save(); c.rotate(a); c.beginPath(); c.moveTo(244, 0); c.lineTo(214, -14); c.lineTo(196, 0); c.lineTo(214, 14); c.closePath(); c.fill(); c.restore(); }
+    c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 196, 0, 7); c.stroke();
+  } else if (kind === 'frost') {
+    c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 240, 0, 7); c.stroke(); c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, 222, 0, 7); c.stroke(); c.beginPath(); c.arc(0, 0, 120, 0, 7); c.stroke();
+    for (let k = 0; k < 6; k++) { c.save(); c.rotate(k * Math.PI / 3); line(0, 0, 0, -214, 6); for (const [d, l] of [[80, 34], [130, 44], [176, 30]]) { line(0, -d, -l, -d - l * 0.8, 4); line(0, -d, l, -d - l * 0.8, 4); } c.rotate(Math.PI / 6); c.beginPath(); c.moveTo(0, -200); c.lineTo(9, -186); c.lineTo(0, -172); c.lineTo(-9, -186); c.closePath(); c.fill(); line(0, -30, 0, -112, 3); c.restore(); }
+  } else if (kind === 'starcrack') {
+    let seed = 7; const rr = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 11; k++) { let a = k / 11 * 6.283 + rr() * 0.3, x = 0, y = 0; const len = 150 + rr() * 95, n = 6; for (let i = 0; i < n; i++) { const t = (i + 1) / n, an = a + (rr() - 0.5) * 0.9, nx = Math.cos(an) * len * t, ny = Math.sin(an) * len * t; line(x, y, nx, ny, 13 * (1 - t) + 2); if (i === 2 || i === 4) line(nx, ny, nx + Math.cos(an + 0.9) * 34, ny + Math.sin(an + 0.9) * 34, 3); x = nx; y = ny; } }
+    c.beginPath(); c.arc(0, 0, 26, 0, 7); c.fill();
+  } else {      // swirl
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 60; i++) { const t = i / 60, t1 = (i + 1) / 60, a = k * 2.094 + t * 4.4, a1 = k * 2.094 + t1 * 4.4, r = 26 + 214 * t, r1 = 26 + 214 * t1; line(Math.cos(a) * r, Math.sin(a) * r, Math.cos(a1) * r1, Math.sin(a1) * r1, 3 + 12 * Math.sin(t * Math.PI)); }
+  }
+  return (cache[key] = canvasTex(cv, false));
+}
+/** Small coloured toon pictures for billboards (drawn flat, no outline): 'flame', 'boom' (a puffy blast), 'burst_fire|ice|wind|thunder'
+ *  (a spiky star where something is hit), 'cloud' / 'cloud_wind' (storm clouds), 'snow' (a snowflake), 'cut' (the white line of a wind blade). */
+export function toonTex(kind) {
+  const key = 'toon_' + kind; if (cache[key]) return cache[key];
+  const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d');
+  const disc = (x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+  const star = (n, R, r, col, turn = 0) => { c.fillStyle = col; c.beginPath(); for (let i = 0; i < n * 2; i++) { const a = turn + i * Math.PI / n, rad = i % 2 ? r : R * (0.72 + 0.28 * ((i * 7) % 5) / 4); c[i ? 'lineTo' : 'moveTo'](128 + Math.cos(a) * rad, 128 + Math.sin(a) * rad); } c.closePath(); c.fill(); };
+  if (kind === 'flame') {
+    const flame = (k, col) => { c.save(); c.translate(128, 248); c.scale(k, k); c.fillStyle = col; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-95, -10, -100, -110, -48, -150); c.bezierCurveTo(-52, -120, -30, -105, -22, -120); c.bezierCurveTo(-30, -180, 0, -215, 22, -240); c.bezierCurveTo(14, -190, 52, -170, 60, -130); c.bezierCurveTo(70, -150, 66, -170, 62, -182); c.bezierCurveTo(105, -140, 100, -20, 0, 0); c.closePath(); c.fill(); c.restore(); };
+    flame(1, '#e8421a'); flame(0.78, '#ff8a1e'); flame(0.55, '#ffc93a'); flame(0.3, '#fff3c4');
+  } else if (kind === 'boom') {
+    for (let k = 0; k < 9; k++) disc(128 + Math.cos(k * 0.7) * 62, 128 + Math.sin(k * 0.7) * 62, 44, '#ff6a1a');
+    for (let k = 0; k < 8; k++) disc(128 + Math.cos(k * 0.79 + 0.3) * 42, 128 + Math.sin(k * 0.79 + 0.3) * 42, 42, '#ffa62a');
+    disc(128, 128, 58, '#ffd65a'); disc(128, 128, 32, '#fff6d0');
+  } else if (kind.startsWith('burst_')) {
+    const P = { fire: ['#ff5a1a', '#ffb02e', '#fff3c4', 12], ice: ['#3f9ae8', '#9fe2ff', '#ffffff', 9], wind: ['#2fae62', '#9af0b4', '#ffffff', 10], thunder: ['#8a5cf0', '#ffe84a', '#ffffff', 11] }[kind.slice(6)] || ['#888', '#ccc', '#fff', 10];
+    star(P[3], 124, 34, P[0]); star(P[3], 96, 28, P[1], 0.12); star(P[3], 56, 18, P[2], 0.05);
+  } else if (kind === 'cloud' || kind === 'cloud_wind') {
+    const P = kind === 'cloud' ? ['#3d2f78', '#5c4aa8', '#8f7fdc'] : ['#1f5a3c', '#2f8a5a', '#6fcf96'];
+    for (const [x, y, r] of [[52, 158, 40], [92, 166, 44], [134, 168, 46], [178, 164, 42], [212, 156, 34]]) disc(x, y, r, P[0]);
+    for (const [x, y, r] of [[84, 124, 42], [136, 108, 54], [186, 128, 38]]) disc(x, y, r, P[1]);
+    for (const [x, y, r] of [[74, 110, 20], [128, 88, 30], [180, 112, 18]]) disc(x, y, r, P[2]);
+  } else if (kind === 'snow') {
+    c.translate(128, 128); c.lineCap = 'round'; for (const [col, wide] of [['#2f8fe0', 8], ['#f2fbff', 0]]) { c.strokeStyle = col;
+    for (let k = 0; k < 6; k++) { c.save(); c.rotate(k * Math.PI / 3); c.lineWidth = 11 + wide; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -104); c.stroke(); c.lineWidth = 8 + wide; for (const [d, l] of [[50, 26], [80, 20]]) { c.beginPath(); c.moveTo(-l, -d - l * 0.8); c.lineTo(0, -d); c.lineTo(l, -d - l * 0.8); c.stroke(); } c.restore(); } }      // a blue rim under white arms: it reads on bright grass and on snow
+  } else {      // cut
+    c.translate(128, 128); c.shadowColor = '#5fe08c'; c.shadowBlur = 18; c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(-122, 0); c.quadraticCurveTo(0, -13, 122, 0); c.quadraticCurveTo(0, 13, -122, 0); c.fill();
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return (cache[key] = t);
+}
+/** A clean strip for wind streaks and thin arcs (u along, v across): pointed at both ends, a bright core, the element's colour at the rim.
+ *  uTail..uHead is the part of the strip that shows (0..1 along it). */
+export function toonMat(C, o = {}) {
+  return new THREE.ShaderMaterial({ ...base(o), uniforms: { uCore: { value: new THREE.Color(C.core) }, uMid: { value: new THREE.Color(C.mid) }, uDeep: { value: new THREE.Color(C.deep) }, uAlpha: { value: o.alpha ?? 1 }, uHead: { value: 1 }, uTail: { value: 0 } }, vertexShader: VS_UV,
+    fragmentShader: `uniform vec3 uCore, uMid, uDeep; uniform float uAlpha, uHead, uTail; varying vec2 vUv;
+      void main() { float t = clamp((vUv.x - uTail) / max(0.001, uHead - uTail), 0.0, 1.0); float w = sin(t * 3.14159); float d = abs(vUv.y - 0.5) * 2.0;
+        float body = 1.0 - smoothstep(w * 0.72, w, d); float a = body * step(0.001, w) * uAlpha; if (a < 0.01) discard;
+        vec3 col = mix(uDeep, uMid, 1.0 - smoothstep(0.35, 1.0, d / max(w, 0.001))); col = mix(col, uCore, 1.0 - smoothstep(0.0, w * 0.5, d)); gl_FragColor = vec4(col * 1.08, a); }` });
+}
+/** An upright ribbon winding up a funnel (a tornado's spiral band): from radius r0 at the ground to r1 at height h. u runs along it, v across. */
+export function helixGeo(r0, r1, h, turns, width, seg = 72) {
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= seg; i++) { const t = i / seg, a = t * turns * Math.PI * 2, r = r0 + (r1 - r0) * t, y = t * h, w = width * (0.45 + 0.75 * t) / 2, cs = Math.cos(a), sn = Math.sin(a); pos.push(cs * r, y - w, sn * r, cs * (r + w * 0.25), y + w, sn * (r + w * 0.25)); uv.push(t, 0, t, 1); if (i < seg) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+}
