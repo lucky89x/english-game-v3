@@ -283,7 +283,7 @@ const TREE_FILES = { pine2: ['nat_tree_pine_v02', 0.010], fir: ['nat_tree_fir_v0
 /** A copy of a tree's picture with its leaves painted another colour (green for the oaks, pink for the blossom trees): bright warm pixels are leaves, the dark trunk stays. */
 function repaint(map, kind) {
   const img = map.image, cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const c = cv.getContext('2d'); c.drawImage(img, 0, 0); const d = c.getImageData(0, 0, cv.width, cv.height), q = d.data;
-  for (let i = 0; i < q.length; i += 4) { const r = q[i], g = q[i + 1], b = q[i + 2]; if (r < 120 || r < b + 40) continue; if (kind === 'green') { q[i] = g * 0.5 + 12; q[i + 1] = Math.min(255, r * 0.78 + 14); q[i + 2] = b * 0.5 + 18; } else { q[i] = Math.min(255, r * 1.02 + 6); q[i + 1] = g * 0.58 + 40; q[i + 2] = Math.min(255, g * 0.7 + 84); } }
+  for (let i = 0; i < q.length; i += 4) { const r = q[i], g = q[i + 1], b = q[i + 2]; if (r < 120 || r < b + 40) continue; if (kind === 'green') { q[i] = g * 0.5 + 12; q[i + 1] = Math.min(255, r * 0.78 + 14); q[i + 2] = b * 0.5 + 18; } else { q[i] = Math.min(255, r * 1.02 + 8); q[i + 1] = Math.min(255, g * 0.5 + 112); q[i + 2] = Math.min(255, g * 0.55 + 134); } }      // a soft blossom pink (a first try came out purple)
   c.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(cv); t.flipY = map.flipY; t.colorSpace = map.colorSpace; t.wrapS = map.wrapS; t.wrapT = map.wrapT; t.anisotropy = 4; return t;
 }
 let TREE_MEMO = null;      // loaded once: the village asks three times (the trees of the map, the orchard, the extra trees of plants.js)
@@ -324,7 +324,7 @@ export function buildTrees(models = {}) {
     if (k === 'oak' || k === 'birch') { if (models.willow && (L.riverDistance(t.x, t.z) < 16 || h < (k === 'birch' ? 0.5 : 0.18))) return 'willow'; if (models.oakg) return 'oakg'; }
     return k;
   };
-  const place = (t, p, e, s) => { p.set(t.x, L.groundHeight(t.x, t.z) - 0.08, t.z); e.set(0, t.rot, 0); s.setScalar(t.s * 1.3 * L.treeScale()); };      // the files are already a tree's real height
+  const place = (t, p, e, s) => { p.set(t.x, L.groundHeight(t.x, t.z) - 0.08, t.z); e.set(0, t.rot, 0); s.setScalar(t.s * 1.3 * Math.min(1.3, L.treeScale())); };      // the files are already a tree's real height (5-6 m); the village's taller trees (treeScale 1.85) stop at 1.3 here, or these wide crowns fill the screen
   for (const [kind, [geo, mat, lo]] of Object.entries(models)) {
     const list = L.TREES.filter((t) => look(t) === kind); if (!list.length) continue;
     const near = list.filter((t) => L.pathDistance(t.x, t.z) < 8), rest = list.filter((t) => L.pathDistance(t.x, t.z) >= 8);

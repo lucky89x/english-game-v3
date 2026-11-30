@@ -189,7 +189,7 @@ export async function villageExtras(add, loadModel, shadowed) {
   };
   const [gardenM, fountainM, fireM, boatM, appleM, orangeM] = await Promise.all(['prop_vegetable_garden_v01', 'prop_plaza_fountain_v01', 'prop_campfire_v01', 'prop_boat_v01', 'prop_apple_v01', 'prop_orange_v01'].map(tryModel));
   const still = new THREE.Group(); for (const g of [marketStall(), dock(!!boatM), farm(!!gardenM)]) still.add(g);      // the well in the square was removed (17/11): it blocked the main road
-  add(jarRow()); const treeM = await loadTreeModels(loadModel); add(orchard(ORCHARD_TREES, appleM && orangeM ? { Apple: appleM, Orange: orangeM } : null, treeM.oakg ? [treeM.oakg[2], treeM.oakg[1]] : null));
+  add(jarRow()); const treeM = await loadTreeModels(loadModel); add(orchard(ORCHARD_TREES, appleM && orangeM ? { Apple: appleM, Orange: orangeM } : null, treeM.oakg ? [treeM.oakg[0], treeM.oakg[1]] : null));
   if (boatM) { const bg = new THREE.Group(); const x0 = L.riverX(18) - 3.4; bg.add(setup(boatM, x0 + 3.2, 20.2, 0.25, 0.9, 0)); bg.children[0].position.y = L.WATER_LEVEL - 0.3; add(bake(bg)); }
   if (gardenM) {      // nine raised vegetable beds on the farm, three rows of three
     const gg = new THREE.Group();

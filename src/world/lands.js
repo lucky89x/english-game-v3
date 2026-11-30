@@ -165,8 +165,11 @@ export async function landExtras(add, loadModel, shadowed) {
         const y = gy(x, z), k = bi++, H = Math.min(15, Math.max(8.5, h * 0.36)), dark = k % 4 === 3, wall = dark ? 0x4a3f78 : [0xffecc8, 0xffe4ea, 0xfff0bc][k % 3], trim = [0xff9a3a, 0x3fc8d8, 0xff6fa8, 0xffc23a][k % 4], roof = dark ? 0x2f2752 : [0x9a6a3a, 0x7a6ab0, 0xb0703a][k % 3];
         const W = w + 1, D = d + 1, sx = x > 0 ? -1 : 1, sz = z > 14 ? -1 : 1, yS = y + H * 0.52 + 2.3;      // sx, sz: the walls that look at the main avenue and at the square
         box(body, W + 0.7, 0.5, D + 0.7, x, y + 0.25, z, 0x8a84b8); box(body, W, H, D, x, y + H / 2, z, wall); box(body, W + 0.9, 0.8, D + 0.9, x, y + H + 0.4, z, roof); box(body, W + 0.4, 0.5, D + 0.4, x, y + H * 0.52, z, trim); box(body, W - 2, 1.2, D - 2, x, y + H + 1.2, z, wall);
-        box(lights, W + 0.08, 2.5, D + 0.08, x, y + 2.0, z, dark ? 0xffd24a : 0x4ab8dc); box(body, W + 0.5, 0.3, D + 0.5, x, y + 3.4, z, trim);      // the glowing shop windows and the awning over them
-        for (const q of [-0.36, -0.12, 0.12, 0.36]) { box(body, 0.5, 2.6, D + 0.14, x + q * W, y + 2.0, z, wall); box(body, W + 0.14, 2.6, 0.5, x, y + 2.0, z + q * D, wall); }      // slabs through the house: they show as piers between the windows (kept inside the walls, or they would cover a whole side) box(body, W + 0.16, 0.5, D + 0.16, x, y + 0.95, z, wall);      // piers between the windows
+        box(body, W + 0.5, 0.3, D + 0.5, x, y + 3.4, z, trim);      // the awning over the shop windows
+        { const glassC = dark ? 0xffd24a : 0x4ab8dc, frame = dark ? 0x2f2752 : 0xffffff;      // (30/11) three lit shop windows on every wall, each a panel standing out of the wall in a white frame (a glass band behind piers before: it did not show)
+          for (const i of [-1, 0, 1]) for (const q of [-1, 1]) { const pz = D / 3 - 0.8, px = W / 3 - 0.8;
+            box(body, 0.12, 2.6, pz + 0.3, x + q * (W / 2 + 0.04), y + 2.0, z + i * D / 3, frame); box(lights, 0.12, 2.3, pz, x + q * (W / 2 + 0.11), y + 2.0, z + i * D / 3, glassC);
+            box(body, px + 0.3, 2.6, 0.12, x + i * W / 3, y + 2.0, z + q * (D / 2 + 0.04), frame); box(lights, px, 2.3, 0.12, x + i * W / 3, y + 2.0, z + q * (D / 2 + 0.11), glassC); } }
         for (const q of [-1, 0, 1]) { box(lights, 0.12, 1.5, 1.3, x - sx * (W / 2 + 0.02), y + H * 0.78, z + q * D * 0.3, 0xffe9a8); box(lights, 1.3, 1.5, 0.12, x + q * W * 0.3, y + H * 0.78, z - sz * (D / 2 + 0.02), 0x9fe8ff); }      // upstairs windows on the back walls
         if (k % 3 === 1) {      // giant game buttons on the wall that looks at the avenue: a cross on the left, four coloured buttons on the right
           const fx = x + sx * (W / 2 + 0.12), cy = yS - 0.2; box(body, 0.3, 0.8, 2.6, fx, cy, z - D * 0.24, 0x4a4466); box(body, 0.3, 2.6, 0.8, fx, cy, z - D * 0.24, 0x4a4466);
@@ -199,7 +202,7 @@ export async function landExtras(add, loadModel, shadowed) {
       for (let i = 0; i < 3; i++) box(body, 0.9, 0.14, 0.2, tx + q * 1.9, ty + 17.6 - i * 0.4, fz, 0x9a94b8);      // the speaker slits
       const sf = tz + q * 1.84; for (const e of [-1, 1]) box(lights, 0.22, 11.4, 0.1, tx + e * 1.3, ty + 9.5, sf, 0xff9a3a); box(lights, 2.8, 0.22, 0.1, tx, ty + 15.0, sf, 0xff9a3a);      // neon seams down the shaft
       box(body, 2.6, 2.4, 0.3, tx, ty + 4.6, tz + q * 3.2, 0x2a2050); box(lights, 3.0, 0.2, 0.34, tx, ty + 5.9, tz + q * 3.2, 0xffc23a); }      // the dark doorway in the base
-    add(shadowed(mergedC(body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.02 }))));      // (30/11) matte: with metal in it the cream walls of the arcade shops turned grey add(mergedC(lights, new THREE.MeshBasicMaterial({ vertexColors: true })));
+    add(shadowed(mergedC(body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.02 })))); add(mergedC(lights, new THREE.MeshBasicMaterial({ vertexColors: true })));      // (30/11) matte: with metal in it the cream walls of the arcade shops turned grey
     const winTex = windowsTex(); add(shadowed(mergedUV(glass, new THREE.MeshStandardMaterial({ vertexColors: true, map: winTex, emissiveMap: winTex, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.2, metalness: 0.35 }))));
     add(streets(R, gy));
     for (const [kx, kz, ry] of R.kiosks || []) add(shadowed(kiosk(kx, gy(kx, kz), kz, ry)));
