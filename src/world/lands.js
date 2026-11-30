@@ -162,11 +162,11 @@ export async function landExtras(add, loadModel, shadowed) {
     let bi = 0;
     for (const [x, z, w, d, h, col] of R.towers || []) {
       if (Math.abs(x) < 30 && Math.abs(z) < 60) {
-        const y = gy(x, z), k = bi++, H = Math.min(15, Math.max(8.5, h * 0.36)), dark = k % 4 === 3, wall = dark ? 0x4a3f78 : [0xf4e8d2, 0xf1e4ec, 0xf6eccf][k % 3], trim = [0xff9a3a, 0x3fc8d8, 0xff6fa8, 0xffc23a][k % 4], roof = dark ? 0x2f2752 : [0x9a6a3a, 0x7a6ab0, 0xb0703a][k % 3];
+        const y = gy(x, z), k = bi++, H = Math.min(15, Math.max(8.5, h * 0.36)), dark = k % 4 === 3, wall = dark ? 0x4a3f78 : [0xffecc8, 0xffe4ea, 0xfff0bc][k % 3], trim = [0xff9a3a, 0x3fc8d8, 0xff6fa8, 0xffc23a][k % 4], roof = dark ? 0x2f2752 : [0x9a6a3a, 0x7a6ab0, 0xb0703a][k % 3];
         const W = w + 1, D = d + 1, sx = x > 0 ? -1 : 1, sz = z > 14 ? -1 : 1, yS = y + H * 0.52 + 2.3;      // sx, sz: the walls that look at the main avenue and at the square
         box(body, W + 0.7, 0.5, D + 0.7, x, y + 0.25, z, 0x8a84b8); box(body, W, H, D, x, y + H / 2, z, wall); box(body, W + 0.9, 0.8, D + 0.9, x, y + H + 0.4, z, roof); box(body, W + 0.4, 0.5, D + 0.4, x, y + H * 0.52, z, trim); box(body, W - 2, 1.2, D - 2, x, y + H + 1.2, z, wall);
         box(lights, W + 0.08, 2.5, D + 0.08, x, y + 2.0, z, dark ? 0xffd24a : 0x4ab8dc); box(body, W + 0.5, 0.3, D + 0.5, x, y + 3.4, z, trim);      // the glowing shop windows and the awning over them
-        for (const q of [-0.5, -0.25, 0, 0.25, 0.5]) { box(body, 0.55, 2.6, D + 0.14, x + q * W * 0.98, y + 2.0, z, wall); box(body, W + 0.14, 2.6, 0.55, x, y + 2.0, z + q * D * 0.98, wall); } box(body, W + 0.16, 0.5, D + 0.16, x, y + 0.95, z, wall);      // piers between the windows
+        for (const q of [-0.36, -0.12, 0.12, 0.36]) { box(body, 0.5, 2.6, D + 0.14, x + q * W, y + 2.0, z, wall); box(body, W + 0.14, 2.6, 0.5, x, y + 2.0, z + q * D, wall); }      // slabs through the house: they show as piers between the windows (kept inside the walls, or they would cover a whole side) box(body, W + 0.16, 0.5, D + 0.16, x, y + 0.95, z, wall);      // piers between the windows
         for (const q of [-1, 0, 1]) { box(lights, 0.12, 1.5, 1.3, x - sx * (W / 2 + 0.02), y + H * 0.78, z + q * D * 0.3, 0xffe9a8); box(lights, 1.3, 1.5, 0.12, x + q * W * 0.3, y + H * 0.78, z - sz * (D / 2 + 0.02), 0x9fe8ff); }      // upstairs windows on the back walls
         if (k % 3 === 1) {      // giant game buttons on the wall that looks at the avenue: a cross on the left, four coloured buttons on the right
           const fx = x + sx * (W / 2 + 0.12), cy = yS - 0.2; box(body, 0.3, 0.8, 2.6, fx, cy, z - D * 0.24, 0x4a4466); box(body, 0.3, 2.6, 0.8, fx, cy, z - D * 0.24, 0x4a4466);
