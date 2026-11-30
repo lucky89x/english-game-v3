@@ -406,7 +406,10 @@ export class Wild {
       if (!m.elDot) this.elementDot(m);
       if (m.elDot) { m.elDot.position.y = m.bar.position.y; const want = m.mark ? m.mark.el : m.def.el; if (m.elShown !== want) { m.elShown = want; m.elDot.material.map = elementTex(want); m.elDot.material.needsUpdate = true; } }
       const sp = m.def.speed * (chasing ? CHASE : 1) * (m.slow > 0 ? 0.5 : 1), nx = m.x + vx * sp * dt, nz = m.z + vz * sp * dt; if ((vx || vz) && L.walkable(nx, nz, 0.45) && !inSafe(this.region, nx, nz, 1)) { m.x = nx; m.z = nz; }
-      let hop = Math.abs(Math.sin(this.t * (m.kind === 'golem' ? 3 : 5) + m.ph)) * (vx || vz ? 0.22 : 0.08);
+      // (29/11) "the treants hop like jumping zombies": only round, bouncy things hop (slimes, frogs, bunnies, mushrooms); a model
+      // that walks but has no walking clip (Tripo treant, fox, crab, sheep…) steps along with a small bob, a sway and a lean forward
+      const hopper = m.hopper ?? (m.hopper = !!m.body || /slime|frog|bunny|shroom/.test(m.def.model || m.kind));
+      let hop = hopper ? Math.abs(Math.sin(this.t * (m.kind === 'golem' ? 3 : 5) + m.ph)) * (vx || vz ? 0.22 : 0.08) : Math.abs(Math.sin(this.t * 4.2 + m.ph)) * (vx || vz ? 0.05 : 0.012);
       if (m.mixer) {          // Blender monsters walk and idle by their own clips; jellyfish float
         if (m.once) { m.once.t += dt; if (m.once.t >= m.once.a.getClip().duration) m.once = null; }
         const want = m.once ? m.once.a : vx || vz ? m.walk : m.idle; if (want && m.cur !== want) { const prev = m.cur; m.cur = want; want.reset().play(); if (prev) prev.crossFadeTo(want, 0.25, false); }
@@ -421,7 +424,7 @@ export class Wild {
       if (m.stun > 0 && m.stunEl && !m.def.fly) hop = 0;
       if (!(m.stun > 0)) m.stunEl = null;
       m.g.position.set(m.x + ox, L.groundHeight(m.x, m.z) + hop, m.z + oz); if (vx || vz) m.g.rotation.y = Math.atan2(vx, vz);
-      if (m.mixer && !m.idle && !m.def.fly && m.g.children[0]) m.g.children[0].rotation.z = vx || vz ? Math.sin(this.t * 9 + m.ph) * 0.12 : Math.sin(this.t * 2 + m.ph) * 0.03;      // (29/11) a model with no clips (Tripo fox, sheep, crab) waddles as it walks
+      if (!hopper && !m.idle && !m.def.fly && m.g.children[0]) { const c0 = m.g.children[0], mv = vx || vz; c0.rotation.z = mv ? Math.sin(this.t * 4.2 + m.ph) * 0.07 : Math.sin(this.t * 1.6 + m.ph) * 0.02; c0.rotation.x += ((mv ? 0.08 : 0) - c0.rotation.x) * Math.min(1, dt * 6); }      // (29/11) a model with no clips sways from foot to foot and leans into the walk
       if (m.g.userData.wings) for (const [k, w] of m.g.userData.wings.entries()) w.rotation.z = (k ? -1 : 1) * Math.sin(this.t * 14 + m.ph) * 0.6;   // bats flap
       m.flash = Math.max(0, m.flash - dt); this.lit(m);
       if (m.shieldOn) m.shield.rotation.y += dt * 1.5;

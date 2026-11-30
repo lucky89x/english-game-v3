@@ -1136,8 +1136,8 @@ test('world (24/11): ten maps, roads between them, what a road needs, portals an
 });
 
 test('outer ring cottages (harbour, forest): on dry land, apart from each other, solid, and the race places stay reachable', async () => {
-  const { OUTER } = await import('../src/core/regions/outer.js'); const SITES = { harbor: [-65, 40], forest: [-81, 20] };
-  for (const [name, list] of Object.entries(OUTER)) {
+  const { OUTER, housesOf } = await import('../src/core/regions/outer.js'); const SITES = { harbor: [-65, 40], forest: [-81, 20] };
+  for (const name of Object.keys(OUTER)) { const list = housesOf(name);      // (30/11) with the harbour town houses
     const R = L.REGIONS[name]; assert.ok(list.length >= 8, name + ' has its new cottages');
     list.forEach((b, i) => {
       assert.ok(!R.inWater(b.x, b.z) && R.groundHeight(b.x, b.z) > 0.2, `${name} cottage ${i} is on dry land`);
@@ -1506,4 +1506,46 @@ test('backups (desktop app): a day is named, its children are listed, one child 
   assert.throws(() => S.restoreProfile(store, raw, 'nobody'), /không có người chơi/); assert.throws(() => S.restoreProfile(store, '{ broken', an.id), /Không đọc được/);
   const evil = JSON.stringify({ version: 2, profiles: [{ ...S.newProfile('X', 6, 'adm'), admin: true }, S.newProfile('Y', 6, 'adm')] });
   assert.equal(S.backupInfo(evil).length, 1, 'an admin profile in a copy is not offered'); assert.throws(() => S.restoreProfile(store, evil, 'adm'), /Quản trị/); assert.equal(JSON.stringify(store.profiles.find((p) => p.id === 'adm')), bossText);
+});
+
+test('(29/11) "do you understand?": every talk line of the game is explained word by word, with its sentence pattern', async () => {
+  const fs = await import('node:fs'), { explain, PATTERNS } = await import('../src/core/explain.js'), { fileURLToPath } = await import('node:url'), path = await import('node:path');
+  const root = fileURLToPath(new URL('../src/', import.meta.url)), lines = [];
+  const walk = (d) => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.js')) {
+    const t = fs.readFileSync(p, 'utf8'); for (const m of t.matchAll(/\b(?:en|easy|hard|ask)\s*:\s*'((?:[^'\\]|\\.)*)'/g)) { const s = m[1].replace(/\$\{[^}]*\}/g, ' '); if (/[a-z]{3}/.test(s)) lines.push(s); } } } };
+  walk(root);
+  assert.ok(lines.length > 500, 'found the talk lines');
+  let all = 0, unknown = 0; for (const s of lines) { const x = explain(s); all += x.words.length; unknown += x.unknown.length; }
+  assert.ok(unknown / all < 0.02, `words without a meaning: ${unknown} of ${all}`);
+  const g = new Map([['yoga', 'yoga'], ['pencil case', 'hộp bút']]);
+  const a = explain("Can you help Ben at the market?", g); assert.ok(a.notes.some((n) => n.name.startsWith('Can')));
+  assert.equal(a.words.find((w) => w.w === 'Ben').src, 'name');
+  const b = explain('My pencil case is under the table.', g); assert.ok(b.words.some((w) => w.w === 'pencil case' && w.src === 'unit'));
+  assert.ok(!explain("She thinks it's boring.").notes.some((n) => n.name === 'Hiện tại tiếp diễn'), 'boring is not "is …ing"');
+  assert.ok(explain('There are three slimes near the river.').notes.some((n) => n.name.startsWith('There')));
+  assert.ok(explain('found').words[0].vi.length > 0 && explain('slimes').words[0].vi.includes('slime'));
+  assert.ok(PATTERNS.every((p) => p.vi.length > 10));
+  const { clean } = await import('../src/ui/speech.js');
+  assert.ok(!/_/.test(clean('Anna ___ like yoga.')), 'a gap is not read as "underscore"');
+});
+
+test('(29/11) the quest trail: a goal on another island answers at once; Ben behind his stall is reached from the front', async () => {
+  const L = await import('../src/core/layout.js'), { findPath, snapNear } = await import('../src/core/nav.js');
+  L.setRegion('village');
+  const t = snapNear(-10.8, 47.5, 6, 0, 0); assert.ok(t, 'a reachable cell beside Ben');
+  const p = findPath(0, 0, t.x, t.z); assert.ok(p && p.length > 10, 'a way to Ben');
+  const t0 = performance.now(); findPath(0, 0, -11.5, 47.5); assert.ok(performance.now() - t0 < 50, 'the fenced cell behind the stall is refused at once');
+  // the bridge rail: on the deck yes, beside the deck over the river no
+  const b = L.BRIDGES.find((x) => x.open) || L.BRIDGES[0]; if (b && b.open) { assert.ok(L.walkable(b.x, b.z)); assert.ok(!L.walkable(b.x, b.z + 1.6)); }
+});
+
+// (30/11) "the characters are not the same size": the measured heights in core/sizes.js match the files, and after the fix children
+// stand 1.5-1.65 m and the grown-up keepers and merchants 1.65-1.85 m
+import { FIT as SFIT, sizeOf as ssizeOf } from '../src/core/sizes.js';
+import { readFileSync as sread } from 'node:fs';
+test('character sizes: children and grown-ups at even heights', () => {
+  const tall = (f) => { const b = sread(new URL(`../assets/models/${f}.glb`, import.meta.url)), j = JSON.parse(b.slice(20, 20 + b.readUInt32LE(12)).toString()); let lo = 1e9, hi = -1e9; for (const m of j.meshes) for (const p of m.primitives) { const a = j.accessors[p.attributes.POSITION]; lo = Math.min(lo, a.min[1]); hi = Math.max(hi, a.max[1]); } return hi - lo; };
+  for (const [f, [h]] of Object.entries(SFIT)) assert.ok(Math.abs(tall(f) - h) < 0.03, `${f} is ${tall(f).toFixed(2)} m, the table says ${h}`);
+  for (const f of ['chr_hero_v01', 'chr_girl1_v01', 'chr_girl2_v01', 'chr_boy1_v01', 'npc_kit_boy_v01', 'npc_mai_girl_v01']) { const h = tall(f) * ssizeOf(f); assert.ok(h > 1.5 && h < 1.65, `${f} stands ${h.toFixed(2)} m`); }
+  for (const f of ['npc_desert_elder_v01', 'npc_desert_guide_v01', 'npc_desert_merchant_v01', 'npc_desert_smith_v01', 'npc_tom_elder_v03', 'npc_sam_fisherman_v02']) { const h = tall(f) * ssizeOf(f); assert.ok(h > 1.62 && h < 1.85, `${f} stands ${h.toFixed(2)} m`); }
 });

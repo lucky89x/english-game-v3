@@ -14,8 +14,10 @@ const clearOf = (decor, more = []) => [...decor.filter((d) => d.r >= 2).map((d) 
 
 // ---------------------------------------------------------------- Map 4: the Golden Desert (Unit 4)
 const DESERT_DECOR = [
-  D('map3_oasis_pool_v01', 12, 20, 0.3, 4.4), D('map3_inn_oasis_v01', -15, 15, 0.35, 5.6), D('map3_house_sand_a_v01', -17, 33, 1.2, 4.4), D('map3_house_sand_b_v01', 17, 36, -0.8, 3.8),
-  D('map3_house_tower_v01', 22, 8, 0, 2.6), D('map3_tent_bazaar_v01', 6.5, 31.5, 0, 2.4), D('map3_well_v01', -4, 20, 0, 1.2), D('map3_house_home_v01', -30, 22, 0.9, 5),
+  D('map3_oasis_pool_v01', 12, 20, 0.3, 4.4), D('map3_inn_oasis_v01', -15, 15, 0.35, 6.4, 1.15), D('map3_house_sand_a_v01', -17, 33, 1.2, 5.7, 1.3), D('map3_house_sand_b_v01', 17, 36, -0.8, 4.9, 1.3),
+  D('map3_house_tower_v01', 22, 8, 0, 3.4, 1.3), D('map3_tent_bazaar_v01', 6.5, 31.5, 0, 2.4), D('map3_well_v01', -4, 20, 0, 1.2), D('map3_house_home_v01', -30, 22, 0.9, 6.5, 1.3),
+  // (29/11) "bigger houses; a market quarter, and outside it the pyramids, the sphinx and the scorpions": more stalls along the market street
+  D('map3_tent_bazaar_v01', -10, 30, Math.PI / 2, 2.4), D('map3_tent_bazaar_v01', 10, 40, -Math.PI / 2, 2.4), D('map3_tent_bazaar_v01', -14, 40, Math.PI / 2, 2.4), D('map3_crate_sack_v01', -12, 26, 0.8, 0.9), D('map3_carpet_v01', 12, 43, 1.1, 0),
   D('map3_palm_date_a_v01', 17, 15, 0, 0.5), D('map3_palm_date_b_v01', 8, 13, 1, 0.5), D('map3_palm_date_a_v01', 16.5, 25.5, 2, 0.5), D('map3_palm_date_b_v01', -9, 10, 3, 0.5), D('map3_palm_date_a_v01', -22, 40, 1.4, 0.5),
   D('desert_temple_v01', 0, -46, 0, 0), D('map3_obelisk_v01', -6.5, -44, 0, 0.8), D('map3_obelisk_v01', 6.5, -44, 0, 0.8), D('map3_obelisk_v01', 46, -6, 0.4, 0.8, 1.6),
   D('map3_ruin_arch_v01', -48, -12, 0.5, 0), D('map3_ruin_pillar_v01', -44, -8, 0, 0.9), D('map3_ruin_pillar_v01', -52, -17, 1, 0.9), D('map3_ruin_pillar_v01', -43, -18, 2, 0.9),
@@ -23,8 +25,11 @@ const DESERT_DECOR = [
   D('map3_skeleton_v01', -36, 44, 1.1, 0), D('map3_sand_skiff_v01', -40, 8, 0.7, 1.4), D('map3_signpost_v01', 2.6, 44, 0, 0.5), D('map3_signpost_v01', 2.4, 2, 0.6, 0.5),
   D('map3_lantern_pole_v01', -3, 40, 0, 0.3), D('map3_lantern_pole_v01', 3, 12, 0, 0.3), D('map3_lantern_pole_v01', -3, -20, 0, 0.3), D('map3_sandstorm_post_v01', 3, -34, 0, 0.4),
 ];
+/** (29/11) The pyramids of the open desert south of the town, drawn in code (world/lands.js) until the Tripo ones come: [x, z, half width, height].
+ *  Places checked free of roads, hunting grounds, chests and the boss; (11, -13) is kept for the sphinx (Tripo G3). */
+const PYRAMIDS = [[-25, -43, 9, 12], [23, -67, 8.5, 11], [-49, -52, 6.5, 8]];
 const desert = makeRegion({
-  name: 'desert', title: 'Golden Desert', land: true, size: 200, playRadius: 82, seed: 20261126, trees: 0, rocks: 26, roughness: 0.3, ...DRY,
+  name: 'desert', title: 'Golden Desert', land: true, size: 200, playRadius: 82, seed: 20261126, trees: 0, rocks: 26, roughness: 0.3, ...DRY, rolling: 1.4,
   palette: { a: 0xe8d08c, b: 0xf2dea2, far: 0xdcbc74, path: 0xd0ac70, dirt: 0xc8a062, sand: 0xf4e4b4, rock: 0xc9a070, rockL: 0xdcb88a }, flora: 'none', sun: 1.1,
   landmarks: [
     { id: 'oasis', en: 'oasis', vi: 'ốc đảo', label: 'Oasis', x: 12, z: 20, spot: [6, 22] },
@@ -48,7 +53,7 @@ const desert = makeRegion({
     h += 1.6 * gauss(Math.hypot(x, z + 58), 14);            // the temple stands on a rise
     return Math.max(0.2, h);
   },
-  decor: DESERT_DECOR, keepClear: clearOf(DESERT_DECOR, [{ x: 0, z: -60, r: 12 }]), solids: solidsOf(DESERT_DECOR),
+  decor: DESERT_DECOR, pyramids: PYRAMIDS, keepClear: clearOf(DESERT_DECOR, [{ x: 0, z: -60, r: 12 }, ...PYRAMIDS.map(([x, z, r]) => ({ x, z, r: r + 2 }))]), solids: [...solidsOf(DESERT_DECOR), ...PYRAMIDS.map(([x, z, r]) => ({ x, z, r: r * 0.92 }))],
   scatter: [['map3_cactus_a_v01', 46, 1.2], ['map3_cactus_b_v01', 46, 1.2], ['map3_cactus_flower_v01', 34, 1.3], ['map3_dry_bush_v01', 70, 1.3], ['map3_dune_rock_a_v01', 30, 1.2], ['map3_dune_rock_b_v01', 16, 1.1], ['map3_dune_rock_c_v01', 8, 1]],
 });
 
@@ -62,7 +67,7 @@ const MOUNTAIN_DECOR = [
 ];
 const valley = (z) => 14 * Math.sin((z - 40) * 0.045);      // the road winds up the valley
 const mountain = makeRegion({
-  name: 'mountain', title: 'Snowy Peaks', land: true, size: 200, playRadius: 82, seed: 20261127, trees: 240, rocks: 60, treeMix: [1, 1], roughness: 0.5, ...DRY,
+  name: 'mountain', title: 'Snowy Peaks', land: true, size: 200, playRadius: 82, seed: 20261127, trees: 240, rocks: 60, treeMix: [1, 1], roughness: 0.5, ...DRY, rolling: 3.0,
   palette: { a: 0xf2f6fc, b: 0xe0eaf6, far: 0xcfdcee, path: 0xbcc8d6, dirt: 0xaab6c4, sand: 0xdde6f0, rock: 0x8f98a8, rockL: 0xb6becb }, flora: 'none', snow: true,
   landmarks: [
     { id: 'lodge', en: 'lodge', vi: 'nhà nghỉ trên núi', label: 'Mountain Lodge', x: -12, z: 30, spot: [-6, 31] },
@@ -100,7 +105,7 @@ const RUINS_DECOR = [
   D('vil_lamp_v01', -3, 42, 0, 0.3), D('vil_lamp_v01', 3, 18, 0, 0.3), D('vil_lamp_v01', -3, -20, 0, 0.3), D('map3_chest_v01', -41, -1, 0.6, 0.6),
 ];
 const ruins = makeRegion({
-  name: 'ruins', title: 'Ancient Ruins', land: true, size: 200, playRadius: 82, seed: 20261128, trees: 170, rocks: 70, treeMix: [0.12, 0.8], roughness: 0.45, ...DRY,
+  name: 'ruins', title: 'Ancient Ruins', land: true, size: 200, playRadius: 82, seed: 20261128, trees: 170, rocks: 70, treeMix: [0.12, 0.8], roughness: 0.45, ...DRY, rolling: 2.2,
   palette: { a: 0x6fa65a, b: 0x93bd6c, far: 0x4f8a4a, path: 0xb9b3a4, dirt: 0x9c968a, sand: 0xc8c2ae, rock: 0x8e8b86, rockL: 0xb0aca4 }, flora: 'sparse',
   landmarks: [
     { id: 'gate', en: 'old gate', vi: 'cổng cũ', label: 'Old Gate', x: 0, z: 48, spot: [0, 44] },
@@ -182,7 +187,7 @@ const FAIRY_DECOR = [
   D('vil_lantern_hang_v01', -3, 44, 0, 0.3), D('vil_lantern_hang_v01', 3, 22, 0, 0.3), D('vil_lantern_hang_v01', -3, -26, 0, 0.3), D('yard_bench_v01', 6, 36, -1.2, 0.7),
 ];
 const fairy = makeRegion({
-  name: 'fairy', title: 'Fairy Isle', land: true, size: 200, playRadius: 82, seed: 20261201, trees: 150, rocks: 30, treeMix: [0.7, 0.95], roughness: 0.4, ...DRY,
+  name: 'fairy', title: 'Fairy Isle', land: true, size: 200, playRadius: 82, seed: 20261201, trees: 150, rocks: 30, treeMix: [0.7, 0.95], roughness: 0.4, ...DRY, rolling: 2.4,
   palette: { a: 0x86d67a, b: 0xb4ee98, far: 0x5fb07a, path: 0xf2cfe6, dirt: 0xe0b8d2, sand: 0xf8e6f2, rock: 0xa9a4c0, rockL: 0xcfc8e6 }, flora: 'full', noFar: true,
   landmarks: [
     { id: 'gate', en: 'fairy gate', vi: 'cổng tiên', label: 'Fairy Gate', x: 0, z: 50, spot: [0, 46] },
@@ -219,7 +224,7 @@ const VOLCANO_DECOR = [
   D('vil_lamp_v01', -3, 52, 0, 0.3), D('vil_lamp_v01', 3, 36, 0, 0.3), D('vil_lamp_v01', -3, -30, 0, 0.3), D('map3_signpost_v01', 2.6, 34, 0, 0.5),
 ];
 const volcano = makeRegion({
-  name: 'volcano', title: 'Volcano Valley', land: true, size: 200, playRadius: 82, seed: 20261202, trees: 0, rocks: 90, roughness: 0.6, ...DRY,
+  name: 'volcano', title: 'Volcano Valley', land: true, size: 200, playRadius: 82, seed: 20261202, trees: 0, rocks: 90, roughness: 0.6, ...DRY, rolling: 2.0,
   palette: { a: 0x7c665a, b: 0x8e7566, far: 0x5c4a42, path: 0xb89070, dirt: 0x90705a, sand: 0x8a766a, rock: 0x4a4040, rockL: 0x645656 }, flora: 'none', hour: 16.8, embers: true,
   landmarks: [
     { id: 'forge', en: 'forge', vi: 'lò rèn', label: 'Ember Forge', x: -13, z: 46, spot: [-7, 45] },
@@ -253,8 +258,10 @@ const CRYSTAL_DECOR = [
   D('nat_rock_c_v01', 28, 14, 1, 2.2), D('nat_rock_c_v01', -28, 14, 2, 2.2), D('nat_rock_c_v01', 30, -30, 0.4, 2.2), D('nat_rock_c_v01', -30, -30, 1.7, 2.2), D('nat_rock_c_v01', 20, 50, 2.6, 2.2), D('nat_rock_c_v01', -22, 52, 0.8, 2.2),
   D('nat_rock_cluster_v01', 8, -24, 0.5, 1.4), D('nat_rock_cluster_v01', -8, -24, 1.5, 1.4), D('vil_lamp_v01', -3, 52, 0, 0.3), D('vil_lamp_v01', 3, 30, 0, 0.3), D('vil_lamp_v01', -3, -30, 0, 0.3), D('vil_lamp_v01', 30, 2, 0, 0.3), D('vil_lamp_v01', -30, 2, 0, 0.3),
 ];
+/** (29/11) "make the crystal cave a mine": loaded carts by the roads [x, z, turn]; rails, timber frames and lamps along the tunnels are drawn in world/lands.js. */
+const MINE_CARTS = [[29, -4, 0.2], [-34, -4, -0.3], [20, 32, 0.8]];
 const crystal = makeRegion({
-  name: 'crystal', title: 'Crystal Cave', land: true, size: 200, playRadius: 82, seed: 20261203, trees: 0, rocks: 110, roughness: 0.55, ...DRY,
+  name: 'crystal', title: 'Crystal Cave', land: true, size: 200, playRadius: 82, seed: 20261203, trees: 0, rocks: 110, roughness: 0.55, ...DRY, rolling: 1.6,
   palette: { a: 0x3c3868, b: 0x4e4a84, far: 0x2a2650, path: 0x8a84c0, dirt: 0x6a64a0, sand: 0x9a94cc, rock: 0x45416e, rockL: 0x6e6aa8 }, flora: 'none', hour: 21.5,
   landmarks: [
     { id: 'camp', en: 'miners\' camp', vi: 'trại thợ mỏ', label: 'Miners\' Camp', x: -12, z: 42, spot: [-7, 43] },
@@ -278,7 +285,7 @@ const crystal = makeRegion({
     h += 5 * smooth(84, 98, d);                     // the walls of the cave rise round the rim
     return Math.max(0.22, h);
   },
-  decor: CRYSTAL_DECOR, gems: GEMS, keepClear: clearOf(CRYSTAL_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: 4, r: 11 }, { x: 2, z: 42, r: 13 }, ...GEMS.map(([x, z, hgt]) => ({ x, z, r: hgt * 0.5 + 2 }))]), solids: [...solidsOf(CRYSTAL_DECOR), ...blocks(GEMS.map(([x, z, hgt]) => [x, z, hgt * 0.28]))],
+  decor: CRYSTAL_DECOR, gems: GEMS, keepClear: clearOf(CRYSTAL_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: 4, r: 11 }, { x: 2, z: 42, r: 13 }, ...GEMS.map(([x, z, hgt]) => ({ x, z, r: hgt * 0.5 + 2 }))]), carts: MINE_CARTS, solids: [...blocks(MINE_CARTS.map(([x, z]) => [x, z, 1.1])), ...solidsOf(CRYSTAL_DECOR), ...blocks(GEMS.map(([x, z, hgt]) => [x, z, hgt * 0.28]))],
   scatter: [['nat_rock_a_v01', 70, 1.3], ['nat_rock_b_v01', 40, 1.2], ['map3_dune_rock_b_v01', 20, 1.2]],
 });
 
@@ -287,9 +294,12 @@ const crystal = makeRegion({
 const TOWERS = [
   [-18, 28, 9, 8, 22, 0x6ad8ff], [18, 27, 8, 9, 30, 0xff8ad8], [-19, 2, 10, 9, 38, 0x8affc8], [19, 1, 9, 10, 26, 0xffd24a], [-18, -26, 9, 8, 34, 0xb48cff], [18, -26, 10, 8, 42, 0x6ad8ff],
   [-52, 28, 9, 9, 28, 0xffd24a], [52, 27, 9, 8, 20, 0x8affc8], [-52, -26, 8, 9, 24, 0xff8ad8], [52, -27, 9, 9, 36, 0xb48cff], [-34, 58, 8, 7, 18, 0x6ad8ff], [34, 58, 8, 7, 24, 0xff8ad8],
+  // (29/11) "a modern street with many tall buildings": seven more, in the empty blocks off the avenues (checked free of roads, grounds and landmarks)
+  [-22, -14, 7, 7, 30, 0x8affc8], [26, -14, 7, 7, 24, 0xffd24a], [-46, -2, 7, 7, 20, 0x6ad8ff], [46, -10, 7, 7, 32, 0xff8ad8], [-46, -14, 7, 7, 16, 0xb48cff],
+  [-22, -50, 7, 7, 26, 0x6ad8ff], [-34, -50, 7, 7, 22, 0xff8ad8],
 ];
 const CITY_DECOR = [
-  D('future_station_v01', 0, 63, Math.PI, 0), D('stall_potions', 9, 46, 0, 1.8), D('stall_gifts', -8, 48, 0.2, 1.8), D('harbor_lamp_post_v01', -4, 56, 0, 0.3), D('harbor_lamp_post_v01', 4, 34, 0, 0.3), D('harbor_lamp_post_v01', -4, 8, 0, 0.3), D('harbor_lamp_post_v01', 4, -30, 0, 0.3),
+  D('future_station_v01', 0, 63, Math.PI, 0), D('harbor_lamp_post_v01', -4, 56, 0, 0.3), D('harbor_lamp_post_v01', 4, 34, 0, 0.3), D('harbor_lamp_post_v01', -4, 8, 0, 0.3), D('harbor_lamp_post_v01', 4, -30, 0, 0.3),
   D('harbor_lamp_post_v01', 32, 44, 0, 0.3), D('harbor_lamp_post_v01', -32, 44, 0, 0.3), D('harbor_lamp_post_v01', 40, 10, 0, 0.3), D('harbor_lamp_post_v01', -40, 10, 0, 0.3), D('harbor_lamp_post_v01', 32, -42, 0, 0.3), D('harbor_lamp_post_v01', -32, -42, 0, 0.3),
   D('harbor_container_blue_v01', 50, 4, 0.3, 2.4), D('harbor_container_orange_v01', 53, 0, 1.2, 2.4), D('harbor_crane_v01', -56, 0, 0.8, 3.0, 0.4), D('harbor_crate_stack_v01', -48, 6, 0.4, 1.0),
   D('nat_oak_a_v01', 14, -50, 0, 0.7), D('nat_oak_b_v01', -14, -50, 1, 0.7), D('nat_blossom_v01', 8, 20, 2, 0.6), D('nat_blossom_v01', -8, 20, 3, 0.6), D('yard_bench_v01', 6, 22, -1.2, 0.7), D('yard_bench_v01', -6, 22, 1.2, 0.7),
@@ -297,7 +307,7 @@ const CITY_DECOR = [
 ];
 const city = makeRegion({
   name: 'city', title: 'Future City', land: true, size: 200, playRadius: 82, seed: 20261204, trees: 0, rocks: 0, roughness: 0.12, ...DRY,
-  palette: { a: 0xa9b9c9, b: 0xbdcbd9, far: 0x8ea0b4, path: 0x3b444f, dirt: 0x59636f, sand: 0xd0dae4, rock: 0x7a8694, rockL: 0x9aa6b4 }, flora: 'none', noCobbles: true,      // smooth dark roads, not village cobbles
+  palette: { a: 0xb9bfc4, b: 0xc9cdd0, far: 0x9aa4ae, path: 0x3b444f, dirt: 0x59636f, sand: 0xd0dae4, rock: 0x7a8694, rockL: 0x9aa6b4 }, flora: 'none', noCobbles: true,      // smooth dark roads, not village cobbles
  
   landmarks: [
     { id: 'station', en: 'station', vi: 'nhà ga', label: 'Sky Station', x: 0, z: 50, spot: [0, 46] },
@@ -316,7 +326,8 @@ const city = makeRegion({
   ],
   hills: (x, z, h) => Math.max(0.3, 0.5 + (h - 0.35) * 0.12 + 1.2 * gauss(Math.hypot(x, z + 60), 14)),      // a city is flat
   decor: CITY_DECOR, towers: TOWERS, keepClear: clearOf(CITY_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: -12, r: 8 }, { x: 0, z: 46, r: 12 }]),
-  solids: [...solidsOf(CITY_DECOR), ...blocks(TOWERS.map(([x, z, w, d]) => [x, z, Math.max(w, d) * 0.62])), ...blocks([[0, -12, 4.2]])],
+  kiosks: [[9, 46, 0], [-8, 48, 0.2]],      // (29/11) the shop counters: futuristic kiosks, not the village's market stalls
+  solids: [...solidsOf(CITY_DECOR), ...blocks(TOWERS.map(([x, z, w, d]) => [x, z, Math.max(w, d) * 0.62])), ...blocks([[0, -12, 4.2], [9, 46, 1.8], [-8, 48, 1.8]])],
   scatter: [],
 });
 
@@ -324,7 +335,7 @@ const city = makeRegion({
 const STAR = [90, 162, 234, 306, 18].map((deg) => { const a = deg * Math.PI / 180; return [+(Math.cos(a) * 46).toFixed(1), +(-Math.sin(a) * 46).toFixed(1)]; });      // the five points of the star of roads; the first one is in the north
 const [S0, S1, S2, S3, S4] = STAR;
 const DREAM_DECOR = [
-  D('for_gate_arch_v01', 0, 52, 0, 0), D('stall_sweets', 9, 46, 0, 1.8), D('stall_gifts', -8, 48, 0.2, 1.8), D('star_castle_v01', 0, -84, 0, 0), D('for_portal_v01', 0, -50, 0, 0),
+  D('for_gate_arch_v01', 0, 52, 0, 0), D('star_castle_v01', 0, -84, 0, 0), D('for_portal_v01', 0, -50, 0, 0),
   D('ev_lantern_star_v01', -4, 40, 0, 0.3), D('ev_lantern_star_v01', 4, 24, 1, 0.3), D('ev_lantern_star_v01', -4, 8, 2, 0.3), D('ev_lantern_star_v01', 4, -8, 3, 0.3), D('ev_lantern_star_v01', -4, -30, 1.5, 0.3),
   D('ev_lantern_star_v01', S1[0] + 3, S1[1], 0, 0.3), D('ev_lantern_star_v01', S4[0] - 3, S4[1], 0, 0.3), D('ev_lantern_star_v01', S2[0] - 3, S2[1] + 2, 0, 0.3), D('ev_lantern_star_v01', S3[0] + 3, S3[1] + 2, 0, 0.3),
   D('ev_gift_box_v01', 20, 14, 0.4, 1.6, 4), D('ev_gift_box_v01', -22, 10, 1.2, 1.6, 4), D('ev_candy_bucket_v01', 14, -24, 0, 1.0, 3.5), D('ev_candy_bucket_v01', -16, -22, 1, 1.0, 3.5), D('ev_ghost_friendly_v01', -12, 44, 0.8, 0.5),
@@ -332,8 +343,11 @@ const DREAM_DECOR = [
   D('yard_bench_v01', 6, 4, -1.2, 0.7), D('yard_bench_v01', -6, 4, 1.2, 0.7),
 ];
 const seg = (a, b, w = 2.6) => P(w, a, [+((a[0] + b[0]) / 2).toFixed(1), +((a[1] + b[1]) / 2).toFixed(1)], b);
+/** (29/11) "the dream kingdom is bare: no houses, and its stalls are the village's": fairy-tale cottages drawn in code (world/lands.js):
+ *  [x, z, turn, kind]; places checked free of roads, grounds, people, chests and bubbles. */
+const DREAM_HOUSES = [[26, 8, -1.6, 'mushroom'], [-34, 2, 1.5, 'teapot'], [29, 20, -2.2, 'candy'], [-28, -22, 0.8, 'moon'], [23, -22, -0.9, 'candy'], [-34, 17, 1.9, 'mushroom']];
 const dream = makeRegion({
-  name: 'dream', title: 'Dream Kingdom', land: true, size: 200, playRadius: 82, seed: 20261205, trees: 0, rocks: 14, roughness: 0.2, ...DRY,
+  name: 'dream', title: 'Dream Kingdom', land: true, size: 200, playRadius: 82, seed: 20261205, trees: 0, rocks: 14, roughness: 0.2, ...DRY, rolling: 2.2,
   palette: { a: 0xc6b6f0, b: 0xe0d2fa, far: 0xf4ecff, path: 0xfff0c2, dirt: 0xeedca8, sand: 0xfaf2ff, rock: 0xd8ccf4, rockL: 0xffffff }, flora: 'none', noFar: true, clouds: true, hour: 18.25,
   landmarks: [
     { id: 'gate', en: 'dream gate', vi: 'cổng mộng mơ', label: 'Dream Gate', x: 0, z: 52, spot: [0, 48] },
@@ -353,7 +367,7 @@ const dream = makeRegion({
     h = 0.6 + (h - 0.35) * 0.3 + 0.8 * Math.max(0, Math.sin(d * 0.14 + 1)) * smooth(52, 70, d) + 1.6 * gauss(Math.hypot(x, z + 62), 13);
     return Math.max(0.25, h);
   },
-  decor: DREAM_DECOR, keepClear: clearOf(DREAM_DECOR, [{ x: 0, z: -60, r: 13 }, { x: 0, z: 0, r: 7 }, { x: 0, z: 46, r: 12 }]), solids: [...solidsOf(DREAM_DECOR), ...blocks([[0, 0, 2.6]])],
+  decor: DREAM_DECOR, keepClear: clearOf(DREAM_DECOR, [{ x: 0, z: -60, r: 13 }, { x: 0, z: 0, r: 7 }, { x: 0, z: 46, r: 12 }]), kiosks: [[9, 46, 0, 'cupcake'], [-8, 48, 0.2, 'star']], cottages: DREAM_HOUSES, solids: [...blocks([[9, 46, 1.8], [-8, 48, 1.8], ...DREAM_HOUSES.map(([x, z]) => [x, z, 3.2])]), ...solidsOf(DREAM_DECOR), ...blocks([[0, 0, 2.6]])],
   scatter: [['ev_lantern_star_v01', 26, 1], ['ev_gift_box_v01', 16, 1.8], ['ev_candy_bucket_v01', 12, 1.8]],
 });
 

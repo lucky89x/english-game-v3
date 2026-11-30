@@ -2,12 +2,30 @@
 import { walkable, canStep, onRegionChange } from './layout.js';
 
 const N = 240, OFF = N / 2;          // covers the largest region (24/11: the village now has a play radius of 96 m)
-let grid = null;
-onRegionChange(() => { grid = null; });
+let grid = null, comp = null;
+onRegionChange(() => { grid = null; comp = null; });
 function build() {
   grid = new Uint8Array(N * N);
   for (let gz = 0; gz < N; gz++) for (let gx = 0; gx < N; gx++) grid[gz * N + gx] = walkable(gx - OFF + 0.5, gz - OFF + 0.5, 0.55) ? 1 : 0;
+  // (29/11) islands of walkable cells (8 directions, no corner cutting): a goal on another island is answered at once. Before, a goal
+  // fenced in behind Ben's stall made the quest trail search the whole map twice a second (about a second each): the game stuttered.
+  comp = new Int32Array(N * N).fill(-1); let id = 0; const st = [];
+  for (let i = 0; i < N * N; i++) {
+    if (!grid[i] || comp[i] >= 0) continue;
+    comp[i] = id; st.push(i);
+    while (st.length) {
+      const c = st.pop(), x = c % N, z = (c / N) | 0;
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dz) continue; const nx = x + dx, nz = z + dz; if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue;
+        const ni = nz * N + nx; if (!grid[ni] || comp[ni] >= 0) continue;
+        if (dx && dz && (!grid[z * N + nx] || !grid[nz * N + x])) continue;
+        comp[ni] = id; st.push(ni);
+      }
+    }
+    id++;
+  }
 }
+const compAt = (x, z) => { const [gx, gz] = cellOf(x, z); return gx >= 0 && gz >= 0 && gx < N && gz < N ? comp[gz * N + gx] : -1; };
 const cx = (g) => g - OFF + 0.5;
 export function cellOf(x, z) { return [Math.floor(x + OFF), Math.floor(z + OFF)]; }
 export function isReachableCell(x, z) { if (!grid) build(); const [gx, gz] = cellOf(x, z); return gx >= 0 && gz >= 0 && gx < N && gz < N && grid[gz * N + gx] === 1; }
@@ -23,11 +41,25 @@ export function snap(x, z, radius = 3) {
   return best;
 }
 
+/** (29/11) Nearest walkable cell within `radius` m of (x, z) that is on the same island as (fx, fz): for goals that stand inside
+ *  or behind something (a merchant behind the stall), so the trail leads to the side one can reach. Null when none is near. */
+export function snapNear(x, z, radius, fx, fz) {
+  if (!grid) build();
+  const s = snap(fx, fz, 2); if (!s) return snap(x, z, radius);
+  const want = compAt(s.x, s.z); let best = null, bd = 1e9;
+  for (let dz = -radius; dz <= radius; dz++) for (let dx = -radius; dx <= radius; dx++) {
+    const px = Math.floor(x) + dx + 0.5, pz = Math.floor(z) + dz + 0.5;
+    if (isReachableCell(px, pz) && compAt(px, pz) === want) { const d = Math.hypot(px - x, pz - z); if (d < bd) { bd = d; best = { x: px, z: pz }; } }
+  }
+  return best;
+}
+
 /** A* path [{x, z}, ...] from a to b, or null when b is in water, in a solid or cut off. */
 export function findPath(ax, az, bx, bz) {
   if (!grid) build();
   const s = snap(ax, az, 2), t = snap(bx, bz, 0);
   if (!s || !t) return null;
+  if (compAt(s.x, s.z) !== compAt(t.x, t.z)) return null;      // another island: no search needed
   const [sx, sz] = cellOf(s.x, s.z), [tx, tz] = cellOf(t.x, t.z);
   const start = sz * N + sx, goal = tz * N + tx;
   const g = new Float32Array(N * N).fill(Infinity), came = new Int32Array(N * N).fill(-1), closed = new Uint8Array(N * N);

@@ -42,6 +42,14 @@
   #dialog { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); width:min(760px, calc(100vw - 32px)); padding:12px 18px; z-index:20; }
   #dialog .who { font-weight:800; color:#b0661a; font-size:15px; } #dialog .en { font-size:19px; font-weight:700; margin:2px 0; line-height:1.35; }
   #dialog .vi { font-size:14px; color:#6b4a26; } #dialog .next { text-align:right; font-size:12px; color:#9a8060; }
+  #dialog .ask { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:flex-end; margin-top:6px; font-size:13px; color:#7a5a30; }
+  #dialog .ask button { font:700 13px system-ui, sans-serif; border:2px solid #c9a76a; border-radius:9px; background:#fff6df; color:#5a3a14; padding:3px 10px; cursor:pointer; }
+  #dialog .ask button[data-act="why"] { background:#e8f3ff; border-color:#7aa6d8; color:#1d4a7a; }
+  #dialog .why { margin-top:8px; padding:8px 10px; background:#f4fbff; border:2px solid #b9d6f2; border-radius:10px; max-height:42vh; overflow:auto; font-size:14px; color:#23415e; }
+  #dialog .why .sub { font-weight:800; margin:6px 0 3px; color:#1d4a7a; } #dialog .why .mean { margin-bottom:4px; }
+  #dialog .why .wds { display:flex; flex-wrap:wrap; gap:4px; } #dialog .why .wd { font:13px system-ui, sans-serif; border:1px solid #b9d6f2; border-radius:8px; background:#fff; padding:2px 7px; cursor:pointer; color:#23415e; text-align:left; }
+  #dialog .why .wd.unit { background:#fff4cc; border-color:#e0b84a; } #dialog .why .wd.name { opacity:.75; } #dialog .why .pat { margin:2px 0; }
+  #dialog .why button[data-say]:not(.wd) { font:12px system-ui; border-radius:7px; border:1px solid #7aa6d8; background:#fff; cursor:pointer; }
   body.inroom #shopwin, body.inroom #music, body.inroom #journal { background:transparent; justify-content:flex-end; }
   body.inroom #shopwin .room, body.inroom #music .room, body.inroom #journal .book { width:min(640px, 60vw); margin-right:12px; }
   #dialog .tools { position:absolute; right:12px; top:8px; display:flex; gap:6px; }

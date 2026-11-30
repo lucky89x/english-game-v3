@@ -114,12 +114,52 @@ export async function harborExtras(add, loadModel, shadowed) {
   // boats at the fishing pier
   for (const [bx, bz, r] of [[22, 31.2, 0.2], [30, 24.8, -0.3], [44, 5.6, 1.6]]) { try { const b = shadowed(await loadModel('prop_boat_v01')); b.position.set(bx, L.WATER_LEVEL - 0.25, bz); b.rotation.y = r; b.scale.setScalar(1.2); add(b); } catch { /* no boat model: the piers are enough */ } }
   // palms and umbrellas on the beach, crates and barrels on the main pier
+  const palmSpots = [];
   [[10, 34], [16, 46], [4, 42], [14, 22], [-2, 30], [20, 52], [-6, -8], [-18, 22], [-4, 24], [10, -14], [-22, -14], [-26, 4], [-14, 36], [-2, 50], [-18, 46], [-8, -34], [4, -40], [-26, -36], [-34, 30], [22, 40]]
-    .filter(([x, z]) => L.walkable(x, z, 1.0) && L.pathDistance(x, z) > 3.2 && !L.inWater(x, z)).forEach(([x, z], k) => palm(still, x, z, k));      // palms instead of forest
+    .filter(([x, z]) => L.walkable(x, z, 1.0) && L.pathDistance(x, z) > 3.2 && !L.inWater(x, z)).forEach(([x, z], k) => palmSpots.push([x, z, k]));      // palms instead of forest
   [[10, 40, 0xe2483e], [15, 34, 0x2f6fd0], [6, 47, 0xffb020], [18, 44, 0x2e9a5a]].forEach(([x, z, c]) => umbrella(still, x, z, c));
   for (const [x, z] of [[22, 0.5], [38, 0.6]]) mesh(still, new THREE.CylinderGeometry(0.4, 0.4, 0.95, 12), M(0x7a4a24), x, 0.7, z);
+  // (30/11) "the palms look cut into pieces": the two smooth Blender palms of Treasure Isle; the code palm only if their files are missing
+  const palms = []; for (const f of ['isle_palm_v01', 'isle_palm_v02']) { try { palms.push(await loadModel(f)); } catch { /* fall back below */ } }
+  for (const [x, z, k] of palmSpots) {
+    if (!palms.length) { palm(still, x, z, k); continue; }
+    const m = shadowed(palms[k % palms.length].clone(true)); m.position.set(x, L.groundHeight(x, z) - 0.05, z); m.rotation.y = k * 1.9; m.scale.setScalar(0.85 + (k % 3) * 0.12); add(m);
+  }
   add(bake(still));
   await props(add, loadModel, shadowed);
   await lighthouse(add, loadModel, shadowed); await ship(add, loadModel, shadowed);
+  add(shells()); add(fishSchools());      // (29/11) "shells on the sand, more fish in the sea"
   const sq = label('HARBOR SQUARE', { size: 30, scale: 0.9 }); sq.position.set(B.square.x, gh(B.square.x, B.square.z) + 3.2, B.square.z); add(sq);
+}
+
+/** (29/11) Shells and starfish lying on the beach all along the shore (one instanced mesh each, a few hundred). */
+function shells() {
+  const g = new THREE.Group(), rnd = L.mulberry32(29113), spots = [];
+  for (let k = 0; spots.length < 260 && k < 6000; k++) { const z = -80 + rnd() * 160, x = 4 + rnd() * 30; const h = L.groundHeight(x, z); if (h > L.WATER_LEVEL + 0.04 && h < 0.7 && x > 10 && !L.solidsNear(x, z).some((s) => Math.hypot(x - s.x, z - s.z) < s.r)) spots.push([x, z, rnd(), rnd()]); }
+  const shellGeo = new THREE.ConeGeometry(0.11, 0.07, 9, 1, false); shellGeo.rotateX(Math.PI / 2); shellGeo.scale(1, 1, 0.55);
+  const star = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, r = i % 2 ? 0.05 : 0.14; star[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } star.closePath();
+  const starGeo = new THREE.ExtrudeGeometry(star, { depth: 0.03, bevelEnabled: false }); starGeo.rotateX(-Math.PI / 2);
+  const sh = spots.filter((s) => s[2] > 0.25), st = spots.filter((s) => s[2] <= 0.25), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
+  const put = (geo, list, cols, y) => { const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.7 }), list.length); list.forEach(([x, z, a, b], i) => { q.setFromEuler(e.set(0, b * 6.28, 0)); m4.compose(new THREE.Vector3(x, L.groundHeight(x, z) + y, z), q, new THREE.Vector3(1, 1, 1).multiplyScalar(0.8 + a * 0.6)); im.setMatrixAt(i, m4); im.setColorAt(i, col.setHex(cols[Math.floor(b * cols.length)])); }); im.receiveShadow = true; g.add(im); };
+  put(shellGeo, sh, [0xfff1e6, 0xffc9b8, 0xf6d9a8, 0xe8b4d0, 0xffffff], 0.03); put(starGeo, st, [0xff8a4a, 0xff6f8a, 0xf2b03a], 0.02);
+  return g;
+}
+/** (29/11) Little fish swimming in loops under the water by the piers and along the coast: nine schools, eight fish each. */
+function fishSchools() {
+  const body = new THREE.SphereGeometry(0.16, 8, 6); body.scale(1, 0.55, 2.1); const tail = new THREE.ConeGeometry(0.11, 0.18, 4); tail.rotateX(-Math.PI / 2); tail.translate(0, 0, -0.38);
+  const geo = new THREE.BufferGeometry(); const parts = [body.toNonIndexed(), tail.toNonIndexed()]; let n = 0; for (const p of parts) n += p.attributes.position.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); let o = 0; for (const p of parts) { pos.set(p.attributes.position.array, o * 3); nor.set(p.attributes.normal.array, o * 3); o += p.attributes.position.count; }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  const schools = [[30, -6], [40, 8], [34, 14], [44, 34], [33, 46], [56, -40], [46, -18], [52, 22], [38, -60], [24, 60], [36, 40]].map(([x, z], k) => ({ x, z, r: 2.2 + (k % 3), w: (k % 2 ? 1 : -1) * (0.35 + (k % 4) * 0.08), c: [0xff9a3a, 0x4ab0ff, 0xffd84a, 0x7ad0a0, 0xff6f8a][k % 5] }));
+  const N = schools.length * 8, im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.1, emissive: 0x332211, depthWrite: true }), N); im.renderOrder = 2; im.frustumCulled = false;
+  const col = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), one = new THREE.Vector3(1.6, 1.6, 1.6);      // big enough to see from the pier
+  schools.forEach((s, k) => { for (let i = 0; i < 8; i++) im.setColorAt(k * 8 + i, col.setHex(s.c)); });
+  im.userData.update = (t) => {
+    schools.forEach((s, k) => { for (let i = 0; i < 8; i++) {
+      const a = t * s.w + i * 0.32 + k, rr = s.r + Math.sin(i * 1.7) * 0.6, jump = Math.max(0, Math.sin(t * 0.9 + k * 2.1 + i * 0.7) - 0.97) * 22, y = L.WATER_LEVEL - 0.06 - (i % 3) * 0.05 + Math.sin(t * 2 + i) * 0.03 + jump;      // now and then one leaps out
+      v.set(s.x + Math.cos(a) * rr, y, s.z + Math.sin(a) * rr); q.setFromEuler(e.set(0, -a + (s.w > 0 ? 0 : Math.PI), Math.sin(t * 8 + i) * 0.15)); m4.compose(v, q, one); im.setMatrixAt(k * 8 + i, m4);
+    } });
+    im.instanceMatrix.needsUpdate = true;
+  };
+  return im;
 }

@@ -132,12 +132,13 @@ export function raceGame3d({ assets, cards = [], tier = 1, rnd = Math.random, va
   const wantWords = words.length > 0;
   for (let i = 0; i < 56; i++) {
     const d = (i + 0.85) * length / 56, l = LANES[i % 3];
-    let kind = i % 5 === 2 ? 'cone' : i % 5 === 4 ? 'coin' : wantWords ? 'letter' : 'coin', o;
+    if (!wantWords && i % 2) continue;      // (29/11) "too many things on the road": fewer stars when there are no letters to spell
+    let kind = i % 5 === 2 ? 'cone' : i % 10 === 4 ? 'coin' : wantWords ? 'letter' : i % 5 === 4 ? null : 'coin', o; if (!kind) continue;
     if (kind === 'cone') o = put('race_cone', d, l, 1.65);
     else { o = sprite(tok(kind === 'coin' ? '★' : 'F')); o.position.copy(at(d, l)[0]); o.position.y = 0.96; }
     items.push({ d, l, kind, o, round: -1 });
   }
-  for (let i = 0; i < 12; i++) { const d = (i + 0.42) * length / 12, l = LANES[(i * 2 + 2) % 3], o = sprite(tok('?', '#c78bff', '#ffffff', '#6a2ea8'), 1.25); o.position.copy(at(d, l)[0]); o.position.y = 1.05; items.push({ d, l, kind: 'box', o, round: -1 }); }
+  for (let i = 0; i < 6; i++) { const d = (i + 0.42) * length / 6, l = LANES[(i * 2 + 2) % 3], o = sprite(tok('?', '#c78bff', '#ffffff', '#6a2ea8'), 1.25); o.position.copy(at(d, l)[0]); o.position.y = 1.05; items.push({ d, l, kind: 'box', o, round: -1 }); }
   for (const [d, l] of padSpots) items.push({ d: d + 1.5, l, kind: 'pad', o: null, round: -1 });
 
   // ---- state
@@ -229,7 +230,7 @@ export function raceGame3d({ assets, cards = [], tier = 1, rnd = Math.random, va
     const gar = state === 'garage';
     const eye = at(distance + (gar ? 4.8 : -6.8), lane + (gar ? -3 : 0))[0]; eye.y = gar ? 2.45 : 3.0; cam.position.copy(eye);
     const look = at(distance + (gar ? -0.45 : 6.4), lane)[0]; look.y = gar ? 0.43 : 0.75; cam.lookAt(look);
-    cam.fov = 55 + (boostT > 0 ? 9 : 0) * Math.min(1, boostT * 3); cam.aspect = w / h; cam.updateProjectionMatrix();
+    g.fov = g.fov || 55; g.fov += ((boostT > 0 ? 60 : 55) - g.fov) * Math.min(1, dt * 4); cam.fov = g.fov; cam.aspect = w / h; cam.updateProjectionMatrix();      // (29/11) the boost no longer jumps the view (it felt like a stutter)
     const r3 = renderer(), pw = Math.min(1100, c.canvas.width), ph = Math.round(pw * h / w); if (r3.domElement.width !== pw || r3.domElement.height !== ph) r3.setSize(pw, ph, false);
     r3.render(scene, cam); c.drawImage(r3.domElement, 0, 0, w, h);
     // ---- overlay

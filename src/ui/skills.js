@@ -1,5 +1,6 @@
 // Skill UI (20/11, one element since 21/11): the hotbar (spell slots, keys 1-4, mana bar) and the skill book (key T): the
 // element choice, the chosen element's passives and skills, a page to change element, the element ring (who beats whom).
+import { spellIcon } from './spellicons.js';
 import * as SK from '../core/skills.js';
 import { quick, consumables, ITEMS } from '../core/rules.js';
 import { itemIcon } from './pack.js';
@@ -13,7 +14,7 @@ const CSS = `
 #slotpick { position:fixed; z-index:31; background:#fff7e6; border:3px solid #7a4ac8; border-radius:12px; padding:6px; display:flex; flex-direction:column; gap:4px; box-shadow:0 6px 18px rgba(0,0,0,.35); max-width:calc(100vw - 16px); } #slotpick.hidden { display:none; }
 #slotpick b { font:800 12px system-ui; color:#5a3a8a; padding:0 4px; } #slotpick button { text-align:left; font:700 13px system-ui, sans-serif; border:2px solid #cbbcef; border-radius:8px; background:#fff; padding:5px 8px; cursor:pointer; color:#3a2410; } #slotpick button:hover { background:#efe6ff; }
 #hotbar .sl { position:relative; width:54px; height:54px; border-radius:12px; border:3px solid #fff3d6; background:rgba(40,30,20,.72); color:#fff; font:800 11px system-ui, sans-serif; cursor:pointer; padding:0; overflow:hidden; }
-#hotbar .sl .ic { display:block; font-size:22px; line-height:26px; } #hotbar .sl .k { position:absolute; left:3px; top:1px; font-size:11px; opacity:.85; }
+#hotbar .sl .ic { display:block; font-size:22px; line-height:26px; } #hotbar .sl .ic .spi { display:block; margin:-2px auto 0; } .spi { vertical-align:middle; flex:none; } #hotbar .sl .k { position:absolute; left:3px; top:1px; font-size:11px; opacity:.85; }
 #hotbar .sl .nm { display:block; font-size:9px; line-height:10px; white-space:nowrap; overflow:hidden; } #hotbar .sl .cd { position:absolute; left:0; right:0; bottom:0; background:rgba(0,0,0,.6); }
 #hotbar .sl.empty { opacity:.55; border-style:dashed; } #hotbar .sl.low { filter:grayscale(.8); }
 #hotbar .book { width:54px; height:54px; border-radius:12px; border:3px solid #ffd23c; background:#5a3a8a; color:#fff; font:800 11px system-ui; cursor:pointer; position:relative; }
@@ -60,7 +61,7 @@ export class SkillUI {
     const p = this.api.profile(), m = SK.magic(p), learnt = Object.keys(m.ranks).filter((id) => SK.NODES[id] && SK.NODES[id].kind === 'outer' && SK.rank(p, id) > 0);
     if (!learnt.length) { this.api.toast(SK.elOf(p) ? 'Con chưa học chiêu nào: bấm T, bấm ＋ Học ở một chiêu.' : 'Con chưa chọn hệ phép: bấm T để chọn Lửa, Băng, Gió hoặc Sét.'); return; }
     const r = btn.getBoundingClientRect(); this.pick.dataset.slot = String(i);
-    this.pick.innerHTML = `<b>Ô ${i + 1}: chọn chiêu</b>${learnt.map((id) => { const n = SK.NODES[id]; return `<button data-id="${id}">${SK.ELEMENTS[n.el].icon} ${n.vi} <small>(${SK.spellCost(id)} mana${m.bar.includes(id) ? ' · đang ở ô ' + (m.bar.indexOf(id) + 1) : ''})</small></button>`; }).join('')}<button data-id="">✖ Bỏ trống ô này</button>`;
+    this.pick.innerHTML = `<b>Ô ${i + 1}: chọn chiêu</b>${learnt.map((id) => { const n = SK.NODES[id]; return `<button data-id="${id}">${spellIcon(id, n.el, 22)} ${n.vi} <small>(${SK.spellCost(id)} mana${m.bar.includes(id) ? ' · đang ở ô ' + (m.bar.indexOf(id) + 1) : ''})</small></button>`; }).join('')}<button data-id="">✖ Bỏ trống ô này</button>`;
     this.pick.classList.remove('hidden'); this.pick.style.left = `${Math.max(8, Math.min(innerWidth - 250, r.left))}px`; this.pick.style.bottom = `${innerHeight - r.top + 6}px`;
   }
   get open() { return !this.el.classList.contains('hidden'); }
@@ -76,7 +77,7 @@ export class SkillUI {
     const key = JSON.stringify([m.bar, Math.floor(mp), max, free, m.bar.map((id) => (id ? Math.ceil(sp.wait(id) * 4) : 0)), q, qn]); if (key === this.sig) return; this.sig = key;
     const slot = (id, i) => { if (!id) return `<button class="sl empty" data-slot="${i}" title="Ô trống"><span class="k">${i + 1}</span><span class="ic">＋</span><span class="nm">trống</span></button>`;
       const n = SK.NODES[id], w = sp.wait(id), cd = w > 0 ? Math.min(100, w / SK.spellCool(p, id) * 100) : 0;
-      return `<button class="sl ${mp < SK.spellCost(id) ? 'low' : ''}" data-slot="${i}" title="${n.en} · ${n.vi} (${SK.spellCost(id)} mana)" style="border-color:${SK.ELEMENTS[n.el].color}"><span class="k">${i + 1}</span><span class="ic">${SK.ELEMENTS[n.el].icon}</span><span class="nm">${n.en}</span>${cd ? `<span class="cd" style="height:${cd}%"></span>` : ''}</button>`; };
+      return `<button class="sl ${mp < SK.spellCost(id) ? 'low' : ''}" data-slot="${i}" title="${n.en} · ${n.vi} (${SK.spellCost(id)} mana)" style="border-color:${SK.ELEMENTS[n.el].color}"><span class="k">${i + 1}</span><span class="ic">${spellIcon(id, n.el, 30)}</span><span class="nm">${n.en}</span>${cd ? `<span class="cd" style="height:${cd}%"></span>` : ''}</button>`; };
     const pot = (id, i) => `<button class="sl pt ${id && qn[i] <= 0 ? 'low' : ''} ${id ? '' : 'empty'}" data-q="${i}" title="${id ? ITEMS[id].en + ' (phím ' + (i + 5) + ')' : 'Ô nhanh ' + (i + 5) + ': mở túi (V) để đặt bình máu/mana'}"><span class="k">${i + 5}</span><span class="ic">${id ? itemIcon(id) : '＋'}</span>${id ? `<span class="n">${Math.max(0, qn[i])}</span>` : '<span class="nm">trống</span>'}</button>`;
     this.bar.innerHTML = `<div class="mp" title="Mana ${Math.floor(mp)}/${max}"><u style="width:${Math.round(mp / max * 100)}%"></u><b>MANA ${Math.floor(mp)}/${max}</b></div><div class="slots">${m.bar.map(slot).join('')}<span class="sep"></span>${q.map(pot).join('')}<button class="book" data-a="book" title="Kỹ năng (phím T)">✨<br>T${free > 0 ? `<span class="dot">${free}</span>` : ''}</button></div>`;
   }

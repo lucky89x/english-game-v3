@@ -28,7 +28,7 @@ export const HARBOR = {
 /** Map 2 play places (pure data, so node tests can check them): the hunt board by the square, Captain Octopus's cove beside the
  *  lighthouse, six word chests and ten word bubbles. */
 export const PLAY = {
-  board: { x: -3.2, z: -1.6 }, boss: { x: 33, z: -47 },
+  board: { x: -3.2, z: -1.6 }, boss: { x: -18, z: -46 },      // (29/11) out on open ground: by the lighthouse it hid behind the tower
   chests: [[4, 44], [-2, -30], [-40, -26], [16, 36], [-34, 20], [22, -38]],
   spots: [[-16, 6], [-20, -9], [-20, 12], [-12, -14], [3, 13], [22, 2], [12, 36], [26, 28], [1, -26], [28, -34]],
 };
@@ -38,7 +38,8 @@ export default makeRegion({
   name: 'harbor', title: 'Sunny Harbor', sea: true, size: 220, playRadius: 92, seedRadius: 66, extraTrees: { n: 70, inner: 58, outer: 96, seed: 24118, free: (x, z) => x > -26 }, seed: 20261118, trees: 16, rocks: 24,      // an island town: few trees, only on the slope behind the shops
   treeFree: (x, z) => x > -30 || Math.hypot(x, z) > 58,
   riverX: () => 999, riverHalf: () => 0, riverStart: 9999, riverEnd: 9999,      // no river: the sea is made by the ground (hills)
-  bridges: [], stonesZ: null, lowSand: (x, z) => x > coastX(z) - 15 || Math.hypot(x, z) > 74,      // sand along every shore
+  bridges: [], stonesZ: null, lowSand: (x, z) => x > coastX(z) - 15 || Math.hypot(x, z) > 74,
+  palette: { a: 0xd6c98c, b: 0xbfc479, far: 0xa9ad6a, dirt: 0xcdb487, path: 0xe0d2a6, sand: 0xf0e2b0 },      // (29/11) "the harbour ground should be sand and shells, not the forest's green grass"      // sand along every shore
   rim: () => 0,      // no hills round the edge and no mountains: open sea to the horizon on every side
   landmarks: [
     { id: 'lighthouse', en: 'lighthouse', vi: 'ngọn hải đăng', label: 'Lighthouse', x: 34, z: -40, spot: [28, -35] },
@@ -74,12 +75,14 @@ export default makeRegion({
     if (onPier(x, z)) h = Math.max(h, 0.05);                              // under the piers: just above the water line
     return h;
   },
+  latePaths: () => [P(3.0, [-18, 2], [-34, 2], [-48, 0]), P(2.6, [-34, 2], [-40, 10], [-44, 18]), P(2.6, [-12, -18], [-24, -26], [-30, -34])],      // (30/11) "more houses and roads": a fishermen's lane west of the square and a lane past the salon
+  thinTrees: 0.45, thinOuter: 0.3,      // (30/11) "too many trees" on a harbour island
   lateClear: (x, z) => onPier(x, z) || x > coastX(z) - 7 || Math.hypot(x + 7.5, z - 9.5) < 3.6,              // no trees on the piers or the sand
   lateSolids: outerSolids('harbor'),      // (24/11) the new cottages round the outer ring
   keepClear: [{ x: -12, z: 2, r: 10 }, { x: -30, z: -8, r: 7 }, { x: -30, z: 14, r: 7 }, { x: -12, z: -24, r: 7 }, { x: 2, z: 16, r: 6 }, { x: 34, z: -40, r: 6 }, { x: 5, z: -9, r: 9 }, { x: 14, z: 40, r: 9 }],
   solids: [
     { x: -30, z: -8, r: 4.6 }, { x: -30, z: 14, r: 4.6 }, { x: -12, z: -24, r: 4.6 },      // the three shops
-    { x: 34, z: -40, r: 5.4 },                                            // lighthouse tower (x1.6)
+    { x: 34, z: -40, r: 3.6 },                                            // lighthouse tower: (29/11) the foot of the new tower, so its stairs can be climbed
     { x: 0, z: -8.5, r: 3.4 }, { x: 6.5, z: -8.5, r: 3.4 }, { x: 12, z: -8.5, r: 2.4 },      // container yard
     { x: 14.5, z: -15, r: 2.6 }, { x: 14.5, z: -5, r: 2.6 },              // quay crane legs
     { x: -1, z: 18, r: 1.6 }, { x: 5, z: 18, r: 1.6 },                    // fish market stalls

@@ -1,4 +1,5 @@
 // English Quest (web) — boot, render loop, quality presets, perf panel and the debug API for tests.
+import { sizeOf } from './core/sizes.js';      // (30/11) children and grown-ups at even heights
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -100,7 +101,7 @@ import { addOutline, showOutlines, syncOutlines } from './render/outline.js';
 import { Minimap } from './ui/minimap.js';
 import { initTouch, touchWanted } from './ui/touch.js';
 import { sfx, setSound, soundOn, unlock, setMusic, musicOn, playMusic } from './audio.js';
-import { voiceOn, setVoice, speak, paceOf, nextPace } from './ui/speech.js';
+import { voiceOn, setVoice, speak, speakThen, paceOf, nextPace } from './ui/speech.js';
 import { ReadAloud, disable as voiceDisable } from './ui/voice.js';
 import { relaxArms, thicken, isPerson } from './game/relax.js';
 import { QuestMarks } from './game/marks.js';
@@ -146,9 +147,13 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 16), new THREE.Shad
       vec3 nightCol = mix(vec3(0.07, 0.10, 0.22), vec3(0.01, 0.02, 0.07), pow(y, 0.5));
       vec3 col = mix(dayCol, duskCol, uWarm * 0.8); col = mix(col, nightCol, uNight);
       col += (vec3(1.0, 0.93, 0.75) * pow(max(dot(d, uSun), 0.0), 220.0) * 1.2 + vec3(1.0, 0.95, 0.8) * pow(max(dot(d, uSun), 0.0), 9.0) * 0.14) * (1.0 - uNight);
+      float sd = dot(d, uSun); col = mix(col, vec3(1.0, 0.97, 0.86), smoothstep(0.99935, 0.99965, sd) * (1.0 - uNight) * smoothstep(-0.02, 0.04, uSun.y));      // (29/11) "no sun in the sky": a round sun disc
       vec2 sp = d.xz / (d.y + 0.35) * 55.0; float sh = h(floor(sp)); float stars = step(0.992, sh) * smoothstep(0.08, 0.35, d.y) * (0.55 + 0.45 * sin(uTime * 2.5 + sh * 400.0));
       col += vec3(0.85, 0.9, 1.0) * stars * uNight;
-      float md = dot(d, uMoon); col += (vec3(0.93, 0.95, 1.0) * smoothstep(0.9990, 0.9994, md) + vec3(0.45, 0.55, 0.9) * pow(max(md, 0.0), 60.0) * 0.35) * uNight;
+      float md = dot(d, uMoon); col += vec3(0.45, 0.55, 0.9) * pow(max(md, 0.0), 60.0) * 0.35 * uNight;
+      // (29/11) "no moon": a bigger moon with soft grey seas; at night bright, by day a pale ghost of it
+      float disc = smoothstep(0.99855, 0.99885, md); vec2 mp = (d.xz - uMoon.xz) * 40.0; float seas = smoothstep(0.45, 0.7, fbm(mp * 1.3 + 3.0));
+      col = mix(col, mix(vec3(0.97, 0.97, 1.0), vec3(0.72, 0.75, 0.86), seas * 0.8), disc * mix(0.22, 1.0, uNight) * smoothstep(-0.02, 0.05, uMoon.y));
       vec2 uv = d.xz / (d.y + 0.22) * 1.15 + vec2(uTime * 0.006, 0.0);
       float c = smoothstep(0.52, 0.78, fbm(uv * 1.6)) * smoothstep(0.02, 0.22, d.y);
       col = mix(col, mix(vec3(1.0), vec3(0.22, 0.26, 0.4), uNight), c * 0.92);
@@ -180,7 +185,7 @@ function prepModel(g) {
   });
   return g;
 }
-const gltf = (name) => { if (!modelCache.has(name)) modelCache.set(name, loader.loadAsync(`./assets/models/${name}.glb`).then(prepModel).catch((e) => { modelCache.delete(name); throw e; })); return modelCache.get(name); };      // (26/11) a failed load is not remembered: the next try loads again
+const gltf = (name) => { if (!modelCache.has(name)) modelCache.set(name, loader.loadAsync(`./assets/models/${name}.glb`).then(prepModel).then((g) => { const k = sizeOf(name); if (k !== 1) g.scene.scale.multiplyScalar(k); return g; }).catch((e) => { modelCache.delete(name); throw e; })); return modelCache.get(name); };      // (26/11) a failed load is not remembered: the next try loads again
 /** Map 2 monsters (crab, jellyfish, pirate, Captain Octopus): fetched when the hero first sails to the harbor. */
 const SEA_FILES = { crab: 'harbor_mob_crab_v01', jelly: 'harbor_mob_jellyfish_v01', pirate: 'harbor_mob_pirate_v01', octopus: 'harbor_boss_octopus_v02', gull: 'mob_gull_storm_v01' };
 const seaModel = (k) => gltf(SEA_FILES[k]).catch(() => null);
@@ -222,11 +227,14 @@ if (navigator.webdriver || /[?&]debug=1/.test(location.search)) globalThis.__eq 
 // drawn follows the machine. A slow half-second lowers the render scale a step (at most every 2 s, down to 60%);
 // steady fast frames raise it again (every 5 s). Changing it reallocates the effect buffers, so steps are rare.
 const MIN_SCALE = 0.8;      // (24/11) never below 80%: lower looked blurry on the finely painted characters
-let baseRatio = 1, renderScale = 1, drsT = 0;
+let baseRatio = 1, renderScale = 1, drsT = 0, drsUp = -1e9, drsLock = false, drsClock = 0;
 function adaptResolution(stats, dt) {
-  drsT += dt; if (quality === 'low' || !started || switching || document.hidden) return;
-  const want = stats.ms > 22 ? -0.05 : stats.ms < 12.5 && stats.worst < 25 ? 0.05 : 0;
-  if (!want || (want < 0 && drsT < 2) || (want > 0 && drsT < 5)) return;
+  drsT += dt; drsClock += dt; if (quality === 'low' || !started || switching || document.hidden) return;
+  const want = stats.ms > 22 ? -0.05 : stats.ms < 12.5 && stats.worst < 25 && !drsLock ? 0.05 : 0;
+  if (!want || (want < 0 && drsT < 2) || (want > 0 && drsT < 15)) return;
+  // (29/11) "the screen flickers now and then": every step reallocates the picture buffers (a blink). A machine on the edge went up
+  // and down every few seconds; now going up waits 15 s, and a drop soon after a rise stops the rises for this session.
+  if (want < 0 && drsClock - drsUp < 40) drsLock = true; if (want > 0) drsUp = drsClock;
   const next = Math.min(1, Math.max(MIN_SCALE, renderScale + want));
   if (Math.abs(next - renderScale) < 0.01) return;      // (26/11) this line had been swallowed by a comment: the canvas was resized every 2 s for nothing
   renderScale = next; drsT = 0; renderer.setPixelRatio(baseRatio * renderScale); resize();
@@ -557,6 +565,13 @@ function learning(p, units) {
   ui.gloss = new Map();                       // tap-a-word meanings in dialogue: every unit of this grade, plus the bridge things
   for (const u of units) for (const v of (u && u.vocabulary) || []) if (v.word.split(/\s+/).length <= 3 && v.word.length > 2) ui.gloss.set(v.word.toLowerCase(), v.vi);
   for (const it of Object.values((BRIDGE[p.grade] || {}).items || {})) ui.gloss.set(it.en, it.vi);
+  // (29/11) "Chưa hiểu" under a line: the line is kept in the child's notebook of hard sentences (last 60) and the unit words in it
+  // come back in the spaced review (recorded as not known yet), so the words the child did not understand are asked again later.
+  ui.onWhy = (en, x) => {
+    const book = profile.hardLines || (profile.hardLines = []); if (!book.some((l) => l.en === en)) { book.push({ en, at: Review.today() }); if (book.length > 60) book.shift(); }
+    for (const w of x.words) if (w.src === 'unit') { const c = unitCards.find((k) => k.word.toLowerCase() === w.w); if (c) Review.record(profile.words, c.id, { correct: false, hints: 1, ms: 0 }); }
+    profile.whyCount = (profile.whyCount || 0) + 1; save();
+  };
 }
 /** Teach before testing (feedback 17/11): words the child has never met are shown first as big "new word" cards,
  *  read aloud with their meaning, then the question or game starts. Shown once per word. */
@@ -620,7 +635,7 @@ function wordLesson(land, who) {
       const g = items[k], order = mix([0, 1, 2]), full = g.q.replace('___', g.options[g.a]);
       ui.choose({ who: `${who} · grammar ${k + 1}/${items.length}`, en: g.q, vi: 'Chọn dạng đúng điền vào chỗ trống.' }, order.map((i) => g.options[i]), (i) => {
         const ok = order[i] === g.a; Save.recordSkill(profile, 'grammar', ok, 0); sfx(ok ? 'correct' : 'wrong');
-        if (ok) { gRight += 1; const e = Save.atCap(profile) ? 0 : learnExp(profile.stats.level, LEARN.bubbleNew); Save.addExp(profile, e); gained += e; speak(full, true); askG(k + 1); }
+        if (ok) { gRight += 1; const e = Save.atCap(profile) ? 0 : learnExp(profile.stats.level, LEARN.bubbleNew); Save.addExp(profile, e); gained += e; speakThen(full, () => askG(k + 1)); }      // (29/11) the whole sentence is read before the next question
         else ui.dialogue([{ who, en: full, vi: g.why }], () => askG(k + 1));
       });
     };
@@ -836,7 +851,7 @@ function netLook() {
   const worn = WR.wardrobe(profile).worn, it = (slot) => (worn[slot] && WR.parse(worn[slot])) || null;
   const col = (slot) => { const i = it(slot); return i ? WCOL[i.color] || WR.JEWEL_HEX[i.color] || null : null; }, base = (slot) => { const i = it(slot); return i ? WR.baseOf(i.kind) : null; };
   const dress = col('body'), feet = it('feet'), style = it('style');
-  return { a: AVATAR_FILES[profile.avatar] && !avatarFailed[profile.avatar] ? profile.avatar : 'ngoc', k: lookOf(profile).skin, s: style ? style.color : 'short', h: col('haircolor'), t: dress || col('top'), b: dress || col('bottom'),
+  return { a: bodyKind(), k: lookOf(profile).skin, s: style ? style.color : 'short', h: col('haircolor'), t: dress || col('top'), b: dress || col('bottom'),
     f: feet && feet.kind === 'boots' ? col('feet') : null, ct: CLOTH.top[base('top')] || null, cb: CLOTH.bottom[base('bottom')] || null, cd: CLOTH.body[base('body')] || null };
 }
 function dressPeer(root, look) {
@@ -1182,7 +1197,7 @@ function gameGate(who, game, then, N = 3) {
       const opts = mix(q.g.options.map((o, i) => ({ o, ok: i === q.g.a })));
       ui.choose({ who: head, en: q.g.q, vi: 'Chọn từ đúng điền vào chỗ trống.' }, opts.map((x) => x.o), (i) => {
         const ok = opts[i].ok; Save.recordSkill(profile, 'grammar', ok, 0); sfx(ok ? 'correct' : 'wrong');
-        if (ok) ask(n + 1); else { missed += 1; ui.dialogue([{ who, en: q.g.q.replace('___', q.g.options[q.g.a]), vi: q.g.why }], () => ask(n)); }
+        if (ok) speakThen(q.g.q.replace('___', q.g.options[q.g.a]), () => ask(n + 1)); else { missed += 1; ui.dialogue([{ who, en: q.g.q.replace('___', q.g.options[q.g.a]), vi: q.g.why }], () => ask(n)); }
       });
       return;
     }
@@ -1445,6 +1460,9 @@ const heroFit = (kind) => (globalThis.__heroFit && globalThis.__heroFit[kind]) |
 const accScene = {};                       // kind -> loaded glTF scene, or null when the file is missing (the shapes from outfit.js take over)
 let lookShown = [], faceShown = '';
 /** (25/11) The body: Ngọc (older saves) or the Tripo hero (profile.avatar === 'hero', the default of new players). The model is swapped in place. */
+/** (29/11) "remove Ngoc (classic), she looks stiff": a player who had her (old saves have no avatar at all) now plays Ruby. Ngọc's model
+ *  stays in the game only as the bones and clips the other people borrow, and as the last fallback when a model file is missing. */
+const bodyKind = () => { const a = profile && profile.avatar; if (AVATAR_FILES[a] && !avatarFailed[a]) return a; return !avatarFailed.hero ? 'hero' : 'ngoc'; };
 const AVATAR_FILES = { hero: 'chr_hero_v01', girl1: 'chr_girl1_v01', girl2: 'chr_girl2_v01', boy1: 'chr_boy1_v01' };      // (29/11) boy1: Leo, the boy (Tripo A3, rigged by Tripo then tools/tripo/rig_girl.py, baked to stand 1.6 m)      // (26/11) Ruby and the two new Tripo girls (Luna, Mika): painted outfits, own rig on Ngọc's bones
 let avatarKind = 'ngoc', ngocGltf = null, swappingAvatar = false; const outlined = new WeakSet();
 const avatarFailed = {};
@@ -1463,7 +1481,7 @@ async function swapAvatar(kind) {
 }
 function applyLook() {
   if (!player || !profile) return;
-  const wantAvatar = AVATAR_FILES[profile.avatar] && !avatarFailed[profile.avatar] ? profile.avatar : 'ngoc'; if (wantAvatar !== avatarKind && !avatarFailed[wantAvatar]) { swapAvatar(wantAvatar); return; }
+  const wantAvatar = bodyKind(); if (wantAvatar !== avatarKind && !avatarFailed[wantAvatar]) { swapAvatar(wantAvatar); return; }
   for (const o of lookShown) o.removeFromParent(); lookShown = [];
   const root = player.root, bone = (re) => { let b = null; root.traverse((o) => { if (!b && o.isBone && re.test(o.name)) b = o; }); return b; };
   const worn = WR.wardrobe(profile).worn, val = (slot) => { const it = worn[slot] && WR.parse(worn[slot]); return it ? it.color : null; }, paint = (n, d) => (n && (WCOL[n] || WR.JEWEL_HEX[n])) || d;

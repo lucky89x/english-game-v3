@@ -7,4 +7,11 @@ export const OUTER = {
   harbor: spot([[10, 80.5], [8, -55.5], [-15, -63], [-35.5, -43.5], [-61, -38.5], [-58, -2], [-79.5, 9], [-55.5, 29.5], [-59, 54], [-35, 71]]),
   forest: spot([[10.5, 82.5], [-67.5, -50], [-80.5, -30.5], [-56, -5], [-79, 34.5], [-63, 57], [-44, 70.5], [-28, 80.5]]),
 };
-export const outerSolids = (name) => (OUTER[name] || []).map((b) => ({ x: b.x, z: b.z, r: b.r }));
+// (30/11) "harbour houses are too sparse": ten more along the new lanes of the harbour town, doors facing the nearest road (found by a probe like the ring's).
+export const TOWN = {
+  harbor: [[-22, -16, -0.59], [-40, -6, 0.2], [-22, 22, -2.16], [-44, -18, 2.55], [-34, -28, -0.59], [-20, -32, -0.49], [-32, 30, -2.16], [-52, -28, 1.57], [-40, 40, -2.26], [-52, 44, -2.55]]
+    .map(([x, z, yaw], i) => ({ file: FILES[(i + 1) % FILES.length], x, z, yaw, r: 3.3, scale: 1.2 })),
+};
+/** Every house of a map (ring and town). */
+export const housesOf = (name) => [...(OUTER[name] || []), ...(TOWN[name] || [])];
+export const outerSolids = (name) => housesOf(name).map((b) => ({ x: b.x, z: b.z, r: b.r }));
