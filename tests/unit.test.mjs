@@ -1916,6 +1916,74 @@ test('review step 2.4 (bug 14): spells keep one drawn material of each shader; a
   assert.ok(m.includes('spells = new Spells({ scene, wild, player, camera, canvas, renderer,'));
 });
 
+// Step 4.4 (01/12): the hunt board has two jobs that make the child read.
+test('review step 4.4: two of the four jobs of every land describe the monster instead of naming it (fetch, spot)', async () => {
+  const R = await import('../src/core/rules.js'), Z = await import('../src/core/zones.js'), S = await import('../src/core/save.js');
+  assert.equal(R.compassOf(10, 0), 'east'); assert.equal(R.compassOf(0, 10), 'south'); assert.equal(R.compassOf(-10, -10), 'north-west'); assert.equal(R.compassOf(-62, -24), 'west');
+  assert.equal(Object.keys(R.LAND_READ).length, 9);
+  for (const [land, list] of Object.entries(R.LAND_HUNTS)) {
+    assert.equal(list.length, 4); assert.deepEqual(list.map((h) => h.type || 'hunt'), ['hunt', 'fetch', 'spot', 'hunt'], land);
+    for (const q of list.filter((h) => h.type)) {
+      const m = R.MONSTERS[q.kind], z = Z.ZONES[land].find((x) => x.kind === q.kind), where = R.compassOf(z.x, z.z); assert.ok(z.n >= q.need, land);
+      for (const t of Object.values(q.en)) {
+        assert.ok(t.includes('level ' + m.level), `${land} ${q.kind}: the level is in the description`); assert.ok(new RegExp('\\b' + m.el + '\\b').test(t), `${land} ${q.kind}: the element`);
+        assert.ok(t.includes('the ' + where), `${land} ${q.kind}: lives in the ${where}`);
+        for (const w of m.name.toLowerCase().split(' ')) assert.ok(!new RegExp('\\b' + w + 's?\\b', 'i').test(t), `${land} ${q.kind}: the description must not say "${w}"`);
+        assert.ok(!/[àáảãạăâđêôơư]/i.test(t));
+      }
+      assert.ok(q.en.easy.length < q.en.hard.length); assert.ok(q.exp > 0 && q.gold > 0);
+      const vi = R.huntVi(q, m.name); assert.ok(!vi.includes(m.name), 'the Vietnamese line keeps the secret too'); assert.ok(vi.includes(String(q.gold)));
+    }
+    assert.ok(R.huntVi(list[0], 'Spark Cactus').includes('Spark Cactus'), 'a plain job still names its monster');
+  }
+  // a fetch job: only the described monster gives the thing, by chance, and surely after two that had nothing
+  const p = S.newProfile('An', 6), h = R.hunt(p, 'desert'); h.i = 1; h.active = true; h.got = 0;
+  const q = R.LAND_HUNTS.desert[1]; assert.equal(q.type, 'fetch'); assert.equal(R.huntMark(q, h), '🎒 0/3');
+  let n = R.killNews(p, 'spark', 'desert', () => 0); assert.deepEqual([n.done, n.found, n.wrong, h.got], [false, null, false, 0]);
+  for (let k = 0; k < 2; k++) R.killNews(p, 'spark', 'desert', () => 0); n = R.killNews(p, 'spark', 'desert', () => 0); assert.equal(n.wrong, true, 'the fourth wrong monster: read the board again');
+  assert.equal(R.killNews(p, 'spark', 'mountain', () => 0).wrong, false, 'no hint for a monster beaten in another land');
+  n = R.killNews(p, 'scorpion', 'desert', () => 0.99); assert.equal(n.found, null); n = R.killNews(p, 'scorpion', 'desert', () => 0.99); assert.equal(n.found, null);
+  n = R.killNews(p, 'scorpion', 'desert', () => 0.99); assert.deepEqual(n.found, { en: 'spice bag', vi: 'túi gia vị', got: 1, need: 3 }, 'the third one surely has it');
+  n = R.killNews(p, 'scorpion', 'desert', () => 0.1); assert.equal(n.found.got, 2); n = R.killNews(p, 'scorpion', 'desert', () => 0.1); assert.equal(n.done, true); assert.equal(h.got, 3);
+  assert.equal(R.killNews(p, 'scorpion', 'desert', () => 0.1).found, null, 'a finished job counts no more');
+  // a spot job: the game says the name of the monster met; the board asks for it among three names
+  h.i = 2; h.got = 0; const s = R.LAND_HUNTS.desert[2]; assert.equal(R.huntMark(s, h), '🔎 0/3');
+  n = R.killNews(p, 'djinn', 'desert'); assert.deepEqual(n.seen, { name: 'Dust Djinn', got: 1, need: 3 }); assert.equal(R.countKill(p, 'djinn'), false); assert.equal(R.countKill(p, 'djinn'), true);
+  for (let k = 0; k < 20; k++) { const ask = R.spotQuestion('desert', s); assert.equal(ask.options.length, 3); assert.equal(new Set(ask.options).size, 3); assert.equal(ask.options[ask.a], 'Dust Djinn'); }
+  // every line a board can show is explained word by word when the child asks ("Chưa hiểu")
+  const { explain: ex } = await import('../src/core/explain.js'), lines = [...R.HUNTS, ...R.FOREST_HUNTS, ...R.HARBOR_HUNTS, ...Object.values(R.LAND_HUNTS).flat()].flatMap((x) => Object.values(x.en));
+  for (const t of [...lines, 'Which monster was it?', 'Not that one. Beat one more and read its name!', '2 of 3. Keep looking!']) assert.deepEqual(ex(t).unknown, [], t);
+  // the plain jobs of the first three maps are as they were
+  const v = R.hunt(p, 'village'); v.active = true; v.got = 0; const first = R.HUNTS[0]; for (let k = 0; k < first.need - 1; k++) assert.equal(R.countKill(p, first.kind), false); assert.equal(R.countKill(p, first.kind), true);
+  const c = srcOf('game/combat.js'); assert.ok(c.includes('if (q.type) return null;'), 'no arrow to the monster of a reading job'); assert.ok(c.includes('spotQuestion(this.region, q)') && c.includes('h.got = q.need - 1'), 'a wrong name: one more monster, then ask again');
+});
+// Step 4.3 (01/12): one reading job in each land.
+test('review step 4.3: every land of maps 4-12 has a letter to read (two levels, line for line) and three questions about it', async () => {
+  const Lt = await import('../src/core/letters.js'), { LAND_IDS } = await import('../src/core/regions/lands.js'), { explain: ex } = await import('../src/core/explain.js'), Q = await import('../src/core/quests.js'), S = await import('../src/core/save.js');
+  assert.deepEqual(Object.keys(Lt.LETTERS).sort(), [...LAND_IDS].sort());
+  for (const [land, L] of Object.entries(Lt.LETTERS)) {
+    assert.equal(L.easy.length, L.hard.length, land + ': the two levels go line for line'); assert.ok(L.easy.length >= 4 && L.title && L.intro); assert.equal(L.ask.length, 3);
+    assert.ok(L.easy.join(' ').length < L.hard.join(' ').length, land + ': the hard letter is the longer one');
+    for (const a of L.ask) {
+      assert.equal(new Set(a.options).size, 3, a.q); assert.ok(a.line >= 0 && a.line < L.easy.length); assert.ok(/\?$/.test(a.q));
+      // the answer can be found in the line the question points at, in both letters: its last word is there
+      const key = a.options[0].toLowerCase().replace(/[^a-z' ]/g, '').split(' ').filter((w) => w.length > 2).pop();
+      const said = (t) => t.toLowerCase().includes(key) || (key === 'times' && /twice|two times/.test(t.toLowerCase())) || (key === 'fly' && /fly/i.test(t)) || (key === 'one' && /one/.test(t));
+      assert.ok(said(L.easy[a.line]) && said(L.hard[a.line]), `${land}: "${a.options[0]}" is in line ${a.line} of both letters`);
+    }
+    for (const t of [L.title, L.intro, ...L.easy, ...L.hard, ...L.ask.flatMap((a) => [a.q, ...a.options])]) { assert.ok(!/[àáảãạăâđêôơư]/i.test(t), t); assert.deepEqual(ex(t).unknown, [], t); }
+    for (let k = 0; k < 3; k++) for (let n = 0; n < 6; n++) { const q = Lt.letterQuestion(land, k); assert.equal(q.options[q.a], L.ask[k].options[0]); assert.equal(new Set(q.options).size, 3); }
+    assert.deepEqual(Lt.letterLines(land, 6), L.easy); assert.deepEqual(Lt.letterLines(land, 9), L.hard);
+  }
+  // the save: a new field, absent in old saves; the land's quest list has the reading job after the hunt job
+  const p = S.newProfile('An', 6); assert.equal(Lt.letterRead(p, 'desert'), false); assert.equal(Lt.markLetter(p, 'desert'), true); assert.equal(Lt.letterRead(p, 'desert'), true); assert.equal(Lt.letterRead(p, 'sky'), false); assert.equal(Lt.markLetter(p, 'village'), false);
+  const ids = Q.MAIN.map((q) => q.id), at = ids.indexOf('desert_read'); assert.ok(at > 0 && ids[at - 1] === 'desert_hunt' && ids[at + 1] === 'desert_lesson');
+  const job = Q.MAIN[at], fresh = S.newProfile('Bi', 6); assert.equal(job.done(fresh), false); assert.equal(job.done(p), true);
+  fresh.flags.boss5 = true; assert.equal(job.done(fresh), true, 'a child who already beat the land\'s guard is not sent back for the letter');
+  for (const land of LAND_IDS) assert.ok(ids.includes(land + '_read'), land);
+  const m = srcOf('main.js'); assert.ok(m.includes("'Read the letter · Đọc lá thư'") && m.includes('Letters.markLetter(profile, land)'), 'the keeper offers the letter');
+  assert.ok(m.indexOf("opts.push('Yes, please! · Học luôn')") < m.indexOf("opts.push('Read the letter · Đọc lá thư')"), 'the lesson stays the first choice');
+});
 // Bugs 22 and 23 (01/12).
 test('review bug 22 and 23: what a region leaves on the graphics card is freed; the world behind a mini game board is drawn sparsely', () => {
   const m = srcOf('main.js'), w = srcOf('world/index.js');

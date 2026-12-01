@@ -1,4 +1,4 @@
-# Cấp độ, bãi quái, trang bị (26/11)
+# Cấp độ, bãi quái, trang bị (01/12)
 
 Sinh từ code (`src/core/progress.js`, `zones.js`, `rules.js`): sửa số ở code rồi chạy lại lệnh sinh bảng này.
 
@@ -63,13 +63,13 @@ Công thức (`progress.js`): máu = công của bé trong đồ cùng cấp × 
 | fairy | Bãi Ếch Sương | Dew Frog | 47 | ranged | 1564 | 84 | 204 | 48 | 7 |
 | fairy | Bãi Nấm Nhảy | Hopping Mushroom | 48 | normal | 1870 | 95 | 198 | 45 | 6 |
 | fairy | Bãi Người Cây Gai | Thorn Treant | 49 | elite | 4202 | 126 | 505 | 101 | 5 |
-| volcano | Bãi Mảnh Dung Nham | Lava Shard | 50 | normal | 1940 | 99 | 206 | 47 | 7 |
+| volcano | Bãi Mảnh Dung Nham | Ash Beetle | 50 | normal | 1940 | 99 | 206 | 47 | 7 |
 | volcano | Bãi Cáo Lửa | Lava Fox | 51 | normal | 1980 | 101 | 210 | 48 | 7 |
 | volcano | Bãi Dơi Tro | Ash Bat | 52 | normal | 2020 | 102 | 214 | 49 | 7 |
 | volcano | Bãi Ma Trơi Tro | Ash Wisp | 53 | ranged | 1743 | 94 | 229 | 55 | 6 |
 | volcano | Bãi Golem Nham Thạch | Lava Golem | 54 | elite | 4598 | 138 | 555 | 112 | 5 |
 | crystal | Bãi Dơi Hang | Cave Bat | 55 | normal | 2120 | 108 | 226 | 52 | 7 |
-| crystal | Bãi Slime Đá Quý | Gem Slime | 56 | normal | 2160 | 110 | 230 | 52 | 7 |
+| crystal | Bãi Slime Đá Quý | Gem Crab | 56 | normal | 2160 | 110 | 230 | 52 | 7 |
 | crystal | Bãi Đốm Sáng | Glow Wisp | 57 | ranged | 1870 | 100 | 246 | 58 | 7 |
 | crystal | Bãi Tinh Thể Vọng | Echo Crystal | 58 | ranged | 1896 | 102 | 250 | 59 | 6 |
 | crystal | Bãi Golem Pha Lê | Crystal Golem | 59 | elite | 4994 | 150 | 605 | 121 | 5 |
@@ -78,10 +78,10 @@ Công thức (`progress.js`): máu = công của bé trong đồ cùng cấp × 
 | city | Bãi Robot Hộp | Box Bot | 62 | normal | 2380 | 120 | 254 | 58 | 7 |
 | city | Bãi Drone Laser | Laser Drone | 63 | ranged | 2049 | 110 | 271 | 65 | 6 |
 | city | Bãi Robot Canh Gác | Guard Bot | 64 | elite | 5390 | 161 | 655 | 132 | 5 |
-| dream | Bãi Dơi Ác Mộng | Nightmare Bat | 65 | normal | 2480 | 126 | 266 | 61 | 7 |
+| dream | Bãi Dơi Ác Mộng | Grumpy Cloud | 65 | normal | 2480 | 126 | 266 | 61 | 7 |
 | dream | Bãi Cáo Mộng | Dream Fox | 66 | normal | 2520 | 128 | 270 | 61 | 7 |
 | dream | Bãi Bóng Thì Thầm | Whisper Shade | 67 | ranged | 2176 | 116 | 288 | 68 | 7 |
-| dream | Bãi Ma Ngủ Gật | Sleepy Ghost | 68 | ranged | 2202 | 118 | 292 | 69 | 6 |
+| dream | Bãi Ma Ngủ Gật | Sleepy Sheep | 68 | ranged | 2202 | 118 | 292 | 69 | 6 |
 | dream | Bãi Golem Ác Mộng | Nightmare Golem | 69 | elite | 5786 | 173 | 705 | 141 | 5 |
 
 ## Trùm

@@ -77,6 +77,7 @@ import { ITEMS, bag, wear, buy, eat, shopList, map2Ready, map3Ready, playerAtk, 
 import * as HomePlay from './core/homeplay.js';
 import * as Guests from './core/guests.js';
 import * as Buddies from './core/buddies.js';
+import * as Letters from './core/letters.js';
 import * as LandGames from './core/landgames.js';
 import { bazaarGame, slideGame, mineGame, runeGame, balloonGame, robotGame } from './ui/landgames.js';
 import { Crowd, stepTo, faceTo, spotNear } from './game/crowd.js';
@@ -621,9 +622,38 @@ function keeperTalk(land) {
   const t = LAND_TALK[land], who = t.who, lines = profile.grade >= 8 ? t.hard : t.easy, won = !!profile.flags[t.boss];
   const first = !profile.flags['met_' + land]; profile.flags['met_' + land] = true; if (first) save();
   const pages = won ? [{ who, en: t.after[0], vi: t.after[1] }] : lines.map((en, i) => ({ who, en, vi: t.vi[i] }));
-  const offer = () => { if (!lessonReady(land)) { ui.dialogue([{ who, en: 'We had our lesson today. Come back tomorrow!', vi: 'Hôm nay học rồi. Mai quay lại học 5 từ mới và ôn trang ngữ pháp nhé.' }]); return; }
-    ui.choose({ who, en: 'Shall we learn five words of this land, and one page of grammar?', vi: 'Bài học hôm nay: 5 từ + 1 trang ngữ pháp của Unit (2 câu), mỗi câu đúng được EXP.' }, ['Yes, please! · Học luôn', 'Not now · Để sau'], (i) => { if (i === 0) wordLesson(land, who); }); };
+  // (01/12, review step 4.3) the keeper also has a LETTER to read (core/letters.js): the lesson stays the first choice
+  const offer = () => {
+    const ready = lessonReady(land), unread = !!Letters.LETTERS[land] && !Letters.letterRead(profile, land), opts = [], acts = [];
+    if (!ready && !unread) { ui.dialogue([{ who, en: 'We had our lesson today. Come back tomorrow!', vi: 'Hôm nay học rồi. Mai quay lại học 5 từ mới và ôn trang ngữ pháp nhé.' }]); return; }
+    if (ready) { opts.push('Yes, please! · Học luôn'); acts.push(() => wordLesson(land, who)); }
+    if (unread) { opts.push('Read the letter · Đọc lá thư'); acts.push(() => readLetter(land, who)); }
+    opts.push('Not now · Để sau'); acts.push(() => {});
+    const page = ready ? { who, en: 'Shall we learn five words of this land, and one page of grammar?', vi: 'Bài học hôm nay: 5 từ + 1 trang ngữ pháp của Unit (2 câu), mỗi câu đúng được EXP.' + (unread ? ' Hoặc đọc giúp một lá thư tiếng Anh (nhiệm vụ đọc hiểu của vùng).' : '') }
+      : { who, en: 'We had our lesson today. But I have a letter here. Will you read it with me?', vi: 'Hôm nay học rồi. Còn một lá thư tiếng Anh: con đọc rồi trả lời 3 câu hỏi nhé (nhiệm vụ đọc hiểu của vùng).' };
+    ui.choose(page, opts, (k) => acts[k]());
+  };
   ui.dialogue(first || !won ? pages : pages.slice(0, 1), offer); if (first) refresh();
+}
+/** (01/12, review step 4.3) The land's letter: the keeper shows it line by line (no Vietnamese under the lines: it is the reading; H explains
+ *  every word), then asks three questions about it. All three right: the land's reading job is done (the reward is in the quest book). */
+function readLetter(land, who) {
+  const L = Letters.LETTERS[land], lines = Letters.letterLines(land, profile.grade), tip = 'Đọc kỹ nhé: sau lá thư có 3 câu hỏi. Chưa hiểu từ nào thì bấm H.';
+  const pages = [{ who, en: L.intro, vi: 'Một lá thư tiếng Anh. Con đọc từng dòng, rồi trả lời 3 câu hỏi về nó.' }, ...lines.map((en, k) => ({ who: `✉ ${L.title} · ${k + 1}/${lines.length}`, en, vi: tip }))];
+  let right = 0;
+  const ask = (k) => {
+    if (k >= L.ask.length) {
+      if (right < L.ask.length) { ui.dialogue([{ who, en: `${right} of ${L.ask.length}. Let us read it again another time.`, vi: `Đúng ${right} trên ${L.ask.length} câu. Nói chuyện lại với ${who} để đọc lại lá thư nhé.` }]); return; }
+      Letters.markLetter(profile, land); sfx('fanfare'); save(); refresh();
+      ui.dialogue([{ who, en: 'Thank you! Now I know what the letter says.', vi: 'Con đọc hiểu cả lá thư rồi! Mở sổ nhiệm vụ (phím N) để nhận thưởng của việc đọc thư.' }]); return;
+    }
+    const q = Letters.letterQuestion(land, k);
+    ui.choose({ who: `✉ ${L.title} · question ${k + 1}/${L.ask.length}`, en: q.q, vi: 'Chọn câu trả lời đúng theo lá thư.' }, q.options, (pick) => {
+      if (pick === q.a) { right += 1; sfx('correct'); ask(k + 1); return; }
+      sfx('wrong'); ui.dialogue([{ who, en: `The letter says: "${lines[q.line]}"`, vi: 'Chưa đúng. Câu trả lời nằm ở dòng này của lá thư: con đọc lại nhé.' }], () => ask(k + 1));
+    });
+  };
+  ui.dialogue(pages, () => ask(0));
 }
 function wordLesson(land, who) {
   const pool = unitCards.filter((c) => c.word.length <= 18); if (pool.length < 4) { ui.dialogue([{ who, en: 'I have no words to teach yet…', vi: `Từ vựng Unit ${Save.unitOf(profile)} lớp ${profile.grade} chưa được soạn.` }]); return; }

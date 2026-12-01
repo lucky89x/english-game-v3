@@ -488,22 +488,102 @@ export const LAND_HUNTS = {
     J('nightgolem', 2, 'Two nightmare golems guard the Silent Door. Be brave!', "Two nightmare golems are guarding the Silent Door of the Star Castle. This is the last road, so be brave!"),
   ],
 };
-for (const list of Object.values(LAND_HUNTS)) for (const h of list) { const m = MONSTERS[h.kind]; h.exp = Math.round(m.exp * h.need * 1.3); h.gold = Math.round(m.gold * h.need * 1.6 / 5) * 5 || 5; }
+/**
+ * (01/12, review step 4.4) Two of the four jobs on every land's board are not "beat N of <name>". The board DESCRIBES the monster in
+ * English (its element, its level, where it lives) and never names it, in English or in Vietnamese: the child has to read.
+ *   fetch: the described monsters carry something of the town's; each one beaten gives one back with chance `drop` (and surely
+ *          after two that had nothing); the job wants `need` of them.
+ *   spot : find the described monster, beat `need` of them, then tell the board which monster it was (three names to choose from).
+ * They take the places of the second and third job and keep those jobs' monsters, so a save in the middle of a job goes on.
+ */
+const F = (kind, item, vi, easy, hard) => ({ kind, type: 'fetch', need: 3, drop: 0.6, item: { en: item, vi }, gold: 0, exp: 0, en: { easy, hard } });
+const S = (kind, easy, hard) => ({ kind, type: 'spot', need: 3, gold: 0, exp: 0, en: { easy, hard } });
+export const LAND_READ = {
+  desert: [
+    F('scorpion', 'spice bag', 'túi gia vị', 'Someone took three spice bags from the bazaar! The thief is a fire monster. It is level 21 and it lives in the south-west. Please bring the bags back.', 'Three spice bags have disappeared from the bazaar. The thieves are fire monsters of level 21 that live in the south-west of the desert. Could you bring the bags back?'),
+    S('djinn', 'Something blows sand over the road! It is a wind monster. It is level 23 and it lives in the north-west. Find it and stop three.', 'Something keeps covering the temple road with sand. It is a wind monster of level 23 that lives in the north-west of the desert. Could you find it and stop three of them?'),
+  ],
+  mountain: [
+    F('seal', 'fishing net', 'lưới đánh cá', 'Our fishing nets are gone! An ice monster took them. It is level 26 and it lives in the south-east. Please bring back three nets.', 'Somebody has taken our fishing nets. We think it was the level 26 ice monsters that live in the south-east of the peaks. Would you bring three nets back?'),
+    S('yeti', 'Something throws snowballs at the lodge! It is an ice monster. It is level 28 and it lives in the east. Find it and stop three.', 'Something has been throwing huge snowballs at our windows. It is a level 28 ice monster that lives in the east of the peaks. Could you find it and stop three of them?'),
+  ],
+  ruins: [
+    F('moonfox', 'old map', 'tấm bản đồ cũ', 'Three old maps are missing! The thief is an ice monster. It is level 31 and it lives in the south-west. Please find the maps.', "Three of Professor Ada's old maps are missing. The thieves are ice monsters of level 31 that hide in the south-west of the ruins. Could you find the maps?"),
+    S('wraith', 'Who whispers in the library? It is a wind monster. It is level 32 and it lives in the east. Find it and stop three.', 'Somebody whispers in the lost library at night. It is a wind monster of level 32 that lives in the east of the ruins. Could you find it and stop three of them?'),
+  ],
+  sky: [
+    F('squid', 'ink bottle', 'lọ mực', 'Who took the ink bottles? It is an ice monster. It is level 37 and it lives in the south-east. Please bring back three bottles.', 'Three ink bottles have been stolen from the sky school. The thieves are level 37 ice monsters that float in the south-east of the island. Could you get them back?'),
+    S('sunfox', 'Something is too hot for our garden! It is a fire monster. It is level 39 and it lives in the west. Find it and chase away three.', 'The flowers in the sky garden are drying up because of a fire monster. It is level 39 and it lives in the west of the island. Could you find it and chase three away?'),
+  ],
+  fairy: [
+    F('snapper', 'festival flag', 'lá cờ lễ hội', 'The festival flags are gone! A wind monster took them. It is level 46 and it lives in the south-east. Please bring back three flags.', 'Three festival flags were taken last night. We believe the level 46 wind monsters in the south-east of the isle have them. Would you bring them back before the games begin?'),
+    S('sporeling', 'Something jumps on the game field! It is a wind monster. It is level 48 and it lives in the north-west. Find it and stop three.', 'Something keeps jumping on the game field and spoiling the races. It is a level 48 wind monster that lives in the north-west of the isle. Could you find it and stop three of them?'),
+  ],
+  volcano: [
+    F('lavafox', 'rope', 'cuộn dây thừng', 'We lost three ropes! The thief is a fire monster. It is level 51 and it lives in the south-west. Please bring the ropes back.', 'Three of our ropes were taken while we were sleeping. The thieves are fire monsters of level 51 that live in the south-west of the valley. Could you bring them back?'),
+    S('ashbat', 'Something flies over the road at night! It is a wind monster. It is level 52 and it lives in the west. Find it and stop three.', 'Travellers say that something flies low over the road at night. It is a wind monster of level 52 that lives in the west of the valley. Could you find it and stop three of them?'),
+  ],
+  crystal: [
+    F('gemslime', 'blue crystal', 'viên pha lê xanh', 'Three blue crystals are missing! An ice monster has them. It is level 56 and it lives in the south-east. Please bring them back.', "Three blue crystals have gone from Flint's shop. The level 56 ice monsters that live in the south-east of the cave are carrying them. Would you bring them back?"),
+    S('echo', 'Something repeats every word, too loudly! It is an ice monster. It is level 58 and it lives in the west. Find it and break three.', 'Something in the cave repeats every word we say, far too loudly. It is a level 58 ice monster that lives in the west of the cave. Could you find it and break three of them?'),
+  ],
+  city: [
+    F('wheelbot', 'battery', 'cục pin', 'Three batteries are missing! The thief is a wind machine. It is level 61 and it lives in the south-west. Please bring the batteries back.', 'Three batteries have been taken from the station. The thieves are wind machines of level 61 that race in the south-west of the city. Could you bring the batteries back?'),
+    S('boxbot', 'Something is piling up crates on the avenue! It is a fire machine. It is level 62 and it lives in the east. Find it and stop three.', 'The avenue is blocked because something keeps piling up crates there. It is a fire machine of level 62 that works in the east of the city. Could you find it and stop three of them?'),
+  ],
+  dream: [
+    F('dreamfox', 'pillow', 'chiếc gối', 'Three pillows are missing! The thief is an ice monster. It is level 66 and it lives in the south-west. Please bring the pillows back.', 'Three pillows have disappeared, so the sleepers cannot rest. The thieves are level 66 ice monsters that live in the south-west of the kingdom. Could you bring the pillows back?'),
+    S('shade', 'Something takes the good dreams! It is a wind monster. It is level 67 and it lives in the east. Find it and stop three.', 'Somebody has been taking the good dreams from the sleepers. It is a wind monster of level 67 that lives in the east of the kingdom. Could you find it and stop three of them?'),
+  ],
+};
+for (const [land, [f, s]] of Object.entries(LAND_READ)) { LAND_HUNTS[land][1] = f; LAND_HUNTS[land][2] = s; }
+// a job that makes the child read pays a quarter more; a fetch job is paid for the monsters it takes on average (need / drop)
+for (const list of Object.values(LAND_HUNTS)) for (const h of list) { const m = MONSTERS[h.kind], n = (h.type === 'fetch' ? h.need / h.drop : h.need) * (h.type ? 1.25 : 1); h.exp = Math.round(m.exp * n * 1.3); h.gold = Math.round(m.gold * n * 1.6 / 5) * 5 || 5; }
 export const huntsOf = (region) => (LAND_HUNTS[region] || (region === 'forest' ? FOREST_HUNTS : region === 'harbor' ? HARBOR_HUNTS : HUNTS));
 export const huntLine = (h, grade) => h.en[grade >= 8 ? 'hard' : 'easy'];
 /** The hunt in progress for a board: profile.hunt (village), profile.hunt2 (forest) or profile.hunt3 (harbor). */
 export const HUNT_KEY = { village: 'hunt', forest: 'hunt2', harbor: 'hunt3', desert: 'hunt4', mountain: 'hunt5', ruins: 'hunt6', sky: 'hunt7', fairy: 'hunt8', volcano: 'hunt9', crystal: 'hunt10', city: 'hunt11', dream: 'hunt12' };
 export const hunt = (profile, region = 'village') => { const k = HUNT_KEY[region] || 'hunt'; return profile[k] || (profile[k] = { i: 0, got: 0, active: false, done: 0 }); };
-/** Counts a defeated monster for the active hunt on either board. Returns true when this kill finished one. */
-export function countKill(profile, kind) {
-  let done = false;
-  for (const region of Object.keys(HUNT_KEY)) {
-    const h = hunt(profile, region), list = huntsOf(region), q = list[h.i % list.length];
-    if (!h.active || q.kind !== kind || h.got >= q.need) continue;
-    h.got += 1; if (h.got >= q.need) done = true;
-  }
-  return done;
+/** The eight winds, the way the minimap shows them: +x is east, +z is south. */
+export function compassOf(x, z) { const names = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east']; return names[((Math.round(Math.atan2(z, x) / (Math.PI / 4)) % 8) + 8) % 8]; }
+/** The Vietnamese line under a job on the board. A reading job never says which monster: the English above does. */
+export function huntVi(q, name) {
+  const pay = `Thưởng ${q.gold} vàng, ${q.exp} EXP.`;
+  if (q.type === 'fetch') return `Nhiệm vụ: mang về ${q.need} ${q.item.vi}. Bảng không ghi tên con quái đang giữ: con đọc lời tả tiếng Anh (hệ gì, cấp mấy, sống ở hướng nào) rồi đi tìm nhé. ${pay}`;
+  if (q.type === 'spot') return `Nhiệm vụ: tìm con quái được tả ở trên và hạ ${q.need} con. Bảng không ghi tên: con đọc lời tả (hệ gì, cấp mấy, sống ở hướng nào), mỗi lần hạ đúng con, game báo tên tiếng Anh của nó: con nhớ tên để về trả lời bảng. ${pay}`;
+  return `Nhiệm vụ: hạ ${q.need} ${name}. Thưởng ${q.gold} vàng, ${q.exp} EXP.`;
 }
+/** The short note of a running job for the HUD. */
+export const huntMark = (q, h) => `${q.type === 'fetch' ? '🎒' : q.type === 'spot' ? '🔎' : '⚔'} ${Math.min(h.got, q.need)}/${q.need}`;
+/** The question a spot job asks when the hero comes back: the names of three monsters of that board, the right one among them. */
+export function spotQuestion(region, q, rnd = Math.random) {
+  const names = [...new Set(huntsOf(region).map((h) => MONSTERS[h.kind].name))], right = MONSTERS[q.kind].name;
+  const others = names.filter((n) => n !== right).sort(() => rnd() - 0.5).slice(0, 2), options = [right, ...others].sort(() => rnd() - 0.5);
+  return { options, a: options.indexOf(right) };
+}
+/**
+ * A defeated monster and the running jobs of every board. `region` is where the hero stands (for the hint of a reading job).
+ * Returns { done: a job is complete, found: { en, vi, got, need } when a fetch job got one of its things, seen: { name, got, need }
+ * when a spot job met its monster (the game then SAYS the monster's English name: nothing else shows it), wrong: every fourth
+ * monster of ANOTHER kind beaten while a reading job of this region runs (the game then says: read the board again) }.
+ */
+export function killNews(profile, kind, region = null, rnd = Math.random) {
+  const out = { done: false, found: null, seen: null, wrong: false };
+  for (const r of Object.keys(HUNT_KEY)) {
+    const h = hunt(profile, r), list = huntsOf(r), q = list[h.i % list.length];
+    if (!h.active || h.got >= q.need) continue;
+    if (q.kind !== kind) { if (q.type && r === region) { h.miss = (h.miss || 0) + 1; if (h.miss % 4 === 0) out.wrong = true; } continue; }
+    if (q.type === 'fetch') {
+      if ((h.dry || 0) < 2 && rnd() >= q.drop) { h.dry = (h.dry || 0) + 1; continue; }
+      h.dry = 0; out.found = { en: q.item.en, vi: q.item.vi, got: h.got + 1, need: q.need };
+    }
+    if (q.type === 'spot') out.seen = { name: MONSTERS[kind].name, got: h.got + 1, need: q.need };
+    h.got += 1; if (h.got >= q.need) out.done = true;
+  }
+  return out;
+}
+/** Counts a defeated monster for the active hunt on either board. Returns true when this kill finished one. */
+export const countKill = (profile, kind, rnd = Math.random) => killNews(profile, kind, null, rnd).done;
 // (24/11) Bosses wake one level BELOW the level they fight at, so their big first reward still counts towards the map's cap
 // (a boss that woke at the cap would pay nothing). hp, atk, exp and gold come from `bossStats` (core/progress.js).
 const boss = (wake, o) => ({ level: wake, ...bossStats(wake + 1), ...o });

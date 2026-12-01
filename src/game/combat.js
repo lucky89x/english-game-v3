@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import * as L from '../core/layout.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { PLAY } from '../core/regions/harbor.js';
-import { ITEMS, bag, lootRoll, giveLoot, lootCloth, MONSTERS, SPAWNS, FOREST_SPAWNS, HARBOR_SPAWNS, HUNT_KEY, forestChapter, inSafe, CHASE, RESPAWN, playerAtk, hurt, inArc, huntsOf, hunt, countKill, huntLine, BOSSES, BOSS4, shieldDue, LAND_BOSSES, BOSS_VI } from '../core/rules.js';
+import { ITEMS, bag, lootRoll, giveLoot, lootCloth, MONSTERS, SPAWNS, FOREST_SPAWNS, HARBOR_SPAWNS, HUNT_KEY, forestChapter, inSafe, CHASE, RESPAWN, playerAtk, hurt, inArc, huntsOf, hunt, countKill, killNews, huntVi, huntMark, spotQuestion, huntLine, BOSSES, BOSS4, shieldDue, LAND_BOSSES, BOSS_VI } from '../core/rules.js';
 import { LAND, isLand } from '../core/regions/lands.js';
 import { spawnsOf } from '../core/zones.js';
 import { cullable } from '../render/cull.js';
@@ -350,7 +350,11 @@ export class Wild {
     const first = m.boss && !p.flags[m.def.flag], k = m.boss && !first ? 0.25 : 1, gold = capGold(p, Math.round(m.def.gold * k * (this.api.goldMul ? this.api.goldMul() : 1))), exp = killExp(p, Math.round(m.def.exp * k), m.def.level);      // (24/11) less for a monster far below the hero, none at the map's top level
     p.stats.gold += gold; addExp(p, exp); p.kills = (p.kills || 0) + 1; if (this.api.onKill) this.api.onKill(m);
     if (m.boss) { m.broken = 0; m.shieldOn = false; m.shield.visible = false; p.flags[m.def.flag] = true; }
-    if (countKill(p, m.kind)) this.api.ui.toast('Quest done! Go back to the board');
+    const news = killNews(p, m.kind, this.region);
+    if (news.seen) this.api.ui.toast(news.done ? `That was a ${news.seen.name}! (${news.seen.got}/${news.seen.need}) Go back to the board · Nhớ tên nó rồi về bảng nhé` : `That was a ${news.seen.name}! (${news.seen.got}/${news.seen.need})`);
+    else if (news.done) this.api.ui.toast('Quest done! Go back to the board');
+    else if (news.found) this.api.ui.toast(`You found a ${news.found.en}! (${news.found.got}/${news.found.need}) · ${news.found.vi}`);
+    else if (news.wrong) this.api.ui.toast('Not this monster. Read the board again! · Chưa đúng con quái: đọc lại bảng nhé');
     else this.api.ui.toast(exp ? `+${exp} EXP   +${gold} ●` : `+${gold} ●   (đã tối đa cấp ${levelCap(p)} ở vùng này: sang vùng mới để lên cấp)`);
     if (first) { const pages = bossWake(m.def.flag, gold, exp, p.stats.level); if (pages) this.api.ui.dialogue(pages); }      // the boss wakes up from the Dark Wind (saga, 19/11)
     const drop = lootRoll(p, m.boss ? m.def : { id: m.kind }, first);      // (20/11) rare gear from elites and bosses, low chance
@@ -376,13 +380,22 @@ export class Wild {
   }
   board() {
     const { ui, profile } = this.api, p = profile(), list = huntsOf(this.region), h = hunt(p, this.region), q = list[h.i % list.length], name = MONSTERS[q.kind].name;
-    if (!h.active) { ui.dialogue([{ who: 'Quest board', en: huntLine(q, p.grade), vi: `Nhiệm vụ: hạ ${q.need} ${name}. Thưởng ${q.gold} vàng, ${q.exp} EXP.` }], () => { h.active = true; h.got = 0; this.api.sfx('tick'); this.api.save(); this.api.onChange(); }); return; }
-    if (h.got < q.need) { ui.dialogue([{ who: 'Quest board', en: `${name}: ${h.got} of ${q.need}. Keep going!`, vi: `${name}: ${h.got} trên ${q.need}. Cố lên!` }]); return; }
-    const capped = atCap(p), jobGold = capGold(p, q.gold); p.stats.gold += jobGold; addExp(p, q.exp); h.done += 1; h.i += 1; h.active = false; h.got = 0; this.api.sfx('fanfare'); if (this.api.onJob) this.api.onJob(this.region);
-    ui.dialogue([{ who: 'Quest board', en: `Thank you, hero! (+${jobGold} gold, +${capped ? 0 : q.exp} EXP)`, vi: capped ? `Con đã ở cấp tối đa của vùng này: vàng giảm dần, không còn EXP. Sang vùng mới để chơi tiếp nhé!` : 'Quay lại bảng để nhận nhiệm vụ mới.' }]); this.api.save(); this.api.onChange();
+    if (!h.active) { ui.dialogue([{ who: 'Quest board', en: huntLine(q, p.grade), vi: huntVi(q, name) }], () => { h.active = true; h.got = 0; h.miss = 0; h.dry = 0; this.api.sfx('tick'); this.api.save(); this.api.onChange(); }); return; }
+    // (01/12, review step 4.4) a reading job shows its description again, and never the monster's name
+    if (h.got < q.need) { ui.dialogue(q.type ? [{ who: 'Quest board', en: huntLine(q, p.grade), vi: 'Đọc lại lời tả: hệ gì, cấp mấy, sống ở hướng nào?' }, { who: 'Quest board', en: `${h.got} of ${q.need}. Keep looking!`, vi: q.type === 'fetch' ? `Đã có ${h.got} trên ${q.need} ${q.item.vi}.` : `Đã hạ ${h.got} trên ${q.need} con.` }] : [{ who: 'Quest board', en: `${name}: ${h.got} of ${q.need}. Keep going!`, vi: `${name}: ${h.got} trên ${q.need}. Cố lên!` }]); return; }
+    const pay = () => {
+      const capped = atCap(p), jobGold = capGold(p, q.gold); p.stats.gold += jobGold; addExp(p, q.exp); h.done += 1; h.i += 1; h.active = false; h.got = 0; this.api.sfx('fanfare'); if (this.api.onJob) this.api.onJob(this.region);
+      ui.dialogue([{ who: 'Quest board', en: `Thank you, hero! (+${jobGold} gold, +${capped ? 0 : q.exp} EXP)`, vi: capped ? `Con đã ở cấp tối đa của vùng này: vàng giảm dần, không còn EXP. Sang vùng mới để chơi tiếp nhé!` : 'Quay lại bảng để nhận nhiệm vụ mới.' }]); this.api.save(); this.api.onChange();
+    };
+    if (q.type !== 'spot') { pay(); return; }
+    const ask = spotQuestion(this.region, q);
+    ui.choose({ who: 'Quest board', en: 'Which monster was it?', vi: 'Con vừa hạ con quái nào? Chọn đúng tên của nó.' }, ask.options, (i) => {
+      if (i === ask.a) pay();
+      else { h.got = q.need - 1; this.api.save(); this.api.onChange(); ui.dialogue([{ who: 'Quest board', en: 'Not that one. Beat one more and read its name!', vi: 'Chưa đúng. Con hạ thêm một con nữa: game sẽ báo lại tên tiếng Anh của nó, con đọc kỹ rồi về bảng nhé.' }]); }
+    });
   }
   /** Short text for the HUD while a hunt of this region's board is running. */
-  huntNote() { const p = this.api.profile(); if (!p) return ''; const k = HUNT_KEY[this.region] || 'hunt', h = p[k]; if (!h || !h.active) return ''; const list = huntsOf(this.region), q = list[h.i % list.length]; return `⚔ ${Math.min(h.got, q.need)}/${q.need}`; }
+  huntNote() { const p = this.api.profile(); if (!p) return ''; const k = HUNT_KEY[this.region] || 'hunt', h = p[k]; if (!h || !h.active) return ''; const list = huntsOf(this.region), q = list[h.i % list.length]; return huntMark(q, h); }
   update(dt, frozen, indoors = false) {
     if (!this.root.visible) return;
     if (indoors) { this.fighting = false; return; }      // (30/11, review step 2.1) the hero is inside a house: the world outside is not drawn, so nothing out there is worked out
@@ -496,6 +509,7 @@ export class Wild {
     const list = huntsOf(this.region), h = hunt(p, this.region), q = list[h.i % list.length], at = BOARD_OF[this.region] || BOARD;
     if (!h.active) return null;
     if (h.got >= q.need) return { x: at.x, z: at.z, text: 'Bảng nhiệm vụ' };
+    if (q.type) return null;
     let best = null, bd = 1e9;
     for (const m of this.mobs) if (!m.dead && !m.boss && m.kind === q.kind && this.here(m, p)) { const d = Math.hypot(m.x - pos.x, m.z - pos.z); if (d < bd) { bd = d; best = m; } }
     return best ? { x: best.x, z: best.z, text: `Săn: ${MONSTERS[q.kind].name}` } : null;
