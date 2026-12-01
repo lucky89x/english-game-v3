@@ -106,7 +106,7 @@ await run('owl', async () => {
       const en = document.querySelector('#dialog .en').textContent, vi = ((document.querySelector('#dialog .vi') || {}).textContent || '').trim(), cards = [...__eq.chests.api.cards(), ...Object.keys(__eq.profile.words).map(__eq.cardOf).filter(Boolean)], m = /"(.+)" mean/.exec(en);
       if (en.includes('___')) { const G = await import('./src/core/grammar.js'); const g = G.GRAMMAR.g8_u01.find((x) => x.q === en); return { i: __eq.ui.options.indexOf(g.options[g.a]), g: 1, en }; }
       if (m) return { i: __eq.ui.options.indexOf(cards.find((x) => x.word === m[1]).vi), g: 0, en };
-      return { i: __eq.ui.options.indexOf(cards.find((x) => x.vi === vi).word), g: 0, en: en + ' / ' + vi };
+      return { i: __eq.ui.options.indexOf(cards.find((x) => x.vi === vi && __eq.ui.options.includes(x.word)).word), g: 0, en: en + ' / ' + vi };      // two words can share a meaning (detest, hate = ghét): the one on offer
     });
     const before = await ev(() => { const e = document.querySelector('#dialog .en'); return e ? e.textContent : ''; });
     grammar += pick.g; seenQ.push(pick.en); await page.keyboard.press('Digit' + (pick.i + 1));
@@ -127,7 +127,7 @@ await run('exam', async () => {        // map exam at level 10 (the sea, Unit 2)
     if (en.startsWith('Which sentence')) { const g = list.find((x) => opts.includes(x.q.replace('___', x.options[x.a]))); if (!g) throw new Error('no grammar item matches the sentence options: ' + JSON.stringify({ opts, unit: __eq.profile.unitPick, map2: __eq.profile.flags.map2, grade: __eq.profile.grade, n: list.length })); return { i: opts.indexOf(g.q.replace('___', g.options[g.a])), n: opts.length }; }
     const m = /What does "(.+)" mean/.exec(en);
     if (m) return { i: opts.indexOf(cards.find((x) => x.word === m[1]).vi), n: opts.length };
-    return { i: opts.indexOf(cards.find((x) => x.vi === vi).word), n: opts.length };
+    return { i: opts.indexOf(cards.find((x) => x.vi === vi && opts.includes(x.word)).word), n: opts.length };
   });
   const askOwl = async () => { await ev(() => __eq.teleport(2.9, 15.6)); await wait(450); await page.keyboard.press('KeyE'); await wait(250); };
   const sit = async (wrongOn) => {          // answers the ten questions; wrongOn = how many to get wrong

@@ -300,7 +300,7 @@ await page.keyboard.press('KeyE'); await wait(250); await page.keyboard.press('K
 for (let n = 0; n < 5; n++) {
   await passCards();
   const oi = await ev(() => { const en = document.querySelector('#dialog .en').textContent, vi = ((document.querySelector('#dialog .vi') || {}).textContent || '').trim(), cards = __eq.chests.api.cards(), m = /"(.+)" mean/.exec(en);
-    if (m) return __eq.ui.options.indexOf(cards.find((x) => x.word === m[1]).vi); return __eq.ui.options.indexOf(cards.find((x) => x.vi === vi).word); });
+    if (m) return __eq.ui.options.indexOf(cards.find((x) => x.word === m[1]).vi); return __eq.ui.options.indexOf(cards.find((x) => x.vi === vi && __eq.ui.options.includes(x.word)).word); });
   await page.keyboard.press('Digit' + (oi + 1)); await wait(300);
 }
 check(await ev(() => __eq.profile.stats.level === 5 && __eq.profile.gates[5]) && (await page.textContent('#dialog')).includes('Wonderful'), 'Five owl questions answered: the review is passed (the village stops at level 5; the sea lets the level go up)');
