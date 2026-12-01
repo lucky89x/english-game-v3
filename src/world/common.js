@@ -528,15 +528,20 @@ export function lampPost(x, z, model = null) {
   g.position.set(x, y, z); g.rotation.y = R(0, 6.28);
   return g;
 }
+/** The far ring round a map. (01/12, review bug 18) Every land used to get the same blue snowy mountains and green hills: the region's
+ *  `horizon` (core/regions/lands.js) now gives the colours, the size and the shape: dunes, dark cones with a glowing tip, cave walls, far towers.
+ *  The seeded numbers are drawn in the old order and number, so nothing else of the scenery moves. */
 export function mountains() {
-  const g = new THREE.Group(), parts = [];
+  const g = new THREE.Group(), parts = [], H = (L.REGIONS[L.NAME] || {}).horizon || {};
+  const peak = H.peak || [0x7f9fd0, 0x93b1dc], cap = H.cap === undefined ? 0xf4f8ff : H.cap, hill = H.hill === undefined ? [0x3f9442, 0x4fa648] : H.hill, kh = H.height || 1, kr = H.width || 1;
   const K = Math.max(1, (L.PLAY_RADIUS + 34) / 96);      // (24/11) a bigger play area pushes the far mountains and the foothills out
   for (let i = 0; i < 26; i++) {
-    const a = (i / 26) * Math.PI * 2 + R(-0.06, 0.06), d = R(150, 215) * K, h = R(34, 78), r = R(30, 52);
-    parts.push(tint(at(lumpy(new THREE.ConeGeometry(r, h, 7, 3), 0.1, i), Math.cos(a) * d, h / 2 - 6, Math.sin(a) * d, 1, 1, 1, R(0, 6)), i % 3 ? 0x7f9fd0 : 0x93b1dc, 0.06));
-    parts.push(tint(at(new THREE.ConeGeometry(r * 0.3, h * 0.3, 7), Math.cos(a) * d, h * 0.85 - 6, Math.sin(a) * d), 0xf4f8ff, 0.03));
+    const a = (i / 26) * Math.PI * 2 + R(-0.06, 0.06), d = R(150, 215) * K, h = R(34, 78) * kh, r = R(30, 52) * kr, turn = R(0, 6);
+    const body = H.shape === 'tower' ? new THREE.BoxGeometry(r * 0.5, h, r * 0.5) : lumpy(new THREE.ConeGeometry(r, h, 7, 3), 0.1, i);
+    parts.push(tint(at(body, Math.cos(a) * d, h / 2 - 6, Math.sin(a) * d, 1, 1, 1, turn), i % 3 ? peak[0] : peak[1], 0.06));
+    if (cap !== null) parts.push(tint(at(new THREE.ConeGeometry(r * 0.3, h * 0.3, 7), Math.cos(a) * d, h * 0.85 - 6, Math.sin(a) * d), cap, 0.03));
   }
-  for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2, d = R(96, 128) * K, r = R(16, 28); parts.push(tint(at(new THREE.SphereGeometry(r, 9, 6), Math.cos(a) * d, -r * 0.42, Math.sin(a) * d, 1, 0.8, 1), i % 2 ? 0x3f9442 : 0x4fa648, 0.1)); }
+  for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2, d = R(96, 128) * K, r = R(16, 28); if (hill) parts.push(tint(at(new THREE.SphereGeometry(r, 9, 6), Math.cos(a) * d, -r * 0.42, Math.sin(a) * d, 1, 0.8, 1), i % 2 ? hill[0] : hill[1], 0.1)); }
   const m = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshBasicMaterial({ vertexColors: true, fog: true })); g.add(m);
   return g;
 }

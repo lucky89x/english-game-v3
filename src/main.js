@@ -553,7 +553,7 @@ async function enterRegionNow(name, at) {
   try { renderer.setRenderTarget(post.target()); const ready = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await ready; } catch { renderer.setRenderTarget(null); }
   let [x, z] = at || [L.SPAWN.x, L.SPAWN.z];
   if (!L.walkable(x, z, 0.4)) { const o = nearestWalkable(x, z); if (o) [x, z] = o; }      // never arrive in the water or inside a wall
-  game.teleport(x, z); player.yaw = Math.PI; cam.tYaw = cam.yaw = 0.25; if (petObj) petObj.snap(x, z);
+  game.teleport(x, z); player.yaw = Math.PI; cam.tYaw = cam.yaw = WORLD.arrivalYaw(name, x, z, Math.max(4, cam.tDist * Math.cos(cam.tPitch))); if (petObj) petObj.snap(x, z);
   if (quest && quest.step === 'seek') quest.clueStart = performance.now();
   if (profile && Save.unitOf(profile) !== unit0) await reloadUnit();      // (24/11) each map teaches its own unit
   switching = false; save(); refresh();

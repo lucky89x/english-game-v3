@@ -1998,6 +1998,25 @@ test('review bug 19: every tree material drops the leaves between the camera and
   assert.ok(m.includes('if (game.noPeek || room) PEEK.value.set(0, 0, 0);') && m.includes('.applyMatrix4(camera.matrixWorldInverse)'), 'off indoors; the hero in view space every frame');
   assert.ok(m.indexOf('cam.update(real, player.pos);') < m.indexOf('PEEK.value.set(player.pos.x'), 'after the camera has moved');
 });
+// Bugs 18 and 25 (01/12): the horizon of each land, the camera on arrival.
+test('review bug 18 and 25: six lands have their own horizon; on arrival the camera does not sit inside the portal arch', async () => {
+  const W = await import('../src/core/world.js'), { LAND, LAND_IDS } = await import('../src/core/regions/lands.js'), L = await import('../src/core/layout.js');
+  const own = LAND_IDS.filter((id) => L.REGIONS[id].horizon); assert.deepEqual(own.sort(), ['city', 'crystal', 'desert', 'mountain', 'ruins', 'volcano']);
+  for (const id of LAND_IDS) assert.ok(L.REGIONS[id].horizon || L.REGIONS[id].noFar, id + ': its own horizon, or open sky');
+  assert.equal(L.REGIONS.city.horizon.shape, 'tower'); assert.equal(L.REGIONS.desert.horizon.cap, null); assert.equal(L.REGIONS.village.horizon, undefined, 'the first maps keep the blue mountains');
+  const c = srcOf('world/common.js'), body = c.slice(c.indexOf('export function mountains() {'), c.indexOf('export function critters() {'));
+  assert.equal(body.split('R(').length - 1, 7, 'the seeded numbers are drawn as before (five a peak, two a hill): the rest of the scenery does not move');
+  assert.ok(body.includes("H.cap === undefined ? 0xf4f8ff : H.cap") && body.includes('if (hill) parts.push'));
+  // the camera: hero + reach * (sin yaw, cos yaw)
+  for (const id of LAND_IDS) {
+    const [x, z] = LAND[id].arrive, yaw = W.arrivalYaw(id, x, z), p = W.portalsOf(id)[0];
+    assert.ok(Math.hypot(x + Math.sin(0.25) * 8.3 - p.x, z + Math.cos(0.25) * 8.3 - p.z) < p.r, id + ': the usual view was inside the arch');
+    assert.notEqual(yaw, 0.25); for (const t of [0.55, 0.8, 1]) assert.ok(Math.hypot(x + Math.sin(yaw) * 8.3 * t - p.x, z + Math.cos(yaw) * 8.3 * t - p.z) > p.r + 1.5, id + ': clear of the arch');
+    assert.ok(Math.cos(yaw) > 0, id + ': the camera still stands on the gate side and looks into the land');
+  }
+  assert.equal(W.arrivalYaw('village', L.REGIONS.village.SPAWN.x, L.REGIONS.village.SPAWN.z), 0.25, 'far from a portal: the usual view');
+  assert.ok(srcOf('main.js').includes('cam.tYaw = cam.yaw = WORLD.arrivalYaw(name, x, z,'));
+});
 // Bugs 22 and 23 (01/12).
 test('review bug 22 and 23: what a region leaves on the graphics card is freed; the world behind a mini game board is drawn sparsely', () => {
   const m = srcOf('main.js'), w = srcOf('world/index.js');

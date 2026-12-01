@@ -97,6 +97,15 @@ export const PORTALS = {
 };
 export const portalsOf = (region) => PORTALS[region] || [];
 /** The portal the hero stands at (within its radius), or null. */
+/**
+ * (01/12, review bug 25) The camera yaw when the hero arrives at (x, z). The usual view puts the camera `reach` metres south of the hero:
+ * in the lands that is exactly inside the portal arch, whose glow then covered the screen. The first of a few side views whose line
+ * from the hero to the camera keeps clear of every portal is taken instead. The camera stands at hero + reach * (sin yaw, cos yaw).
+ */
+export function arrivalYaw(region, x, z, reach = 8.3, yaw0 = 0.25) {
+  const clear = (yaw) => portalsOf(region).every((p) => [0.55, 0.8, 1].every((t) => Math.hypot(x + Math.sin(yaw) * reach * t - p.x, z + Math.cos(yaw) * reach * t - p.z) > p.r + 1.5));
+  return [yaw0, 1.1, -0.6, 1.7, -1.3, 2.4, -2.0].find(clear) ?? yaw0;
+}
 export const portalAt = (region, x, z) => portalsOf(region).find((p) => Math.hypot(x - p.x, z - p.z) < p.r) || null;
 /** The routes of a portal as the chooser shows them: { to, map, ok, missing }. */
 export const routesOf = (profile, region, portal) => portal.routes.map((to) => { const c = canGo(profile, region, to); return { to, map: mapById(to), ...c }; });

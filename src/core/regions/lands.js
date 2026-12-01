@@ -30,7 +30,7 @@ const DESERT_DECOR = [
 const PYRAMIDS = [[-25, -43, 9, 12], [23, -67, 8.5, 11], [-49, -52, 6.5, 8]];
 const desert = makeRegion({
   name: 'desert', title: 'Golden Desert', land: true, size: 200, playRadius: 82, seed: 20261126, trees: 0, rocks: 26, roughness: 0.3, ...DRY, rolling: 1.4,
-  palette: { a: 0xe8d08c, b: 0xf2dea2, far: 0xdcbc74, path: 0xd0ac70, dirt: 0xc8a062, sand: 0xf4e4b4, rock: 0xc9a070, rockL: 0xdcb88a }, flora: 'none', sun: 1.1,
+  horizon: { peak: [0xd9b876, 0xe6c98a], cap: null, hill: [0xe2c88a, 0xd6b674], height: 0.45, width: 1.7 }, palette: { a: 0xe8d08c, b: 0xf2dea2, far: 0xdcbc74, path: 0xd0ac70, dirt: 0xc8a062, sand: 0xf4e4b4, rock: 0xc9a070, rockL: 0xdcb88a }, flora: 'none', sun: 1.1,
   landmarks: [
     { id: 'oasis', en: 'oasis', vi: 'ốc đảo', label: 'Oasis', x: 12, z: 20, spot: [6, 22] },
     { id: 'inn', en: 'inn', vi: 'quán trọ', label: 'Oasis Inn', x: -15, z: 15, spot: [-9, 19] },
@@ -68,7 +68,7 @@ const MOUNTAIN_DECOR = [
 const valley = (z) => 14 * Math.sin((z - 40) * 0.045);      // the road winds up the valley
 const mountain = makeRegion({
   name: 'mountain', title: 'Snowy Peaks', land: true, size: 200, playRadius: 82, seed: 20261127, trees: 240, rocks: 60, treeMix: [1, 1], roughness: 0.5, ...DRY, rolling: 3.0,
-  palette: { a: 0xf2f6fc, b: 0xe0eaf6, far: 0xcfdcee, path: 0xbcc8d6, dirt: 0xaab6c4, sand: 0xdde6f0, rock: 0x8f98a8, rockL: 0xb6becb }, flora: 'none', snow: true,
+  horizon: { hill: [0xe8f0fa, 0xd6e2f2] }, palette: { a: 0xf2f6fc, b: 0xe0eaf6, far: 0xcfdcee, path: 0xbcc8d6, dirt: 0xaab6c4, sand: 0xdde6f0, rock: 0x8f98a8, rockL: 0xb6becb }, flora: 'none', snow: true,
   landmarks: [
     { id: 'lodge', en: 'lodge', vi: 'nhà nghỉ trên núi', label: 'Mountain Lodge', x: -12, z: 30, spot: [-6, 31] },
     { id: 'lake', en: 'frozen lake', vi: 'hồ băng', label: 'Frozen Lake', x: -26, z: -4, spot: [-20, -2] },
@@ -106,7 +106,7 @@ const RUINS_DECOR = [
 ];
 const ruins = makeRegion({
   name: 'ruins', title: 'Ancient Ruins', land: true, size: 200, playRadius: 82, seed: 20261128, trees: 170, rocks: 70, treeMix: [0.12, 0.8], roughness: 0.45, ...DRY, rolling: 2.2,
-  palette: { a: 0x6fa65a, b: 0x93bd6c, far: 0x4f8a4a, path: 0xb9b3a4, dirt: 0x9c968a, sand: 0xc8c2ae, rock: 0x8e8b86, rockL: 0xb0aca4 }, flora: 'sparse',
+  horizon: { peak: [0x8a9e8c, 0x9db09a], cap: null }, palette: { a: 0x6fa65a, b: 0x93bd6c, far: 0x4f8a4a, path: 0xb9b3a4, dirt: 0x9c968a, sand: 0xc8c2ae, rock: 0x8e8b86, rockL: 0xb0aca4 }, flora: 'sparse',
   landmarks: [
     { id: 'gate', en: 'old gate', vi: 'cổng cũ', label: 'Old Gate', x: 0, z: 48, spot: [0, 44] },
     { id: 'hall', en: 'broken hall', vi: 'sảnh đổ nát', label: 'Broken Hall', x: -14, z: 24, spot: [-8, 26] },
@@ -225,7 +225,7 @@ const VOLCANO_DECOR = [
 ];
 const volcano = makeRegion({
   name: 'volcano', title: 'Volcano Valley', land: true, size: 200, playRadius: 82, seed: 20261202, trees: 0, rocks: 90, roughness: 0.6, ...DRY, rolling: 2.0,
-  palette: { a: 0x7c665a, b: 0x8e7566, far: 0x5c4a42, path: 0xb89070, dirt: 0x90705a, sand: 0x8a766a, rock: 0x4a4040, rockL: 0x645656 }, flora: 'none', hour: 16.8, embers: true,
+  horizon: { peak: [0x40302c, 0x52403a], cap: 0xff8a3a, hill: [0x4c3c36, 0x5e4c44] }, palette: { a: 0x7c665a, b: 0x8e7566, far: 0x5c4a42, path: 0xb89070, dirt: 0x90705a, sand: 0x8a766a, rock: 0x4a4040, rockL: 0x645656 }, flora: 'none', hour: 16.8, embers: true,
   landmarks: [
     { id: 'forge', en: 'forge', vi: 'lò rèn', label: 'Ember Forge', x: -13, z: 46, spot: [-7, 45] },
     { id: 'camp', en: 'camp', vi: 'trại', label: 'Ember Camp', x: 4, z: 42, spot: [5, 45] },
@@ -262,7 +262,7 @@ const CRYSTAL_DECOR = [
 const MINE_CARTS = [[29, -4, 0.2], [-34, -4, -0.3], [20, 32, 0.8]];
 const crystal = makeRegion({
   name: 'crystal', title: 'Crystal Cave', land: true, size: 200, playRadius: 82, seed: 20261203, trees: 0, rocks: 110, roughness: 0.55, ...DRY, rolling: 1.6,
-  palette: { a: 0x3c3868, b: 0x4e4a84, far: 0x2a2650, path: 0x8a84c0, dirt: 0x6a64a0, sand: 0x9a94cc, rock: 0x45416e, rockL: 0x6e6aa8 }, flora: 'none', hour: 21.5,
+  horizon: { peak: [0x24204a, 0x302c60], cap: 0x6a5cd8, hill: [0x2a2650, 0x38346a], height: 1.9, width: 1.3 }, palette: { a: 0x3c3868, b: 0x4e4a84, far: 0x2a2650, path: 0x8a84c0, dirt: 0x6a64a0, sand: 0x9a94cc, rock: 0x45416e, rockL: 0x6e6aa8 }, flora: 'none', hour: 21.5,
   landmarks: [
     { id: 'camp', en: 'miners\' camp', vi: 'trại thợ mỏ', label: 'Miners\' Camp', x: -12, z: 42, spot: [-7, 43] },
     { id: 'lake', en: 'glow lake', vi: 'hồ phát sáng', label: 'Glow Lake', x: 0, z: 4, spot: [0, 21] },
@@ -307,7 +307,7 @@ const CITY_DECOR = [
 ];
 const city = makeRegion({
   name: 'city', title: 'Future City', land: true, size: 200, playRadius: 82, seed: 20261204, trees: 0, rocks: 0, roughness: 0.12, ...DRY,
-  palette: { a: 0xcfc8ea, b: 0xdcd6f2, far: 0xb4aedc, path: 0x7a74ae, dirt: 0x9690c4, sand: 0xe4def6, rock: 0x8a84b8, rockL: 0xaaa4d0 }, flora: 'none', noCobbles: true,      // (30/11) a lavender plaza with purple lanes, as in the owner's picture      // smooth dark roads, not village cobbles
+  horizon: { shape: 'tower', peak: [0x8e88c8, 0xa49ee0], cap: null, hill: null, height: 1.5 }, palette: { a: 0xcfc8ea, b: 0xdcd6f2, far: 0xb4aedc, path: 0x7a74ae, dirt: 0x9690c4, sand: 0xe4def6, rock: 0x8a84b8, rockL: 0xaaa4d0 }, flora: 'none', noCobbles: true,      // (30/11) a lavender plaza with purple lanes, as in the owner's picture      // smooth dark roads, not village cobbles
  
   landmarks: [
     { id: 'station', en: 'station', vi: 'nhà ga', label: 'Sky Station', x: 0, z: 50, spot: [0, 46] },
@@ -374,6 +374,9 @@ const dream = makeRegion({
 export { fairy, volcano, crystal, city, dream };
 
 /** What stands where in each land (people, board, boss, chests, word bubbles) and what the land is called. The road in: `from`. */
+// (01/12, review bug 18) `horizon` of a region: what stands far away round the land (world/common.js mountains): the colours of the
+// peaks (two), of their caps (null: none), of the foothills (two; null: none), how tall and how wide, and shape 'tower' for the
+// far towers of the city. A land without it gets the blue snowy mountains and green hills of the first maps.
 export const LAND = {
   desert: { no: 4, from: 'forest', vi: 'Sa mạc Cát Vàng', keeper: [-4, 36, 2.6], merchant: [6.5, 34.4, 0], shopAt: [6.5, 36.2], board: { x: -8, z: 44 }, boss: { x: 0, z: -60 }, arrive: [0, 56],
     chests: [[10, 46], [28, 26], [-40, -14], [38, -8], [-6, -26]], spots: [[2, 50], [-2, 34], [14, 26], [-8, 24], [2, 14], [20, 4], [-20, 4], [-2, -8], [2, -24], [-26, -22]], safe: [[0, 56, 9], [0, 30, 15]] },
