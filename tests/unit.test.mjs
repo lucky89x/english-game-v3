@@ -1985,6 +1985,19 @@ test('review step 4.3: every land of maps 4-12 has a letter to read (two levels,
   assert.ok(m.includes('vi: tip, tip: true') && srcOf('ui/ui.js').includes('p.vi && !p.tip'), 'the hint under a letter line is not shown as the meaning of the line');
   assert.ok(m.indexOf("opts.push('Yes, please! · Học luôn')") < m.indexOf("opts.push('Read the letter · Đọc lá thư')"), 'the lesson stays the first choice');
 });
+// Bug 19 (01/12): leaves between the camera and the hero are not drawn.
+test('review bug 19: every tree material drops the leaves between the camera and the hero; main.js tells the shader where the hero is', () => {
+  const c = srcOf('world/common.js'), m = srcOf('main.js');
+  assert.ok(c.includes('export const PEEK = { value: new THREE.Vector3() };') && c.includes('export function peek(mat)'));
+  assert.equal(c.split('peek(windy(').length - 1, 3, 'the two kinds of Tripo tree material and the trees drawn in code');
+  const body = c.slice(c.indexOf('export function peek(mat)'), c.indexOf('export function windy('));
+  assert.ok(body.includes("key() + '|peek'"), 'its own program: three.js must not reuse the shader of a material without it');
+  assert.ok(body.includes('if (prev) prev(sh, r);') && body.includes('sh.uniforms.uPeek = PEEK;'), 'chained after the paint and wind hooks, one shared uniform');
+  assert.ok(body.includes('peekAlong < peekLen - 1.2') && body.split('discard;').length - 1 === 2, 'only what is NEARER than the hero: a cone towards the hero and the leaves right at the camera');
+  assert.ok(/uniform vec3 uPeek;\nvoid main\(\) \{\n/.test(body), 'the inserted GLSL keeps its line breaks');
+  assert.ok(m.includes('if (game.noPeek || room) PEEK.value.set(0, 0, 0);') && m.includes('.applyMatrix4(camera.matrixWorldInverse)'), 'off indoors; the hero in view space every frame');
+  assert.ok(m.indexOf('cam.update(real, player.pos);') < m.indexOf('PEEK.value.set(player.pos.x'), 'after the camera has moved');
+});
 // Bugs 22 and 23 (01/12).
 test('review bug 22 and 23: what a region leaves on the graphics card is freed; the world behind a mini game board is drawn sparsely', () => {
   const m = srcOf('main.js'), w = srcOf('world/index.js');

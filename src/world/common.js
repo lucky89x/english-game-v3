@@ -67,6 +67,35 @@ export function paint(mat, mode = 'wall') {
   return mat;
 }
 export const std = (o = {}) => paint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, ...o }));
+/**
+ * (01/12, review bug 19) Leaves must not hide the hero. PEEK is the hero's chest in VIEW space (main.js sets it every frame; a zero
+ * vector switches the effect off). A tree material that went through `peek` drops the fragments that lie between the camera and the
+ * hero: inside a cone that is as wide as the hero's surroundings at the hero and narrows towards the camera, and everything nearer
+ * than a few steps to the camera (the camera inside a crown). The edge is dithered. The shadow pass is untouched: the tree keeps its shadow.
+ */
+export const PEEK = { value: new THREE.Vector3() };
+export function peek(mat) {
+  const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
+  mat.customProgramCacheKey = () => key() + '|peek';
+  mat.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    sh.uniforms.uPeek = PEEK;
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `uniform vec3 uPeek;
+void main() {
+  float peekLen = length(uPeek);
+  if (peekLen > 0.5) {
+    vec3 peekDir = uPeek / peekLen, peekAt = -vViewPosition;
+    float peekAlong = dot(peekAt, peekDir), peekNoise = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    if (peekAlong > 0.0 && peekAlong < peekLen - 1.2) {
+      float peekOff = length(peekAt - peekDir * peekAlong);
+      if (peekOff < (1.9 + 0.5 * peekNoise) * peekAlong / peekLen) discard;
+      if (length(peekAt) < min(3.2, peekLen - 1.2) * (0.8 + 0.2 * peekNoise)) discard;
+    }
+  }
+`);
+  };
+  return mat;
+}
 export function windy(mat, strength) {
   const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
   mat.customProgramCacheKey = () => key() + '|wind' + strength;
@@ -358,8 +387,8 @@ async function loadTreeModelsOnce(loadModel) {
     try {
       const hi = await geoOf(file); if (!hi) continue; let lo = null; if (twin) { try { lo = await geoOf(file + '_lo'); } catch (e) { /* one file serves both */ } }      // the fir has no `_lo` file (it would not shrink further): not asked for, so no 404 in the console
       const mat = hi[1].clone(); mat.metalness = 0; mat.roughness = 0.9; if (mat.color) mat.color.multiplyScalar(1.12);      // Tripo colours read a little dark in the painted world
-      out[kind] = [hi[0], windy(mat, wind), lo ? lo[0] : hi[0]];
-      if (kind === 'autumn' && mat.map && mat.map.image) for (const [k2, paint] of [['oakg', 'green'], ['pink', 'pink']]) { try { const m2 = hi[1].clone(); m2.metalness = 0; m2.roughness = 0.9; m2.map = repaint(mat.map, paint); if (m2.color) m2.color.multiplyScalar(1.1); out[k2] = [hi[0], windy(m2, wind), lo ? lo[0] : hi[0]]; } catch (e) { /* no canvas: that kind stays a code tree */ } }
+      out[kind] = [hi[0], peek(windy(mat, wind)), lo ? lo[0] : hi[0]];
+      if (kind === 'autumn' && mat.map && mat.map.image) for (const [k2, paint] of [['oakg', 'green'], ['pink', 'pink']]) { try { const m2 = hi[1].clone(); m2.metalness = 0; m2.roughness = 0.9; m2.map = repaint(mat.map, paint); if (m2.color) m2.color.multiplyScalar(1.1); out[k2] = [hi[0], peek(windy(m2, wind)), lo ? lo[0] : hi[0]]; } catch (e) { /* no canvas: that kind stays a code tree */ } }
     } catch (e) { /* this kind stays a code tree */ }
   }
   return out;
@@ -399,7 +428,7 @@ export function buildTrees(models = {}) {
   for (const [kind, [geo, wind]] of Object.entries(kinds)) {
     const list = L.TREES.filter((t) => look(t) === kind); if (!list.length) continue;
     // treeScale: taller trees (village 17/11)
-    for (const c of instancedCells(geo, windy(std(), wind), list, (t, p, e, s) => { p.set(t.x, L.groundHeight(t.x, t.z) - 0.08, t.z); e.set(0, t.rot, 0); const k = t.s * (kind === 'pine' ? 1.25 : 1.15) * L.treeScale(); s.set(k, k * (kind === 'pine' ? 1.05 : 1.12), k); })) g.add(c);
+    for (const c of instancedCells(geo, peek(windy(std(), wind)), list, (t, p, e, s) => { p.set(t.x, L.groundHeight(t.x, t.z) - 0.08, t.z); e.set(0, t.rot, 0); const k = t.s * (kind === 'pine' ? 1.25 : 1.15) * L.treeScale(); s.set(k, k * (kind === 'pine' ? 1.05 : 1.12), k); })) g.add(c);
   }
   return g;
 }

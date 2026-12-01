@@ -82,5 +82,5 @@ export async function buildWorld(scene, loadModel, loadAnimated) {
   };
 }
 
-export { TIME, compact, label, PAINT } from './common.js';
+export { TIME, compact, label, PAINT, PEEK } from './common.js';
 export { bridgeItem, MARKET_JARS } from './village.js';
