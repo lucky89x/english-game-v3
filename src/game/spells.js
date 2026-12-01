@@ -22,7 +22,21 @@ const SHAPE = { fire: PAL.fire, ice: { core: 0xf4fdff, mid: 0x8fe0ff, deep: 0x2f
 
 export class Spells {
   /** api: { scene, wild, player, profile(), sfx(name), ui, onChange(), camera? } */
-  constructor(api) { this.api = api; this.gate = api.gate || new FlashGate(true); this.fx = []; this.cool = {}; this.last = null; this.root = new THREE.Group(); api.scene.add(this.root); this.parts = new Particles(api.scene); this.slow = 1; }
+  constructor(api) { this.api = api; this.gate = api.gate || new FlashGate(true); this.fx = []; this.cool = {}; this.last = null; this.root = new THREE.Group(); api.scene.add(this.root); this.parts = new Particles(api.scene); this.slow = 1; this.kept = new Map(); this.guard = new THREE.Group(); this.guard.name = 'spell-guard'; this.guard.visible = false; this.root.add(this.guard); for (const m of V.guardMats()) this.kept.set(this.shaderKey(m), m); this.warm(); }
+  /** (01/12, review bug 14) three.js throws a compiled shader away when the LAST material that uses it is disposed, and every effect
+   *  disposed its materials when it ended: a cast after a quiet moment compiled its shaders again (a hitch). Now one drawn material of
+   *  each shader is kept (`kept`); the newest one replaces it, so it always holds the shader of the current graphics level. `warm()`
+   *  puts the kept materials on hidden meshes so that main.js compiles them with the rest of the scene when a region is entered. */
+  shaderKey(m) { return m.side + '|' + m.vertexShader.length + '|' + m.fragmentShader; }
+  warm() { for (const c of [...this.guard.children]) this.guard.remove(c); const geo = this.guardGeo || (this.guardGeo = new THREE.PlaneGeometry(0.01, 0.01)); for (const m of this.kept.values()) { const q = new THREE.Mesh(geo, m); q.frustumCulled = false; this.guard.add(q); } }
+  retire(m) {
+    if (!m.isShaderMaterial) { m.dispose(); return; }
+    const key = this.shaderKey(m), old = this.kept.get(key); if (old === m) return;
+    const r = this.api.renderer, drawn = !!r && !!r.properties.get(m).currentProgram;
+    if (!drawn) { m.dispose(); return; }
+    this.kept.set(key, m); if (old) old.dispose();
+  }
+  free(o) { o.removeFromParent(); o.traverse((c) => { if (c.geometry && c.geometry !== this.guardGeo) c.geometry.dispose(); if (c.material) for (const m of [].concat(c.material)) this.retire(m); }); }
   /** (27/11) A free cast for looking at an effect (the admin's review panel, tests/fx_look.mjs): no mana, no cooldown, any element. */
   demo(id) { return this.cast(id, true); }
   /** Seconds left before a spell can be cast again. */
@@ -298,12 +312,13 @@ export class Spells {
     const C = PAL.thunder, cam = this.api.camera, w = o.w || 1, life = (o.life || 0.34) * 1.45;      // (29/11) "thunder comes and goes too fast": every bolt stays half as long again
     const A = o.raw ? a.clone() : new THREE.Vector3(a.x, o.chain ? this.y(a.x, a.z) + 1.0 : a.y + 1.5, a.z), B = o.raw ? b.clone() : new THREE.Vector3(b.x, this.y(b.x, b.z) + 0.8, b.z);
     const coreMat = V.bandMat({ core: 0xffffff, mid: 0xffffff, deep: C.core }, { tile: [1, 1], scroll: [0, 0], edge: 0.5, sharp: 2.6, taper: [0.02, 0.02], soft: 0.3, add: true, boost: 1.5 }), glowMat = V.bandMat({ core: C.core, mid: C.mid, deep: C.deep }, { tile: [2, 1], scroll: [5, 0], edge: 0.5, sharp: 1.5, taper: [0.03, 0.03], soft: 0.4, alpha: 0.5, add: true, boost: 1.0 });
-    const g = new THREE.Group(); let next = 0;
+    // (01/12, review bug 14) two meshes for the whole bolt (glow and core, forks included), refilled in place each time it re-jags
+    const g = new THREE.Group(), forks = o.branches ?? 3, glow = new THREE.Mesh(new THREE.BufferGeometry(), glowMat), core = new THREE.Mesh(new THREE.BufferGeometry(), coreMat); let next = 0;
+    for (const c of [glow, core]) { c.frustumCulled = false; c.renderOrder = 12; g.add(c); }
     const build = () => {
-      for (const c of [...g.children]) { c.geometry.dispose(); g.remove(c); }
-      const main = V.jagPoints(A, B, 0.55 * w + A.distanceTo(B) * 0.025); g.add(new THREE.Mesh(V.stripGeo(main, 0.6 * w, cam), glowMat), new THREE.Mesh(V.stripGeo(main, 0.17 * w, cam), coreMat));
-      for (let k = 0; k < (o.branches ?? 3); k++) { const s = main[2 + Math.floor(Math.random() * (main.length - 4))], e = s.clone().add(new THREE.Vector3(rnd(-1.6, 1.6), rnd(-1.2, 0.4), rnd(-1.6, 1.6)).multiplyScalar(w)), pts = V.jagPoints(s, e, 0.3 * w); g.add(new THREE.Mesh(V.stripGeo(pts, 0.28 * w, cam), glowMat), new THREE.Mesh(V.stripGeo(pts, 0.08 * w, cam), coreMat)); }
-      g.traverse((c) => { if (c.isMesh) { c.frustumCulled = false; c.renderOrder = 12; } });
+      const main = V.jagPoints(A, B, 0.55 * w + A.distanceTo(B) * 0.025), wide = [{ pts: main, width: 0.6 * w }], thin = [{ pts: main, width: 0.17 * w }];
+      for (let k = 0; k < forks; k++) { const s = main[2 + Math.floor(Math.random() * (main.length - 4))], e = s.clone().add(new THREE.Vector3(rnd(-1.6, 1.6), rnd(-1.2, 0.4), rnd(-1.6, 1.6)).multiplyScalar(w)), pts = V.jagPoints(s, e, 0.3 * w, Math.random, 7); wide.push({ pts, width: 0.28 * w }); thin.push({ pts, width: 0.08 * w }); }
+      glow.geometry = V.stripsGeo(wide, cam, glow.geometry); core.geometry = V.stripsGeo(thin, cam, core.geometry);
     };
     this.play(g, [coreMat, glowMat], life, (k, f) => { if (f.t >= next) { next = f.t + 0.055; build(); } const flick = this.gate.flick(Math.random()); coreMat.uniforms.uAlpha.value = (1 - k * k) * flick; glowMat.uniforms.uAlpha.value = 0.5 * (1 - k) * flick; });
     if (!o.raw) { this.sparks(B, 1.2 * w, 24); this.flash(B, 'thunder', 0.9 * w); }
@@ -391,7 +406,7 @@ export class Spells {
     for (let i = this.fx.length - 1; i >= 0; i--) {
       const f = this.fx[i]; f.t += dt; f.dt = dt; let keep = false;
       try { keep = f.update(f); } catch (e) { console.warn('spell effect', e); }
-      if (!keep) { if (f.o) { f.o.removeFromParent(); f.o.traverse((c) => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); }); } this.fx.splice(i, 1); }
+      if (!keep) { if (f.o) this.free(f.o); this.fx.splice(i, 1); }
     }
     this.status(dt); this.parts.update(dt);
   }
@@ -445,5 +460,5 @@ export class Spells {
     if (big) { this.parts.burst(f.g.position.x, y, f.g.position.z, 6, { speed: 1.4, life: 0.8, size: 0.8, size1: 1.7, color: C.smoke, alpha: 0.4, cell: 2, drag: 2 }); this.api.sfx('pop_ice'); }
   }
   /** Ends every effect at once (changing region). */
-  clear() { this.fx.splice(0).forEach((f) => { if (f.o) { f.o.removeFromParent(); f.o.traverse((c) => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); }); } }); this.parts.clear(); for (const m of this.api.wild.mobs) if (m.iceFx) this.iceOff(m, false); }
+  clear() { this.fx.splice(0).forEach((f) => { if (f.o) this.free(f.o); }); this.parts.clear(); for (const m of this.api.wild.mobs) if (m.iceFx) this.iceOff(m, false); }
 }

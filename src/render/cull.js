@@ -15,9 +15,23 @@ function reach(o, box, v) {
   const pos = o.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / SAMPLES));
   for (let i = 0; i < pos.count; i += step) { o.getVertexPosition(i, v); if (Number.isFinite(v.x + v.y + v.z)) box.expandByPoint(v); }
 }
+/** (01/12, review step 2.3) A character far from the hero casts no shadow. The shadow map follows the hero (a box of 55 m on the medium
+ *  level), and every character inside it was drawn a second time for it: about 0.5 million triangles in the village. Beyond `far`
+ *  metres the shadow of a small figure is a few pixels. Two distances, so a shadow at the edge does not blink. The meshes are found
+ *  when the switch happens (castShadow is set by the callers after cullable). */
+const CAST = [], at = new THREE.Vector3();
+export function cullShadows(x, z, far = 18) {
+  for (let i = CAST.length - 1; i >= 0; i--) {
+    const e = CAST[i]; if (!e.root.parent) { if (CAST.length > 600) CAST.splice(i, 1); continue; }
+    e.root.getWorldPosition(at); const off = Math.hypot(at.x - x, at.z - z) > (e.off ? far : far + 3); if (off === e.off) continue;
+    e.off = off;
+    e.root.traverse((o) => { if (!o.isMesh) return; if (off) { if (o.castShadow) { o.castShadow = false; o.userData.shadowFar = true; } } else if (o.userData.shadowFar) { o.castShadow = true; o.userData.shadowFar = false; } });
+  }
+}
 /** Makes every mesh under root cullable. `clips`: the animations the model can play. Call once, right after the model is built. */
 export function cullable(root, clips = [], pad = PAD) {
   const skinned = [];
+  if (!CAST.some((e) => e.root === root)) CAST.push({ root, off: false });
   root.traverse((o) => {
     if (!o.isMesh || o.userData.outline) return;
     if (o.isSkinnedMesh) skinned.push(o); else { if (o.geometry && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); o.frustumCulled = true; }

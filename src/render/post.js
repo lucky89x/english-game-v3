@@ -66,6 +66,10 @@ export class Post {
     this.a1 = new THREE.WebGLRenderTarget(w2, h2, opt); this.a2 = new THREE.WebGLRenderTarget(w2, h2, opt);
     this.b1 = new THREE.WebGLRenderTarget(w4, h4, opt); this.b2 = new THREE.WebGLRenderTarget(w4, h4, opt);
   }
+  /** (01/12) Where the scene is drawn: the float target when the effect is on, the screen (null) when it is off. Shaders compiled ahead
+   *  of time (main.js enterRegion) must be compiled FOR this target: three.js builds a different program for the screen (other colour
+   *  space and tone mapping), so compiling for the screen warmed nothing on the medium and high levels. */
+  target() { if (!this.on) return null; this.size(); return this.scene; }
   draw(mat, target) { quad.material = mat; this.r.setRenderTarget(target); this.r.render(stage, cam); }
   render(scene, camera) {
     const r = this.r;

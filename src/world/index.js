@@ -2,7 +2,7 @@
 // the region's own landmarks (village.js or forest.js). Returns handles for detail level, bridges and jar labels.
 import * as THREE from 'three';
 import * as L from '../core/layout.js';
-import { paint, PAINT, label, buildTerrain, buildCobbles, buildWater, buildTrees, loadTreeModels, buildRocks, buildGrass, buildFlowers, buildFences, mountains, critters, fallRocks, riverside, bushes, creatures } from './common.js';
+import { paint, PAINT, label, mergeStatic, buildTerrain, buildCobbles, buildWater, buildTrees, loadTreeModels, buildRocks, buildGrass, buildFlowers, buildFences, mountains, critters, fallRocks, riverside, bushes, creatures } from './common.js';
 import { MARKET_JARS, villageExtras, brokenBits } from './village.js';
 import { forestExtras } from './forest.js';
 import { harborExtras } from './harbor.js';
@@ -46,13 +46,17 @@ export async function buildWorld(scene, loadModel, loadAnimated) {
   };
   for (const b of L.BRIDGES) setBridgeOpen(b.id, b.open);
   if (HERE.land) await landExtras(add, loadModel, shadowed); else if (L.NAME === 'forest') await forestExtras(add, loadModel, shadowed); else if (L.NAME === 'harbor') await harborExtras(add, loadModel, shadowed); else if (L.NAME === 'isle') await isleExtras(add, loadModel, shadowed); else await villageExtras(add, loadModel, shadowed);
+  // (01/12, review step 2.3) still things that share a material: one mesh per square (common.js mergeStatic). Not the bridges (their
+  // middle is clipped away while they are broken) and not the layers the graphics level thins out or hides.
+  const apart = new Set([...Object.values(detail), ...Object.values(bridges).flatMap((b) => [b.model, b.broken])]);
+  const packed = mergeStatic(root, (o) => apart.has(o));
   // jar labels (village market): four pooled sprites, text swapped per customer
   const jarLabels = [];
   // (30/11, review step 2.2) the trees stand in squares (common.js instancedCells): the lowest quality hides the far squares
   const treeCells = []; let fineTrees = true;
   root.traverse((o) => { if (o.userData.treeCell) treeCells.push(o); });
   return {
-    root, detail, setBridgeOpen, treeCells,
+    root, detail, setBridgeOpen, treeCells, packed,
     cullTrees(x, z, far) { for (const o of treeCells) { const c = o.userData.treeCell, kind = o.userData.treeFine ? fineTrees : o.userData.treeLight ? !fineTrees : true; o.visible = kind && Math.hypot(c.x - x, c.z - z) < far; } },
     update(t) { for (const u of updaters) u(t); },
     setDetail(density, particles, far) {
@@ -70,7 +74,10 @@ export async function buildWorld(scene, loadModel, loadAnimated) {
     },
     dispose() {
       scene.remove(root);
-      root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => { if (m.map && m.map.isCanvasTexture) m.map.dispose(); m.dispose(); }); });
+      // (01/12, review bug 22) the pictures of the models too: they stayed on the graphics card for every region visited. The files stay
+      // in the model cache, so a region entered again uploads them again.
+      const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap'];
+      root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => { for (const k of MAPS) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); }); });
     },
   };
 }

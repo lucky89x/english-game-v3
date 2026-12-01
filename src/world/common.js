@@ -143,6 +143,57 @@ export function bake(group) {
 }
 /** Same, for a small moving thing built at the origin (a creature): its parts become one mesh inside the same group. */
 export function compact(group) { const b = bake(group); group.clear(); for (const c of [...b.children]) group.add(c); return group; }
+/** (01/12, review step 2.3) Still things that share a material become ONE mesh per square of TREE_CELL metres: the orchard fence was
+ *  208 meshes (one per post and rail), the nine vegetable beds 90. Left alone: anything that moves or changes (a group with
+ *  userData.update, live, particles, far, keep), hidden things, instanced and skinned meshes, see-through materials, materials that
+ *  sway in the wind (their shader bends each mesh round its own foot), meshes with children or several materials. A merged mesh keeps
+ *  its material, so lamps that light up at night and the painted surface look as before. Returns { from, to }.
+ *  cell = Infinity: one mesh per material whatever the place (the pieces of ONE model: world/plants.js).
+ *  Only SMALL meshes (maxTris): twenty copies of a heavy model merged into one are drawn all together, in the picture and again for the
+ *  shadows, as soon as one of them is in sight (measured in the forest: 0.3 million triangles MORE a frame without this limit). */
+export function mergeStatic(root, skip = null, cell = TREE_CELL, maxTris = 400) {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert(), groups = new Map(), c = new THREE.Vector3(), m4 = new THREE.Matrix4();
+  const sig = (g) => Object.keys(g.attributes).sort().map((k) => { const a = g.attributes[k]; return k + a.itemSize + (a.normalized ? 'n' : '') + a.array.constructor.name; }).join(',');
+  const still = (o) => {
+    const m = o.material, g = o.geometry;
+    if (o.isInstancedMesh || o.isSkinnedMesh || o.isBatchedMesh || o.children.length || !m || Array.isArray(m) || !g || !g.attributes.position) return false;
+    if ((g.index ? g.index.count : g.attributes.position.count) / 3 > maxTris) return false;
+    if (m.transparent || m.depthWrite === false || (m.clippingPlanes && m.clippingPlanes.length)) return false;
+    if (/wind/.test(m.customProgramCacheKey ? String(m.customProgramCacheKey()) : '')) return false;
+    if (Object.keys(g.morphAttributes || {}).length || Object.values(g.attributes).some((a) => a.isInterleavedBufferAttribute)) return false;
+    return true;
+  };
+  const walk = (o) => {
+    if (o !== root && (!o.visible || o.userData.update || o.userData.live || o.userData.particles || o.userData.far || o.userData.keep || o.userData.treeCell || o.userData.merged || (skip && skip(o)))) return;
+    if (o.isMesh && still(o)) {
+      const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+      c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);
+      const key = [o.material.uuid, Math.floor(c.x / cell), Math.floor(c.z / cell), o.castShadow ? 1 : 0, o.receiveShadow ? 1 : 0, o.renderOrder, o.layers.mask, sig(g)].join('|');
+      if (!groups.has(key)) groups.set(key, []); groups.get(key).push(o);
+    }
+    for (const k of o.children) walk(k);
+  };
+  walk(root);
+  const holder = new THREE.Group(); holder.name = 'merged'; let from = 0, to = 0;
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    const parts = list.map((o) => {
+      const g = o.geometry.clone(); m4.multiplyMatrices(inv, o.matrixWorld); g.applyMatrix4(m4);
+      if (!g.index) { const n = g.attributes.position.count, idx = new Array(n); for (let i = 0; i < n; i++) idx[i] = i; g.setIndex(idx); }
+      if (m4.determinant() < 0) { const a = g.index.array; for (let i = 0; i + 2 < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; } }      // a mirrored copy: its faces would turn inside out
+      g.clearGroups(); return g;
+    });
+    const geo = mergeGeometries(parts, false); for (const g of parts) g.dispose();
+    if (!geo) continue;
+    const o0 = list[0], mesh = new THREE.Mesh(geo, o0.material); mesh.castShadow = o0.castShadow; mesh.receiveShadow = o0.receiveShadow; mesh.renderOrder = o0.renderOrder; mesh.layers.mask = o0.layers.mask;
+    mesh.name = 'merged:' + (o0.material.name || o0.name || ''); mesh.userData.merged = list.length; holder.add(mesh);
+    for (const o of list) o.removeFromParent();
+    from += list.length; to++;
+  }
+  if (to) root.add(holder);
+  return { from, to };
+}
 export function buildTerrain() {
   const seg = Math.max(180, Math.round(L.SIZE + 40)), geo = new THREE.PlaneGeometry(L.SIZE + 40, L.SIZE + 40, seg, seg);      // (24/11) about one vertex a metre, as before, on the bigger village map
   geo.rotateX(-Math.PI / 2);

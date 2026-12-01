@@ -21,7 +21,7 @@ export class Floaters {
     for (let i = this.live.length - 1; i >= 0; i--) {
       const f = this.live[i]; f.t += dt; const pop = f.t < 0.09 ? 0.55 + 0.77 * f.t / 0.09 : 1 + 0.32 * Math.max(0, 1 - (f.t - 0.09) / 0.16); f.s.scale.set(2.2 * f.size * pop, 0.55 * f.size * pop, 1);      // (29/11) the number POPS: small, over its size in 0.09 s, settled by 0.25 s
       f.s.position.y = f.y + f.t * 1.4; f.s.material.opacity = Math.max(0, 1 - Math.max(0, f.t - 0.5) / 0.6);
-      if (f.t > 1.1) { this.scene.remove(f.s); this.live.splice(i, 1); if (this.pool.length < 40) this.pool.push(f); }
+      if (f.t > 1.1) { this.scene.remove(f.s); this.live.splice(i, 1); if (this.pool.length < 40) this.pool.push(f); else { f.tex.dispose(); f.s.material.dispose(); } }
     }
   }
 }

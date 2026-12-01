@@ -21,6 +21,9 @@ for (const region of regions) {
   if (region !== 'village') {
     await page.evaluate((r) => { const p = __eq.profile; p.flags.map2 = true; p.flags.forest_open = true; p.admin = true; return __eq.enterRegion(r); }, region);
     await page.waitForFunction((r) => __eq.region === r && __eq.started, region, { timeout: 900000 });
+    // entering a region puts the clock back on the real hour (unless the land has its own): the sun's direction decides what the shadow
+    // pass draws, so two runs at different hours of the day could not be compared (01/12: the forest seemed 0.35 million heavier)
+    await page.evaluate(() => { if (__eq.dayNight.force == null) __eq.dayNight.force = 13; });
   }
   for (const q of levels) {
     await page.evaluate((q) => __eq.setQuality(q), q); await page.waitForTimeout(3000);

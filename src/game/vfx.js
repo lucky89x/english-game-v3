@@ -147,8 +147,8 @@ export class Ribbon {
   }
 }
 /** The points of a jagged bolt from A to B: `rough` metres of sideways jitter, more in the middle. */
-export function jagPoints(A, B, rough = 0.5, rnd = Math.random) {
-  const n = Math.max(7, Math.round(A.distanceTo(B) * 1.8)), pts = [];
+export function jagPoints(A, B, rough = 0.5, rnd = Math.random, count = 0) {
+  const n = count || Math.max(7, Math.round(A.distanceTo(B) * 1.8)), pts = [];
   for (let i = 0; i <= n; i++) { const t = i / n, p = A.clone().lerp(B, t), k = Math.sin(t * Math.PI) * rough; if (i && i < n) p.add(new THREE.Vector3((rnd() - 0.5) * 2 * k, (rnd() - 0.5) * 2 * k, (rnd() - 0.5) * 2 * k)); pts.push(p); }
   return pts;
 }
@@ -158,6 +158,33 @@ export function stripGeo(pts, width, camera) {
   for (let i = 0; i < n; i++) { const c = pts[i]; dir.subVectors(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)]); view.subVectors(camera ? camera.position : new THREE.Vector3(0, 10, 0), c); side.crossVectors(dir, view).normalize(); const w = width * 0.5 * (0.55 + 0.45 * Math.sin(i / (n - 1) * Math.PI));
     pos.push(c.x + side.x * w, c.y + side.y * w, c.z + side.z * w, c.x - side.x * w, c.y - side.y * w, c.z - side.z * w); uv.push(i / (n - 1), 0, i / (n - 1), 1); if (i < n - 1) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+}
+/** (01/12, review bug 14) Several camera-facing strips in ONE geometry that is rewritten in place. A bolt of lightning re-jags about
+ *  eighteen times a second, and each time it threw away and rebuilt up to ten meshes (Judgement: about 1,500 meshes in five seconds).
+ *  strips: [{ pts, width }]. Pass the geometry back in to refill it; a new one is made only when the number of points changed. */
+const STRIP_EYE = new THREE.Vector3(0, 10, 0);
+export function stripsGeo(strips, camera, geo = null) {
+  let total = 0; for (const s of strips) total += s.pts.length;
+  const fresh = !geo || !geo.attributes.position || geo.attributes.position.count !== total * 2;
+  const pos = fresh ? new Float32Array(total * 6) : geo.attributes.position.array, uv = fresh ? new Float32Array(total * 4) : null, idx = fresh ? [] : null;
+  const side = new THREE.Vector3(), dir = new THREE.Vector3(), view = new THREE.Vector3(), eye = camera ? camera.position : STRIP_EYE; let v = 0;
+  for (const { pts, width } of strips) {
+    const n = pts.length;
+    for (let i = 0; i < n; i++, v++) {
+      const c = pts[i]; dir.subVectors(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)]); view.subVectors(eye, c); side.crossVectors(dir, view).normalize();
+      const w = width * 0.5 * (0.55 + 0.45 * Math.sin(i / (n - 1) * Math.PI)), k = v * 6;
+      pos[k] = c.x + side.x * w; pos[k + 1] = c.y + side.y * w; pos[k + 2] = c.z + side.z * w; pos[k + 3] = c.x - side.x * w; pos[k + 4] = c.y - side.y * w; pos[k + 5] = c.z - side.z * w;
+      if (fresh) { uv[v * 4] = i / (n - 1); uv[v * 4 + 1] = 0; uv[v * 4 + 2] = i / (n - 1); uv[v * 4 + 3] = 1; if (i < n - 1) { const q = v * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
+    }
+  }
+  if (!fresh) { geo.attributes.position.needsUpdate = true; return geo; }
+  if (geo) geo.dispose();
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+}
+/** (01/12, review bug 14) One small material of every shader the spells use: Spells keeps them compiled (spells.js `kept`). */
+export function guardMats() {
+  const C = { core: 0xffffff, mid: 0xffffff, deep: 0xffffff };
+  return [bandMat(C), orbMat(C), orbMat(C, { side: THREE.DoubleSide }), orbMat(C, { side: THREE.BackSide }), groundMat(C, { kind: 'ring' }), groundMat(C, { kind: 'map', map: markTex('target') }), groundMat(C, { kind: 'disc' }), crystalMat(C), toonMat(C)];
 }
 /** Easing used everywhere: fast out, a little past the end and back (things pop instead of sliding). */
 export const easeOut = (k) => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);

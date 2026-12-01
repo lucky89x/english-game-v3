@@ -255,7 +255,7 @@ export class Homes {
       if (p) {      // (20/11) the house grows with the floors, the villa swaps in the big hall; the garden has three sizes
         const hh = house(p), up = 1 + 0.38 * (hh.floors - 1), m = lot.models.house;
         lot.models.house.visible = !hh.villa; if (lot.models.hall) lot.models.hall.visible = false;      // (25/11) the villa is drawn by villaExterior
-        m.scale.y = (m === lot.models.hall ? 1.0 : 1.3) * up; lot.garden.add(gardenDecor(h, hh.garden, gh, this.api.models));
+        m.scale.y = (m === lot.models.hall ? 1.0 : 1.3) * up; lot.garden.add(bake(gardenDecor(h, hh.garden, gh, this.api.models)));
         lot.farm = { beds: [], sig: [], coop: null, pen: null, hens: [] };      // (21/11) the farm: crops, coop with hens, pig pen
         const cfg = gardenOf(hh);
         for (let b = 0; b < cfg.veg; b++) { const [dx, dz] = bedOffset(b), x = h.x + dx, z = h.z + dz, grp = new THREE.Group(); grp.position.set(x, gh(x, z), z); lot.garden.add(grp); lot.farm.beds.push(grp); lot.farm.sig.push(''); }

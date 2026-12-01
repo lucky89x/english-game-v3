@@ -1781,3 +1781,55 @@ test('review step 2.3: characters are cullable with a padded sphere; outlines be
   assert.equal(out.split('!o.userData.far').length - 1, 3, 'the three places that show an outline all respect the distance');
   assert.ok(m.includes('cullOutlines(player.pos.x, player.pos.z);'));
 });
+
+// Step 2.3 (third part, 01/12): the orchard fence was 208 meshes, the vegetable beds 90, the child's garden 128.
+test('review step 2.3: still meshes that share a material are one mesh per square; what moves or changes is left alone', () => {
+  const c = srcOf('world/common.js'), w = srcOf('world/index.js');
+  const body = c.slice(c.indexOf('export function mergeStatic(root, skip = null, cell = TREE_CELL, maxTris = 400)'), c.indexOf('export function buildTerrain'));
+  assert.ok(body.length > 500, 'mergeStatic is in world/common.js');
+  for (const k of ['!o.visible', 'o.userData.update', 'o.userData.live', 'o.userData.particles', 'o.userData.far', 'o.userData.treeCell', '(skip && skip(o))']) assert.ok(body.includes(k), 'left alone: ' + k);
+  for (const k of ['o.isInstancedMesh || o.isSkinnedMesh', 'o.children.length', 'Array.isArray(m)', 'm.transparent', '/wind/.test(', 'isInterleavedBufferAttribute']) assert.ok(body.includes(k), 'not merged: ' + k);
+  assert.ok(c.includes('export function mergeStatic(root, skip = null, cell = TREE_CELL, maxTris = 400)') && body.includes('/ 3 > maxTris) return false;') && body.includes('Math.floor(c.x / cell), Math.floor(c.z / cell)') && body.includes('o.material.uuid'), 'one mesh per material and square');
+  assert.ok(body.includes('if (list.length < 2) continue;') && body.includes('m4.determinant() < 0'), 'single meshes stay; mirrored copies keep their faces outside');
+  assert.ok(body.includes('new THREE.Mesh(geo, o0.material)'), 'the merged mesh keeps the material (night lamps, painted surface)');
+  assert.ok(w.includes('const apart = new Set([...Object.values(detail), ...Object.values(bridges).flatMap((b) => [b.model, b.broken])]);') && w.includes('mergeStatic(root, (o) => apart.has(o))'), 'bridges and the layers of the graphics level are not merged');
+  assert.ok(srcOf('game/homes.js').includes('lot.garden.add(bake(gardenDecor('), "the child's garden is one mesh");
+  assert.ok(srcOf('world/plants.js').includes('for (const f of Object.keys(src)) mergeStatic(src[f], null, Infinity);'), 'the nine berry clusters of a bush are one mesh');
+  // characters far from the hero cast no shadow (two distances, found at the moment of the switch)
+  const cull = srcOf('render/cull.js'), m = srcOf('main.js');
+  assert.ok(cull.includes('export function cullShadows(x, z, far = 18)') && cull.includes('> (e.off ? far : far + 3)') && cull.includes('if (!CAST.some((e) => e.root === root)) CAST.push({ root, off: false });'));
+  assert.ok(cull.includes("if (o.castShadow) { o.castShadow = false; o.userData.shadowFar = true; }") && cull.includes("else if (o.userData.shadowFar) { o.castShadow = true; o.userData.shadowFar = false; }"), 'only shadows it switched off come back');
+  assert.ok(m.includes('if (QUALITY[quality].shadow) cullShadows(player.pos.x, player.pos.z, QUALITY[quality].castFar);') && /medium: \{[^}]*castFar: 18/.test(m) && /high: \{[^}]*castFar: 32/.test(m));
+});
+
+// Step 2.4 (bug 14): no shader is compiled again in the middle of play; a bolt of lightning is two meshes refilled in place.
+test('review step 2.4 (bug 14): spells keep one drawn material of each shader; a bolt is two meshes rewritten in place', () => {
+  const sp = srcOf('game/spells.js'), v = srcOf('game/vfx.js'), m = srcOf('main.js'), post = srcOf('render/post.js');
+  assert.equal(sp.split('c.material.dispose()').length - 1, 0, 'no effect disposes its materials directly any more');
+  assert.ok(sp.includes('if (!keep) { if (f.o) this.free(f.o); this.fx.splice(i, 1); }') && sp.includes('this.fx.splice(0).forEach((f) => { if (f.o) this.free(f.o); });'));
+  assert.ok(sp.includes('this.kept.set(key, m); if (old) old.dispose();') && sp.includes("if (!drawn) { m.dispose(); return; }"), 'the newest DRAWN material replaces the kept one');
+  assert.ok(sp.includes('for (const m of V.guardMats()) this.kept.set(this.shaderKey(m), m);') && v.includes('export function guardMats()'));
+  const bolt = sp.slice(sp.indexOf('  bolt(a, b, o = {}) {'), sp.indexOf('  jag(A, B, w, life)'));
+  assert.ok(!bolt.includes('V.stripGeo(') && bolt.includes('glow.geometry = V.stripsGeo(wide, cam, glow.geometry); core.geometry = V.stripsGeo(thin, cam, core.geometry);'));
+  assert.equal(bolt.split('new THREE.Mesh(').length - 1, 2, 'two meshes for the whole bolt, forks included');
+  assert.ok(v.includes('export function stripsGeo(strips, camera, geo = null)') && v.includes('if (!fresh) { geo.attributes.position.needsUpdate = true; return geo; }'));
+  assert.ok(v.includes('export function jagPoints(A, B, rough = 0.5, rnd = Math.random, count = 0)'), 'forks keep their number of points, so the geometry can be refilled');
+  // shaders compiled ahead of time are compiled for the target the scene is drawn into, after everything of the region is in the scene
+  assert.ok(post.includes('target() { if (!this.on) return null; this.size(); return this.scene; }'));
+  const warm = m.indexOf('renderer.setRenderTarget(post.target()); const ready = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await ready;');
+  assert.ok(warm > 0, 'compiled for the post target');
+  const enter = m.lastIndexOf('world = await buildWorld(scene, staticModel, animatedModel);', warm);
+  for (const k of ['placeHomeDoor(name); buildPortals();', 'await wild.addLand(name, landModel);', 'if (spells) spells.warm();']) { const at = m.indexOf(k, enter); assert.ok(at > enter && at < warm, 'before the compile: ' + k); }
+  assert.ok(m.includes('spells = new Spells({ scene, wild, player, camera, canvas, renderer,'));
+});
+
+// Bugs 22 and 23 (01/12).
+test('review bug 22 and 23: what a region leaves on the graphics card is freed; the world behind a mini game board is drawn sparsely', () => {
+  const m = srcOf('main.js'), w = srcOf('world/index.js');
+  assert.ok(m.includes('for (const m of [].concat(o.material || [])) { if (m.map && m.map.isCanvasTexture) m.map.dispose(); m.dispose(); } }); portalGroup = null;'), 'portal arches');
+  assert.ok(srcOf('game/combat.js').includes('clearShots() { for (const s of this.shots) { s.g.removeFromParent(); s.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); } this.shots.length = 0; }'), 'monster shots');
+  assert.ok(srcOf('game/floaters.js').includes('else { f.tex.dispose(); f.s.material.dispose(); }'), 'numbers beyond the pool');
+  assert.ok(w.includes("const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap'];") && w.includes('for (const k of MAPS) if (m[k] && m[k].isTexture) m[k].dispose();'), 'pictures of the models of the region left');
+  assert.ok(m.includes('const still = !room && !!(arcade && arcade.open); boardT = still ? boardT - raw : 0; const drawWorld = !still || boardT <= 0; if (drawWorld) { boardT = 0.25; renderer.info.reset(); }'));
+  assert.ok(m.includes('else if (drawWorld) { post.setSun(camera, sunDir); post.render(scene, camera); }'));
+});

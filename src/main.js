@@ -98,7 +98,7 @@ import { LAND, LAND_IDS, isLand } from './core/regions/lands.js';
 import { UI } from './ui/ui.js';
 import { Post } from './render/post.js';
 import { addOutline, showOutlines, syncOutlines, cullOutlines } from './render/outline.js';
-import { cullCheck } from './render/cull.js';
+import { cullCheck, cullShadows } from './render/cull.js';
 import { Minimap } from './ui/minimap.js';
 import { initTouch, touchWanted } from './ui/touch.js';
 import { sfx, setSound, soundOn, unlock, setMusic, musicOn, playMusic } from './audio.js';
@@ -113,8 +113,8 @@ import { WordSpots } from './game/wordspots.js';
 const $ = (id) => document.getElementById(id);
 const QUALITY = {
   low: { label: 'Thấp', ratio: 0.6, plants: 0.2, plantFar: 40, treeFar: 95, shadow: 0, shadowDist: 0, density: 0.22, particles: false, far: false, post: false, samples: 0 },
-  medium: { label: 'Vừa', ratio: 1.0, plants: 0.55, plantFar: 65, treeFar: 1e9, shadow: 2048, shadowDist: 55, density: 0.6, particles: true, far: true, post: true, samples: 2 },
-  high: { label: 'Cao', ratio: 1.5, plants: 1, plantFar: 100, treeFar: 1e9, shadow: 4096, shadowDist: 85, density: 1.0, particles: true, far: true, post: true, samples: 4 },
+  medium: { label: 'Vừa', ratio: 1.0, plants: 0.55, plantFar: 65, treeFar: 1e9, shadow: 2048, shadowDist: 55, castFar: 18, density: 0.6, particles: true, far: true, post: true, samples: 2 },
+  high: { label: 'Cao', ratio: 1.5, plants: 1, plantFar: 100, treeFar: 1e9, shadow: 4096, shadowDist: 85, castFar: 32, density: 1.0, particles: true, far: true, post: true, samples: 4 },
 };
 const errors = [];
 const where = (x) => (x && x.stack ? ' @ ' + String(x.stack).split('\n').slice(1, 4).map((l) => l.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+\//, '')).join(' < ') : '');      // (21/11) the first frames, so a test report says where
@@ -541,9 +541,15 @@ async function enterRegionNow(name, at) {
   world = await buildWorld(scene, staticModel, animatedModel);
   const q = QUALITY[quality]; world.setDetail(q.density, q.particles, q.far);
   scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { if (m && typeof m === "object") m.needsUpdate = true; }); });
-  try { await renderer.compileAsync(scene, camera); } catch { /* older browsers: shaders compile on first sight */ }      // no hitch when new things come into view
-  minimap.rebuild(); placeActors(); if (walkers) walkers.setRegion(name); if (mini) mini.setRegion(name); if (wild) { if (name === 'harbor') await wild.addHarbor(seaModel); if (isLand(name)) await wild.addLand(name, landModel); wild.setRegion(name); } if (chests) chests.setRegion(name); if (spots) spots.setRegion(name); if (homes) homes.setRegion(name); if (forestStall) forestStall.visible = name === 'forest'; showOuter(name);
+  // (01/12) the portal arches carry a point light each: they must stand BEFORE the shaders are compiled, or every lit material is
+  // compiled a second time at the first frame (the number of lights is part of the program)
   placeHomeDoor(name); buildPortals();
+  minimap.rebuild(); placeActors(); if (walkers) walkers.setRegion(name); if (mini) mini.setRegion(name); if (wild) { if (name === 'harbor') await wild.addHarbor(seaModel); if (isLand(name)) await wild.addLand(name, landModel); wild.setRegion(name); } if (chests) chests.setRegion(name); if (spots) spots.setRegion(name); if (homes) homes.setRegion(name); if (forestStall) forestStall.visible = name === 'forest'; showOuter(name);
+  // no hitch when new things come into view: every shader of the scene is compiled now, for the target the scene is really drawn into
+  // (01/12: it compiled for the screen, which is another program when the post effect is on), the spells' shaders included;
+  // after the people and the monsters of the region are in the scene (the monsters of a land are added on the first visit)
+  if (spells) spells.warm();
+  try { renderer.setRenderTarget(post.target()); const ready = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await ready; } catch { renderer.setRenderTarget(null); }
   let [x, z] = at || [L.SPAWN.x, L.SPAWN.z];
   if (!L.walkable(x, z, 0.4)) { const o = nearestWalkable(x, z); if (o) [x, z] = o; }      // never arrive in the water or inside a wall
   game.teleport(x, z); player.yaw = Math.PI; cam.tYaw = cam.yaw = 0.25; if (petObj) petObj.snap(x, z);
@@ -1641,7 +1647,7 @@ async function travelTo(to) {
 }
 /** Stone arches with their swirl at the edges of this map. */
 function buildPortals() {
-  if (portalGroup) { portalGroup.removeFromParent(); portalGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); portalGroup = null; }
+  if (portalGroup) { portalGroup.removeFromParent(); portalGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if (m.map && m.map.isCanvasTexture) m.map.dispose(); m.dispose(); } }); portalGroup = null; }
   const list = WORLD.portalsOf(L.NAME); if (!list.length) return;
   portalGroup = new THREE.Group(); portalGroup.name = 'portals';
   for (const pt of list) { const names = pt.routes.map((to) => WORLD.mapById(to).vi.split(' · ')[0]).join(' · '); const m = makePortal(pt.x, L.groundHeight(pt.x, pt.z), pt.z, pt.yaw, names); portalGroup.add(m); }
@@ -1951,7 +1957,7 @@ async function boot() {
     },
     respawn: () => { game.teleport(L.SPAWN.x, L.SPAWN.z); profile.stats.hp = Save.maxHp(profile); save(); refresh(); ui.dialogue([{ who: L.NAME === 'village' ? 'Tom' : 'Pip', en: L.NAME === 'village' ? 'You fainted, so I carried you home. Rest, then try again!' : 'You fainted, so I carried you back to the gate. Rest, then try again!', vi: (L.NAME === 'village' ? 'Con hết máu nên được đưa về làng.' : 'Con hết máu nên được đưa về lối vào của vùng.') + ' Máu đã đầy lại. Mua trang bị tốt hơn, mang bánh (Q) rồi quay lại nhé.' }]); } });
   wild.addMap1(map1Model).catch((e) => console.warn('map 1 monsters', e));
-  spells = new Spells({ scene, wild, player, camera, canvas, profile: () => profile, sfx, ui, onChange: () => {}, shake: fxShake, flash: fxFlash, gate: fxGate });      // (20/11) magic skills: keys 1-4, the skill book T
+  spells = new Spells({ scene, wild, player, camera, canvas, renderer, profile: () => profile, sfx, ui, onChange: () => {}, shake: fxShake, flash: fxFlash, gate: fxGate });      // (20/11) magic skills: keys 1-4, the skill book T
   packUI = new PackUI({ profile: () => profile, sfx, toast: (t) => ui.toast(t), changed: () => { save(); refresh(); }, hpMax: () => Save.maxHp(profile), focus: creatorCamera, look: () => { setSword(); setWear(); }, swing: () => player.swing() });      // (21/11) the hero stands beside the bag and shows each piece
   skillUI = new SkillUI({ profile: () => profile, spells, sfx, usePotion, toast: (t) => ui.toast(t), atk: () => playerAtk(profile), changed: () => { save(); refresh(); } });      // the Blender monsters replace the shapes a moment after the game starts (not awaited: a slow download must not hold the boot)
   mini = new MiniGames({ scene, player, ui, sfx, track, gate: (who, game, go) => gameGate(who, game, go), profile: () => profile, save, onNote: refresh, board: (id, st) => {
@@ -1983,7 +1989,7 @@ async function boot() {
   if (globalThis.eqDesktop && globalThis.eqDesktop.onHidden) globalThis.eqDesktop.onHidden((h) => { hiddenWin = h; });
 }
 
-let worst = 0, worstNow = 0, mapT = 1, promptT = 0, last = performance.now(), acc = 0, frames = 0, autosave = 0, slow = 0;
+let worst = 0, worstNow = 0, mapT = 1, promptT = 0, boardT = 0, last = performance.now(), acc = 0, frames = 0, autosave = 0, slow = 0;
 const AUTO = !navigator.webdriver && !localStorage.getItem('eq-quality-manual');     // step the graphics down by itself until the child picks a level
 let hiddenWin = false, playT = 0, restN = 0, frozenNow = false;
 const REST_MIN = 40;
@@ -2102,13 +2108,15 @@ function frame() {
       markers.push(...wild.markers(), ...chests.markers(), ...spots.markers()); if (peers) markers.push(...peers.markers());
       if (Save.gateWaiting(profile)) markers.push({ x: OWL.x, z: OWL.z, text: '🦉', color: '#ffe28a' });
     }
-    minimap.level = profile && !profile.admin ? profile.stats.level : 0; minimap.draw(player.pos, player.yaw, markers); questMarks(markers); guideGoal = pickGoal(markers); if (homes) homes.refresh(); plantCull(player.pos.x, player.pos.z, QUALITY[quality].plantFar); if (world) world.cullTrees(player.pos.x, player.pos.z, QUALITY[quality].treeFar); cullOutlines(player.pos.x, player.pos.z); }
+    minimap.level = profile && !profile.admin ? profile.stats.level : 0; minimap.draw(player.pos, player.yaw, markers); questMarks(markers); guideGoal = pickGoal(markers); if (homes) homes.refresh(); plantCull(player.pos.x, player.pos.z, QUALITY[quality].plantFar); if (world) world.cullTrees(player.pos.x, player.pos.z, QUALITY[quality].treeFar); cullOutlines(player.pos.x, player.pos.z); if (QUALITY[quality].shadow) cullShadows(player.pos.x, player.pos.z, QUALITY[quality].castFar); }
     autosave += dt; if (autosave > 20 && !(tailor && tailor.open)) { autosave = 0; save(); }      // (26/11) not while clothes are being tried on at the tailor's (they were saved as worn)
   }
-  renderer.info.reset();
+  // (01/12, review bug 23) a mini game board is open: the world behind it stands still (frozen), so it is drawn four times a second
+  // instead of every frame; the board (and the 3D race, which has a renderer of its own) gets the machine
+  const still = !room && !!(arcade && arcade.open); boardT = still ? boardT - raw : 0; const drawWorld = !still || boardT <= 0; if (drawWorld) { boardT = 0.25; renderer.info.reset(); }
   if (homePanel && homePanel.hint) homePanel.hint.style.visibility = ui.busy ? 'hidden' : '';      // (27/11, turn 65) the line of keys at the bottom lay over the answers of a question asked inside the house
   if (room) { room.update(real, camera.aspect, room.walk ? { input: homePanel && homePanel.open || ui.modal ? {} : rawInput, yaw: cam.yaw - (room.yaw0 || 0), pitch: cam.pitch, dist: cam.dist, mouse: hoverNdc() } : undefined); post.setSun(room.camera, sunDir); post.render(room.scene, room.camera); }
-  else { post.setSun(camera, sunDir); post.render(scene, camera); }
+  else if (drawWorld) { post.setSun(camera, sunDir); post.render(scene, camera); }
   acc += raw; frames++; worstNow = Math.max(worstNow, raw * 1000);
   if (acc >= 0.5) { game.stats = { gpu: GPU, software: SOFTWARE_GL, worst: Math.round(worstNow), fps: +(frames / acc).toFixed(1), ms: +(acc / frames * 1000).toFixed(1), calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
     if (perfOn) $('perf').textContent = `FPS ${game.stats.fps}  (${game.stats.ms} ms, chậm nhất ${worst.toFixed(0)} ms)\nGPU: ${GPU.slice(0, 60)}${SOFTWARE_GL ? '  ⚠ ĐANG VẼ BẰNG CPU' : ''}\nđộ phân giải ${Math.round(renderScale * 100)}%\ndraw calls ${game.stats.calls}\ntriangles ${game.stats.tris.toLocaleString()}\nquality ${quality} · ${renderer.domElement.width}x${renderer.domElement.height}`;

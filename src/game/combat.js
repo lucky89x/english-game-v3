@@ -489,7 +489,7 @@ export class Wild {
       if (hit || s.t <= 0) { s.g.removeFromParent(); s.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.shots.splice(i, 1); }
     }
   }
-  clearShots() { for (const s of this.shots) s.g.removeFromParent(); this.shots.length = 0; }
+  clearShots() { for (const s of this.shots) { s.g.removeFromParent(); s.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); } this.shots.length = 0; }
   /** Where the hunt board sends the hero: the nearest living monster of the asked kind, or the board when the job is done. */
   guide(pos) {
     const p = this.api.profile(); if (!p || !this.root.visible || !this.on(this.region, p)) return null;
