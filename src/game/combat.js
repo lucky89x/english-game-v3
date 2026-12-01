@@ -281,6 +281,8 @@ export class Wild {
     for (const t of m.mats || m.blob || []) { if (!t.e) continue; if (on) { t.mat.emissive.setRGB(r + (0.9 - r) * fl, g + (0.9 - g) * fl, b + (0.9 - b) * fl); t.mat.emissiveIntensity = 1; } else { t.mat.emissive.copy(t.e); t.mat.emissiveIntensity = t.k; } }
   }
   place(m) { m.g.position.set(m.x, L.groundHeight(m.x, m.z), m.z); }
+  /** (30/11, review step 2.3) Shows a monster that was put away (far, calm, at home) again: each part gets back the visibility it had. */
+  wake(m) { if (!m.away) return; m.g.children.forEach((c, i) => { c.visible = m.away[i] !== false; }); m.away = null; }
   /** K: a quick roll forward. Monsters cannot hurt Ngọc for half a second. */
   dodge() {
     const { player } = this.api; if (!this.root.visible || this.rollCool > 0) return false;
@@ -394,12 +396,13 @@ export class Wild {
       if (!m.boss && !m.dead && !m.g.visible) { m.g.visible = true; this.place(m); }
       if (m.boss && p.stats.level < m.def.level) { m.g.visible = false; continue; }
       if (m.boss && !m.dead && !m.g.visible) { m.g.visible = true; this.place(m); }
+      if (m.away && (m.dead || m.dying > 0)) this.wake(m);      // (01/12) felled while put away (only a test can do that from afar): its fall is still shown
       if (m.dying > 0) { m.dying -= dt; if (m.mixer) m.mixer.update(dt); if (m.dying <= 0) m.g.visible = false; }
       if (m.dead) { m.dead -= dt; if (m.dead <= 0) { if (m.acts && m.acts.Death) { m.acts.Death.stop(); if (m.idle) { m.idle.reset().play(); m.cur = m.idle; } } m.dying = 0; m.dead = 0; m.aggro = 0; m.hp = m.def.hp; if (m.boss) { m.broken = 0; m.shieldOn = false; m.shield.visible = false; } m.x = m.home.x; m.z = m.home.z; m.g.visible = true; this.place(m); } continue; }
       const dx = player.pos.x - m.x, dz = player.pos.z - m.z, d = Math.hypot(dx, dz), far = Math.hypot(m.x - m.home.x, m.z - m.home.z);
       // (30/11, review step 2.3) a monster far from the hero that stands at home, unhurt and calm, is neither drawn nor animated
       if (asleep({ d, far, was: !!m.away, boss: !!m.boss, busy: m.aggro > 0 || !!m.burn || m.stun > 0 || m.slow > 0 || !!m.mark || m.dying > 0 || !!m.dead || m.hp < m.def.hp || m.flash > 0 })) { if (!m.away) { m.away = m.g.children.map((c) => c.visible); for (const c of m.g.children) c.visible = false; } continue; }
-      if (m.away) { m.g.children.forEach((c, i) => { c.visible = m.away[i] !== false; }); m.away = null; }
+      this.wake(m);
       let vx = 0, vz = 0, chasing = false;
       const keep = m.def.ranged && !m.boss ? 5.5 : 0.9;      // (20/11) ranged monsters stop at about 5.5 m and cast
       // (26/11) a monster that was hit comes for the hero from any distance (spells reach 18 m: it used to stand and take them)

@@ -1767,6 +1767,7 @@ test('review step 2.3: a far, calm monster at home is neither drawn nor animated
   const c = srcOf('game/combat.js');
   assert.ok(c.includes('m.aggro > 0 || !!m.burn || m.stun > 0 || m.slow > 0 || !!m.mark || m.dying > 0 || !!m.dead || m.hp < m.def.hp || m.flash > 0'), 'what keeps a monster awake');
   assert.ok(c.indexOf('if (asleep({') < c.indexOf('m.aggro = tickAggro(m.aggro, dt, frozen);'), 'decided before anything is worked out for it');
+  assert.ok(c.includes('wake(m) { if (!m.away) return;') && c.includes('if (m.away && (m.dead || m.dying > 0)) this.wake(m);'), 'a monster felled while put away is shown again for its fall');
 });
 
 // Step 2.3 (second part): people, walkers, hosts and monsters out of view are skipped by the renderer; far outlines are not drawn.

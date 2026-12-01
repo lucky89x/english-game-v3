@@ -213,6 +213,9 @@ await run('map2', async () => {        // the forest (Map 3, levels 10-20, 24/11
 
 await run('harbor', async () => {        // Map 2 in Sunny Harbor: sea monsters, Captain Octopus, board, chests, bubbles and the two new shop games (18/11)
   await closeDialogs();
+  // (01/12) an earlier group marks every monster as felled for 999 s so nothing bites during its checks (the boot group does); the forest
+  // group puts its own back, this one did not: run after `boot` it counted 0 sea monsters (also before turn 88: the test's order, not the game)
+  await ev(() => { __eq.wild.mobs.forEach((m) => { if (m.region === 'harbor' && !m.boss) { m.dead = 0; m.dying = 0; } }); });
   await ev(() => { const p = __eq.profile; p.flags.map2 = true; p.stats.level = 8; p.stats.hp = 9999; p.god = true; __eq.enterRegion('harbor'); });
   await page.waitForFunction(() => __eq.region === 'harbor' && __eq.started, null, { timeout: 480000 }); await wait(1000);
   await page.waitForFunction(() => __eq.wild.mobs.some((m) => m.region === 'harbor' && m.g.visible), null, { timeout: 120000 }).catch(() => {}); await wait(300);      // the monsters are shown by the first frame after arriving (a second or more on a machine without GPU)
