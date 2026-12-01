@@ -15,15 +15,15 @@ export const MAIN = [
   { id: 'jars', en: "Ben's word jars", vi: 'Giúp Ben ở chợ đưa đúng hũ chữ cho khách.', done: (p) => past(p, 'jars_play'), gold: 25, exp: 60 },
   { id: 'bridge', en: 'Fix the South Bridge', vi: 'Gặp Sam ở cầu phía Nam, tìm dây thừng, khúc gỗ, rìu rồi sửa cầu.', done: (p) => !!p.flags.bridge_fixed, gold: 40, exp: 90 },
   { id: 'gate', en: 'The Word Keeper badge', vi: 'Báo tin cho Tom ở quảng trường: làng có màu trở lại, con nhận huy hiệu Người Giữ Chữ (hạng Tập sự). Cổng Rừng Ký Ức sẽ mở khi con lên cấp 10.', done: (p) => !!p.flags.forest_open, gold: 20, exp: 50 },
-  // (24/11) the order of the world map: Starter Village (levels 1-5) -> Sunny Harbor (5-10) -> Memory Forest (10-20); every map has a hard level cap (core/progress.js)
+  // (24/11) the order of the world map: Starter Village (levels 1-5) -> Sunny Harbour (5-10) -> Memory Forest (10-20); every map has a hard level cap (core/progress.js)
   { id: 'boss1', en: 'The Slime King', vi: 'Sang Đồng Hoang (bên kia sông) đánh quái theo mũi tên vàng để lên cấp 4, rồi tìm Vua Slime ở phía Bắc đồng và đánh bại nó.', done: (p) => !!p.flags.boss1, gold: 80, exp: 0 },
   { id: 'owl5', en: "The Owl's first review", vi: 'Đánh quái ở Đồng Hoang (bên kia sông) để lên cấp 5, cấp cao nhất của làng, rồi gặp Cú Mèo cạnh chợ để ôn tập.', done: (p) => gate(p, 5), gold: 30, exp: 0 },
   { id: 'map2', en: 'Explorer rank', vi: 'Lên cấp 5, thắng Vua Slime và qua cổng ôn tập của Cú Mèo: lên hạng Thám hiểm, Biển cả (cấp 5–10) mở ra.', done: (p) => !!p.flags.map2, gold: 150, exp: 0, unlock: 'Map 2' },
-  { id: 'harbor', en: 'Sail to Sunny Harbor', vi: 'Ra bến thuyền bên sông (chỗ chú Sam câu cá) rồi đi thuyền tới Cảng Mặt Trời.', done: (p) => !!p.flags.harbor_seen, gold: 100, exp: 200 },
-  { id: 'shops', en: 'The three harbor shops', vi: 'Chơi đủ 3 trò ở cảng: Style Boutique (thời trang), Seaside Café (nấu ăn), Beauty Salon (làm đẹp).', done: (p) => ['style', 'cafe', 'salon'].every((k) => p.mini && p.mini.best && p.mini.best[k] !== undefined), gold: 120, exp: 300 },
+  { id: 'harbor', en: 'Sail to Sunny Harbour', vi: 'Ra bến thuyền bên sông (chỗ chú Sam câu cá) rồi đi thuyền tới Cảng Mặt Trời.', done: (p) => !!p.flags.harbor_seen, gold: 100, exp: 200 },
+  { id: 'shops', en: 'The three harbour shops', vi: 'Chơi đủ 3 trò ở cảng: Style Boutique (thời trang), Seaside Café (nấu ăn), Beauty Salon (làm đẹp).', done: (p) => ['style', 'cafe', 'salon'].every((k) => p.mini && p.mini.best && p.mini.best[k] !== undefined), gold: 120, exp: 300 },
   { id: 'dex', en: 'The Sea Dex', vi: 'Câu cá ở cầu tàu nhỏ (E ở cuối cầu) và đánh quái biển để ghi 8 sinh vật vào Album biển (phím G).', done: (p) => dexCount(p) >= 8, gold: 150, exp: 300 },
   { id: 'treasure', en: 'Treasure hunter', vi: 'Đi thuyền từ cầu tàu nhỏ tới Đảo Kho Báu, đọc bản đồ tiếng Anh (phím M) và đào được 1 kho báu.', done: (p) => !!(p.treasure && p.treasure.total >= 1), gold: 150, exp: 350 },
-  { id: 'hunt3', en: 'Harbor hunter', vi: 'Hoàn thành 2 việc ở bảng săn quái cạnh quảng trường cảng (cua, sứa, cướp biển).', done: (p) => !!(p.hunt3 && p.hunt3.done >= 2), gold: 150, exp: 400 },
+  { id: 'hunt3', en: 'Harbour hunter', vi: 'Hoàn thành 2 việc ở bảng săn quái cạnh quảng trường cảng (cua, sứa, cướp biển).', done: (p) => !!(p.hunt3 && p.hunt3.done >= 2), gold: 150, exp: 400 },
   { id: 'boss4', en: 'Compass piece 2: Captain Octopus', vi: 'Đạt cấp 9, ra mũi hải đăng phía Bắc cảng, đánh bại Thuyền trưởng Bạch Tuộc để lấy mảnh La Bàn của Biển cả.', done: (p) => !!p.flags.boss4, gold: 300, exp: 0 },
   { id: 'owl10', en: 'Ranger rank exam', vi: 'Lên cấp 10, về làng làm bài thi 10 câu của Cú Mèo (từ của Biển cả, đúng 8/10, đề mỗi lần khác): lên hạng Kiểm lâm, Rừng Ký Ức (cấp 10–20) mở ra.', done: (p) => gate(p, 10), gold: 200, exp: 0, unlock: 'Map 3' },
   { id: 'crystals', en: 'Echoes of the Forest', vi: 'Vào Rừng Ký Ức, theo lời Pip tìm 5 viên pha lê, trả lại ký ức cho cây cổ thụ: biết ai đang giữ mảnh La Bàn.', done: (p) => !!(p.quests && p.quests.forest && p.quests.forest.step === 'done'), gold: 60, exp: 150 },
@@ -64,14 +64,14 @@ export const DAILY = [
   { id: 'star', ev: 'star', need: 1, en: 'Find a hidden star', vi: 'Tìm một ngôi sao vàng còn giấu trong làng.' },
   { id: 'song', ev: 'song', need: 1, en: 'Sing a song with Anna', vi: 'Vào nhà Anna, nghe trọn một bài hát.' },
   { id: 'shop', ev: 'shopquest', need: 1, en: "Do a shopkeeper's word quest", vi: 'Vào cửa hàng, bấm 📜 Word quest của Bram hoặc Rose.' },
-  // Sunny Harbor (Map 2): once Map 2 is open each day has one of these (map: 2) and two of the others (19/11)
+  // Sunny Harbour (Map 2): once Map 2 is open each day has one of these (map: 2) and two of the others (19/11)
   { id: 'sea_kill', map: 2, ev: 'sea_kill', need: 5, en: 'Defeat 5 sea monsters', vi: 'Hạ 5 con quái biển (cua, sứa, cướp biển) ở Cảng Mặt Trời.' },
-  { id: 'sea_chest', map: 2, ev: 'sea_chest', need: 2, en: 'Open 2 harbor chests', vi: 'Mở 2 rương khóa chữ ở Cảng Mặt Trời.' },
-  { id: 'sea_bubble', map: 2, ev: 'sea_bubble', need: 3, en: 'Learn 3 words from harbor bubbles', vi: 'Chạm 3 bong bóng chữ "Abc" ở cảng (bãi biển, cầu tàu, đường ra hải đăng).' },
+  { id: 'sea_chest', map: 2, ev: 'sea_chest', need: 2, en: 'Open 2 harbour chests', vi: 'Mở 2 rương khóa chữ ở Cảng Mặt Trời.' },
+  { id: 'sea_bubble', map: 2, ev: 'sea_bubble', need: 3, en: 'Learn 3 words from harbour bubbles', vi: 'Chạm 3 bong bóng chữ "Abc" ở cảng (bãi biển, cầu tàu, đường ra hải đăng).' },
   { id: 'sea_fish', map: 2, ev: 'sea_fish', need: 3, en: 'Catch 3 sea creatures', vi: 'Câu được 3 con (cá, tôm, mực…) ở cuối cầu tàu nhỏ.' },
   { id: 'sea_treasure', map: 2, ev: 'treasure', need: 1, en: 'Find a treasure on Treasure Isle', vi: 'Ra Đảo Kho Báu, đọc bản đồ tiếng Anh và đào một kho báu.' },
-  { id: 'sea_job', map: 2, ev: 'sea_job', need: 1, en: 'Finish a job on the harbor board', vi: 'Nhận và hoàn thành một việc ở bảng săn quái cạnh quảng trường cảng.' },
-  { id: 'sea_games', map: 2, ev: 'sea_game', need: 2, en: 'Play 2 harbor shop games', vi: 'Chơi 2 trò ở Style Boutique, Seaside Café hoặc Beauty Salon.' },
+  { id: 'sea_job', map: 2, ev: 'sea_job', need: 1, en: 'Finish a job on the harbour board', vi: 'Nhận và hoàn thành một việc ở bảng săn quái cạnh quảng trường cảng.' },
+  { id: 'sea_games', map: 2, ev: 'sea_game', need: 2, en: 'Play 2 harbour shop games', vi: 'Chơi 2 trò ở Style Boutique, Seaside Café hoặc Beauty Salon.' },
 ];
 const hash = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 /** Today's three quests for this profile (same three all day); stars drop out once all twelve are found. */

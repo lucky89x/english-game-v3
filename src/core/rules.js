@@ -7,7 +7,7 @@ import { spawnsOf } from './zones.js';
 // (20/11) el: the monster's element (core/skills.js): it decides which spells hurt it most and which resistance its hits meet
 // (24/11) Every monster has ONE level and lives in ONE hunting ground (core/zones.js); hp, atk, exp and gold follow the level by the
 // formulas of core/progress.js (`mobStats`), so a monster of level N is a fair fight for a hero of level N in the gear made for N.
-// role: normal | ranged (spits magic) | elite (a hard fight that pays well). Village 1-5, Sunny Harbor 5-10, Memory Forest 10-20.
+// role: normal | ranged (spits magic) | elite (a hard fight that pays well). Village 1-5, Sunny Harbour 5-10, Memory Forest 10-20.
 const mob = (level, role, o) => ({ level, role, ...mobStats(level, role), ...(role === 'ranged' ? { ranged: true } : role === 'elite' ? { elite: true } : {}), ...o });
 export const MONSTERS = {
   // Starter Village (levels 1-5): one ground for each kind, from the gate of the meadow out to the golem fields
@@ -17,7 +17,7 @@ export const MONSTERS = {
   red: mob(4, 'normal', { el: 'fire', name: 'Red Slime', speed: 2.5, color: 0xff7a6a, size: 1.25 }),
   imp: mob(5, 'ranged', { el: 'fire', name: 'Magma Crystal', speed: 2.7, color: 0xd8402e, size: 1.0, model: 'imp', fit: 0.7 }),
   golem: mob(5, 'elite', { el: 'thunder', name: 'Lava Golem', speed: 1.6, color: 0xa49aa6, size: 1.7 }),
-  // Sunny Harbor (levels 5-10): the Blender models in assets/models/harbor_mob_*; `fit` scales the model, `model` names it
+  // Sunny Harbour (levels 5-10): the Blender models in assets/models/harbor_mob_*; `fit` scales the model, `model` names it
   crab: mob(5, 'normal', { el: 'ice', name: 'Beach Crab', speed: 2.3, color: 0xe2483e, size: 1.0, model: 'crab', fit: 1.0 }),
   jelly: mob(6, 'ranged', { el: 'thunder', name: 'Glow Jellyfish', speed: 1.9, color: 0xb48ae8, size: 1.0, fly: true, model: 'jelly', fit: 1.2 }),
   gull: mob(8, 'ranged', { el: 'wind', name: 'Storm Gull', speed: 3.0, color: 0xc8d4e0, size: 1.0, fly: true, hover: 0.05, model: 'gull', fit: 1.2 }),
@@ -107,7 +107,7 @@ export const ITEMS = {
   iron_sword: { en: 'Iron Sword', vi: 'kiếm sắt', slot: 'weapon', cost: 110, level: 5, atk: 12, color: 0xc8ced6, seller: 'forge' },
   crystal_blade: { en: 'Crystal Blade', vi: 'kiếm pha lê', slot: 'weapon', cost: 300, level: 10, atk: 22, color: 0x7fd6ff, seller: 'forge' },
   leather_vest: { en: 'Leather Vest', vi: 'áo da', slot: 'armor', cost: 45, level: 2, def: 2, hp: 20, seller: 'forge' },
-  iron_armor: { en: 'Iron Armor', vi: 'giáp sắt', slot: 'armor', cost: 160, level: 7, def: 5, hp: 50, seller: 'forge' },
+  iron_armor: { en: 'Iron Armour', vi: 'giáp sắt', slot: 'armor', cost: 160, level: 7, def: 5, hp: 50, seller: 'forge' },
   clover: { en: 'Lucky Clover', vi: 'cỏ bốn lá may mắn', slot: 'charm', cost: 90, level: 4, hp: 30, seller: 'rose' },
   bread: { en: 'Honey Bread', vi: 'bánh mì mật ong (hồi 50 máu, phím Q hoặc túi đồ V)', slot: 'food', cost: 6, level: 1, heal: 50, seller: 'rose' },
   // (20/11) potions: stack in the pantry like food, but Q never drinks them (they are for the quick slots 5-8 and the bag, key V).
@@ -143,7 +143,7 @@ export const ITEMS = {
   oak_blade: { en: 'Oakheart Blade', vi: 'kiếm lõi sồi', slot: 'weapon', cost: 550, level: 21, atk: 32, color: 0x9a6a3a, seller: 'forest' },
   moon_sword: { en: 'Moonlight Sword', vi: 'kiếm ánh trăng', slot: 'weapon', cost: 1100, level: 27, atk: 44, color: 0xbfd8ff, seller: 'forest' },
   ranger_cloak: { en: 'Ranger Cloak', vi: 'áo choàng kiểm lâm', slot: 'armor', cost: 700, level: 22, def: 9, hp: 90, seller: 'forest' },
-  bark_armor: { en: 'Barkskin Armor', vi: 'giáp vỏ cây', slot: 'armor', cost: 1300, level: 28, def: 14, hp: 140, seller: 'forest' },
+  bark_armor: { en: 'Barkskin Armour', vi: 'giáp vỏ cây', slot: 'armor', cost: 1300, level: 28, def: 14, hp: 140, seller: 'forest' },
   owl_feather: { en: 'Owl Feather', vi: 'lông cú (bùa)', slot: 'charm', cost: 600, level: 24, hp: 70, seller: 'forest' },
   // (20/11) element gear, Map 2 (Willow's stall at the harbor)
   blaze_blade: { en: 'Blaze Blade', vi: 'kiếm hỏa diệm (hệ Lửa)', slot: 'weapon', kind: 'sword', el: 'fire', near: 0.35, eldmg: 0.1, cost: 1200, level: 23, atk: 38, color: 0xff6a2a, seller: 'forest' },
@@ -253,7 +253,7 @@ const NEW_GEAR = {
   ancient_blade: { en: 'Ancient Blade', vi: 'kiếm cổ', slot: 'weapon', level: 20, color: 0xffe08a, like: 'moon_sword' },
   moss_plate: { en: 'Moss Plate', vi: 'giáp rêu', slot: 'armor', level: 13, like: 'bark_armor' },
   elder_mail: { en: 'Elderbark Mail', vi: 'giáp vỏ cổ thụ', slot: 'armor', level: 17, like: 'bark_armor' },
-  heartwood_armor: { en: 'Heartwood Armor', vi: 'giáp lõi cổ thụ', slot: 'armor', level: 20, like: 'bark_armor' },
+  heartwood_armor: { en: 'Heartwood Armour', vi: 'giáp lõi cổ thụ', slot: 'armor', level: 20, like: 'bark_armor' },
   wisp_charm: { en: 'Wisp Charm', vi: 'bùa ma trơi', slot: 'charm', level: 12, like: 'owl_feather' },
   fox_charm: { en: 'Fox Tail Charm', vi: 'bùa đuôi cáo', slot: 'charm', level: 16, like: 'owl_feather' },
   golem_charm: { en: 'Golem Heart Charm', vi: 'bùa tim golem', slot: 'charm', level: 20, like: 'owl_feather' },
@@ -418,7 +418,7 @@ export const FOREST_HUNTS = [
   { kind: 'fox', need: 3, gold: 90, exp: 340, en: { easy: 'Ember foxes are running through the camp. Please stop three!', hard: "Some ember foxes keep running through the camp and singeing our blankets. Would you stop three of them? Ice cools them down!" } },
   { kind: 'orc', need: 3, gold: 100, exp: 420, en: { easy: 'Elder treants are crushing our tents. Please stop three!', hard: "Three elder treants keep stomping on our tents at night. Could you stop them? Thunder beats wind!" } },
 ];
-/** Map 2 (Sunny Harbor) board: crabs, jellyfish and pirates (18/11). */
+/** Map 2 (Sunny Harbour) board: crabs, jellyfish and pirates (18/11). */
 export const HARBOR_HUNTS = [
   { kind: 'crab', need: 3, gold: 70, exp: 320, en: { easy: 'Beach crabs are pinching the fishermen. Please chase away three of them!', hard: "The beach crabs keep pinching the fishermen's toes. Could you chase three of them away?" } },
   { kind: 'jelly', need: 3, gold: 90, exp: 420, en: { easy: 'Purple jellyfish are floating near the rocks. Please stop three!', hard: "Glowing jellyfish are drifting near the rocks and scaring the swimmers. Would you mind stopping three of them?" } },

@@ -34,7 +34,7 @@ const KEEPERS = {
     talk: ['I buy fresh fish every day!', 'Golden apples are worth more than red ones.', 'Bring me vegetables from your garden.', 'A big pig sells for a lot of gold.'] },
   forest: { name: 'Willow', img: 'assets/ui/keeper_willow.jpg', title: "🌿 Willow's camp shop", sub: 'Forest gear · đồ cho Rừng Ký Ức (cấp 11–20)',
     talk: ['The forest is dark. Strong armour keeps you safe.', 'Moonlight makes my swords shine.', 'Owls are wise. Their feathers bring good health.', 'My stew is hot and full of mushrooms. Not angry ones!'] },
-  harbor: { name: 'Willow', img: 'assets/ui/keeper_willow.jpg', title: "🌿 Willow's harbor stall", sub: 'Harbor gear · đồ cho Biển cả (cấp 6–10)',
+  harbor: { name: 'Willow', img: 'assets/ui/keeper_willow.jpg', title: "🌿 Willow's harbour stall", sub: 'Harbour gear · đồ cho Biển cả (cấp 6–10)',
     talk: ['The forest is dark. Strong armour keeps you safe.', 'Moonlight makes my swords shine.', 'Owls are wise. Their feathers bring good health.', 'My stew is hot and full of mushrooms. Not angry ones!'] },
 };
 const CSS = `

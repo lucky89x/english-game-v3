@@ -15,7 +15,7 @@ import { mobIntent, tickAggro, homeHeal, tickStun, canShoot, asleep } from '../c
 export const BOARD = { x: -6.2, z: 0.6 }, BOSS_AT = { x: 38, z: -52 }, BOSS2_AT = { x: 58, z: -44 };      // (26/11) beside the watchtower, not inside it      // (24/11) the Slime King in the meadow's far north, the Ancient Golem on the clearing in the north-east of the FOREST
 /** Map 2: the forest board by the entrance path, the Mushroom Queen's glade west of the old ruins (17/11). */
 export const FOREST_BOARD = { x: -33.5, z: 46 }, BOSS3_AT = { x: -46, z: -24 };
-/** Map 2 (Sunny Harbor, 18/11): the board beside the harbour square, Captain Octopus's cove next to the lighthouse. */
+/** Map 2 (Sunny Harbour, 18/11): the board beside the harbour square, Captain Octopus's cove next to the lighthouse. */
 export const HARBOR_BOARD = PLAY.board, BOSS4_AT = PLAY.boss;
 const BOARD_OF = { village: BOARD, forest: FOREST_BOARD, harbor: HARBOR_BOARD, ...Object.fromEntries(Object.entries(LAND).map(([k, d]) => [k, d.board])) };      // (26/11) maps 4-7 have their board in the town by the gate
 const BOSS_NAMES = BOSS_VI;
@@ -207,7 +207,7 @@ export class Wild {
   elementDot(m) {
     if (m.elDot || !m.def.el) return; const d = new THREE.Sprite(new THREE.SpriteMaterial({ map: elementTex(m.def.el), transparent: true, depthTest: false })); d.scale.set(0.34, 0.34, 1); d.position.set(-0.72, m.bar.position.y, 0); d.renderOrder = 7; m.g.add(d); m.elDot = d; m.elShown = m.def.el;
   }
-  /** Map 2 (Sunny Harbor): the crabs, jellyfish, pirates and Captain Octopus, built when the hero first sails there so the
+  /** Map 2 (Sunny Harbour): the crabs, jellyfish, pirates and Captain Octopus, built when the hero first sails there so the
    *  models are only fetched then. load(key) -> a loaded glTF ({ scene, animations }) or null. Falls back to plain blobs. */
   async addHarbor(load) {
     if (this.harbor) return; this.harbor = true;

@@ -1,4 +1,4 @@
-// Sunny Harbor (Map 2, 18/11: "a completely new map, not like Map 1"). Reached by boat from the village dock once Map 2
+// Sunny Harbour (Map 2, 18/11: "a completely new map, not like Map 1"). Reached by boat from the village dock once Map 2
 // is open. The sea fills the east side, with a sandy beach along a wavy coast; two wooden piers run out over the water
 // (the ground under each pier is raised just above the sea, so they are walkable without bridge code). The town sits
 // on the gentle western slope: a paved harbour square, the fish market, and three shops with mini games (boutique,
@@ -35,7 +35,7 @@ export const PLAY = {
 const onPier = (x, z) => PIERS.some((p) => Math.abs(z - p.z) < p.half && x > p.x0 - 2 && x < p.x1 + 1);
 
 export default makeRegion({
-  name: 'harbor', title: 'Sunny Harbor', sea: true, size: 220, playRadius: 92, seedRadius: 66, extraTrees: { n: 70, inner: 58, outer: 96, seed: 24118, free: (x, z) => x > -26 }, seed: 20261118, trees: 16, rocks: 24,      // an island town: few trees, only on the slope behind the shops
+  name: 'harbor', title: 'Sunny Harbour', sea: true, size: 220, playRadius: 92, seedRadius: 66, extraTrees: { n: 70, inner: 58, outer: 96, seed: 24118, free: (x, z) => x > -26 }, seed: 20261118, trees: 16, rocks: 24,      // an island town: few trees, only on the slope behind the shops
   treeFree: (x, z) => x > -30 || Math.hypot(x, z) > 58,
   riverX: () => 999, riverHalf: () => 0, riverStart: 9999, riverEnd: 9999,      // no river: the sea is made by the ground (hills)
   bridges: [], stonesZ: null, lowSand: (x, z) => x > coastX(z) - 15 || Math.hypot(x, z) > 74,

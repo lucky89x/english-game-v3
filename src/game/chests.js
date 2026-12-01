@@ -10,7 +10,7 @@ import { LAND, isLand } from '../core/regions/lands.js';
 export const CHEST_SPOTS = [[40, -20], [46, -30], [34, -34], [30, -28], [42, -40]];
 /** Chests in the Forest of Memories, the last chapter of Map 1 (they ask the words of the unit being studied, Unit 1). */
 export const FOREST_CHESTS = [[-10, -20], [25, -12], [-30, 30], [30, 35], [45, -30]];
-/** Map 2 (Sunny Harbor, 18/11): chests on the south beach, the rock-pool path, the west trails and near Captain Octopus's cove. */
+/** Map 2 (Sunny Harbour, 18/11): chests on the south beach, the rock-pool path, the west trails and near Captain Octopus's cove. */
 export const HARBOR_CHESTS = PLAY.chests;
 
 export class Chests {

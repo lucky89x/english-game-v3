@@ -15,7 +15,7 @@ export const ZONES = {
     { id: 'v_imp', kind: 'imp', x: 80, z: -8, r: 10, n: 7, vi: 'Bãi Pha Lê Dung Nham', icon: '💎' },
     { id: 'v_golem', kind: 'golem', x: 58, z: 4, r: 8, n: 3, vi: 'Bãi Golem Dung Nham', icon: '🌋' },      // (26/11) down from the north-east plateau (a cliff from the meadow side: the child could not find the way up)
   ],
-  harbor: [       // Sunny Harbor, levels 5-10
+  harbor: [       // Sunny Harbour, levels 5-10
     { id: 'h_crab', kind: 'crab', x: 0, z: 56, r: 10, n: 6, vi: 'Bãi Cua Biển', icon: '🦀' },
     { id: 'h_jelly', kind: 'jelly', x: -60, z: 16, r: 10, n: 6, vi: 'Bãi Sứa Phát Sáng', icon: '🪼' },
     { id: 'h_gull', kind: 'gull', x: 16, z: -72, r: 10, n: 6, vi: 'Bãi Hải Âu Bão', icon: '🕊️' },

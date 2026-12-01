@@ -8,7 +8,7 @@
  *  The monsters of the built maps still use the old levels until they are re-balanced to these numbers. */
 export const MAPS = [
   { no: 1, id: 'village', region: 'village', vi: 'Làng Khởi Đầu', en: 'Starter Village', lv: [1, 5], built: true, at: [0.41, 0.776] },
-  { no: 2, id: 'harbor', region: 'harbor', vi: 'Biển cả · Cảng Mặt Trời', en: 'Sunny Harbor', lv: [5, 10], built: true, at: [0.17, 0.7] },
+  { no: 2, id: 'harbor', region: 'harbor', vi: 'Biển cả · Cảng Mặt Trời', en: 'Sunny Harbour', lv: [5, 10], built: true, at: [0.17, 0.7] },
   { no: 3, id: 'forest', region: 'forest', vi: 'Rừng xanh · Rừng Ký Ức', en: 'Forest of Memories', lv: [10, 20], built: true, at: [0.68, 0.76] },
   { no: 4, id: 'desert', region: 'desert', vi: 'Sa mạc cát vàng', en: 'Golden Desert', lv: [15, 25], built: true, at: [0.136, 0.417] },
   { no: 5, id: 'mountain', region: 'mountain', vi: 'Núi tuyết', en: 'Snowy Peaks', lv: [20, 30], built: true, at: [0.535, 0.342] },

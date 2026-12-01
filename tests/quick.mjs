@@ -316,8 +316,8 @@ await run('bag', async () => {          // A6: bag screen and gear on the body
   await ev(() => { const p = __eq.profile; p.inv = { owned: ['wood_sword', 'iron_armor', 'clover'], weapon: 'wood_sword', armor: 'iron_armor', charm: 'clover', food: 2 }; __eq.setWear(); __eq.teleport(0, 13); }); await wait(300);
   check(await ev(() => !!__eq.armor && __eq.armor.parent.name === 'chest'), 'Iron armour is shown on Ngọc\'s chest');
   await page.keyboard.press('KeyI'); await wait(300);
-  check((await page.textContent('#dialog')).includes('Iron Armor') && (await page.textContent('#dialog')).includes('Phòng thủ 2'), 'I opens the bag with gear and numbers (24/11: iron armour is a level 4 piece, defence 2)');
-  const k = await ev(() => __eq.ui.options.findIndex((o) => o.includes('Iron Armor')));
+  check((await page.textContent('#dialog')).includes('Iron Armour') && (await page.textContent('#dialog')).includes('Phòng thủ 2'), 'I opens the bag with gear and numbers (24/11: iron armour is a level 4 piece, defence 2)');
+  const k = await ev(() => __eq.ui.options.findIndex((o) => o.includes('Iron Armour')));
   await page.keyboard.press('Digit' + (k + 1)); await wait(300);
   check(await ev(() => !__eq.armor && __eq.profile.inv.armor === '' && __eq.profile.gear.def === 0), 'Picking the worn armour takes it off');
   await page.keyboard.press('Digit' + (k + 1)); await wait(300);

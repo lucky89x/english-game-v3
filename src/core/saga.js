@@ -6,7 +6,7 @@
 /** The ten lands. map: the map number; piece: the flag of the boss that guards that land's compass piece (null: not built yet). */
 export const LANDS = [
   { map: 1, en: 'Starter Village', vi: 'Làng Khởi Đầu và Đồng Hoang', piece: 'boss1', guard: 'Slime King' },
-  { map: 2, en: 'Sunny Harbor', vi: 'Biển cả: Cảng Mặt Trời và Đảo Kho Báu', piece: 'boss4', guard: 'Captain Octopus' },
+  { map: 2, en: 'Sunny Harbour', vi: 'Biển cả: Cảng Mặt Trời và Đảo Kho Báu', piece: 'boss4', guard: 'Captain Octopus' },
   { map: 3, en: 'Forest of Memories', vi: 'Rừng xanh: Rừng Ký Ức', piece: 'boss2', guard: 'Ancient Golem' },
   { map: 4, en: 'Golden Desert', vi: 'Sa mạc cát vàng', piece: 'boss5', guard: 'Sand Dragon' },      // (26/11) maps 4-7 are built
   { map: 5, en: 'Snowy Peaks', vi: 'Núi tuyết', piece: 'boss6', guard: 'Ice Dragon' },

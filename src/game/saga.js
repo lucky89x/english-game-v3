@@ -29,7 +29,7 @@ export function bossWake(flag, gold, exp, level) {
     { who: 'Slime King', en: 'Lord Hush gave me this. It is yours now.', vi: 'Chúa tể Im Lặng đã đưa ta thứ này. Giờ nó là của con.' },
     { who: '🧭 Compass piece 1/12', en: 'You found the first piece of the Language Compass!', vi: 'Mảnh La Bàn số 1! Nó đã được đặt lên bệ La Bàn trong nhà của con.' },
     ...HUSH(1),
-    { who: 'Pip', en: 'The piece is pointing to the sea… to Sunny Harbor!', vi: level >= 5 ? 'Qua cổng ôn tập của Cú Mèo (cấp 5) để lên hạng Thám hiểm, rồi ra bến thuyền đi tới Biển cả.' : 'Lên cấp 5, qua cổng ôn tập của Cú Mèo để lên hạng Thám hiểm, rồi đi thuyền tới Biển cả.' },
+    { who: 'Pip', en: 'The piece is pointing to the sea… to Sunny Harbour!', vi: level >= 5 ? 'Qua cổng ôn tập của Cú Mèo (cấp 5) để lên hạng Thám hiểm, rồi ra bến thuyền đi tới Biển cả.' : 'Lên cấp 5, qua cổng ôn tập của Cú Mèo để lên hạng Thám hiểm, rồi đi thuyền tới Biển cả.' },
   ];
   if (flag === 'boss3') return [
     { who: 'Ngọc', en: `I defeated the Mushroom Queen! ${got}`, vi: `Mình đã hạ Nữ hoàng Nấm! ${got}` },

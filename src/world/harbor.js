@@ -109,7 +109,7 @@ export async function harborExtras(add, loadModel, shadowed) {
   // fish market: two stalls with blue awnings
   for (const sx of [-1, 5]) add(campStall(sx, gh(sx, 18), 18, Math.PI, 0x2f6fd0));
   { const n = label('🐟 Fish Market', { size: 28, scale: 0.8 }); n.position.set(2, gh(2, 18) + 3.4, 18); add(n); }
-  { const sx = B.shop.x, sz = B.shop.z; add(campStall(sx, gh(sx, sz), sz, Math.PI / 2 + 0.3)); const n = label("🌿 Willow's Harbor Stall", { size: 28, scale: 0.8 }); n.position.set(sx, gh(sx, sz) + 3.4, sz); add(n); }      // the Map 2 gear counter
+  { const sx = B.shop.x, sz = B.shop.z; add(campStall(sx, gh(sx, sz), sz, Math.PI / 2 + 0.3)); const n = label("🌿 Willow's Harbour Stall", { size: 28, scale: 0.8 }); n.position.set(sx, gh(sx, sz) + 3.4, sz); add(n); }      // the Map 2 gear counter
   { const n = label('⛵ Boat to Treasure Isle', { size: 26, scale: 0.75 }); n.position.set(B.isle.x, L.WATER_LEVEL + 3.2, B.isle.z + 2.6); add(n); }
   // boats at the fishing pier
   for (const [bx, bz, r] of [[22, 31.2, 0.2], [30, 24.8, -0.3], [44, 5.6, 1.6]]) { try { const b = shadowed(await loadModel('prop_boat_v01')); b.position.set(bx, L.WATER_LEVEL - 0.25, bz); b.rotation.y = r; b.scale.setScalar(1.2); add(b); } catch { /* no boat model: the piers are enough */ } }

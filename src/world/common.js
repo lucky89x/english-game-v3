@@ -223,7 +223,7 @@ export function buildTerrain() {
   return mesh;
 }
 
-/** Sunny Harbor (Map 2): the town's roads are wooden boardwalk laid across the road, not the cobblestones of Map 1. */
+/** Sunny Harbour (Map 2): the town's roads are wooden boardwalk laid across the road, not the cobblestones of Map 1. */
 function boardwalk() {
   const planks = [], tones = [0xb98a52, 0xc79a60, 0xa87a46, 0x9a6d3c];
   for (const path of L.PATHS) for (let i = 0; i < path.pts.length - 1; i++) {

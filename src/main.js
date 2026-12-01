@@ -313,7 +313,7 @@ function refresh() {
   shownLevel = profile.stats.level;
   if (map2Ready(profile) && !profile.flags.map2 && !ui.busy && !holdAnnounce) {      // (24/11) never over another talk (the king's farewell and the Compass piece come first); frame() asks again when it is closed.  Slime King beaten, level 5 reached and the owl's review passed -> the sea (Map 2, Unit 2 words)
     profile.flags.map2 = true; save(); sfx('fanfare');
-    ui.dialogue([{ who: 'Tom', en: 'You have grown so strong! A boat is waiting at the dock to take you to Sunny Harbor.', vi: 'Đã mở Biển cả · Cảng Mặt Trời (cấp 5–10): đi qua cổng dịch chuyển ở phía Tây Bắc làng, hoặc ra bến thuyền bên sông. Ở cảng con học từ mới của bài tiếp theo.' }, { who: '🥈 Word Keeper badge', en: 'Rank up: Explorer Word Keeper!', vi: 'Lên hạng Thám hiểm: mạnh hơn (+4 công, +30 máu).' }], () => reloadUnit());
+    ui.dialogue([{ who: 'Tom', en: 'You have grown so strong! A boat is waiting at the dock to take you to Sunny Harbour.', vi: 'Đã mở Biển cả · Cảng Mặt Trời (cấp 5–10): đi qua cổng dịch chuyển ở phía Tây Bắc làng, hoặc ra bến thuyền bên sông. Ở cảng con học từ mới của bài tiếp theo.' }, { who: '🥈 Word Keeper badge', en: 'Rank up: Explorer Word Keeper!', vi: 'Lên hạng Thám hiểm: mạnh hơn (+4 công, +30 máu).' }], () => reloadUnit());
   }
   if (map3Ready(profile) && !profile.flags.map3 && !ui.busy && !holdAnnounce) {      // (24/11) same: wait for the Golem's farewell.  the Ancient Golem is beaten and the level-20 exam passed: the forest is finished (the next map, the desert, is still being built)
     profile.flags.map3 = true; save(); sfx('fanfare');
@@ -333,7 +333,7 @@ function refresh() {
   } else if (L.NAME === 'harbor') {
     ui.hud(profile, 'Cảng Mặt Trời', [wild ? wild.huntNote() : '', Save.gateWaiting(profile) ? '🦉 ôn tập' : '', restNote()].filter(Boolean).join('  '), learned, bag(profile).food);
     const mq = Q.mainCurrent(profile);
-    ui.clue(null, 0, '', questNote() || 'Welcome to Sunny Harbor! Take jobs from the board by the square.');
+    ui.clue(null, 0, '', questNote() || 'Welcome to Sunny Harbour! Take jobs from the board by the square.');
     crystals.show([]);
   } else if (isLand(L.NAME)) {
     ui.hud(profile, LAND[L.NAME].vi, [wild ? wild.huntNote() : '', Save.gateWaiting(profile) ? '🦉 ôn tập' : '', restNote()].filter(Boolean).join('  '), learned, bag(profile).food);
@@ -535,7 +535,7 @@ async function enterRegionNow(name, at) {
   const unit0 = profile ? Save.unitOf(profile) : 0; L.setRegion(name); if (profile) profile.region = name;
   dayNight.force = L.REGIONS[name].hour ?? null;      // (26/11, turn 63) some lands have their own hour: the cave is always night, the volcano always late afternoon, the dream kingdom always dusk
   for (const m of digMeshes.splice(0)) m.removeFromParent(); digMixers.length = 0; if (spells) spells.clear();
-  if (name === 'harbor' && profile) profile.flags.harbor_seen = true;      // main quest: sail to Sunny Harbor
+  if (name === 'harbor' && profile) profile.flags.harbor_seen = true;      // main quest: sail to Sunny Harbour
   if (world) world.dispose();
   jarKey = '';
   world = await buildWorld(scene, staticModel, animatedModel);
@@ -1677,15 +1677,15 @@ function interactTarget() {
     if (!treasureMap()) return { text: 'Hôm nay con đã tìm đủ kho báu. Mai có bản đồ mới!', run() {} };
     return { text: 'E · Đào ở đây (bản đồ kho báu: phím M)', run: digHere };
   }
-  if (L.NAME === 'harbor') {          // Map 2: Sunny Harbor (18/11)
+  if (L.NAME === 'harbor') {          // Map 2: Sunny Harbour (18/11)
     const H = HARBOR;
     if (near(H.boutique.door[0] + 1, H.boutique.door[1], 2.0)) return { text: 'E · Style Boutique: trò thời trang với cô Mia', run: () => gameGate('Mia', 'style', () => { const t = tierOf(profile.stats.level); arcade.start(withTier(styleGame(Math.random, t), t)); }) };
     if (near(H.cafe.door[0] + 1, H.cafe.door[1], 2.0)) return { text: 'E · Seaside Café: trò nấu ăn với đầu bếp Leo', run: () => gameGate('Leo', 'cafe', () => { const t = tierOf(profile.stats.level); arcade.start(withTier(cafeGame(Math.random, t), t)); }) };
     if (near(H.salon.door[0], H.salon.door[1] + 1, 2.0)) return { text: 'E · Beauty Salon: trò làm đẹp với chị Ruby', run: () => gameGate('Ruby', 'salon', () => { const t = tierOf(profile.stats.level); arcade.start(withTier(salonGame(Math.random, t), t)); }) };
     if (near(H.isle.x, H.isle.z, 2.3)) return { text: 'E · Đi thuyền tới Đảo Kho Báu', run: () => enterRegion('isle') };
     if (near(H.market.x, H.market.z - 1.2, 3.4)) { const n = Sea.bucketCount(profile); return { text: n ? `E · Bán ${n} món trong xô cá ở chợ cá` : 'E · Chợ cá (xô cá đang trống)', run: sellFish }; }
-    if (near(H.shop.x + 1.6, H.shop.z + 0.6, 2.4)) return { text: "E · Quầy của Willow (đồ cấp 6–10)", run: () => { enterRoom('forest'); shopWin.show("Willow's Harbor Stall", ['harbor']); } };
-    if (near(sam.x, sam.z, 3)) return { text: 'E · Nói chuyện với Sam', run: () => ui.dialogue([{ who: 'Sam', en: 'Welcome to Sunny Harbor! The sea is big and blue.', vi: 'Chào mừng tới Cảng Mặt Trời (Map 2)! Ghé Style Boutique bên trái quảng trường nhé.' }]) };
+    if (near(H.shop.x + 1.6, H.shop.z + 0.6, 2.4)) return { text: "E · Quầy của Willow (đồ cấp 6–10)", run: () => { enterRoom('forest'); shopWin.show("Willow's Harbour Stall", ['harbor']); } };
+    if (near(sam.x, sam.z, 3)) return { text: 'E · Nói chuyện với Sam', run: () => ui.dialogue([{ who: 'Sam', en: 'Welcome to Sunny Harbour! The sea is big and blue.', vi: 'Chào mừng tới Cảng Mặt Trời (Map 2)! Ghé Style Boutique bên trái quảng trường nhé.' }]) };
     for (const f of [mini, wild, chests, spots]) { const c = f && f.interact(p); if (c) return c; }
     return friendTarget();
   }

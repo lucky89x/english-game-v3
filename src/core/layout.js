@@ -24,7 +24,7 @@ export function setRegion(name) {
 }
 setRegion('forest');
 export const treeScale = () => cur.TREE_SCALE || 1;
-/** A map in open sea (Sunny Harbor, Treasure Isle): no mountains, boardwalk roads, blue minimap. */
+/** A map in open sea (Sunny Harbour, Treasure Isle): no mountains, boardwalk roads, blue minimap. */
 export const isSea = () => !!cur.sea;
 export const riverX = (z) => cur.riverX(z);
 export const riverHalf = (z) => cur.riverHalf(z);
