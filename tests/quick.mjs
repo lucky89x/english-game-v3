@@ -217,7 +217,8 @@ await run('harbor', async () => {        // Map 2 in Sunny Harbor: sea monsters,
   await page.waitForFunction(() => __eq.region === 'harbor' && __eq.started, null, { timeout: 480000 }); await wait(1000);
   await page.waitForFunction(() => __eq.wild.mobs.some((m) => m.region === 'harbor' && m.g.visible), null, { timeout: 120000 }).catch(() => {}); await wait(300);      // the monsters are shown by the first frame after arriving (a second or more on a machine without GPU)
   const vis = await ev(() => __eq.wild.mobs.filter((m) => m.g.visible).map((m) => m.kind));
-  check(vis.length === 23 && vis.every((k) => ['crab', 'jelly', 'pirate', 'gull'].includes(k)), `Harbor at level 8: 23 sea monsters in four grounds, no boss yet, none from the other maps (${vis.length})`);
+  const why = vis.length === 23 ? '' : await ev(() => JSON.stringify({ region: __eq.region, started: __eq.started, room: !!__eq.room, wild: __eq.wild.region, root: __eq.wild.root.visible, all: __eq.wild.mobs.length, here: __eq.wild.mobs.filter((m) => m.region === 'harbor').length, busy: !!document.querySelector('#dialog:not(.hidden)'), stats: __eq.stats }));      // (lượt 88) hỏng thì in luôn trạng thái để biết vì sao
+  check(vis.length === 23 && vis.every((k) => ['crab', 'jelly', 'pirate', 'gull'].includes(k)), `Harbor at level 8: 23 sea monsters in four grounds, no boss yet, none from the other maps (${vis.length}) ${why}`);
   check(await ev(() => __eq.wild.signs.filter((s) => s.visible).length === 4), 'Four ground signs stand in the harbor');
   check(await ev(() => __eq.wild.mobs.filter((m) => m.region === 'harbor' && m.mixer).length === 24), 'The Blender monsters and the octopus carry their own Idle/Walk clips');
   await ev(() => { __eq.profile.stats.level = 9; }); await wait(900);
