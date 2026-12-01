@@ -182,7 +182,7 @@ export class MiniGames {
     const d = this.data; if (d.stars.includes(s.i)) return;
     d.stars.push(s.i); s.m.visible = s.ring.visible = false; const p = this.api.profile(); p.stats.gold += 3; this.api.sfx('correct');
     if (d.stars.length < STARS.length && this.api.ui.toast) this.api.ui.toast(`★ ${d.stars.length}/${STARS.length} · +3 vàng · đủ ${STARS.length} sao thưởng thêm 20 vàng`);
-    if (d.stars.length === STARS.length) { p.stats.gold += 20; this.api.sfx('fanfare'); this.api.ui.dialogue([{ who: 'Ngọc', en: 'I found all twelve stars! (+20 gold)' }]); }
+    if (d.stars.length === STARS.length) { p.stats.gold += 20; this.api.sfx('fanfare'); this.api.ui.dialogue([{ who: 'Ngọc', en: 'I found all twelve stars! (+20 gold)', vi: 'Mình tìm đủ mười hai ngôi sao rồi! (+20 vàng)' }]); }
     this.api.save(); this.api.onNote();
   }
   markers() { const a = this.active; if (a && a.id === 'race') { const r = this.rings[a.i]; return [{ x: r.x, z: r.z, text: '🏁', color: '#8fd8ff' }]; } return a ? [] : STARTS.filter((s) => (s.region || 'village') === this.region).map((s) => ({ x: s.x, z: s.z, text: '♪', color: '#b8f0a0' })); }

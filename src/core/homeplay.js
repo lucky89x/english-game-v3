@@ -55,7 +55,7 @@ export const restLeft = (p, now) => (p && p.rest && p.rest.until > now ? Math.ce
 
 // ---------------------------------------------------------------- Find it!
 export const FIND_ROUNDS = 5, FIND_PAID = 2;      // five things a game; the first two games of a day pay EXP
-const nameOf = (id) => ITEMS[id].en.toLowerCase();
+const nameOf = (id) => ITEMS[id].en.toLowerCase().replace(/\blord hush\b/g, 'Lord Hush');
 /** The piece nearest to `ref` on its floor (not itself), or null; `max` metres at most. */
 export function neighbour(list, ref, max = 3.2) { let best = null, bd = max; for (const q of list) { if (q.id === ref.id || q.f !== ref.f) continue; const d = Math.hypot(q.x - ref.x, q.z - ref.z); if (d < bd) { bd = d; best = q; } } return best; }
 /** One round. list: the pieces in the house [{ id, f, x, z }]; not: ids asked already; hard: use "next to" clues more often.

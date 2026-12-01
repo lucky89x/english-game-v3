@@ -377,7 +377,7 @@ export class Wild {
   board() {
     const { ui, profile } = this.api, p = profile(), list = huntsOf(this.region), h = hunt(p, this.region), q = list[h.i % list.length], name = MONSTERS[q.kind].name;
     if (!h.active) { ui.dialogue([{ who: 'Quest board', en: huntLine(q, p.grade), vi: `Nhiệm vụ: hạ ${q.need} ${name}. Thưởng ${q.gold} vàng, ${q.exp} EXP.` }], () => { h.active = true; h.got = 0; this.api.sfx('tick'); this.api.save(); this.api.onChange(); }); return; }
-    if (h.got < q.need) { ui.dialogue([{ who: 'Quest board', en: `${name}: ${h.got} of ${q.need}. Keep going!` }]); return; }
+    if (h.got < q.need) { ui.dialogue([{ who: 'Quest board', en: `${name}: ${h.got} of ${q.need}. Keep going!`, vi: `${name}: ${h.got} trên ${q.need}. Cố lên!` }]); return; }
     const capped = atCap(p), jobGold = capGold(p, q.gold); p.stats.gold += jobGold; addExp(p, q.exp); h.done += 1; h.i += 1; h.active = false; h.got = 0; this.api.sfx('fanfare'); if (this.api.onJob) this.api.onJob(this.region);
     ui.dialogue([{ who: 'Quest board', en: `Thank you, hero! (+${jobGold} gold, +${capped ? 0 : q.exp} EXP)`, vi: capped ? `Con đã ở cấp tối đa của vùng này: vàng giảm dần, không còn EXP. Sang vùng mới để chơi tiếp nhé!` : 'Quay lại bảng để nhận nhiệm vụ mới.' }]); this.api.save(); this.api.onChange();
   }

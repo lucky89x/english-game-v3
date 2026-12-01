@@ -96,10 +96,26 @@ export const pages = (p) => QUESTS.filter((q) => q.who === 'mai' && q.map <= rec
 
 // ---------------------------------------------------------------- talk
 /** Small talk: the friend asks, the child picks an answer (all are fine English), the friend replies. */
+/** (01/12, review bug 17) The Vietnamese of Mai's twelve diary pages. One line for all of them used to say who Hugh becomes, from page 1,
+ *  while the story keeps that for the sixth land. */
+export const MAI_PAGES_VI = [
+  'Trang 1. Ngày xưa, có một cậu bé tên Hugh tìm đến những Người Giữ Chữ. Cậu là người nhỏ tuổi nhất.',
+  'Trang 2. Hugh nói chậm. Khi cậu đọc to, các bạn khác đọc xong trước cậu.',
+  'Trang 3. Hugh thích khu rừng vì cây cối không bao giờ giục cậu.',
+  'Trang 4. Một hôm Hugh hỏi một câu trong lớp. Ai cũng cười. Từ đó cậu không hỏi nữa.',
+  'Trang 5. Các bạn bảo Hugh chậm hơn họ. Không ai nói rằng cậu cẩn thận hơn.',
+  'Trang 6. Đây là trường của cậu ấy. Trên bức tường cuối cùng mình thấy tên cậu, viết rất nhỏ: Hugh.',
+  'Trang 7. Hugh ước có một thế giới yên lặng, nơi không ai cười nhạo cậu được.',
+  'Trang 8. Cậu chưa từng thắng trò chơi nào. Chưa ai nói với cậu "Giỏi lắm".',
+  'Trang 9. Khi các bạn chơi đùa, Hugh ngồi đọc sách một mình. Sự im lặng là người bạn duy nhất của cậu.',
+  'Trang 10. Hugh chưa từng có ai để viết thư cho. Vì vậy bây giờ mình viết cho cậu ấy.',
+  'Trang 11. Nếu ngày ấy có ai tử tế với cậu, cậu đã không lấy đi những con chữ.',
+  'Trang 12. Hugh không phải quái vật. Cậu ấy là một cậu bé cần một người bạn. Chúng mình hãy nói với cậu: "Bạn đã cố gắng rất giỏi."',
+];
 export const CHATS = [
   { ask: 'How are you today?', vi: 'Hôm nay bạn thế nào?', answers: [["I'm great, thanks!", 'Good! Then let us go and find some words.'], ["I'm a bit tired.", 'Sit down for a minute. Have some bread!'], ["I'm hungry!", 'Me too! Rose bakes the best bread in the village.']] },
   { ask: 'What do you like doing in your free time?', vi: 'Lúc rảnh bạn thích làm gì?', answers: [['I like reading.', 'So do I! Books are full of new words.'], ['I like playing games.', 'Ha! I like games too, when I win.'], ['I like drawing.', 'Really? Will you draw me one day?']] },
-  { ask: 'Which land do you like best?', vi: 'Bạn thích vùng đất nào nhất?', answers: [['I like the village best.', 'It feels like home, does it not?'], ['I like the sea.', 'I love the sound of the waves.'], ['I do not know yet.', 'Then we must see them all!']] },
+  { ask: 'Which land do you like best?', vi: 'Bạn thích vùng đất nào nhất?', answers: [['I like the village best.', 'It feels like home, doesn\'t it?'], ['I like the sea.', 'I love the sound of the waves.'], ['I do not know yet.', 'Then we must see them all!']] },
   { ask: 'Are you afraid of Lord Hush?', vi: 'Bạn có sợ Chúa tể Im Lặng không?', answers: [['A little.', 'Me too. But we are braver together.'], ['No, I am not!', 'Wow. You are braver than I am.'], ['I feel sorry for him.', 'So do I. Maybe he is only lonely.']] },
   { ask: 'What is your favourite food?', vi: 'Bạn thích ăn món gì nhất?', answers: [['I love fruit.', 'Sweet oranges are the best!'], ['I love bread.', 'Warm bread with butter. Yum!'], ['I love noodles.', 'Oh! Now I am hungry.']] },
   { ask: 'What time do you usually go to bed?', vi: 'Bạn thường đi ngủ lúc mấy giờ?', answers: [['At nine o\'clock.', 'That is early! Good for you.'], ['At ten o\'clock.', 'Me too. Then I dream about adventures.'], ['Very late!', 'Oh no. A hero needs sleep!']] },
@@ -107,7 +123,7 @@ export const CHATS = [
   { ask: 'What will you do after the adventure?', vi: 'Sau chuyến phiêu lưu bạn sẽ làm gì?', answers: [['I will go home.', 'And I will visit you there!'], ['I will travel more.', 'Take me with you!'], ['I will help other people.', 'That is a hero\'s answer.']] },
 ];
 /** Things a friend says while walking along. */
-export const REMARKS = ['This way! Or… that way?', 'Wait for me!', 'Look at that! Is it not pretty?', 'I think I heard something.', 'Are you tired? I am not!', 'What is that word over there?', 'Stay close to me.', 'I am glad we are friends.', 'Do not forget to eat something.', 'One more word for the diary!'];
+export const REMARKS = ['This way! Or… that way?', 'Wait for me!', 'Look at that! Isn\'t it pretty?', 'I think I heard something.', 'Are you tired? I am not!', 'What is that word over there?', 'Stay close to me.', 'I am glad we are friends.', 'Do not forget to eat something.', 'One more word for the diary!'];
 /** What the friend says first, by how the story stands: before the land's guard is beaten, or after. */
 export function greeting(who, { bossDown = false, level = 1, cap = 5 } = {}) {
   if (who === 'kit') return bossDown ? 'You beat the guard of this land! OK, I am a little jealous.' : level >= cap - 1 ? 'You look strong enough for the guard of this land. Shall we go and see?' : 'Hey! Keep training. The guard of this land is not easy.';

@@ -36,7 +36,7 @@ export class ForestQuest {
     if (this.step === 'intro') {
       ui.dialogue(TOM_INTRO(profile.name), () => this.start());
     } else if (this.step === 'done') {
-      ui.dialogue([{ who: 'Tom', en: 'You gave the forest its words back. Thank you!' }, { who: 'Tom', en: 'The forest told you where the Compass piece is. The Ancient Golem has it!' }]);
+      ui.dialogue([{ who: 'Tom', en: 'You gave the forest its words back. Thank you!', vi: 'Con đã trả lại lời nói cho khu rừng. Cảm ơn con!' }, { who: 'Tom', en: 'The forest told you where the Compass piece is. The Ancient Golem has it!', vi: 'Khu rừng đã cho con biết mảnh La Bàn ở đâu. Golem Cổ đang giữ nó!' }]);
     } else ui.dialogue([{ who: 'Tom', en: 'Pip knows the way. Read the clue again.', vi: 'Xem lời Pip ở khung phía trên. Nhấn H để xin gợi ý.' }]);
   }
   start() {
@@ -76,7 +76,7 @@ export class ForestQuest {
     this.api.sfx(clean ? 'fanfare' : 'correct');
     const last = q.idx >= q.order.length;
     if (last) q.step = 'tree';
-    ui.dialogue([{ who: 'Pip', en: `${clean ? 'Brilliant' : 'Yes'}! This is the ${t.en}. (+${gold} gold)` },
+    ui.dialogue([{ who: 'Pip', en: `${clean ? 'Brilliant' : 'Yes'}! This is the ${t.en}. (+${gold} gold)`, vi: `Đúng rồi! Đây chính là nơi đó. (+${gold} vàng)` },
       ...(last ? [{ who: 'Pip', en: 'We have all five! Take them to the ancient tree.', vi: 'Mang pha lê tới cây cổ thụ (dấu sao trên bản đồ).' }] : [])], () => { if (!last) this.beginClue(); });
     this.api.save(); this.api.onChange();
     return true;
@@ -90,7 +90,7 @@ export class ForestQuest {
       const id = q.order[n], word = landmark(id).en, rnd = mulberry32(n * 31 + q.order.length);
       const options = [id, ...q.order.filter((o) => o !== id).sort(() => rnd() - 0.5).slice(0, 2)].sort(() => rnd() - 0.5);
       const started = performance.now();
-      ui.choose({ who: 'Ancient Tree', en: `I remember… ${DEFINITIONS[id]}. What is its name?` }, options.map((o) => landmark(o).en), (i) => {
+      ui.choose({ who: 'Ancient Tree', en: `I remember… ${DEFINITIONS[id]}. What is its name?`, vi: 'Ta nhớ ra rồi… (lời tả bằng tiếng Anh ở trên). Nơi đó tên là gì?' }, options.map((o) => landmark(o).en), (i) => {
         const ok = options[i] === id;
         Review.record(profile.words, this.api.wordId(word), { correct: ok, hints: 0, ms: performance.now() - started });
         recordSkill(profile, 'vocabulary', ok, 0);

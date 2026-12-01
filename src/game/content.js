@@ -58,11 +58,11 @@ export const DEFINITIONS = {
   cottage: 'a small house in the countryside', ruins: 'broken parts of very old buildings',
 };
 export const TOM_INTRO = (name) => [
-  { who: 'Tom', en: `Welcome to the forest, ${name}! Five crystals are hiding here.` },
+  { who: 'Tom', en: `Welcome to the forest, ${name}! Five crystals are hiding here.`, vi: `Chào mừng ${name} tới khu rừng! Có năm viên pha lê đang trốn ở đây.` },
   { who: 'Pip', en: "Hi! I'm Pip. Follow my clues and find them!", vi: 'Đi tới viên pha lê Pip nhắc đến rồi nhấn E. Nhấn H khi cần gợi ý. Bấm vào bản đồ nhỏ để tự đi.' },
 ];
 export const SAM_LINES = [
-  { who: 'Sam', en: 'Hello! I am cooking fish soup.' },
+  { who: 'Sam', en: 'Hello! I am cooking fish soup.', vi: 'Xin chào! Mình đang nấu canh cá.' },
 ];
 
 // "Fix the Bridge" (Chapter I, after Ben's market). Original texts for grades 6-9;
@@ -72,7 +72,7 @@ export const SAM_LINES = [
 export const BRIDGE = {
   6: {
     need: [
-      { who: 'Sam', en: 'Oh no! The storm broke the bridge.' },
+      { who: 'Sam', en: 'Oh no! The storm broke the bridge.', vi: 'Ôi không! Cơn bão làm gãy cầu rồi.' },
       { who: 'Sam', en: 'We need a rope, a log and an axe. Ben has an axe.', vi: 'Tìm sợi dây thừng và khúc gỗ gần đường đi, xin Ben cái rìu.' },
     ],
     items: {
@@ -91,7 +91,7 @@ export const BRIDGE = {
   // Grade 7, Unit 1 Hobbies: present simple for habits, liking verbs + V-ing (not yet checked against the book)
   7: {
     need: [
-      { who: 'Sam', en: 'Oh no! The storm broke the bridge. People cannot go to the market now.' },
+      { who: 'Sam', en: 'Oh no! The storm broke the bridge. People cannot go to the market now.', vi: 'Ôi không! Cơn bão làm gãy cầu rồi. Bây giờ mọi người không đi chợ được.' },
       { who: 'Sam', en: 'We need a rope, a log and an axe. Ben has an axe at his stall.', vi: 'Tìm sợi dây thừng và khúc gỗ gần đường đi, xin Ben cái rìu.' },
     ],
     items: {
@@ -109,7 +109,7 @@ export const BRIDGE = {
   },
   8: {
     need: [
-      { who: 'Sam', en: "I'm afraid the storm has broken the bridge." },
+      { who: 'Sam', en: "I'm afraid the storm has broken the bridge.", vi: 'Mình e là cơn bão đã làm gãy cầu rồi.' },
       { who: 'Sam', en: "We'll need a strong rope, a long log and a sharp axe. Ben keeps an axe at his market.", vi: 'Tìm dây thừng và khúc gỗ gần đường đi; rìu ở chỗ Ben.' },
     ],
     items: {
@@ -130,7 +130,7 @@ export const BRIDGE = {
   // Grade 9, Unit 1 Local community: question words + to-infinitive, phrasal verbs (not yet checked against the book)
   9: {
     need: [
-      { who: 'Sam', en: "The storm has broken the bridge, so the villagers can't get to the market." },
+      { who: 'Sam', en: "The storm has broken the bridge, so the villagers can't get to the market.", vi: 'Cơn bão đã làm gãy cầu nên dân làng không tới chợ được.' },
       { who: 'Sam', en: "We've run out of materials: we need a rope, a log and an axe. Ben will hand over his axe if you help him.", vi: 'Tìm dây thừng và khúc gỗ gần đường đi; giúp Ben thì Ben đưa rìu.' },
     ],
     items: {
@@ -198,7 +198,7 @@ export const OPENING = (name) => [
   { who: '📜 The Kingdom of Words', en: 'Long ago, the Kingdom of Words was full of colour. Every tree, every river and every house had its own name.', vi: 'Ngày xưa, Vương quốc Ngôn Từ rực rỡ sắc màu. Mọi cái cây, dòng sông, ngôi nhà đều có tên riêng.' },
   { who: '📜 The Kingdom of Words', en: 'The Language Compass kept all the words safe. The Word Keepers looked after it.', vi: 'La Bàn Ngôn Từ giữ cho mọi từ được an toàn. Hội Người Giữ Chữ bảo vệ nó.' },
   { who: '📜 The Kingdom of Words', en: 'But Lord Hush hates words. One night, he broke the Compass into twelve pieces and hid them in twelve lands.', vi: 'Nhưng Chúa tể Im Lặng ghét tiếng nói. Một đêm, hắn đập vỡ La Bàn thành 12 mảnh và giấu ở 12 vùng đất.' },
-  { who: '📜 The Kingdom of Words', en: 'His Dark Wind blew the words away. The lands lost their colours, and gentle animals became angry monsters.', vi: 'Gió Đen của hắn thổi bay các từ. Vùng đất mất màu, con vật hiền lành hóa thành quái vật giận dữ.' },
+  { who: '📜 The Kingdom of Words', en: 'His Dark Wind blew the words away. The lands fell silent, and gentle animals became angry monsters.', vi: 'Gió Đen của hắn thổi bay các từ. Các vùng đất im tiếng dần, con vật hiền lành hóa thành quái vật giận dữ.' },
   { who: '📜 The Kingdom of Words', en: `Mr Tom, the old village leader, wrote a letter to a brave young explorer: ${name}!`, vi: `Ông Tom, trưởng làng, viết thư mời một nhà thám hiểm trẻ dũng cảm: ${name}!` },
   { who: '📜 The Kingdom of Words', en: `${name}, learn the lost words, help the people, find the twelve pieces and stop Lord Hush. Your boat is going down the river to the Starter Village. The adventure begins!`, vi: `${name} ơi: học lại các từ đã mất, giúp mọi người, tìm đủ 12 mảnh La Bàn và chặn Chúa tể Im Lặng. Thuyền đang xuôi dòng tới Làng Khởi Đầu. Cuộc phiêu lưu bắt đầu!` },
 ];
@@ -230,14 +230,14 @@ export const LAND_TALK = {
   // (26/11, turn 63) maps 8-12
   fairy: { who: 'Flora', boss: 'boss9', lost: 'commands',
     easy: ['Hello, hello! I am Flora. Welcome to Fairy Isle!', 'The Dark Wind took our game words. Nobody can say "Run!", "Jump!" or "Do not stop!". The fairy games cannot start.', 'The Thorn Queen has them in the Thorn Garden, in the north. Take the left road or the right road: they meet again.'],
-    hard: ['Hello there! I am Flora, and I look after the fairy games of this island.', 'The Dark Wind has taken our game words, so nobody can shout "Ready, steady, go!" and the festival could not start yesterday.', 'The Thorn Queen is keeping them in the Thorn Garden to the north. Both roads lead there, so choose whichever looks safer.'],
+    hard: ['Hello there! I am Flora, and I look after the fairy games of this island.', 'The Dark Wind has taken our game words, so nobody can shout "Ready, steady, go!" and the festival cannot start.', 'The Thorn Queen is keeping them in the Thorn Garden to the north. Both roads lead there, so choose whichever looks safer.'],
     vi: ['Tiên Flora, người trông coi lễ hội trò chơi.', 'Gió Đen lấy mất các LỜI HÔ, LỜI NHẮC: không ai nói được "Chạy đi!", "Đừng dừng lại!", nên lễ hội không bắt đầu được.', 'Nữ hoàng Gai giữ mảnh La Bàn ở Vườn Gai (phía Bắc, cấp 49). Hai nhánh đường hình chiếc lá gặp lại nhau ở đó; bảng săn ở cạnh cổng, quầy của Thistle trong làng nấm.'],
     after: ['Ready, steady, go! Run! Jump! Oh, I love saying that. We played all day yesterday!', 'Tiên Flora lại hô được hiệu lệnh. Mảnh La Bàn đang chỉ về Núi lửa.'] },
   volcano: { who: 'Brann', boss: 'boss10', lost: 'warnings',
     easy: ['Stop! Mind the lava. I am Brann, the fire-watcher.', 'The Dark Wind took our warnings. When the mountain shakes, I cannot shout "Watch out!"', 'The Magma Titan stands at the Fire Gate, in the north. The road zigzags between the lava pools.'],
     hard: ['Careful where you step! I am Brann, and I have been watching Fire Mountain for thirty years.', 'The Dark Wind has taken our warnings. The ground was shaking last night, and I could not shout "Watch out!" to anyone.', 'The Magma Titan is standing at the Fire Gate in the north. Follow the zigzag road, and stay away from the lava pools.'],
     vi: ['Chú Brann, người canh lửa.', 'Gió Đen lấy mất các LỜI CẢNH BÁO: núi rung mà không ai hô được "Coi chừng!".', 'Người Khổng Lồ Dung Nham đứng ở Cổng Lửa (phía Bắc, cấp 54). Đường zíc zắc giữa các hồ dung nham (không lội qua được); bảng săn cạnh cổng, quầy của Cinder cạnh lửa trại.'],
-    after: ['Watch out! Mind your head! Ha ha, I can warn people again. Fire Mountain was sleeping when you arrived, thanks to you.', 'Chú Brann lại cảnh báo được mọi người. Mảnh La Bàn đang chỉ xuống Hang tinh thể.'] },
+    after: ['Watch out! Mind your head! Ha ha, I can warn people again. Fire Mountain is sleeping again, thanks to you.', 'Chú Brann lại cảnh báo được mọi người. Mảnh La Bàn đang chỉ xuống Hang tinh thể.'] },
   crystal: { who: 'Opal', boss: 'boss11', lost: 'messages',
     easy: ['Hi! I am Opal. I am a miner, like my mum.', 'The Dark Wind made the echo crystals silent. We cannot send messages to our friends far away.', 'The Crystal Dragon is in the Dragon\'s Hollow, in the north. Walk round the Glow Lake first.'],
     hard: ['Hi! I am Opal, the youngest miner in the Crystal Cave.', 'The Dark Wind has silenced the echo crystals, so we can no longer send messages to people who live far away.', 'The Crystal Dragon is sleeping in the Dragon\'s Hollow at the end of the north tunnel. I think it will wake up if you go near.'],

@@ -23,16 +23,16 @@ export class VillageStory {
   talkTom() {
     const { ui, profile } = this.api, s = this.step;
     if (s === 'arrive') ui.dialogue([
-      { who: 'Tom', en: `Hi, ${profile.name}! I am Tom. The wind took my letter!` },
+      { who: 'Tom', en: `Hi, ${profile.name}! I am Tom. The wind took my letter!`, vi: `Chào ${profile.name}! Bác là Tom. Gió thổi bay mất lá thư của bác rồi!` },
       { who: 'Tom', en: 'It is near my hall. Can you find it?', vi: 'Đi lên phía Bắc tới nhà trưởng làng (dấu ✉ trên bản đồ), nhấn E để nhặt thư.' },
     ], () => this.set('letter_find'));
-    else if (s === 'letter_find') ui.dialogue([{ who: 'Tom', en: 'The letter is near the door of my hall, in the north.' }]);
+    else if (s === 'letter_find') ui.dialogue([{ who: 'Tom', en: 'The letter is near the door of my hall, in the north.', vi: 'Lá thư ở gần cửa nhà hội của bác, phía Bắc.' }]);
     else if (s === 'letter_return') {
       profile.stats.gold += 20; bonusExp(profile, 30); this.api.sfx('fanfare');
       ui.dialogue([{ who: 'Tom', en: 'Thank you! (+20 gold) Now, can you help Ben at the market?', vi: 'Chợ hũ chữ của Ben ở khu trại phía Nam, cạnh đống lửa (dấu ! trên bản đồ).' }], () => this.set('jars'));
-    } else if (s === 'jars' || s === 'jars_play') ui.dialogue([{ who: 'Tom', en: 'Ben is waiting for you at the market.' }]);
+    } else if (s === 'jars' || s === 'jars_play') ui.dialogue([{ who: 'Tom', en: 'Ben is waiting for you at the market.', vi: 'Ben đang đợi con ở chợ.' }]);
     else if (s === 'tom_bridge') ui.dialogue([{ who: 'Tom', en: 'Oh no! The storm broke the bridge. Please help Sam!', vi: 'Cầu phía Nam bị gãy. Tới đầu cầu gặp Sam (dấu ! trên bản đồ).' }], () => this.set('bridge'));
-    else if (s === 'bridge' || s === 'gather' || s === 'plan') ui.dialogue([{ who: 'Tom', en: 'Sam is waiting for you at the south bridge.' }]);
+    else if (s === 'bridge' || s === 'gather' || s === 'plan') ui.dialogue([{ who: 'Tom', en: 'Sam is waiting for you at the south bridge.', vi: 'Sam đang đợi con ở cây cầu phía Nam.' }]);
     else if (s === 'open') {
       profile.flags.forest_open = true; profile.flags.badge1 = true; this.api.sfx('fanfare');      // (19/11) Tom's Word Keeper badge
       ui.dialogue(BADGE(profile.name), () => this.set('done'));
@@ -67,7 +67,7 @@ export class VillageStory {
   talkBen() {
     const { ui, cards } = this.api, s = this.step;
     if (this.market) return;
-    if (s === 'arrive' || s === 'letter_find' || s === 'letter_return') { ui.dialogue([{ who: 'Ben', en: 'Hello! Come back later. I am busy now.' }]); return; }
+    if (s === 'arrive' || s === 'letter_find' || s === 'letter_return') { ui.dialogue([{ who: 'Ben', en: 'Hello! Come back later. I am busy now.', vi: 'Xin chào! Lát nữa quay lại nhé. Bây giờ mình đang bận.' }]); return; }
     const wantsAxe = s === 'gather' && !this.q.items.includes('axe');
     if (cards.length < JARS) {
       ui.dialogue([{ who: 'Ben', en: wantsAxe ? 'I have no jars today, but here is my axe!' : 'Sorry, I have no jars today.', vi: `Từ vựng Unit ${unitOf(this.api.profile)} lớp ${this.api.profile.grade} chưa có.` }], () => {
@@ -111,11 +111,11 @@ export class VillageStory {
   }
   endMarket() {
     const m = this.market, { ui } = this.api; this.market = null; this.q.rounds += 1;
-    const lines = [{ who: 'Ben', en: `Well done! ${m.firstTry} of ${m.queue.length} jars were right the first time. (+${m.gold} gold)` }];
+    const lines = [{ who: 'Ben', en: `Well done! ${m.firstTry} of ${m.queue.length} jars were right the first time. (+${m.gold} gold)`, vi: `Giỏi lắm! ${m.firstTry} trên ${m.queue.length} hũ đúng ngay lần đầu. (+${m.gold} vàng)` }];
     if (m.missed.length) lines.push({ who: 'Ben', en: 'Remember: ' + m.missed.slice(0, 3).map((c) => `${c.word}`).join(', ') + '.', vi: m.missed.slice(0, 3).map((c) => `${c.word} = ${c.vi}`).join(' · ') });
-    if (this.step === 'jars_play') { lines.push({ who: 'Ben', en: 'Tom wants to see you at the square.' }); this.q.step = 'tom_bridge'; }
+    if (this.step === 'jars_play') { lines.push({ who: 'Ben', en: 'Tom wants to see you at the square.', vi: 'Tom muốn gặp con ở quảng trường.' }); this.q.step = 'tom_bridge'; }
     const axe = this.step === 'gather' && !this.q.items.includes('axe');
-    if (axe) lines.push({ who: 'Ben', en: 'Thank you! Here is my axe. Be careful, it is sharp!' });
+    if (axe) lines.push({ who: 'Ben', en: 'Thank you! Here is my axe. Be careful, it is sharp!', vi: 'Cảm ơn nhé! Rìu của mình đây. Cẩn thận, nó sắc lắm!' });
     this.api.save(); this.api.onChange();
     ui.dialogue(lines, axe ? () => this.take('axe') : undefined);
   }
@@ -136,10 +136,10 @@ export class VillageStory {
       ui.dialogue(bridge.need, () => this.set('gather'));
     } else if (s === 'gather') {
       const left = ['rope', 'log', 'axe'].filter((id) => !this.items.includes(id));
-      if (left.length) ui.dialogue([{ who: 'Sam', en: `We still need: ${left.map((id) => (id === 'axe' ? 'an axe' : 'a ' + id)).join(', ')}.` }]);
-      else { this.set('plan'); ui.dialogue([{ who: 'Sam', en: 'Great, we have everything! Pip, can you read the plan for us?' }, ...bridge.plan], () => this.askStep(0, false)); }
+      if (left.length) ui.dialogue([{ who: 'Sam', en: `We still need: ${left.map((id) => (id === 'axe' ? 'an axe' : 'a ' + id)).join(', ')}.`, vi: 'Chúng ta vẫn còn thiếu mấy món này (tên tiếng Anh ở trên).' }]);
+      else { this.set('plan'); ui.dialogue([{ who: 'Sam', en: 'Great, we have everything! Pip, can you read the plan for us?', vi: 'Tuyệt, đủ đồ rồi! Pip ơi, đọc bản kế hoạch giúp bọn mình nhé?' }, ...bridge.plan], () => this.askStep(0, false)); }
     } else if (s === 'plan') ui.dialogue(bridge.plan, () => this.askStep(this.q.order || 0, false));
-    else ui.dialogue([{ who: 'Sam', en: 'Hello! The fish are jumping today.' }]);
+    else ui.dialogue([{ who: 'Sam', en: 'Hello! The fish are jumping today.', vi: 'Xin chào! Hôm nay cá nhảy nhiều lắm.' }]);
   }
   /** Ngọc picks up a thing on the ground. Decoys are explained and recorded, never taken. */
   pick(id) {
@@ -148,7 +148,7 @@ export class VillageStory {
     const right = id === 'rope' || id === 'log', item = right ? bridge.items[id] : Object.values(bridge.items).find((it) => it.decoy === id);
     recordSkill(profile, 'vocabulary', right, 0);
     if (!right) { this.q.decoys = (this.q.decoys || 0) + 1; this.api.sfx('wrong'); this.api.save(); ui.dialogue([{ who: 'Sam', en: item.wrong, vi: item.wrongVi }]); return false; }
-    ui.dialogue([{ who: 'Ngọc', en: `I found the ${item.en}!` }], () => this.take(id));
+    ui.dialogue([{ who: 'Ngọc', en: `I found the ${item.en}!`, vi: 'Mình tìm thấy nó rồi!' }], () => this.take(id));
     return true;
   }
   take(id) {

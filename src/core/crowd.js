@@ -30,15 +30,17 @@ export const TALES = [
   ['Mai showed me a page of her diary. It was about a boy called Hugh.', 'Mai cho bạn ấy xem một trang nhật ký kể về cậu bé Hugh.'],
   ['I sleep in my own bed every day. Then the monsters give more EXP.', 'Ngày nào bạn ấy cũng ngủ ở nhà để quái cho thêm EXP.'],
 ];
-const low = (s) => String(s).replace(/[^A-Za-z0-9'’\- ]/g, '').replace(/\s+/g, ' ').trim().replace(/^The /, 'the ');      // a label may carry a sign ("Wild Meadow ⚔"): words only
+const low = (s) => String(s).replace(/[^A-Za-z\u00c0-\u00ff0-9'’\- ]/g, '').replace(/\s+/g, ' ').trim().replace(/^The /, 'the ');      // a label may carry a sign ("Wild Meadow ⚔"): words only
 /**
  * What an explorer says when the hero talks to them. places: the land's landmarks [{ label, vi }]; top: the level of the land's
  * strongest hunting ground; n: a counter (each call tells the next thing). Returns { en, vi }.
  */
+/** (01/12, review bug 21) "the Ben's Word Jars": a place named after somebody takes no article. */
+const the = (label) => { const l = low(label); return /^the |['’]s\b/.test(l) ? l : 'the ' + l; };
 export function tale(bot, { places = [], top = 0, n = 0 } = {}) {
   const k = n % 4, pl = places.length ? places[(n * 3 + bot.id.length) % places.length] : null;
-  if (k === 0 && pl) return { en: `I am going to the ${low(pl.label)}. Do you want to come?`, vi: `${bot.name} đang đi tới ${pl.vi || pl.label}.` };
-  if (k === 1 && pl) return { en: `I found a chest near the ${low(pl.label)} last week. Have a look!`, vi: `${bot.name} từng thấy một cái rương gần ${pl.vi || pl.label}.` };
+  if (k === 0 && pl) return { en: `I am going to ${the(pl.label)}. Do you want to come?`, vi: `${bot.name} đang đi tới ${pl.vi || pl.label}.` };
+  if (k === 1 && pl) return { en: `I found a chest near ${the(pl.label)} last week. Have a look!`, vi: `${bot.name} từng thấy một cái rương gần ${pl.vi || pl.label}.` };
   if (k === 2 && top) return { en: `Be careful! The strongest monsters here are level ${top}.`, vi: `Quái mạnh nhất vùng này ở cấp ${top}.` };
   const t = TALES[(n * 5 + bot.id.charCodeAt(0)) % TALES.length]; return { en: t[0], vi: t[1] };
 }

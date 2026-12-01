@@ -93,7 +93,7 @@ export const RUNES = [
   'The stone door opened very slowly.', 'We found a map under the bridge.', 'My friend can read these old words.', 'The giant slept for a hundred years.',
   'There are three keys in the box.', 'She is drawing a picture of the tower.', 'Do you know the way to the gate?', 'The keeper told us a long story.',
   'I have never seen a golden statue.', 'They were walking when the rain started.', 'Please do not touch the glowing stone.', 'What did you find in the cave?',
-  'The ruins are older than the village.', 'He will come back before the night.',
+  'The ruins are older than the village.', 'He will come back before dark.',
 ];
 export const RUNE_ROUNDS = 6;
 /** Round k: { text, words (in order, the last one carries the full stop or question mark), tiles (the same words, mixed) }. */

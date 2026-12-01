@@ -44,7 +44,7 @@ export const GRAMMAR_MORE = {
     { q: 'We have ___ peach blossoms in the living room.', options: ['any', 'a', 'some'], a: 2, why: 'câu khẳng định + danh từ số nhiều → some.' },
     { q: "There aren't ___ balloons in the shop.", options: ['any', 'some', 'a'], a: 0, why: 'câu phủ định → any.' },
     { q: 'Do you have ___ lucky money this year?', options: ['some', 'any', 'many'], a: 1, why: 'câu hỏi → any; money không đếm được nên không dùng many.' },
-    { q: 'These old books are very weak. You ___ touch them.', options: ['should', 'should not to', "shouldn't"], a: 2, why: "sách cổ dễ hỏng → không nên: shouldn't + V." },
+    { q: 'These old books are very fragile. You ___ touch them.', options: ['should', 'should not to', "shouldn't"], a: 2, why: "sách cổ dễ hỏng → không nên: shouldn't + V." },
     { q: 'Milo found ___ gold coins under the old street.', options: ['some', 'any', 'a'], a: 0, why: 'câu khẳng định + danh từ số nhiều → some.' },
     { q: 'It is dark in the ruins. We ___ bring a lamp.', options: ["shouldn't", 'should', 'should to'], a: 1, why: 'trời tối → nên mang đèn: should + V.' },
     { q: "Professor Ada doesn't have ___ maps of the lost library.", options: ['some', 'a', 'any'], a: 2, why: 'câu phủ định → any.' },

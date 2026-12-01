@@ -37,7 +37,7 @@ export const friendsMade = (p) => Object.keys((p && p.guests) || {}).filter((id)
 /** Too big to ask a child to carry about for a guest (they can still be arranged with B). */
 export const HEAVY = new Set(['bed', 'wardrobe', 'bookcase', 'sofa', 'table', 'desk', 'dining', 'fridge', 'stove', 'counter', 'fireplace', 'piano', 'dresser', 'tv', 'aquarium', 'statue', 'drum']);
 export const PUT_NEAR = 2.2;      // "next to": the two pieces stand this close (centre to centre, same floor)
-const low = (id) => ITEMS[id].en.toLowerCase();
+const low = (id) => ITEMS[id].en.toLowerCase().replace(/\blord hush\b/g, 'Lord Hush');
 /** Is piece `a` next to piece `b` now? list: [{ id, f, x, z }]. */
 export function putDone(list, a, b) { const A = list.find((q) => q.id === a), B = list.find((q) => q.id === b); return !!(A && B && A.f === B.f && Math.hypot(A.x - B.x, A.z - B.z) <= PUT_NEAR); }
 /**

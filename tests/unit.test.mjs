@@ -1576,6 +1576,30 @@ test('review bug 9: "Chưa hiểu" does not teach wrong things (forest is no sup
   assert.deepEqual([...odd], [], 'only the people and places of the game are called names');
 });
 
+// Review step 3.2 (01/12): every page somebody says has its Vietnamese line; no leftover of the makers' words; bugs 17 and 21.
+test('review step 3.2: every spoken page has a Vietnamese line (but the reading task), the diary keeps its secret, no "Map N" in a talk', async () => {
+  const fs = await import('node:fs'), path = await import('node:path'), { fileURLToPath } = await import('node:url');
+  const root = fileURLToPath(new URL('../src/', import.meta.url)), bare = [];
+  // the plan Pip reads aloud is the reading task of the bridge quest (its steps must be understood in English), and a quiz question is a question
+  const TASK = /^(I can read the plan!|Next, |Finally, |You don't mind carrying|Nobody fancies falling|I've found the builders' old plan!|What does ")/;
+  const walk = (d) => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.js')) {
+    const t = fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
+    for (const m of t.matchAll(/\{[^{}]*?\ben:\s*(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)[^{}]*?\}/g)) { const o = m[0]; if (!/\bwho\b/.test(o) || /\bvi\b/.test(o)) continue;
+      const en = /\ben:\s*(['"`])((?:(?!\1)[^\\]|\\.)*)\1/.exec(o); if (en && TASK.test(en[2].replace(/\\'/g, "'"))) continue; bare.push(path.basename(p) + ': ' + (en ? en[2] : o).slice(0, 60)); } } } };
+  walk(root);
+  assert.deepEqual(bare, [], 'pages with a speaker and English but no Vietnamese');
+  for (const f of ['game/saga.js', 'game/content.js', 'core/quests.js', 'core/saga.js', 'game/village.js', 'game/quest.js', 'core/buddies.js', 'core/crowd.js', 'core/guests.js'])
+    for (const m of srcOf(f).matchAll(/vi: (['`])((?:(?!\1)[^\\]|\\.)*)\1/g)) assert.ok(!/\b(Map|Unit) \d/.test(m[2]) && !/đang được xây/.test(m[2]), f + ': ' + m[2].slice(0, 80));
+  const B = await import('../src/core/buddies.js');
+  assert.equal(B.MAI_PAGES_VI.length, 12); assert.ok(B.MAI_PAGES_VI.every((t, k) => t.startsWith(`Trang ${k + 1}.`) && !/Chúa tể|Im Lặng|Hush/.test(t)), 'the diary never says who Hugh becomes');
+  assert.ok(srcOf('main.js').includes("vi: Buddies.MAI_PAGES_VI[r.mai - 1] || 'Một trang nhật ký của Mai.'"));
+  const { tale, BOTS } = await import('../src/core/crowd.js');
+  const said = [0, 1].map((n) => tale(BOTS[0], { places: [{ label: "Ben's Word Jars" }, { label: 'Seaside Café ☕' }, { label: 'The Old Mill' }], n: n * 4 }).en).concat([0, 1, 2].map((n) => tale(BOTS[0], { places: [{ label: 'Seaside Café ☕' }], n: n * 4 }).en)).join(' | ');
+  assert.ok(!/the Ben's|Caf\.|Caf |the the/.test(said), said);
+  assert.ok(/to Ben's Word Jars|to the Seaside Café|to the Old Mill/.test(said), said);
+  assert.ok(srcOf('core/homeplay.js').includes(".toLowerCase().replace(/\\blord hush\\b/g, 'Lord Hush')") && srcOf('core/guests.js').includes(".toLowerCase().replace(/\\blord hush\\b/g, 'Lord Hush')"));
+});
+
 test('(29/11) the quest trail: a goal on another island answers at once; Ben behind his stall is reached from the front', async () => {
   const L = await import('../src/core/layout.js'), { findPath, snapNear } = await import('../src/core/nav.js');
   L.setRegion('village');

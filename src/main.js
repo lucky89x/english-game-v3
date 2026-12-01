@@ -1027,7 +1027,7 @@ function buddyTalk(b) {
     const out = Buddies.turnIn(profile, b.id), { e, gold } = learnPay(LEARN.gate, out.gold); if (b.id === 'mai') profile.stats.hp = Math.min(Save.maxHp(profile), (profile.stats.hp ?? 0) + Buddies.MAI_HP);
     save(); refresh(); sfx('fanfare'); track('shopquest');
     const pages = b.id === 'kit' ? [{ who, en: 'Ha! Not bad at all. Give me your weapon… there. It hits a little harder now.', vi: `Xong việc của Kit: +${gold} vàng${e ? `, +${e} EXP` : ''}, vũ khí mạnh hơn mãi mãi (+${Buddies.KIT_ATK} công). Đã giúp Kit ${r.kit}/12 việc.` }]
-      : [{ who, en: 'Thank you! Take this lucky charm. And here is a page of my diary.', vi: `Xong việc của Mai: +${gold} vàng${e ? `, +${e} EXP` : ''}, bùa may (+${Buddies.MAI_HP} máu mãi mãi). Đã giúp Mai ${r.mai}/12 việc.` }, { who: `📖 Mai's diary ${r.mai}/12`, en: out.page, vi: 'Nhật ký của Mai kể về cậu bé Hugh, người sau này thành Chúa tể Im Lặng.' }];
+      : [{ who, en: 'Thank you! Take this lucky charm. And here is a page of my diary.', vi: `Xong việc của Mai: +${gold} vàng${e ? `, +${e} EXP` : ''}, bùa may (+${Buddies.MAI_HP} máu mãi mãi). Đã giúp Mai ${r.mai}/12 việc.` }, { who: `📖 Mai's diary ${r.mai}/12`, en: out.page, vi: Buddies.MAI_PAGES_VI[r.mai - 1] || 'Một trang nhật ký của Mai.' }];
     ui.dialogue(pages, () => { const nx = Buddies.state(profile, b.id); if (nx.status === 'later') ui.toast(`${who} sẽ có việc mới khi con tới vùng tiếp theo.`); });
     return;
   }
@@ -1053,7 +1053,7 @@ function botTalk(bot, n) {
   }
   if (fs.status === 'offer' && !bot.asked) {
     bot.asked = true;      // asked once each time the hero comes to a land; after a "no" they just chat
-    ui.choose({ who, en: f.en, vi: `${who} nhờ một việc nhỏ: ${f.vi}` }, ['Sure! · Được thôi', 'Sorry, not now. · Để sau nhé'], (j) => { if (j === 0) { CrowdRules.favourAccept(profile, bot.id); save(); sfx('tick'); ui.toast(`Đã nhận việc của ${who}: ${f.vi}`); } else ui.dialogue([{ who, en: 'No problem. See you around!' }]); }); return;
+    ui.choose({ who, en: f.en, vi: `${who} nhờ một việc nhỏ: ${f.vi}` }, ['Sure! · Được thôi', 'Sorry, not now. · Để sau nhé'], (j) => { if (j === 0) { CrowdRules.favourAccept(profile, bot.id); save(); sfx('tick'); ui.toast(`Đã nhận việc của ${who}: ${f.vi}`); } else ui.dialogue([{ who, en: 'No problem. See you around!', vi: 'Không sao. Hẹn gặp lại nhé!' }]); }); return;
   }
   if (fs.status === 'active' && n % 2 === 0) { ui.dialogue([{ who, en: f.en, vi: `${f.vi} Đã được ${fs.got}/${fs.need}.` }]); return; }
   if (n % 3 === 2) { const c = Buddies.CHATS[(n + bot.id.length) % Buddies.CHATS.length]; ui.choose({ who, en: c.ask, vi: c.vi }, c.answers.map((a) => a[0]), (i) => { speak(c.answers[i][0], true); ui.dialogue([{ who, en: c.answers[i][1] }]); }); return; }
@@ -1706,7 +1706,7 @@ function interactTarget() {
     if (near(sam.x, sam.z, 3)) return { text: 'E · Nói chuyện với Sam', run: () => ui.dialogue(SAM_LINES) };
     const tree = landmark('tree');
     if (quest.step === 'tree' && near(tree.spot[0], tree.spot[1], 3.2)) return { text: 'E · Đặt pha lê vào cây cổ thụ', run: () => quest.treeChallenge() };
-    for (const f of friends) if (f.region === 'forest' && near(f.npc.x, f.npc.z, 2.6)) return { text: 'E · Cửa hàng thuốc của ' + f.who + ' (bình máu, bình mana)', run: () => ui.dialogue([{ who: f.who, en: f.lines[0] }, { who: f.who, en: 'Herbs make the best potions. Take a look!' }], () => villageShop(f.shop)) };
+    for (const f of friends) if (f.region === 'forest' && near(f.npc.x, f.npc.z, 2.6)) return { text: 'E · Cửa hàng thuốc của ' + f.who + ' (bình máu, bình mana)', run: () => ui.dialogue([{ who: f.who, en: f.lines[0] }, { who: f.who, en: 'Herbs make the best potions. Take a look!', vi: 'Thảo mộc làm ra những bình thuốc tốt nhất. Con xem thử đi!' }], () => villageShop(f.shop)) };
     if (near(FOREST_SHOP.x + 1.6, FOREST_SHOP.z + 0.6, 2.4)) return profile.flags.map2 ? { text: "E · Cửa hàng của Willow (đồ cấp 11–20)", run: () => { enterRoom('forest'); shopWin.show("Willow's Camp Shop", ['forest']); } } : { text: 'Willow đang soạn hàng: đồ Map 2 sẽ bán ở Cảng Mặt Trời', run() {} };
     for (const f of [mini, wild, chests, spots]) { const c = f && f.interact(p); if (c) return c; }      // Map 2: board, boss shield, chests, word bubbles
     return friendTarget();
