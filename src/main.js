@@ -1565,7 +1565,7 @@ function gainItems(list) {
 let gradeUnits = [];
 const cardsOfUnit = (n) => { const un = gradeUnits[n - 1], uid = `g${profile.grade}_u${String(n).padStart(2, '0')}`; return ((un && un.vocabulary) || []).filter((w) => w.word.length <= 22 && w.vi.length <= 34).map((w) => ({ id: `${uid}:${w.word.toLowerCase()}`, word: w.word, vi: w.vi })); };
 function mapExam(L0, pool, unit = Save.unitOf(profile)) {
-  const st = Exam.examState(profile), paper = Exam.buildExam({ cards: pool, grammar: grammarFor(profile.grade, unit, 10), avoid: st.last });
+  const st = Exam.examState(profile), paper = Exam.buildExam({ cards: pool, grammar: grammarFor(profile.grade, unit, 20), avoid: st.last });
   if (!paper) { Save.passGate(profile, L0); save(); refresh(); return; }
   const qs = paper.questions, total = qs.length, answers = [], who = 'Cú Mèo';
   const redo = (list, k) => {          // study again: every missed question until it is right

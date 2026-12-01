@@ -1,7 +1,8 @@
 // The map exam (18/11: "a test of vocabulary, grammar and sentences before changing map: 8 of 10 to pass, otherwise go back
 // and learn it again; a different paper every time"). Pure rules, no DOM. The owl asks it at the levels that open a new map.
-// Ten questions: 4 vocabulary (both directions), 3 grammar (pick the right form), 3 sentences (pick the correctly built
-// sentence among scrambled ones). Each paper is drawn at random and avoids what the last papers asked, while enough remains.
+// Ten questions: 4 vocabulary (both directions), 3 grammar (pick the right form), 3 sentences (pick the correct sentence among
+// the same sentence with a wrong form: 01/12, before that the wrong ones were the words in a random order, which gave the
+// answer away). Each paper is drawn at random and avoids what the last papers asked, while enough remains.
 
 export const EXAM_GATES = [10, 20, 25, 30, 35, 45, 50, 55, 60, 65, 70];      // (26/11, turn 63) 50 fairy isle, 55 volcano, 60 crystal cave, 65 future city, 70 dream kingdom;      // (26/11) and the last level of every land after it: 25 desert, 30 peaks, 35 ruins, 45 sky
 export const EXAM_OLD = [10, 20];        // (24/11) 10 ends the sea (opens the forest), 20 ends the forest (opens the next map)
@@ -9,18 +10,6 @@ export const EXAM_OLD = [10, 20];        // (24/11) 10 ends the sea (opens the f
 export const EXAM_UNIT = { 10: 2, 20: 3, 25: 4, 30: 5, 35: 6, 45: 7, 50: 8, 55: 9, 60: 10, 65: 11, 70: 12 };
 export const EXAM_TOTAL = 10, EXAM_PASS = 8;
 const shuffle = (a, rnd) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
-
-/** Same words, wrong order: shuffles until it differs from the original (and from the others already offered). */
-const PROPER = /^(Mai|Nam|Lan|Tom|Ben|Sam|Pip|Anna|Rose|Lily|Mia|Leo|Viet|Vietnam|Hanoi|English|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Mr|Mrs|Ms|Tet|Zara|Omar|Bjorn|Greta|Ada|Professor|Milo|Aria|Nimbus|Flora|Thistle|Brann|Cinder|Opal|Flint|Nova|Bolt|Luma|Dozy|Hugh|Lord|Hush|Fire|Sun|Ice|Sand|Stone|Thorn|Magma|Crystal|Iron|Moon|Star|Glow|Solar|Cloud|Fairy|Dream|Future|Mars|Earth|January|February|March|April|May|June|July|August|September|October|November|December)\b/;      // (26/11, turn 63) the people of maps 4-12, months
-export function scramble(sentence, rnd = Math.random, not = []) {
-  // (26/11) the capital letter and the full stop gave the right sentence away (only it began with a capital and ended with a stop):
-  // the wrong ones are re-dressed the same way, so the child has to read the word order
-  const end = (/[.?!]$/.exec(sentence) || [''])[0], bare = sentence.slice(0, sentence.length - end.length), words = bare.split(/\s+/);
-  if (words.length < 3) return null;
-  const lower = (w, first) => (first && w !== 'I' && !/^[A-Z][a-z]*[A-Z]/.test(w) && !PROPER.test(w) ? w.charAt(0).toLowerCase() + w.slice(1) : w), base = words.map((w, i) => lower(w, i === 0));
-  for (let t = 0; t < 40; t++) { const sh = shuffle(base, rnd), s = sh.map((w, i) => (i === 0 ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join(' ') + end; if (s !== sentence && !not.includes(s)) return s; }
-  return null;
-}
 
 /** Puts a correct answer among wrong ones and says where it ended up. */
 function mix(right, wrong, rnd) {
@@ -51,11 +40,8 @@ export function buildExam({ cards, grammar = [], rnd = Math.random, avoid = [] }
     qs.push({ id: g.id, kind: 'grammar', en: g.q, vi: 'Chọn dạng đúng điền vào chỗ trống.', options, a, explain: { en: g.q.replace('___', right), vi: g.why } });
   }
   for (const g of gItems.slice(nGrammar, nGrammar + nSentence)) {
-    const sentence = g.q.replace('___', g.options[g.a]), wrong = [];
-    for (let i = 0; i < 2; i++) { const w = scramble(sentence, rnd, wrong); if (w) wrong.push(w); }
-    if (!wrong.length) continue;
-    const { options, a } = mix(sentence, wrong, rnd);
-    qs.push({ id: 's:' + g.q, kind: 'sentence', en: 'Which sentence is built correctly?', vi: 'Chọn câu đúng ngữ pháp và đúng thứ tự từ.', options, a, explain: { en: sentence, vi: g.why } });
+    const fill = (o) => g.q.replace('___', o), sentence = fill(g.options[g.a]), { options, a } = mix(sentence, g.options.filter((_, i) => i !== g.a).map(fill), rnd);
+    qs.push({ id: 's:' + g.q, kind: 'sentence', en: 'Which sentence is correct?', vi: 'Chọn câu đúng ngữ pháp.', options, a, explain: { en: sentence, vi: g.why } });
   }
   const need = EXAM_TOTAL - qs.length;           // a unit with little grammar: more vocabulary instead
   if (need > 0) {

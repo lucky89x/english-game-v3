@@ -461,6 +461,28 @@ test('grammar gate items: valid answers, English-only sentences with one blank, 
   assert.equal(grammarFor(6, 1).length, 2); assert.equal(grammarFor(9, 1).length, 2); assert.equal(grammarFor(7, 2).length, 2, 'Unit 2 has grammar since 19/11'); assert.equal(grammarFor(8, 2, 6).length, 6); assert.deepEqual(grammarFor(7, 3), [], 'grades 7 and 9: Unit 3 is not written yet');
   for (const g of [6, 8]) for (let u = 1; u <= 12; u++) { assert.equal(grammarFor(g, u, 10).length, 10, `(26/11) grade ${g} Unit ${u} has ten sentences`); const n = noteFor(g, u); assert.ok(n && n.name && n.vi.length <= 200 && n.ex.length === 2 && !/[àáảãạăâđêôơư]/i.test(n.ex[0][0] + n.ex[1][0]), `grade ${g} Unit ${u} has a grammar card`); }
 });
+test('review step 3.4: twenty grammar sentences a unit (grade 6 Units 2-11, grade 8 Units 1-12), none twice; the exam sentence question is the same sentence with a wrong form', async () => {
+  const { GRAMMAR_EXTRA } = await import('../src/core/grammar_extra.js'), EX = await import('../src/core/exam.js');
+  const units = [...Array.from({ length: 10 }, (_, i) => `g6_u${String(i + 2).padStart(2, '0')}`), ...Array.from({ length: 12 }, (_, i) => `g8_u${String(i + 1).padStart(2, '0')}`)];
+  assert.deepEqual(Object.keys(GRAMMAR_EXTRA).sort(), [...units].sort(), 'grade 6 Units 1 and 12 wait for a teacher');
+  for (const id of units) {
+    const list = GRAMMAR[id]; assert.equal(list.length, 20, id); assert.equal(GRAMMAR_EXTRA[id].length, 10, id);
+    assert.equal(new Set(list.map((g) => g.q)).size, 20, id + ': no sentence twice'); assert.equal(new Set(list.map((g) => g.q.replace('___', g.options[g.a]))).size, 20, id + ': no finished sentence twice');
+    for (const g of GRAMMAR_EXTRA[id]) { assert.equal(g.options.length, 3, g.q); assert.ok(/[.?!]$/.test(g.q), g.q); }
+    const spread = [0, 1, 2].map((k) => GRAMMAR_EXTRA[id].filter((g) => g.a === k).length); assert.ok(Math.min(...spread) >= 3, id + ': the right answer is not always the first one');
+  }
+  assert.equal(grammarFor(6, 5, 20).length, 20); assert.equal(grammarFor(6, 1, 20).length, 10);
+  const cards = Array.from({ length: 20 }, (_, i) => ({ id: 'w' + i, word: 'word' + i, vi: 'nghia' + i })), all = Object.values(GRAMMAR).flat();
+  for (const [g, u] of [[6, 4], [8, 12], [8, 5]]) {
+    const paper = EX.buildExam({ cards, grammar: grammarFor(g, u, 20) }), sent = paper.questions.filter((q) => q.kind === 'sentence'); assert.equal(sent.length, 3);
+    for (const q of sent) {
+      const item = all.find((x) => 's:' + x.q === q.id); assert.ok(item, q.id); assert.equal(q.options.length, 3);
+      assert.deepEqual([...q.options].sort(), item.options.map((o) => item.q.replace('___', o)).sort(), 'the three choices are the sentence with each form'); assert.equal(q.options[q.a], item.q.replace('___', item.options[item.a]));
+    }
+  }
+  assert.equal(EX.scramble, undefined, 'the word-order question is gone');
+  assert.ok(srcOf('main.js').includes('grammar: grammarFor(profile.grade, unit, 20)'), 'the exam draws from all twenty');
+});
 test('old saves (v1 and v2 before bag, hunts, chests, gates) load and play on (K5)', () => {
   const v1 = S.migrate({ version: 1, name: 'Bé', grade: 8, quests: { village: { step: 'done' } }, flags: { forest_open: true }, words: { 'g8_u01:hobby': { box: 2, due: 1 } }, stats: { gold: 12 } });
   const p = v1.profiles[0]; assert.equal(p.grade, 8); assert.equal(p.stats.gold, 12); assert.equal(p.stats.level, 1); assert.equal(S.unitOf(p), 1);
