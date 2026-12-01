@@ -1982,6 +1982,7 @@ test('review step 4.3: every land of maps 4-12 has a letter to read (two levels,
   fresh.flags.boss5 = true; assert.equal(job.done(fresh), true, 'a child who already beat the land\'s guard is not sent back for the letter');
   for (const land of LAND_IDS) assert.ok(ids.includes(land + '_read'), land);
   const m = srcOf('main.js'); assert.ok(m.includes("'Read the letter · Đọc lá thư'") && m.includes('Letters.markLetter(profile, land)'), 'the keeper offers the letter');
+  assert.ok(m.includes('vi: tip, tip: true') && srcOf('ui/ui.js').includes('p.vi && !p.tip'), 'the hint under a letter line is not shown as the meaning of the line');
   assert.ok(m.indexOf("opts.push('Yes, please! · Học luôn')") < m.indexOf("opts.push('Read the letter · Đọc lá thư')"), 'the lesson stays the first choice');
 });
 // Bugs 22 and 23 (01/12).

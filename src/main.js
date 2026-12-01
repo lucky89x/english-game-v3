@@ -639,7 +639,7 @@ function keeperTalk(land) {
  *  every word), then asks three questions about it. All three right: the land's reading job is done (the reward is in the quest book). */
 function readLetter(land, who) {
   const L = Letters.LETTERS[land], lines = Letters.letterLines(land, profile.grade), tip = 'Đọc kỹ nhé: sau lá thư có 3 câu hỏi. Chưa hiểu từ nào thì bấm H.';
-  const pages = [{ who, en: L.intro, vi: 'Một lá thư tiếng Anh. Con đọc từng dòng, rồi trả lời 3 câu hỏi về nó.' }, ...lines.map((en, k) => ({ who: `✉ ${L.title} · ${k + 1}/${lines.length}`, en, vi: tip }))];
+  const pages = [{ who, en: L.intro, vi: 'Một lá thư tiếng Anh. Con đọc từng dòng, rồi trả lời 3 câu hỏi về nó.' }, ...lines.map((en, k) => ({ who: `✉ ${L.title} · ${k + 1}/${lines.length}`, en, vi: tip, tip: true }))];
   let right = 0;
   const ask = (k) => {
     if (k >= L.ask.length) {
