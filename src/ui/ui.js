@@ -135,7 +135,7 @@ export class UI {
   why() {
     const p = this.pages && this.pages[0], el = $('dialog').querySelector('.why'); if (!p || !p.en || !el || this.onPick) return;
     if (!el.classList.contains('hidden')) { el.classList.add('hidden'); return; }
-    const x = explain(p.en, this.gloss), chip = (w) => `<button class="wd ${w.src}" data-say="${esc(w.w)}" title="Bấm để nghe"><b>${esc(w.w)}</b>${w.vi ? ` = ${esc(w.vi)}` : ' <i>(chưa có trong sổ: bấm nghe, hỏi bố mẹ nhé)</i>'}</button>`;
+    const x = explain(p.en, this.gloss, this.names || []), chip = (w) => `<button class="wd ${w.src}" data-say="${esc(w.w)}" title="Bấm để nghe"><b>${esc(w.w)}</b>${w.vi ? ` = ${esc(w.vi)}` : ' <i>(chưa có trong sổ: bấm nghe, hỏi bố mẹ nhé)</i>'}</button>`;
     el.innerHTML = (p.vi ? `<div class="mean"><b>Ý chính:</b> ${esc(p.vi)}</div>` : '') +
       `<div class="sub">Từng từ <small>(bấm một từ để nghe)</small></div><div class="wds">${x.words.map(chip).join('')}</div>` +
       (x.notes.length ? `<div class="sub">Cấu trúc câu</div>${x.notes.map((n) => `<div class="pat"><b>${esc(n.name)}:</b> ${esc(n.vi)}</div>`).join('')}` : '') +

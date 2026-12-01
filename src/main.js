@@ -572,6 +572,7 @@ function learning(p, units) {
   if (mini) { mini.stop(); mini.syncStars(); }
   unitCards = cards; cardOfFn = cardOf; gradeUnits = units; if (chests) chests.sync();
   ui.gloss = new Map();                       // tap-a-word meanings in dialogue: every unit of this grade, plus the bridge things
+  ui.names = [p.name];      // (01/12, review bug 9) "Hi, An!": the child's own name is a name, not the article "an"
   for (const u of units) for (const v of (u && u.vocabulary) || []) if (v.word.split(/\s+/).length <= 3 && v.word.length > 2) ui.gloss.set(v.word.toLowerCase(), v.vi);
   for (const it of Object.values((BRIDGE[p.grade] || {}).items || {})) ui.gloss.set(it.en, it.vi);
   // (29/11) "Chưa hiểu" under a line: the line is kept in the child's notebook of hard sentences (last 60) and the unit words in it

@@ -1515,8 +1515,10 @@ test('(29/11) "do you understand?": every talk line of the game is explained wor
     const t = fs.readFileSync(p, 'utf8'); for (const m of t.matchAll(/\b(?:en|easy|hard|ask)\s*:\s*'((?:[^'\\]|\\.)*)'/g)) { const s = m[1].replace(/\$\{[^}]*\}/g, ' '); if (/[a-z]{3}/.test(s)) lines.push(s); } } } };
   walk(root);
   assert.ok(lines.length > 500, 'found the talk lines');
-  let all = 0, unknown = 0; for (const s of lines) { const x = explain(s); all += x.words.length; unknown += x.unknown.length; }
-  assert.ok(unknown / all < 0.02, `words without a meaning: ${unknown} of ${all}`);
+  // (01/12, review bug 9) with the unit words of every grade as the game passes them; a capital letter no longer hides an unknown word
+  const units = new Map(); for (const gr of [6, 7, 8, 9]) for (let u = 1; u <= 12; u++) { const f = fileURLToPath(new URL(`../data/learning/g${gr}_u${String(u).padStart(2, '0')}.json`, import.meta.url)); if (!fs.existsSync(f)) continue; for (const v of JSON.parse(fs.readFileSync(f, 'utf8')).vocabulary || []) if (v.word.split(/\s+/).length <= 3 && v.word.length > 2) units.set(v.word.toLowerCase(), v.vi); }
+  let all = 0; const unknown = new Set(); for (const s of lines) { const x = explain(s, units); all += x.words.length; for (const w of x.unknown) unknown.add(w); }
+  assert.ok(unknown.size <= 14, `words without a meaning (only the made-up names of weapons and armour may remain): ${[...unknown].join(' ')}`);
   const g = new Map([['yoga', 'yoga'], ['pencil case', 'hộp bút']]);
   const a = explain("Can you help Ben at the market?", g); assert.ok(a.notes.some((n) => n.name.startsWith('Can')));
   assert.equal(a.words.find((w) => w.w === 'Ben').src, 'name');
@@ -1527,6 +1529,51 @@ test('(29/11) "do you understand?": every talk line of the game is explained wor
   assert.ok(PATTERNS.every((p) => p.vi.length > 10));
   const { clean } = await import('../src/ui/speech.js');
   assert.ok(!/_/.test(clean('Anna ___ like yoga.')), 'a gap is not read as "underscore"');
+});
+
+// Review bug 9 (01/12): the helper for the moment a child does NOT understand must not teach wrong things.
+test('review bug 9: "Chưa hiểu" does not teach wrong things (forest is no superlative, need is no past, An is a name, toes are not "to")', async () => {
+  const fs = await import('node:fs'), { explain, hasPast, hasSuperlative, NAMES, DICT } = await import('../src/core/explain.js'), { fileURLToPath } = await import('node:url');
+  const note = (t, n) => explain(t).notes.some((x) => x.name === n), word = (t, w, names) => explain(t, new Map(), names).words.find((x) => x.w === w);
+  // the five lines of the review
+  assert.ok(!note('Welcome to the forest!', 'So sánh nhất'));
+  assert.ok(!note('We need a rope and an axe.', 'Quá khứ đơn'));
+  assert.equal(word('Hi, An! I am Tom.', 'An', ['An']).src, 'name', "the child's own name");
+  assert.equal(word('An apple a day keeps the doctor away.', 'an', ['An']).vi, 'một', 'and still the article when a word follows it at the start of a sentence');
+  const m = explain('Maybe the miner is near the well.');
+  assert.ok(m.words.find((x) => x.w === 'maybe').vi.includes('có lẽ') && m.words.find((x) => x.w === 'miner').vi.includes('thợ mỏ') && m.words.find((x) => x.w === 'well').vi.includes('giếng'));
+  assert.ok(word('Finally, wiggle your toes.', 'toes').vi.includes('ngón chân'));
+  // superlatives: only real adjectives
+  for (const t of ['the forest', 'in the west', 'Open the chest.', 'the quest board', 'Take the test.', 'the nest', 'the rest of them', 'the guest']) assert.ok(!hasSuperlative(t), t);
+  for (const t of ['the biggest slime', 'the most careful boy', 'You are the best!', 'the happiest day', 'This peak is the highest.', 'the hottest land']) assert.ok(hasSuperlative(t), t);
+  // the simple past: a verb, not an adjective, not a passive, not a perfect
+  const known = (b) => DICT.has(b);
+  for (const t of ['I need help.', 'The red door.', 'Go to bed.', 'I am tired.', 'One hundred coins.', 'The gate is locked.', 'I have found the letter.', 'It was not found.', 'Turn left at the bridge.', 'the locked chest', 'Plant a seed.']) assert.ok(!hasPast(t, known) || /was/.test(t), t);
+  for (const t of ['Hugh liked the forest.', 'He left the village long ago.', 'The wind took my letter!', 'They never laughed.', 'I found it!', 'She stopped and looked at me.']) assert.ok(hasPast(t, known), t);
+  // endings: a stem of fewer than three letters is never used; -er on a verb is a person, on an adjective "more"
+  assert.ok(explain('The reader is taller.').words.find((x) => x.w === 'reader').vi.includes('người đọc'));
+  assert.ok(explain('You are taller.').words.find((x) => x.w === 'taller').vi.includes('hơn'));
+  assert.ok(/stop/.test(explain('He stopped.').words.find((x) => x.w === 'stopped').vi) && /happy/.test(explain('the happiest').words.find((x) => x.w === 'happiest').vi));
+  // a capital letter at the START of a sentence proves nothing; in the middle of one it does; keys to press are not words
+  assert.equal(explain('Zorblat is here.').words[0].src, 'none'); assert.equal(explain('I met Zorblat.').words.find((x) => x.w === 'Zorblat').src, 'name');
+  assert.ok(!explain('Press E to talk.').words.some((x) => x.w.toLowerCase() === 'e'));
+  assert.ok(!note("That's a metal chain. Let's go!", "Sở hữu 's") && note("Tom's letter is here.", "Sở hữu 's"));
+  // every English line of the talk-bearing sources: no unknown word, and nothing but the known names is called a name
+  const FILES = ['game/content.js', 'game/saga.js', 'core/saga.js', 'core/quests.js', 'game/village.js', 'game/quest.js', 'core/buddies.js', 'core/crowd.js', 'core/guests.js', 'core/homeplay.js', 'core/world.js', 'core/regions/lands.js', 'core/regions/village.js', 'core/regions/harbor.js', 'core/regions/forest.js', 'core/regions/isle.js', 'main.js', 'core/sea.js', 'core/grammar.js', 'core/grammar_units.js', 'core/landgames.js', 'core/net.js'];
+  const lines = new Set();
+  for (const f of FILES) for (const q of srcOf(f).matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)) {
+    const t = (q[1] ?? q[2] ?? q[3]).replace(/\\'/g, "'").replace(/\\n/g, ' ').replace(/\$\{[^}]*\}/g, 'Tom').trim();
+    if (!/^[A-Z"“(]/.test(t) || /[^\x20-\x7e…’“”—–éè]/.test(t) || /[{}<>=;#_\\\/]|px|\bvar\b/.test(t)) continue;
+    if ((t.match(/[A-Za-z]+/g) || []).length < 2 || !/[a-z]{2}/.test(t)) continue;
+    if (!/\b(the|a|an|is|are|you|i|to|and|of|in|my|your|it|we|for|me|can|not|this|that|with|on|at|be|do|will|have|no|go|come|here|there|what|who|how|where|let|please|thank|look|good|hi|hello|yes)\b/i.test(t)) continue;
+    lines.add(t);
+  }
+  assert.ok(lines.size > 600, 'found the lines: ' + lines.size);
+  const units = new Map(); for (const gr of [6, 8]) for (let u = 1; u <= 12; u++) { const f = fileURLToPath(new URL(`../data/learning/g${gr}_u${String(u).padStart(2, '0')}.json`, import.meta.url)); if (!fs.existsSync(f)) continue; for (const v of JSON.parse(fs.readFileSync(f, 'utf8')).vocabulary || []) if (v.word.split(/\s+/).length <= 3 && v.word.length > 2) units.set(v.word.toLowerCase(), v.vi); }
+  const unknown = new Set(), odd = new Set();
+  for (const t of lines) { const x = explain(t, units); for (const w of x.unknown) unknown.add(w + ' <' + t.slice(0, 40) + '>'); for (const w of x.words) if (w.src === 'name' && !NAMES.has(w.w.replace(/'s$/, ''))) odd.add(w.w); }
+  assert.deepEqual([...unknown], [], 'every word of every line has a meaning');
+  assert.deepEqual([...odd], [], 'only the people and places of the game are called names');
 });
 
 test('(29/11) the quest trail: a goal on another island answers at once; Ben behind his stall is reached from the front', async () => {

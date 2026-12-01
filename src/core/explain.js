@@ -28,22 +28,63 @@ food:thức ăn|bread:bánh mì|apple:quả táo|apples:quả táo|egg:quả tr�
 head:đầu|hair:tóc|face:khuôn mặt|eye:mắt|eyes:đôi mắt|hand:bàn tay|hands:đôi tay|heart:trái tim|voice:giọng nói|
 shirt:áo sơ mi|dress:váy|skirt:chân váy|hat:mũ|shoes:giày|jacket:áo khoác|scarf:khăn quàng|
 level:cấp độ|health:máu|mana:năng lượng phép|spell:phép|quest:nhiệm vụ|job:công việc|plan:kế hoạch|problem:vấn đề|idea:ý tưởng|luck:may mắn|life:cuộc sống|memory:ký ức|memories:những ký ức|silence:sự im lặng|rank:hạng|path:con đường|clue:manh mối|place:nơi|thing:thứ|things:những thứ|part:phần|side:bên|top:đỉnh|bottom:đáy|end:kết thúc|north:phía bắc|south:phía nam|east:phía đông|west:phía tây|left:bên trái|chase:đuổi theo|means:có nghĩa là|mean:có nghĩa là|tie:buộc, thắt|giant:khổng lồ|steps:bước; bậc thang|step:bước|mind:tâm trí; phiền|orchard:vườn cây ăn quả|hall:sảnh, hội trường|hunter:thợ săn|carrot:cà rốt|carrots:cà rốt|scaring:đang làm sợ|mushroom:cây nấm|mushrooms:nấm|pirate:cướp biển|pirates:cướp biển|stealing:đang ăn trộm|well:tốt, giỏi; à|let:để cho|pointing:đang chỉ về|jellyfish:con sứa|lava:dung nham|polka:chấm bi|dot:dấu chấm|training:luyện tập|review:ôn tập|trousers:quần dài|chopping:đang chặt|wood:gỗ|tying:đang buộc|knots:nút thắt|length:chiều dài|posts:cột|order:thứ tự; gọi món|ago:trước đây|adventure:cuộc phiêu lưu|clearing:khoảng đất trống|swallow:chim én; nuốt|hurt:đau; làm đau|bubbles:bong bóng|bubble:bong bóng|shrimp:con tôm|carp:cá chép|trout:cá hồi suối|biting:đang cắn|meadow:đồng cỏ|wolves:những con sói|wolf:con sói|sheep:con cừu|shadow:cái bóng|works:làm việc; hoạt động|work:làm việc|group:nhóm|among:giữa (nhiều)|wisp:đốm sáng|wisps:đốm sáng|flickering:lập loè|ember:than hồng|treant:người cây|treants:người cây|tents:lều|tent:lều|pinching:đang kẹp|fishermen:ngư dân|fisherman:ngư dân|tide:thuỷ triều|gull:mòng biển|gulls:mòng biển|seagull:mòng biển|tomato:cà chua|cabbage:bắp cải|corn:ngô|pumpkin:bí ngô|sneakers:giày thể thao|hoodie:áo hoodie|striped:kẻ sọc|campfire:lửa trại|pool:hồ bơi; vũng nước|waterfall:thác nước|fairy:tiên|windmill:cối xay gió|arrow:mũi tên|roll:lăn|calling:đang gọi|grammar:ngữ pháp|wardrobe:tủ quần áo|bucket:cái xô|plant:cây; trồng|weapon:vũ khí|diary:nhật ký|lock:ổ khoá; khoá|rest:nghỉ ngơi|clothes:quần áo|jewellery:trang sức|stream:con suối|desk:bàn học|clock:đồng hồ|sofa:ghế sofa|art:nghệ thuật|deserves:xứng đáng|early:sớm|brand:nhãn hiệu; mới toanh|gonna:sẽ (nói tắt của going to)|hang:treo|film:phim|share:chia sẻ|snacks:đồ ăn vặt|homework:bài tập về nhà|relax:thư giãn|stall:quầy hàng|fancies:thích|materials:vật liệu|builders:thợ xây|animals:động vật|animal:động vật|became:đã trở thành|become:trở thành|leader:người lãnh đạo|laughter:tiếng cười|clear:rõ; dọn sạch|asleep:đang ngủ|belongs:thuộc về|arms:cánh tay|shouting:đang hét|shout:hét|sounded:nghe có vẻ|messages:tin nhắn|message:tin nhắn|worth:đáng giá|badge:huy hiệu|mini:nhỏ|shopkeeper:người bán hàng|creatures:sinh vật|board:bảng|sardine:cá mòi|anchovy:cá cơm|mackerel:cá thu|squid:con mực|salmon:cá hồi|tuna:cá ngừ|lobster:tôm hùm|pufferfish:cá nóc|seahorse:cá ngựa|swordfish:cá kiếm|starfish:sao biển|dolphin:cá heo|turtle:con rùa|bass:cá vược|clownfish:cá hề|minnow:cá tuế|catfish:cá trê|eel:con lươn|tilapia:cá rô phi|goldfish:cá vàng|rainbow:cầu vồng|koi:cá chép koi|boot:chiếc ủng|seaweed:rong biển|tin:hộp thiếc|octopus:bạch tuộc|loaf:ổ bánh mì|melon:dưa|lemon:chanh|basket:cái giỏ|candle:cây nến|teapot:ấm trà|rid:loại bỏ (get rid of)|snap:bẻ gãy; chụp|seen:đã thấy|burning:đang cháy|magma:dung nham|setting:đang lặn (mặt trời)|field:cánh đồng|blows:thổi|stamping:đang dậm chân|frightening:đáng sợ|deer:con nai|blankets:chăn|crushing:đang đè nát|elder:già, lớn tuổi|stomping:đang dậm|floating:đang trôi|drifting:đang trôi dạt|swimmers:người bơi|brought:đã mang|onto:lên trên|diving:đang lặn|lunch:bữa trưa|galleon:thuyền buồm lớn|otter:rái cá|hermit:ẩn sĩ; cua ẩn sĩ|puppy:chó con|kitten:mèo con|bunny:thỏ con|duckling:vịt con|cheese:phô mai|banana:chuối|pig:con lợn|favourite:yêu thích nhất|usually:thường xuyên|brothers:anh em trai|sisters:chị em gái|correctly:một cách đúng|bow:cây cung; cái nơ|headband:băng đô|glasses:kính mắt|bracelet:vòng tay|silk:lụa|tunic:áo chẽn|party:bữa tiệc|baseball:bóng chày|block:khối|dye:thuốc nhuộm|tone:tông màu|plaid:kẻ ô|track:đường đua|pants:quần|boots:đôi ủng|sandals:dép xăng-đan|ballet:múa ba lê|flats:giày bệt|necklace:vòng cổ|earrings:khuyên tai|tiara:vương miện nhỏ|clip:cái kẹp|style:kiểu dáng|palm:cây cọ; lòng bàn tay|hut:túp lều|flag:lá cờ|boutique:cửa hàng thời trang|cottage:nhà tranh|oasis:ốc đảo|inn:quán trọ|bazaar:khu chợ|obelisk:cột đá|camel:lạc đà|lodge:nhà nghỉ|watchtower:tháp canh|summit:đỉnh núi|winter:mùa đông|pillar:cột trụ|court:sân|fallen:đã đổ|library:thư viện|vault:hầm|sundial:đồng hồ mặt trời|bell:cái chuông|lookout:chòi canh|arena:đấu trường|forge:lò rèn|ash:tro|miners:thợ mỏ|glow:phát sáng|hollow:rỗng; hốc|station:nhà ga|solar:mặt trời|laboratory:phòng thí nghiệm|factory:nhà máy|spaceport:cảng vũ trụ|control:điều khiển|centre:trung tâm|fountain:đài phun nước|toy:đồ chơi|pillow:cái gối|yard:sân|campsite:khu cắm trại|`;
-export const DICT = new Map(RAW.split('|').map((x) => x.trim()).filter(Boolean).map((x) => { const i = x.indexOf(':'); return [x.slice(0, i).toLowerCase(), x.slice(i + 1)]; }));
+// (01/12, review bug 9) Every English line of the game was run through explain(): the words below were missing (shown as "chưa có trong
+// sổ", or worse, guessed from a shorter word: toes -> to, miner -> mine, hiding -> hid). Words with two common meanings carry both.
+const MORE = `taken:đã lấy (dạng 3 của take)|round:tròn; vòng quanh|twenty:hai mươi|thirty:ba mươi|forty:bốn mươi|fifteen:mười lăm|hundred:trăm|blade:lưỡi (dao, kiếm)|gear:đồ nghề, trang bị|as:như; khi|peak:đỉnh núi|called:được gọi là; đã gọi|call:gọi|beside:bên cạnh|chain:dây xích|armour:áo giáp|dune:cồn cát|anything:bất cứ thứ gì|valley:thung lũng|steady:vững, đều|ground:mặt đất|visit:thăm|point:điểm; chỉ|leg:chân|spend:tiêu, dành (thời gian)|woodcutter:người đốn củi|boulder:tảng đá lớn|aloud:(đọc) to thành tiếng|fruit:trái cây|smell:mùi; ngửi|soft:mềm; êm|dig:đào|melt:tan chảy|compare:so sánh|comparing:so sánh|happen:xảy ra|main:chính|hope:hy vọng|meet:gặp|warning:lời cảnh báo|stay:ở lại|echo:tiếng vọng|else:khác|minute:phút|hungry:đói|sound:âm thanh; nghe có vẻ|o'clock:giờ (đúng)|enough:đủ|list:danh sách|faint:ngất|adjective:tính từ|adverb:trạng từ|pronoun:đại từ|clause:mệnh đề|dinner:bữa tối|search:tìm kiếm|cliff:vách đá|eastern:phía đông|southern:phía nam|lie:nằm; nói dối|mouth:miệng|hole:cái lỗ, cái hố|adore:rất yêu thích|spot:chỗ; đốm|foot:bàn chân; chân (núi, tháp)|visitor:khách thăm|firewood:củi|pile:chất đống; đống|shine:chiếu sáng|metal:kim loại|even:thậm chí|lift:nâng lên|herbalist:người hái thuốc|herb:cây thuốc, thảo mộc|vegetable:rau củ|sweet:ngọt; kẹo|blacksmith:thợ rèn|tailor:thợ may|front:phía trước|dew:sương|stolen:bị lấy trộm (dạng 3 của steal)|steal:lấy trộm|study:học|street:đường phố|century:thế kỷ|festival:lễ hội|lead:dẫn đường|whichever:bất cứ cái nào|zigzag:(đi) ngoằn ngoèo|arrive:đến nơi|mum:mẹ|wake:thức dậy|woke:đã thức dậy|awake:đang thức|future:tương lai|everyone:mọi người|inventor:nhà phát minh|itself:chính nó|avenue:đại lộ|whether:liệu … hay không|thorn:cái gai|hum:ngân nga|humming:đang ngân nga|blink:nhấp nháy|system:hệ thống|worried:lo lắng|worry:lo lắng|believe:tin|hunt:săn|tool:dụng cụ|wing:cánh|against:chống lại; tựa vào|heat:sức nóng|both:cả hai|nightmare:ác mộng|spoke:đã nói|maybe:có lẽ|class:lớp học|label:nhãn; dán nhãn|written:được viết (dạng 3 của write)|guest:khách|somebody:ai đó|bit:một chút|bake:nướng (bánh)|wave:sóng; vẫy tay|lonely:cô đơn|butter:bơ|noodles:mì|travel:đi xa, du lịch|glad:vui mừng|jealous:ghen tị|everywhere:khắp nơi|ate:đã ăn|tank:bể, thùng|lot:nhiều (a lot of = rất nhiều)|line:dòng, hàng|fun:vui; niềm vui|report:báo cáo|vase:lọ hoa|dry:khô|flew:đã bay|count:đếm|stroke:nét (vẽ)|mix:trộn|mixed:trộn lẫn|paint:sơn; tô màu|snowman:người tuyết|snowmen:những người tuyết|firefly:đom đóm|target:mục tiêu, bia|candy:kẹo|seed:hạt giống|task:nhiệm vụ|spite:(in spite of) mặc dù|simple:đơn giản|continuous:tiếp diễn|sister:chị, em gái|leaf:chiếc lá|grandparents:ông bà|café:quán cà phê|mustn't:không được (cấm)|thin:mỏng; gầy|air:không khí|comic:truyện tranh|keen:say mê (keen on)|model:mô hình|form:dạng; mẫu|countryside:nông thôn|compound:(câu) ghép|rice:cơm, gạo|miss:nhớ; lỡ|leave:rời đi; để lại|late:muộn|phone:điện thoại|statue:bức tượng|touch:chạm|
+hey:này|hoo:hú (tiếng cú)|sure:chắc chắn; được chứ|aim:nhắm|race:cuộc đua; đua|sail:cánh buồm; đi thuyền|yum:ngon quá|yawn:ngáp|ahoy:này (lời chào của thuỷ thủ)|ho:hô (tiếng cười)|starlight:ánh sao|sunday:Chủ nhật|professor:giáo sư|warden:người canh giữ|tet:Tết|beep:bíp|clang:keng|blub:ục ục|glub:ục ục|hrrr:(tiếng gầm)|grrr:(tiếng gầm)|brrr:(tiếng run vì lạnh)|aaah:a… (tiếng kêu)|la:la (tiếng hát)|mr:ông|exp:điểm kinh nghiệm|possessive:sở hữu|comparative:so sánh hơn|unless:trừ khi|snowy:có tuyết|
+doing:đang làm|shift:phím Shift|rowboat:thuyền chèo|sailboat:thuyền buồm|steamship:tàu hơi nước|cargo:hàng hoá|cruise:du thuyền; đi chơi biển|bare:trần, trống|grand:lớn, sang trọng|chicken:con gà|villa:biệt thự|spin:quay|ranger:người gác rừng|pathfinder:người tìm đường|salon:tiệm làm tóc|leather:da thuộc|honey:mật ong|frost:sương giá|gale:gió mạnh|spark:tia lửa|moonlight:ánh trăng|blaze:ngọn lửa lớn|glacier:sông băng|tempest:bão tố|inferno:biển lửa|flame:ngọn lửa|watermelon:dưa hấu|mirror:cái gương|bookcase:tủ sách|pot:cái nồi; chậu|cactus:cây xương rồng|gem:đá quý|rune:chữ cổ|armchair:ghế bành|coffee:cà phê|television:ti vi|fireplace:lò sưởi|beanbag:ghế lười|stove:bếp|dining:(phòng, bàn) ăn|nightstand:tủ đầu giường|teddy:gấu bông|globe:quả địa cầu|telescope:kính thiên văn|trophy:cúp|computer:máy tính|chalkboard:bảng phấn|mailbox:hòm thư|guitar:đàn ghi-ta|piano:đàn piano|drum:cái trống|moss:rêu|apprentice:người học việc|guardian:người bảo vệ|knight:hiệp sĩ|sage:nhà hiền triết|legend:huyền thoại|steam:hơi nước|hailstorm:bão mưa đá|firestorm:bão lửa|fireball:cầu lửa|meteor:thiên thạch|blizzard:bão tuyết|absolute:tuyệt đối|whirlwind:lốc xoáy|heaven:trời, thiên đường|neck:cổ|wrist:cổ tay|feet:bàn chân (số nhiều của foot)|impossible:không thể|gently:nhẹ nhàng|merrily:vui vẻ|accessories:phụ kiện|pear:quả lê|peach:quả đào|plum:quả mận|ombre:màu chuyển dần|saturday:thứ Bảy|coop:chuồng gà|vest:áo gi-lê|clover:cỏ ba lá|mail:thư; áo giáp lưới|amulet:bùa hộ mệnh|cloak:áo choàng|feather:lông vũ|plate:cái đĩa; tấm giáp|stew:món hầm|carpet:tấm thảm|bear:con gấu|case:hộp, vali|patch:miếng vá; mảnh đất|bench:ghế dài|tail:cái đuôi|master:bậc thầy|burst:nổ tung|blood:máu|slash:chém|skin:da|spring:mùa xuân; con suối|strike:đánh|spear:cây giáo|breath:hơi thở|charge:lao tới; nạp|fist:nắm đấm|bolt:tia sét; cái chốt|judgement:sự phán xét|lights:những ngọn đèn; ánh sáng|hurried:đã vội; đã giục|ones:những cái (thay cho danh từ vừa nói)|finally:cuối cùng|wiggle:ngọ nguậy|hide:trốn; giấu|hid:đã trốn|hiding:đang trốn|light:ánh sáng, đèn; nhẹ|mine:của tôi; mỏ (nơi đào quặng)|miner:thợ mỏ|well:tốt, giỏi; à; cái giếng|toe:ngón chân|goes:đi (với he/she/it)|reader:người đọc|helper:người giúp việc|watcher:người canh|starter:người mới bắt đầu|cleaner:sạch hơn; người dọn dẹp|nearly:gần như|test:bài kiểm tra; thử|forge:lò rèn; rèn|name:tên; đặt tên|hurry:vội, nhanh lên|silenced:bị làm cho im lặng|need:cần|bed:cái giường|red:màu đỏ|tired:mệt|fishing:câu cá|building:toà nhà; xây dựng|saving:cứu; tiết kiệm|order:thứ tự; gọi món; ra lệnh|`;
+export const DICT = new Map((RAW + '|' + MORE).split('|').map((x) => x.trim()).filter(Boolean).map((x) => { const i = x.indexOf(':'); return [x.slice(0, i).toLowerCase(), x.slice(i + 1)]; }));
 
-/** The dictionary form of a word with an ending: "found" is in the dictionary; "helpers" -> "helper"? -> "help"; "playing" -> "play". */
+/** Adjectives that take -er / -est (bigger, the tallest). An -er on any other word is a person or a thing that does it (reader, miner),
+ *  and an -est on any other word is no ending at all (forest, west, chest, quest). */
+export const ADJ = new Set('big small tall short long high low old young new warm cold hot cool fast slow quick strong weak brave kind nice safe clear clean dark bright light heavy happy sad easy hard soft loud quiet sweet deep wide rich poor great large late early near far close smart wise thin thick fresh cheap clever dry wet few simple green red blue busy funny pretty lucky hungry angry lovely friendly noisy sunny tiny lazy dirty healthy scary cosy quiet calm sharp rough smooth full'.split(' '));
+/** People and places of the game (a capital letter at the START of a sentence proves nothing: "Maybe", "Hey" are not names). */
+export const NAMES = new Set('Tom Hugh Hush Ben Sam Pip Rose Zara Aria Opal Mai Kit Bram Anna Bjorn Ada Flora Thorn Brann Titan Nova Luma Rumble Finn Hazel Poppy Lily Mia Petal Neon Dex Lan Minh Sora Bella Willow Penny Hana Ruby Luna Mika Leo Ngoc Tet'.split(' '));
+const stems = (st) => { const out = [st, st + 'e']; if (st.length > 2 && st[st.length - 1] === st[st.length - 2]) out.push(st.slice(0, -1)); if (st.endsWith('i')) out.push(st.slice(0, -1) + 'y'); return out; };
+/** The dictionary form of a word with an ending: "found" is in the dictionary; "playing" -> "play"; "stopped" -> "stop"; "happiest" -> "happy".
+ *  (01/12, review bug 9) A stem shorter than three letters is never used ("toes" is not "to" + es), -es only after s, x, z, ch, sh, o,
+ *  -er and -est as said above. Returns [dictionary form, what the ending says] pairs, most likely first. */
 function base(w) {
-  const tries = [];
-  if (w.endsWith("'s")) tries.push([w.slice(0, -2), 'của …']);
-  if (w.endsWith('ies')) tries.push([w.slice(0, -3) + 'y', 'nhiều']);
-  if (w.endsWith('es')) tries.push([w.slice(0, -2), 'nhiều / với he-she-it']);
-  if (w.endsWith('s')) tries.push([w.slice(0, -1), 'nhiều / với he-she-it']);
-  if (w.endsWith('ied')) tries.push([w.slice(0, -3) + 'y', 'đã (quá khứ)']);
-  if (w.endsWith('ed')) tries.push([w.slice(0, -2), 'đã (quá khứ)'], [w.slice(0, -1), 'đã (quá khứ)']);
-  if (w.endsWith('ing')) tries.push([w.slice(0, -3), 'đang …'], [w.slice(0, -3) + 'e', 'đang …'], [w.slice(0, -4), 'đang …']);
-  if (w.endsWith('er')) tries.push([w.slice(0, -2), 'hơn'], [w.slice(0, -1), 'hơn']);
-  if (w.endsWith('est')) tries.push([w.slice(0, -3), 'nhất'], [w.slice(0, -2), 'nhất']);
-  if (w.endsWith('ly')) tries.push([w.slice(0, -2), 'một cách …']);
+  const tries = [], add = (list, note) => { for (const b of list) if (b.length >= 3) tries.push([b, note]); };
+  if (w.endsWith("'s")) add([w.slice(0, -2)], 'của …');
+  if (w.endsWith('ies')) add([w.slice(0, -3) + 'y'], 'nhiều / với he-she-it');
+  if (/(s|x|z|ch|sh|o)es$/.test(w)) add([w.slice(0, -2)], 'nhiều / với he-she-it');
+  if (w.endsWith('s') && !w.endsWith('ss')) add([w.slice(0, -1)], 'nhiều / với he-she-it');
+  if (w.endsWith('ed')) add(stems(w.slice(0, -2)), 'dạng -ed: đã … / bị …');
+  if (w.endsWith('ing')) add(stems(w.slice(0, -3)), 'đang …');
+  if (w.endsWith('er')) for (const b of stems(w.slice(0, -2))) if (b.length >= 3) tries.push([b, ADJ.has(b) ? 'hơn (so sánh)' : 'người hoặc vật làm việc này']);
+  if (w.endsWith('est')) add(stems(w.slice(0, -3)).filter((b) => ADJ.has(b)), 'nhất (so sánh)');
+  if (w.endsWith('ily')) add([w.slice(0, -3) + 'y'], 'một cách …');
+  if (w.endsWith('ly')) add([w.slice(0, -2)], 'một cách …');
   return tries;
+}
+
+// ---- (01/12, review bug 9) two patterns need more than a regular expression
+const WORDS = /[A-Za-z\u00c0-\u00ff]+(?:'[A-Za-z]+)?/g;
+const NOT_VERB_ED = new Set('need red bed seed feed speed weed shed hundred indeed tired excited scared worried bored interested surprised pleased crowded wicked sacred greed breed bleed deed reed sled naked'.split(' '));
+const SURE_PAST = new Set('went gave took broke came said saw was were did ran flew fell blew knew thought wrote hid kept slept built woke spoke ate stole became brought'.split(' '));
+const MAYBE_PAST = new Set('found lost made had got told heard won left'.split(' '));
+const BEFORE_NOT_PAST = new Set("am is are was were be been being have has had get gets got feel feels look looks seem seems the a an my your his her our their its this that these those very so too turn go on to i'm you're he's she's it's we're they're i've you've we've they've haven't hasn't isn't aren't wasn't weren't".split(' '));
+const SKIP = new Set(['not', 'just', 'already', 'never', 'ever', 'all', 'still']);
+/** Is there a verb in the simple past? Not "need" or "red"; not a passive or perfect ("is locked", "has found"); not "the locked gate". */
+export function hasPast(text, known = () => true) {
+  const t = (String(text).toLowerCase().match(WORDS) || []);
+  for (let i = 0; i < t.length; i++) {
+    const w = t[i]; if (SURE_PAST.has(w)) return true;
+    const regular = w.length > 4 && w.endsWith('ed') && !NOT_VERB_ED.has(w) && stems(w.slice(0, -2)).some((b) => b.length >= 3 && known(b));
+    if (!regular && !MAYBE_PAST.has(w)) continue;
+    let k = i - 1; while (k >= 0 && SKIP.has(t[k])) k--;
+    if (k < 0 && w !== 'left') { if (regular) return true; continue; }
+    if (k >= 0 && !BEFORE_NOT_PAST.has(t[k])) return true;
+  }
+  return false;
+}
+/** "the biggest", "the most careful", "the best": never "the forest", "the west", "the chest". */
+export function hasSuperlative(text) {
+  const t = String(text).toLowerCase();
+  if (/\bthe (most \w+|best|worst)\b/.test(t)) return true;
+  for (const m of t.matchAll(/\bthe (?:very )?(\w+)est\b/g)) if (stems(m[1]).some((b) => ADJ.has(b))) return true;
+  return false;
 }
 
 /** Sentence patterns: the first ones that match explain the shape of the line (at most four are shown). */
@@ -65,34 +106,43 @@ export const PATTERNS = [
   { re: /\b(want|wants|wanted|would like|'d like) to\b/i, name: 'want to + động từ', vi: 'want to + động từ = MUỐN làm gì. Would like to = muốn (lịch sự hơn).' },
   { re: /\b(like|likes|love|loves|enjoy|enjoys|hate|hates) \w+ing\b/i, name: 'like + V-ing', vi: 'like / love / enjoy / hate + động từ-ing = thích / rất thích / ghét LÀM gì.' },
   { re: /\b\w+er than\b|\bmore \w+ than\b|\bless \w+ than\b/i, name: 'So sánh hơn', vi: 'Tính từ-er + than / more + tính từ + than = … HƠN …. Ví dụ: bigger than = to hơn.' },
-  { re: /\bthe (\w+est|most \w+|best|worst)\b/i, name: 'So sánh nhất', vi: 'the + tính từ-est / the most + tính từ = … NHẤT. Ví dụ: the biggest = to nhất.' },
+  { test: (t) => hasSuperlative(t), name: 'So sánh nhất', vi: 'the + tính từ-est / the most + tính từ = … NHẤT. Ví dụ: the biggest = to nhất.' },
   { re: /\bif\b/i, name: 'Câu điều kiện If', vi: 'If + việc A, việc B = NẾU A thì B.' },
   { re: /\bbecause\b/i, name: 'because', vi: 'because = BỞI VÌ, nối lý do vào câu.' },
   { re: /\b(but)\b/i, name: 'but', vi: 'but = NHƯNG, nối hai ý trái ngược nhau.' },
-  { re: /\b(\w+ed|went|found|gave|took|lost|broke|came|said|told|saw|made|had|got|was|were|did|left|ran|flew|fell|blew|won|knew|thought|heard|wrote|hid|kept|slept|built)\b/i, name: 'Quá khứ đơn', vi: 'Động từ ở QUÁ KHỨ (thêm -ed hoặc dạng riêng: go→went, find→found…) = việc ĐÃ xảy ra và đã kết thúc.' },
+  { test: (t, known) => hasPast(t, known), name: 'Quá khứ đơn', vi: 'Động từ ở QUÁ KHỨ (thêm -ed hoặc dạng riêng: go→went, find→found…) = việc ĐÃ xảy ra và đã kết thúc.' },
   { re: /\b(don't|doesn't|didn't|isn't|aren't|wasn't|weren't|can't|cannot|won't|not|never|no)\b/i, name: 'Câu phủ định', vi: 'Có not / n\'t / never / no = câu PHỦ ĐỊNH (không …). don\'t = do not, can\'t = cannot.' },
   { re: /^(please )?(go|come|find|take|bring|look|help|follow|catch|run|talk|tell|give|put|try|open|read|listen|say|keep|be|don't|stay|wait|press|use|answer|choose|walk|stand|remember|show|get|fight|defeat|ask|meet|visit|learn|turn|cross|sit|hurry)\b/i, name: 'Câu mệnh lệnh / lời nhờ', vi: 'Câu BẮT ĐẦU bằng động từ = lời bảo, lời khuyên hoặc lời nhờ (Hãy …). Thêm please cho lịch sự. Don\'t + động từ = Đừng ….' },
-  { re: /\b\w+'s\b(?! (a|an|the|not|very|so|my|your|\w+ing)\b)/i, name: "Sở hữu 's", vi: "Tên + 's = CỦA người đó. Ví dụ: Tom's letter = lá thư của Tom. (it's / that's / there's là viết tắt của … is.)" },
+  { re: /\b(?!(?:it|that|there|let|he|she|what|who|where|here|how|one)'s\b)[A-Za-z]+'s\b(?! (a|an|the|not|very|so|my|your|\w+ing)\b)/i, name: "Sở hữu 's", vi: "Tên + 's = CỦA người đó. Ví dụ: Tom's letter = lá thư của Tom. (it's / that's / there's là viết tắt của … is.)" },
 ];
 
-const TOKEN = /[A-Za-z]+(?:'[A-Za-z]+)?/g;
-/** en: the English line; gloss: Map(lower-case word or phrase -> Vietnamese) of the grade's unit words. */
-export function explain(en, gloss = new Map()) {
-  const text = String(en || '').replace(/_+/g, ' … '), words = [], seen = new Set(), unknown = [];
-  const toks = text.match(TOKEN) || [];
+/** en: the English line; gloss: Map(lower-case word or phrase -> Vietnamese) of the grade's unit words; names: the child's own name
+ *  (and any other name of this game not in NAMES). (01/12, review bug 9) A word is a NAME when it is written with a capital letter and
+ *  (a) it is one of the known names, or (b) it stands in the MIDDLE of a sentence and is in no dictionary. A word at the start of a
+ *  sentence that no dictionary knows is shown as unknown ("ask your parents"), never as a name: "Maybe" was called a name.
+ *  The child's name wins over the dictionary ("Hi, An!" is not the article "an") unless it starts a sentence and a word follows it. */
+export function explain(en, gloss = new Map(), names = []) {
+  const text = String(en || '').replace(/_+/g, ' … '), words = [], seen = new Set(), unknown = [], own = new Set(names);
+  const found = [...text.matchAll(WORDS)], toks = found.map((m) => m[0]);
+  const known = (x) => gloss.has(x) || DICT.has(x);
   for (let i = 0; i < toks.length; i++) {
     // unit phrases first ("pencil case"), longest first
     let hit = null;
     for (let n = 3; n >= 2 && !hit; n--) { const ph = toks.slice(i, i + n).join(' ').toLowerCase(); if (toks.length - i >= n && gloss.has(ph)) hit = { w: ph, vi: gloss.get(ph), src: 'unit', n }; }
     if (hit) { if (!seen.has(hit.w)) { seen.add(hit.w); words.push(hit); } i += hit.n - 1; continue; }
-    const raw = toks[i], w = raw.toLowerCase(); if (seen.has(w)) continue; seen.add(w);
+    const raw = toks[i], w = raw.toLowerCase(), at = found[i].index, before = text.slice(0, at).trimEnd(), after = text.slice(at + raw.length);
+    const first = before === '' || /[.!?…:"“(]$/.test(before), capital = /^[A-Z]/.test(raw), bare = raw.replace(/'s$/, '');
+    if (raw.length === 1 && w !== 'a' && w !== 'i') continue;      // a key to press (E, W) or a letter of a spelling game
+    const isOwn = own.has(bare) && (!first || !/^ [a-z]/.test(after) || /^ (is|are|was|can|will|has|had|does|did|says|said|and)\b/.test(after));
+    if (capital && (isOwn || (NAMES.has(bare) && !(first && known(w) && /^ [a-z]/.test(after))))) { if (!seen.has(raw)) { seen.add(raw); words.push({ w: raw, vi: 'tên riêng (người, nơi chốn)', src: 'name' }); } continue; }
+    if (seen.has(w)) continue; seen.add(w);
     if (gloss.has(w)) { words.push({ w, vi: gloss.get(w), src: 'unit' }); continue; }
     if (DICT.has(w)) { words.push({ w, vi: DICT.get(w), src: 'dict' }); continue; }
-    const b = base(w).find(([x]) => x.length > 1 && (gloss.has(x) || DICT.has(x)));
+    const b = base(w).find(([x]) => known(x));
     if (b) { words.push({ w, vi: `${gloss.get(b[0]) || DICT.get(b[0])} (${b[1]}; từ gốc: ${b[0]})`, src: gloss.has(b[0]) ? 'unit' : 'dict' }); continue; }
-    if (/^[A-Z]/.test(raw)) { words.push({ w: raw, vi: 'tên riêng (người, nơi chốn)', src: 'name' }); continue; }
+    if (capital && !first) { words.push({ w: raw, vi: 'tên riêng (người, nơi chốn)', src: 'name' }); continue; }
     unknown.push(w); words.push({ w, vi: '', src: 'none' });
   }
-  const notes = PATTERNS.filter((p) => p.re.test(text)).slice(0, 4).map(({ name, vi }) => ({ name, vi }));
+  const notes = PATTERNS.filter((p) => (p.test ? p.test(text, known) : p.re.test(text))).slice(0, 4).map(({ name, vi }) => ({ name, vi }));
   return { words, notes, unknown };
 }
