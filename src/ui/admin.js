@@ -60,10 +60,11 @@ export class AdminPanel {
   }
   /** (02/12, review step 4.1) How each child's time was really spent, today and over the last seven days (core/playtime.js). */
   timeRows() {
-    const kids = (this.api.profiles ? this.api.profiles() : []).filter((o) => !o.admin), today = Playtime.dayKey();
-    const cell = (r) => `<td><b>${r.total}</b> phút</td>${Playtime.KINDS.map((k) => `<td>${r.minutes[k]}</td>`).join('')}<td><b>${r.total ? r.learn + ' %' : '–'}</b></td>`;
-    const rows = kids.map((o) => { const r = Playtime.report(o, today); return `<tr><td rowspan="2"><b>${o.name}</b><br><small>lớp ${o.grade} · cấp ${o.stats.level}</small></td><td>Hôm nay</td>${cell(r.today)}</tr><tr><td>7 ngày (${r.days} ngày có chơi)</td>${cell(r.week)}</tr>`; }).join('');
-    return `<h4>⏱ Thời gian chơi thật của từng bé (phút; không tính lúc bé rời máy quá ${Playtime.IDLE_AFTER} giây)</h4>` + (kids.length ? `<table class="adtime" style="border-collapse:collapse;font-size:13px"><tr><th></th><th></th><th>Tổng</th>${Playtime.KINDS.map((k) => `<th style="padding:2px 6px">${Playtime.KIND_VI[k]}</th>`).join('')}<th>Phần tiếng Anh</th></tr>${rows}</table><small>"Phần tiếng Anh" = (trả lời câu hỏi + đọc lời thoại) / tổng. Mục tiêu của game là khoảng 30 %. Bảng đếm từ bản cập nhật ngày 02/12.</small>` : '<small>Chưa có bé nào.</small>');
+    const kids = (this.api.profiles ? this.api.profiles() : []).filter((o) => !o.admin), today = Playtime.dayKey(), ICON = { learn: '❓ trả lời', read: '📖 đọc', fight: '⚔ đánh quái', game: '🎮 mini game', home: '🏠 trong nhà', walk: '🚶 đi lại' };
+    // the panel is narrow: two lines of words for a child, not a wide table
+    const line = (name, r) => `<div><b>${name}:</b> ${r.total} phút${r.total ? ` · <b>tiếng Anh ${r.learn} %</b><br><small>${Playtime.KINDS.map((k) => `${ICON[k]} ${r.minutes[k]}`).join(' · ')}</small>` : ''}</div>`;
+    const rows = kids.map((o) => { const r = Playtime.report(o, today); return `<div class="kid" style="margin:6px 0"><b>${o.name}</b> <small>(lớp ${o.grade} · cấp ${o.stats.level})</small>${line('Hôm nay', r.today)}${line(`7 ngày, ${r.days} ngày có chơi`, r.week)}</div>`; }).join('');
+    return `<h4>⏱ Thời gian chơi thật của từng bé (phút; không tính lúc bé rời máy quá ${Playtime.IDLE_AFTER} giây)</h4><div class="adtime">${rows || '<small>Chưa có bé nào.</small>'}</div><small>"Tiếng Anh" = (trả lời câu hỏi + đọc lời thoại) / tổng; mục tiêu của game là khoảng 30 %. Bảng đếm từ bản cập nhật ngày 02/12.</small>`;
   }
   /** (27/11, turn 73) The daily copies of the save (desktop app): pick a day, see the children in it, take one child back. */
   backupRows() {
