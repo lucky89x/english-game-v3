@@ -2,7 +2,7 @@
 // Layout: { version, last, profiles: [{ id, name, grade, unit, created, quests, flags, words, skills, stats }] }
 import { rankHp, buddyHp } from './saga.js';
 import { powers } from './skills.js';
-import { expNeed, expTo, levelCap, expFactor, capGoldFactor, scaleExp } from './progress.js';
+import { expNeed, expTo, levelCap, expFactor, capGoldFactor, scaleExp, MAX_LEVEL } from './progress.js';
 export { expNeed, expTo, scaleExp };      // (24/11) the curve moved to progress.js, next to the level caps
 export const SAVE_VERSION = 2;
 export const KEY = 'english-quest-web';
@@ -56,7 +56,12 @@ export function load(storage = globalThis.localStorage) {
   const local = storage === globalThis.localStorage, d = local ? desk() : null;
   const fileRaw = () => { try { return d ? d.readSave() : ''; } catch { return ''; } };
   const raw = get(storage, KEY), main = parse(raw);
-  if (main) { goodText = raw; return main; }
+  if (main) {
+    // (02/12, review bug 13) when the page storage was full, only the desktop FILE got the last saves: the newer of the two wins (store.seq)
+    const fRaw = d ? fileRaw() : '', file = fRaw && fRaw !== raw ? parse(fRaw) : null;
+    if (file && (Number(file.seq) || 0) > (Number(main.seq) || 0)) { loadInfo.recovered = 'newer-file'; put(storage, KEY, fRaw); goodText = fRaw; return file; }
+    goodText = raw; return main;
+  }
   if (raw) put(storage, KEY + '.corrupt', raw);          // unreadable (broken, or written by a newer game): keep it for a rescue
   const bakRaw = raw ? get(storage, KEY + '.bak') : null, bak = parse(bakRaw);
   if (bak) { loadInfo.recovered = 'bak'; put(storage, KEY, bakRaw); goodText = bakRaw; return bak; }
@@ -66,6 +71,7 @@ export function load(storage = globalThis.localStorage) {
   return emptyStore();
 }
 export function persist(store, storage = globalThis.localStorage) {
+  store.seq = (Number(store.seq) || 0) + 1;      // (02/12, review bug 13) every save has a number: load() can tell which copy is the newer
   const text = JSON.stringify(store), old = get(storage, KEY);
   if (old && old !== text && (old === goodText || parse(old))) put(storage, KEY + '.bak', old);          // keep the last GOOD save (never a broken one)
   let err = null; try { storage.setItem(KEY, text); goodText = text; } catch (e) { err = e; }
@@ -153,10 +159,13 @@ export function payIn(profile, region, exp, gold = 0) {
   try { const e = atCap(profile) ? 0 : Math.max(0, Math.round(Number(exp) || 0)), g = gold ? capGold(profile, gold) : 0; addExp(profile, e); profile.stats.gold = (profile.stats.gold || 0) + g; return { e, gold: g }; }
   finally { profile.region = here; }
 }
+const dayNow = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);      // the local day number, as core/review.js counts it
 /** (24/11) Gold of a monster or a quest for this hero: full below the map's top level; at the top level half, fading to none with every reward
  *  taken there (`profile.capN[cap]` counts them; a new map has a new cap, so the gold comes back). */
-export function capGold(profile, gold) {
+export function capGold(profile, gold, day = dayNow()) {
   if (!gold || !atCap(profile)) return gold;
-  const cap = levelCap(profile), n = ((profile.capN || (profile.capN = {}))[cap]) || 0; profile.capN[cap] = n + 1;
+  const cap = levelCap(profile); if (cap >= MAX_LEVEL) return gold;      // (02/12, review bug 16) the last level of the game has no next map to send the child to: full gold
+  if (profile.capDay !== day) { profile.capDay = day; profile.capN = {}; }      // … and the count starts again every day (it never came back)
+  const n = ((profile.capN || (profile.capN = {}))[cap]) || 0; profile.capN[cap] = n + 1;
   return Math.round(gold * capGoldFactor(n));
 }

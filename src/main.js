@@ -220,7 +220,7 @@ const ownLook = async (name) => { const g = await animatedModel(name); g.scene.t
 const faceTex = async (name) => { const t = await texLoader.loadAsync(`./assets/tex/ngoc_face_${name}.png`); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; return t; };
 
 const ui = new UI(), store = Save.load();
-if (Save.loadInfo.recovered || Save.loadInfo.lost) setTimeout(() => ui.toast(Save.loadInfo.lost ? '⚠ Không đọc được bản lưu cũ (đã cất riêng, chưa xoá). Báo bố mẹ trước khi tạo người chơi mới!' : '⚠ Bản lưu bị lỗi: đã khôi phục từ bản sao gần nhất.'), 1500);
+if ((Save.loadInfo.recovered && Save.loadInfo.recovered !== 'newer-file') || Save.loadInfo.lost) setTimeout(() => ui.toast(Save.loadInfo.lost ? '⚠ Không đọc được bản lưu cũ (đã cất riêng, chưa xoá). Báo bố mẹ trước khi tạo người chơi mới!' : '⚠ Bản lưu bị lỗi: đã khôi phục từ bản sao gần nhất.'), 1500);
 let profile = null, quest = null, story = null, world = null, player = null, cam = null, tom = null, sam = null, ben = null, pip = null, crystals = null, minimap = null, letterProp = null, itemProps = {}, friends = [], mini = null, wild = null, arcade = null, chests = null, spots = null, unitCards = [], cardOfFn = () => null;
 let shopWin = null, walkers = null, talkW = -1, touch = null, quality = localStorage.getItem('eq-quality') || 'medium', perfOn = false, started = false, switching = false, wordIds = {}, jarKey = '';
 const keys = new Set();

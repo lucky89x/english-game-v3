@@ -2098,6 +2098,37 @@ test('leaving the home hides its tool bar at once (it waited for the next frame:
   const h = srcOf('ui/home.js'), close = h.slice(h.indexOf('  close() { if (!this.inside) return;'), h.indexOf('  key(code) {'));
   assert.ok(close.includes("this.tools.classList.remove('on');") && close.indexOf("this.tools.classList.remove('on');") < close.indexOf('this.api.onClose()'));
 });
+// Bugs 13 and 16 (02/12).
+test('review bug 16: at the last level of the game gold is paid in full; at the top of an earlier map the fading starts again every day', async () => {
+  const S = await import('../src/core/save.js'), P = await import('../src/core/progress.js');
+  const p = S.newProfile('An', 6); p.region = 'village'; p.stats.level = 5; assert.equal(S.atCap(p), true);
+  assert.equal(S.capGold(p, 100, 500), 50); for (let k = 0; k < 40; k++) S.capGold(p, 100, 500); assert.equal(S.capGold(p, 100, 500), 0, 'after thirty rewards in one day: none');
+  assert.equal(S.capGold(p, 100, 501), 50, 'the next day it starts at half again'); assert.equal(p.capDay, 501);
+  const old = S.newProfile('Bi', 6); old.region = 'village'; old.stats.level = 5; old.capN = { 5: 99 }; assert.equal(S.capGold(old, 100, 777), 50, 'a save from before (a full counter, no day): the count starts again');
+  const top = S.newProfile('Cu', 8); top.region = 'dream'; top.stats.level = P.MAX_LEVEL; Object.assign(top.flags, { map2: true, forest_open: true }); assert.equal(P.levelCap(top), P.MAX_LEVEL);
+  for (let k = 0; k < 60; k++) assert.equal(S.capGold(top, 100, 500), 100, 'level 70: full gold, however many rewards');
+});
+test('review bug 13: every save has a number, and the desktop file wins over the page storage when it is the newer one', async () => {
+  const S = await import('../src/core/save.js');
+  const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => m.delete(k), m }; };
+  const st = mem(), store = S.load(st); assert.equal(store.seq, undefined); store.profiles.push(S.newProfile('An', 6)); S.persist(store, st); assert.equal(store.seq, 1); S.persist(store, st); assert.equal(store.seq, 2);
+  assert.equal(S.load(st).seq, 2, 'the number is kept in the save'); assert.equal(S.load(st).profiles[0].name, 'An');
+  const c = srcOf('core/save.js'), load = c.slice(c.indexOf('export function load('), c.indexOf('export function persist('));
+  assert.ok(load.includes("(Number(file.seq) || 0) > (Number(main.seq) || 0)") && load.includes("loadInfo.recovered = 'newer-file'"), 'the newer copy is taken');
+  assert.ok(load.indexOf('const fRaw = d ? fileRaw()') < load.indexOf('goodText = raw; return main;'), 'the file is looked at before the page storage is trusted');
+  assert.ok(srcOf('main.js').includes("Save.loadInfo.recovered !== 'newer-file'"), 'taking the newer file is not announced as a broken save');
+  // the real thing: the page storage is full, so only the file gets the next save; the next start reads the file
+  const files = []; globalThis.eqDesktop = { readSave: () => files[files.length - 1] || '', writeSave: (t) => files.push(t) };
+  const realLS = globalThis.localStorage, m2 = new Map(); let full = false; const ls = { getItem: (k) => (m2.has(k) ? m2.get(k) : null), setItem: (k, v) => { if (full && k === S.KEY) throw new Error('QuotaExceededError'); m2.set(k, String(v)); } };
+  Object.defineProperty(globalThis, 'localStorage', { value: ls, configurable: true });
+  try {
+    const a = S.load(); a.profiles.push(S.newProfile('An', 6)); a.profiles[0].stats.level = 3; S.persist(a);
+    full = true; a.profiles[0].stats.level = 9; assert.throws(() => S.persist(a), 'the page storage refuses, the game is told'); assert.equal(JSON.parse(files[files.length - 1]).profiles[0].stats.level, 9, 'the file has the new save');
+    assert.equal(JSON.parse(ls.getItem(S.KEY)).profiles[0].stats.level, 3, 'the page storage still holds the old one');
+    const back = S.load(); assert.equal(back.profiles[0].stats.level, 9, 'the newer file wins (it was the old page copy, which then overwrote the file)'); assert.equal(S.loadInfo.recovered, 'newer-file');
+    full = false; S.persist(back); assert.equal(S.load().profiles[0].stats.level, 9); assert.equal(S.loadInfo.recovered, '', 'both copies agree again');
+  } finally { delete globalThis.eqDesktop; if (realLS) Object.defineProperty(globalThis, 'localStorage', { value: realLS, configurable: true }); else delete globalThis.localStorage; }
+});
 // Bugs 22 and 23 (01/12).
 test('review bug 22 and 23: what a region leaves on the graphics card is freed; the world behind a mini game board is drawn sparsely', () => {
   const m = srcOf('main.js'), w = srcOf('world/index.js');
