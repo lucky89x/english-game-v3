@@ -79,3 +79,9 @@
 (al) **thanh máu và nhãn cấp của quái**: thanh máu chỉ hiện khi quái bị thương hoặc cách bé dưới 7 m; nhãn cấp hiện dưới 16 m (trùm luôn hiện); cả hai nhỏ hơn trước.
 
 (am) ra khỏi nhà thì thanh công cụ của nhà ẩn ngay.
+
+(an) **(lượt 93) bảng săn ba vùng đầu cũng có việc phải đọc**, đặt ở cuối danh sách: Làng việc thứ năm (tìm con quái được tả); Rừng việc thứ năm (mang về 3 đèn lồng) và thứ sáu (tìm con quái); Cảng việc thứ tư (mang về 3 lưỡi câu) và thứ năm (tìm con quái). Luật như ở vùng 4–12 (mục ad). Việc đầu tiên của mọi bảng vẫn là "hạ N con".
+
+(ao) **vàng ở trần cấp** (sửa lỗi 16): ở cấp 70 vàng trả đủ; ở trần cấp của các vùng trước vàng vẫn còn một nửa rồi giảm dần theo từng phần thưởng, nhưng bộ đếm đặt lại mỗi ngày (trước đây giảm về 0 và không bao giờ hồi).
+
+(ap) **bản lưu** (sửa lỗi 13): mỗi lần lưu có số thứ tự `seq`; khi mở game, nếu file trên máy (bản .exe) có số lớn hơn bản trong bộ nhớ trang thì lấy file.

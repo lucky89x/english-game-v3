@@ -537,6 +537,22 @@ export const LAND_READ = {
   ],
 };
 for (const [land, [f, s]] of Object.entries(LAND_READ)) { LAND_HUNTS[land][1] = f; LAND_HUNTS[land][2] = s; }
+/** (02/12, turn 93) The first three maps get reading jobs too, late in their lists (the first jobs stay "beat N of <name>": a beginner
+ *  learns the board with them): one in the village, two in the forest, two in the harbour. Same two kinds, same rules. */
+export const EARLY_READ = {
+  village: { 4: S('imp', 'Something is burning the grass! It is a fire monster. It is level 5 and it lives in the east. Find it and break three.', 'Something keeps burning the grass beyond the orchard. It is a fire monster of level 5 that lives in the east of the valley. Could you find it and break three of them?') },
+  forest: {
+    4: F('wisp', 'lantern', 'chiếc đèn lồng', 'Three lanterns are missing from the camp! The thief is a thunder monster. It is level 12 and it lives in the south. Please bring the lanterns back.', 'Three lanterns have gone from the camp. The thieves are thunder monsters of level 12 that live in the south of the forest. Could you bring the lanterns back?'),
+    5: S('fox', 'Something runs through the camp at night! It is a fire monster. It is level 14 and it lives in the north-west. Find it and stop three.', 'Something has been running through the camp at night and burning the ropes. It is a level 14 fire monster that lives in the north-west of the forest. Could you find it and stop three of them?'),
+  },
+  harbor: {
+    3: F('crab', 'fishing hook', 'lưỡi câu', 'Three fishing hooks are missing! The thief is an ice monster. It is level 5 and it lives in the south. Please bring the hooks back.', 'Three fishing hooks have disappeared from the pier. The thieves are ice monsters of level 5 that live in the south of the harbour. Could you bring them back?'),
+    4: S('gull', 'Something is stealing our fish! It is a wind monster. It is level 8 and it lives in the north. Find it and chase away three.', 'Something keeps stealing fish from our baskets. It is a wind monster of level 8 that lives in the north of the harbour. Could you find it and chase three away?'),
+  },
+};
+for (const [list, jobs] of [[HUNTS, EARLY_READ.village], [FOREST_HUNTS, EARLY_READ.forest], [HARBOR_HUNTS, EARLY_READ.harbor]]) for (const [k, q] of Object.entries(jobs)) {
+  const m = MONSTERS[q.kind], n = (q.type === 'fetch' ? q.need / q.drop : q.need) * 1.25; q.exp = Math.round(m.exp * n * 1.3); q.gold = Math.round(m.gold * n * 1.6 / 5) * 5 || 5; list[Number(k)] = q;
+}
 // a job that makes the child read pays a quarter more; a fetch job is paid for the monsters it takes on average (need / drop)
 for (const list of Object.values(LAND_HUNTS)) for (const h of list) { const m = MONSTERS[h.kind], n = (h.type === 'fetch' ? h.need / h.drop : h.need) * (h.type ? 1.25 : 1); h.exp = Math.round(m.exp * n * 1.3); h.gold = Math.round(m.gold * n * 1.6 / 5) * 5 || 5; }
 export const huntsOf = (region) => (LAND_HUNTS[region] || (region === 'forest' ? FOREST_HUNTS : region === 'harbor' ? HARBOR_HUNTS : HUNTS));

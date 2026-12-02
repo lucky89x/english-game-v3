@@ -2129,6 +2129,27 @@ test('review bug 13: every save has a number, and the desktop file wins over the
     full = false; S.persist(back); assert.equal(S.load().profiles[0].stats.level, 9); assert.equal(S.loadInfo.recovered, '', 'both copies agree again');
   } finally { delete globalThis.eqDesktop; if (realLS) Object.defineProperty(globalThis, 'localStorage', { value: realLS, configurable: true }); else delete globalThis.localStorage; }
 });
+test('the boards of the first three maps have reading jobs too, late in their lists: one in the village, two in the forest, two in the harbour', async () => {
+  const R = await import('../src/core/rules.js'), Z = await import('../src/core/zones.js'), { explain: ex } = await import('../src/core/explain.js');
+  const kinds = (list) => list.map((h) => h.type || 'hunt').join(' ');
+  assert.equal(kinds(R.HUNTS), 'hunt hunt hunt hunt spot hunt'); assert.equal(kinds(R.FOREST_HUNTS), 'hunt hunt hunt hunt fetch spot hunt'); assert.equal(kinds(R.HARBOR_HUNTS), 'hunt hunt hunt fetch spot hunt');
+  for (const [reg, list] of [['village', R.HUNTS], ['forest', R.FOREST_HUNTS], ['harbor', R.HARBOR_HUNTS]]) for (const q of list.filter((h) => h.type)) {
+    const m = R.MONSTERS[q.kind], z = Z.ZONES[reg].find((x) => x.kind === q.kind), where = R.compassOf(z.x, z.z); assert.ok(z.n >= q.need && q.exp > 0 && q.gold > 0, reg);
+    const twins = Z.ZONES[reg].filter((x) => { const o = R.MONSTERS[x.kind]; return o.level === m.level && o.el === m.el && R.compassOf(x.x, x.z) === where; });
+    assert.equal(twins.length, 1, `${reg} ${q.kind}: element, level and place name one hunting ground only`);
+    for (const t of Object.values(q.en)) {
+      assert.ok(t.includes('level ' + m.level) && new RegExp('\\b' + m.el + '\\b').test(t) && t.includes('the ' + where), `${reg} ${q.kind}: ${t}`);
+      for (const w of m.name.toLowerCase().split(' ')) assert.ok(!new RegExp('\\b' + w + 's?\\b', 'i').test(t), `${reg} ${q.kind}: the description must not say "${w}"`);
+      assert.deepEqual(ex(t).unknown, [], t);
+    }
+    assert.ok(!R.huntVi(q, m.name).includes(m.name));
+  }
+  // the same for the nine lands: a description names one ground only
+  for (const [land, list] of Object.entries(R.LAND_HUNTS)) for (const q of list.filter((h) => h.type)) { const m = R.MONSTERS[q.kind], z = Z.ZONES[land].find((x) => x.kind === q.kind), where = R.compassOf(z.x, z.z);
+    assert.equal(Z.ZONES[land].filter((x) => { const o = R.MONSTERS[x.kind]; return o.level === m.level && o.el === m.el && R.compassOf(x.x, x.z) === where; }).length, 1, land + ' ' + q.kind); }
+  // the first job of every board is still a plain one (the browser tests and a beginner start there)
+  for (const list of [R.HUNTS, R.FOREST_HUNTS, R.HARBOR_HUNTS]) assert.equal(list[0].type, undefined);
+});
 // Bugs 22 and 23 (01/12).
 test('review bug 22 and 23: what a region leaves on the graphics card is freed; the world behind a mini game board is drawn sparsely', () => {
   const m = srcOf('main.js'), w = srcOf('world/index.js');
