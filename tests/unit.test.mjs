@@ -2071,6 +2071,29 @@ test('review step 5.1 (rest): a monster\'s health bar, badge and level tag are s
   assert.ok(c.includes('m.bar.scale.x = Math.max(0.001, m.hp / m.def.hp) * BAR_W;'), 'a full bar is as wide as its dark back');
   assert.ok(c.includes('const show = m.hp < m.def.hp || d < BAR_NEAR;') && c.includes('m.lvTag.visible = show || m.boss || d < TAG_NEAR;'), 'a hurt monster always shows its bar; a guard always shows its level');
 });
+// Step 4.5 (02/12): one page of a story a day, and the weekend fair.
+test('review step 4.5: Mai reads one page of the story a day (two levels, one question), and learning pays more at the weekend', async () => {
+  const SR = await import('../src/core/serial.js'), { explain: ex } = await import('../src/core/explain.js');
+  assert.equal(SR.STORY.pages.length, 14);
+  for (const [n, g] of SR.STORY.pages.entries()) {
+    assert.ok(g.easy.length >= 1 && g.easy.length <= 2 && g.hard.length >= 1 && g.hard.length <= 2, 'page ' + (n + 1)); assert.ok(g.easy.join(' ').length < g.hard.join(' ').length, 'the hard page is the longer one');
+    assert.equal(new Set(g.ask.options).size, 3); assert.ok(/\?$/.test(g.ask.q));
+    for (const t of [...g.easy, ...g.hard, g.ask.q, ...g.ask.options]) { assert.ok(t.length <= 200, 'fits the talk box: ' + t); assert.ok(!/[àáảãạăâđêôơư]/i.test(t)); assert.deepEqual(ex(t).unknown, [], t); }
+    for (let k = 0; k < 5; k++) { const q = SR.storyQuestion(n); assert.equal(q.options[q.a], g.ask.options[0]); }
+    assert.deepEqual(SR.pageOf(n, 6).lines, g.easy); assert.deepEqual(SR.pageOf(n, 8).lines, g.hard); assert.equal(SR.pageOf(n, 6).no, n + 1);
+  }
+  // one page a day, in order, none after the last; an old save has no record
+  const p = {}; assert.equal(SR.pageDue(p, 100), 0); assert.equal(SR.turnPage(p, 100), true); assert.equal(SR.pageDue(p, 100), -1, 'not twice a day'); assert.equal(SR.turnPage(p, 100), false);
+  assert.equal(SR.pageDue(p, 101), 1); for (let d = 101; d < 101 + 13; d++) assert.equal(SR.turnPage(p, d), true); assert.equal(p.serial.n, 14); assert.equal(SR.pageDue(p, 500), -1, 'the story is over');
+  assert.equal(SR.pageOf(14, 6), null);
+  // the fair: Saturday and Sunday
+  assert.equal(SR.fairBoost(new Date(2026, 11, 5)), 1.5); assert.equal(SR.fairBoost(new Date(2026, 11, 6)), 1.5); assert.equal(SR.fairBoost(new Date(2026, 11, 2)), 1); assert.equal(SR.isWeekend(new Date(2026, 11, 4)), false);
+  const m = srcOf('main.js');
+  assert.ok(m.includes("navigator.webdriver && !/[?&]fair=1/.test(location.search) ? 1 : Serial.fairBoost(new Date())"), 'the automatic tests see an ordinary day');
+  assert.equal(m.split('* fair()').length - 1, 5, 'the lesson, the game gate, the bubbles, the chests and every learnPay');
+  assert.ok(m.includes("b.id === 'mai' ? Serial.pageDue(profile, Review.today()) : -1") && m.includes('else if (k === 2 && story) storyPage(who, pageNo);'), 'only Mai, once a day');
+  assert.ok(m.indexOf('...(story ? [story] : [])') < m.indexOf("'See you! · Tạm biệt'], base = job ? 0 : -1;"), 'the story line stands before the goodbye: the chat and the walk keep their numbers');
+});
 // Bugs 22 and 23 (01/12).
 test('review bug 22 and 23: what a region leaves on the graphics card is freed; the world behind a mini game board is drawn sparsely', () => {
   const m = srcOf('main.js'), w = srcOf('world/index.js');

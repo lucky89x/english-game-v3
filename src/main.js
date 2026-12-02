@@ -67,6 +67,7 @@ import { tierOf } from './core/tiers.js';
 import { gameFee, levelCap, LEARN, learnExp, WORD_PAY } from './core/progress.js';
 import * as Drops from './core/drops.js';
 import * as Playtime from './core/playtime.js';
+import * as Serial from './core/serial.js';
 import { DICT } from './core/explain.js';
 import { fireflies } from './ui/lantern/fireflies.js';
 import { vault } from './ui/lantern/vault.js';
@@ -300,7 +301,7 @@ let saveWarned = false;
 function save() { if (!profile) return; store.last = profile.id; profile.region = L.NAME; try { Save.persist(store); saveWarned = false; } catch (e) { console.warn('save failed', e); if (!saveWarned) { saveWarned = true; ui.toast('⚠ Chưa lưu được tiến độ (bộ nhớ trình duyệt đầy hoặc bị chặn). Báo bố mẹ nhé!'); } } }
 addEventListener('beforeunload', () => { if (started && !(tailor && tailor.open)) save(); });
 // (02/12, review step 4.1) the last key, click or mouse move: time without any is not counted as play (core/playtime.js)
-let inputAt = performance.now(), timeSaveT = 0;
+let inputAt = performance.now(), timeSaveT = 0, fairSaid = false;
 for (const ev of ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart']) addEventListener(ev, () => { inputAt = performance.now(); }, { passive: true, capture: true });
 
 const NOTES = {      // short English objectives for the village chain
@@ -692,7 +693,7 @@ function wordLesson(land, who) {
   const finish = () => {
     // (30/11, review bug 15) the EXP of the right answers is paid HERE, together with the stamp of the day: paid answer by answer, a lesson
     // left before its last question could be taken again for the same EXP
-    gained = right + gRight > 0 && !Save.atCap(profile) ? learnExp(profile.stats.level, LEARN.lesson * (right + gRight)) : 0; Save.addExp(profile, gained);
+    gained = right + gRight > 0 && !Save.atCap(profile) ? learnExp(profile.stats.level, LEARN.lesson * (right + gRight) * fair()) : 0; Save.addExp(profile, gained);
     (profile.lessonDay || (profile.lessonDay = {}))[land] = Review.today(); (profile.lessons || (profile.lessons = {}))[land] = ((profile.lessons[land]) || 0) + 1; save(); refresh(); sfx('fanfare');
     const all = right === five.length && gRight === gAsked;
     ui.dialogue([{ who, en: all ? 'Perfect! You are a real Word Keeper.' : `Well done! ${right + gRight} of ${five.length + gAsked}.`, vi: `Bài học hôm nay: từ vựng đúng ${right}/${five.length}${gAsked ? `, ngữ pháp đúng ${gRight}/${gAsked}` : ''}${gained ? `, +${gained} EXP` : ''}. Đã học ${profile.lessons[land]} buổi ở vùng này.` }]);
@@ -787,7 +788,10 @@ function track(ev, n = 1) {
 function bestRegion() { for (const l of [...LAND_IDS].reverse()) if (WORLD.canGo(profile, LAND[l].from, l).ok) return l; return WORLD.canGo(profile, 'village', 'forest').ok ? 'forest' : profile.flags.map2 ? 'harbor' : 'village'; }
 /** (30/11, review bug 6) Pay for learning done at home or with a friend: counted against the cap of the best land OPENED, like claimReward.
  *  The home belongs to the village (cap 5): a level-22 hero who walked in by the village door got 0 EXP for labels, Find it!, guests. */
-function learnPay(share, gold = 0) { return Save.payIn(profile, bestRegion(), learnExp(profile.stats.level, share), gold); }
+/** (02/12, review step 4.5) The Weekend Word Fair: on Saturday and Sunday every act of learning pays one and a half times (core/serial.js).
+ *  The automatic tests see an ordinary day unless they ask with ?fair=1 (their EXP numbers must not depend on the day they run). */
+const fair = () => (navigator.webdriver && !/[?&]fair=1/.test(location.search) ? 1 : Serial.fairBoost(new Date()));
+function learnPay(share, gold = 0) { return Save.payIn(profile, bestRegion(), learnExp(profile.stats.level, share * fair()), gold); }
 function claimReward(r, what, main) {
   if (!r) return;
   // (26/11) the reward counts against the cap of the best map the hero has OPENED, not of the map they stand in: a level-10 hero claiming in
@@ -1090,14 +1094,32 @@ function buddyTalk(b) {
   }
   const no = Save.MAP_NO[L.NAME] || 1, land = Saga.LANDS[no - 1], hi = Buddies.greeting(b.id, { bossDown: !!(land && land.piece && profile.flags[land.piece]), level: profile.stats.level, cap: levelCap(profile) });
   const job = st.status === 'offer' ? 'Can I help you? · Bạn cần giúp gì không?' : st.status === 'active' ? `About your job… · Việc đang làm (${st.got}/${st.need})` : null;
-  const opts = [...(job ? [job] : []), "Let's chat! · Trò chuyện", b.follow ? 'Wait here, please. · Bạn chờ ở đây nhé' : 'Come with me! · Đi cùng mình nhé', 'See you! · Tạm biệt'], base = job ? 0 : -1;
+  // (02/12, review step 4.5) Mai reads one page of her story a day (core/serial.js); the line stands before the goodbye so the others keep their places
+  const pageNo = b.id === 'mai' ? Serial.pageDue(profile, Review.today()) : -1, story = pageNo >= 0 ? `📖 Today's story page · Trang truyện hôm nay (${pageNo + 1}/${Serial.STORY.pages.length})` : null;
+  const opts = [...(job ? [job] : []), "Let's chat! · Trò chuyện", b.follow ? 'Wait here, please. · Bạn chờ ở đây nhé' : 'Come with me! · Đi cùng mình nhé', ...(story ? [story] : []), 'See you! · Tạm biệt'], base = job ? 0 : -1;
   ui.choose({ who, en: hi, vi: st.status === 'later' ? `${who} sẽ có việc mới khi con tới vùng tiếp theo.` : st.status === 'done' ? `Con đã giúp ${who} đủ 12 việc. Cảm ơn con!` : '' }, opts, (i) => {
     const k = i - base - 1;      // 0 chat, 1 walk, 2 bye (after the job line when there is one)
     if (job && i === 0) {
       if (st.status === 'offer') ui.choose({ who, en: q.en, vi: `Việc ${q.map}/12 của ${who}: ${q.vi}` }, ['OK, I will do it! · Nhận việc', 'Not now. · Để sau'], (j) => { if (j === 1) b.askT = 300; if (j === 0) { Buddies.accept(profile, b.id); save(); sfx('tick'); ui.toast(`Đã nhận việc của ${who}: ${q.vi}`); } });
       else ui.dialogue([{ who, en: q.en, vi: `${q.vi} Đã được ${st.got}/${st.need}.` }]);
     } else if (k === 0) buddyChat(b);
+    else if (k === 2 && story) storyPage(who, pageNo);
     else if (k === 1) { b.follow = !b.follow; b.followT = BUDDY_WALK; b.sayT = 40; ui.toast(b.follow ? `${who}: Great, let's go! · ${who} đi cùng con vài phút.` : `${who}: OK, I will wait here.`); if (!b.follow) placeBuddies(); }
+  });
+}
+/** (02/12, review step 4.5) One page of Mai's story: the lines (no Vietnamese under them: it is the reading; H explains every word), then one
+ *  question. The page counts as read whatever the answer; a right answer pays like a word chest (more at the weekend fair). */
+function storyPage(who, n) {
+  const pg = Serial.pageOf(n, profile.grade), tip = 'Đọc kỹ nhé: sau trang truyện có một câu hỏi. Chưa hiểu từ nào thì bấm H.';
+  const head = `📖 ${Serial.STORY.title} · ${pg.no}/${pg.of}`, first = { who, en: n === 0 ? 'I have a storybook. I will read you one page every day. Listen!' : 'Here is the next page of our story.', vi: `Truyện "${Serial.STORY.vi}": mỗi ngày Mai đọc một trang (${pg.no}/${pg.of}).` + (fair() > 1 ? ' Hôm nay là Hội chợ chữ cuối tuần: việc học được EXP gấp rưỡi!' : '') };
+  ui.dialogue([first, ...pg.lines.map((en) => ({ who: head, en, vi: tip, tip: true }))], () => {
+    const q = Serial.storyQuestion(n);
+    ui.choose({ who: head, en: q.q, vi: 'Chọn câu trả lời đúng theo trang truyện vừa đọc.' }, q.options, (pick) => {
+      const ok = pick === q.a; Serial.turnPage(profile, Review.today()); Save.recordSkill(profile, 'reading', ok, 0); sfx(ok ? 'correct' : 'wrong');
+      const e = ok ? learnPay(LEARN.chest).e : 0, last = pg.no === pg.of; save(); refresh();
+      ui.dialogue([{ who, en: ok ? (last ? 'Yes! And that is the end of the story. Did you like it?' : 'Yes! Come back tomorrow for the next page.') : `Not quite. The answer is: ${q.options[q.a]}. ${last ? 'That is the end of the story.' : 'Come back tomorrow for the next page.'}`,
+        vi: (ok ? `Đúng rồi!${e ? ` +${e} EXP.` : ''}` : `Chưa đúng: đáp án là "${q.options[q.a]}".`) + (last ? ' Con đã nghe hết truyện.' : ' Mai sẽ đọc trang tiếp theo vào ngày mai.') }]);
+    });
   });
 }
 /** (27/11, turn 67) Another explorer met on the road: something about where they are going or what happened to them, or a question for the hero. */
@@ -1270,7 +1292,7 @@ function gameGate(who, game, then, N = 3) {
   const ask = (n) => {
     if (n >= qs.length) {      // (26/11) every answer right at the first try: the game is free, and the first time today for this game it pays EXP
       const day = Review.today(), gd = profile.gateDay && profile.gateDay.day === day ? profile.gateDay : (profile.gateDay = { day, done: {} });
-      const bonus = !missed && !gd.done[game] && !Save.atCap(profile) ? learnExp(profile.stats.level, LEARN.gate) : 0; if (bonus) { gd.done[game] = true; Save.addExp(profile, bonus); }
+      const bonus = !missed && !gd.done[game] && !Save.atCap(profile) ? learnExp(profile.stats.level, LEARN.gate * fair()) : 0; if (bonus) { gd.done[game] = true; Save.addExp(profile, bonus); }
       sfx('fanfare'); ui.dialogue([{ who, en: missed ? "Good! Now let's play!" : "Perfect! This game is free for you!", vi: missed ? `Con trả lời xong ${qs.length} câu rồi. Trả ${fee} vàng và vào chơi thôi!` : `Đúng cả ${qs.length} câu ngay lần đầu: MIỄN PHÍ lượt này${bonus ? `, +${bonus} EXP` : ''}!` }], () => go(!missed)); return; }
     const q = qs[n], head = `${who} · ${n + 1}/${qs.length}`, t0 = Date.now();
     if (q.g) {      // a verb form in a sentence
@@ -1306,7 +1328,7 @@ function hostQuiz(who, words) {
 function learnWord(card, isNew, use) {
   if (!card) { ui.dialogue([{ who: 'Pip', en: 'This bubble is empty…', vi: `Từ vựng Unit ${Save.unitOf(profile)} lớp ${profile.grade} chưa có.` }]); save(); return; }
   (profile.seen || (profile.seen = {}))[card.id] = Review.today();
-  const exp = Save.atCap(profile) ? 0 : learnExp(profile.stats.level, isNew ? LEARN.bubbleNew : LEARN.bubbleOld), gold = isNew ? 2 : 1, who = isNew ? '✨ Từ mới' : '🔁 Ôn lại';
+  const exp = Save.atCap(profile) ? 0 : learnExp(profile.stats.level, (isNew ? LEARN.bubbleNew : LEARN.bubbleOld) * fair()), gold = isNew ? 2 : 1, who = isNew ? '✨ Từ mới' : '🔁 Ôn lại';
   const reward = (note) => { track('bubble'); if (L.NAME === 'harbor') track('sea_bubble'); profile.stats.gold += gold; Save.addExp(profile, exp); sfx('correct'); save(); refresh(); if (use) use(); return `${note} (+${gold} vàng${exp ? `, +${exp} EXP` : ''})`; };      // (26/11) learning a word fills the bar too
   // (24/11) the reward comes only after the child reads the word aloud well; the bubble stays until then
   ui.dialogue([{ who, card, vi: isNew ? 'Nghe kỹ rồi sắp phải đọc to từ này nhé.' : 'Con nhớ từ này chứ? Nghe rồi đọc to lên nhé.' }], () => readOut(card,
@@ -1984,7 +2006,7 @@ async function boot() {
       const g = spellGame(card); const started = Date.now();
       g.onResult = (res) => {
         Review.record(profile.words, card.id, { correct: res.wrong === 0, hints: res.wrong ? 1 : 0, ms: Date.now() - started }); Save.recordSkill(profile, 'spelling', res.wrong === 0, res.wrong ? 1 : 0);
-        chests.opened(c); track('chest'); if (L.NAME === 'harbor') track('sea_chest'); profile.stats.gold += res.gold; const cx = Save.atCap(profile) ? 0 : learnExp(profile.stats.level, LEARN.chest * (res.wrong ? 0.5 : 1)); Save.addExp(profile, cx); sfx('fanfare'); save(); refresh();      // (26/11) spelling the word pays EXP (half with mistakes)
+        chests.opened(c); track('chest'); if (L.NAME === 'harbor') track('sea_chest'); profile.stats.gold += res.gold; const cx = Save.atCap(profile) ? 0 : learnExp(profile.stats.level, LEARN.chest * (res.wrong ? 0.5 : 1) * fair()); Save.addExp(profile, cx); sfx('fanfare'); save(); refresh();      // (26/11) spelling the word pays EXP (half with mistakes)
         ui.dialogue([{ who: 'Ngọc', en: `${res.text} (+${res.gold} gold${cx ? `, +${cx} EXP` : ''})`, vi: `${card.word} = ${card.vi}` }]);
       };
       teach([card], () => arcade.start(g));
@@ -2058,6 +2080,7 @@ function frame() {
   if (profile && started && !switching && !profile.admin && !(intro && intro.active)) {
     const kind = Playtime.activity({ asking: ui.busy && !!ui.onPick, talking: ui.busy && !ui.onPick, board: !!(arcade && arcade.open), fighting: !!(wild && wild.fighting), room: !!room, idle: (now - inputAt) / 1000 });
     if (kind) { Playtime.tick(profile, kind, real, Playtime.dayKey()); timeSaveT += real; if (timeSaveT > 60 && !ui.busy) { timeSaveT = 0; save(); } }
+    if (!fairSaid && !ui.busy && TIME.value > 6) { fairSaid = true; if (fair() > 1) ui.toast('🎪 Weekend Word Fair! · Hội chợ chữ cuối tuần: hôm nay mọi việc học được EXP gấp rưỡi.'); }
   }
   hitStopGap -= real; if (hitStopT > 0) { const cut = Math.min(hitStopT, real); hitStopT -= cut; real = Math.max(1e-4, real - cut); }      // hit stop: that much time simply does not pass (on a slow machine a frame is only shortened)      // (26/11) the desktop window is minimised: nothing to draw, nothing moves
   if (profile && started && !navigator.webdriver && !switching && !(intro && intro.active)) {
