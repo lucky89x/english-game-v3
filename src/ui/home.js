@@ -163,7 +163,7 @@ export class HomePanel {
     q.done = `${q.right}/3 đúng · +${gold} vàng. Mai làm tiếp nhé!`; this.paint();
   }
   /** Leaves the house. */
-  close() { if (!this.inside) return; this.inside = false; this.admin = false; this.armed = false; this.msg = ''; this.el.classList.add('hidden'); this.hint.classList.remove('on'); if (this.api.onClose) this.api.onClose(); }
+  close() { if (!this.inside) return; this.inside = false; this.admin = false; this.armed = false; this.msg = ''; this.el.classList.add('hidden'); this.hint.classList.remove('on'); this.tools.classList.remove('on'); if (this.api.onClose) this.api.onClose(); }      // (02/12) the tool bar goes at once, not at the next frame (a slow machine showed it for a second after leaving)
   key(code) {
     if (!this.inside) return false;
     if (code === 'KeyE') { this.close(); return true; }

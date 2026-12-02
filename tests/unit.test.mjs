@@ -2094,6 +2094,10 @@ test('review step 4.5: Mai reads one page of the story a day (two levels, one qu
   assert.ok(m.includes("b.id === 'mai' ? Serial.pageDue(profile, Review.today()) : -1") && m.includes('else if (k === 2 && story) storyPage(who, pageNo);'), 'only Mai, once a day');
   assert.ok(m.indexOf('...(story ? [story] : [])') < m.indexOf("'See you! · Tạm biệt'], base = job ? 0 : -1;"), 'the story line stands before the goodbye: the chat and the walk keep their numbers');
 });
+test('leaving the home hides its tool bar at once (it waited for the next frame: a second on a slow machine)', () => {
+  const h = srcOf('ui/home.js'), close = h.slice(h.indexOf('  close() { if (!this.inside) return;'), h.indexOf('  key(code) {'));
+  assert.ok(close.includes("this.tools.classList.remove('on');") && close.indexOf("this.tools.classList.remove('on');") < close.indexOf('this.api.onClose()'));
+});
 // Bugs 22 and 23 (01/12).
 test('review bug 22 and 23: what a region leaves on the graphics card is freed; the world behind a mini game board is drawn sparsely', () => {
   const m = srcOf('main.js'), w = srcOf('world/index.js');
