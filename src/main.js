@@ -2067,6 +2067,8 @@ async function boot() {
   if (SOFTWARE_GL && !navigator.webdriver) setTimeout(() => ui.toast(globalThis.eqDesktop ? 'Máy không có card đồ họa: game đã chọn đồ họa Thấp cho mượt.' : 'Trình duyệt đang vẽ bằng CPU, game sẽ giật. Bật "Tăng tốc phần cứng" trong Cài đặt trình duyệt.'), 1500);
   renderer.setAnimationLoop(frame);
   if (globalThis.eqDesktop && globalThis.eqDesktop.onHidden) globalThis.eqDesktop.onHidden((h) => { hiddenWin = h; });
+  // (02/12, review bug 26) should Windows not report the window as restored, the game would stay paused for ever: a window that has the focus is not hidden
+  addEventListener('focus', () => { hiddenWin = false; }); document.addEventListener('visibilitychange', () => { if (!document.hidden) hiddenWin = false; });
 }
 
 let worst = 0, worstNow = 0, mapT = 1, promptT = 0, boardT = 0, last = performance.now(), acc = 0, frames = 0, autosave = 0, slow = 0;

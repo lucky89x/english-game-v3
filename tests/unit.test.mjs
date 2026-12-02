@@ -2150,6 +2150,14 @@ test('the boards of the first three maps have reading jobs too, late in their li
   // the first job of every board is still a plain one (the browser tests and a beginner start there)
   for (const list of [R.HUNTS, R.FOREST_HUNTS, R.HARBOR_HUNTS]) assert.equal(list[0].type, undefined);
 });
+test('review bug 26 and 27: a focused window is never left paused; the way back to an earlier map is always open', async () => {
+  const W = await import('../src/core/world.js'), S = await import('../src/core/save.js');
+  const p = S.newProfile('An', 6); p.stats.level = 3;      // a very old save: standing in the forest far below level 10, nothing unlocked
+  assert.equal(W.canGo(p, 'forest', 'village').ok, true, 'forest → village'); assert.equal(W.canGo(p, 'harbor', 'village').ok, true); assert.equal(W.canGo(p, 'desert', 'forest').ok, true); assert.equal(W.canGo(p, 'sky', 'mountain').ok, true);
+  assert.equal(W.canGo(p, 'village', 'forest').ok, false, 'the way FORWARD still asks for its conditions'); assert.equal(W.canGo(p, 'forest', 'desert').ok, false); assert.ok(W.canGo(p, 'village', 'forest').missing.length > 0);
+  assert.equal(W.canGo(p, 'village', 'nowhere').ok, false);
+  const m = srcOf('main.js'); assert.ok(m.includes("addEventListener('focus', () => { hiddenWin = false; });") && m.includes('if (!document.hidden) hiddenWin = false;'));
+});
 // Bugs 22 and 23 (01/12).
 test('review bug 22 and 23: what a region leaves on the graphics card is freed; the world behind a mini game board is drawn sparsely', () => {
   const m = srcOf('main.js'), w = srcOf('world/index.js');

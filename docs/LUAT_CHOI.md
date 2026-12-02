@@ -85,3 +85,5 @@
 (ao) **vàng ở trần cấp** (sửa lỗi 16): ở cấp 70 vàng trả đủ; ở trần cấp của các vùng trước vàng vẫn còn một nửa rồi giảm dần theo từng phần thưởng, nhưng bộ đếm đặt lại mỗi ngày (trước đây giảm về 0 và không bao giờ hồi).
 
 (ap) **bản lưu** (sửa lỗi 13): mỗi lần lưu có số thứ tự `seq`; khi mở game, nếu file trên máy (bản .exe) có số lớn hơn bản trong bộ nhớ trang thì lấy file.
+
+(aq) **(lượt 93, sửa lỗi 27) cổng dịch chuyển**: đường VỀ một map đã qua (số map nhỏ hơn) luôn mở, không cần điều kiện; đường đi TỚI map sau vẫn cần đủ điều kiện như cũ.

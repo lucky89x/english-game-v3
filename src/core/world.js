@@ -74,6 +74,7 @@ export function canGo(profile, from, to) {
   if (!m || !r) return { ok: false, missing: ['Không có đường nối.'], built: !!(m && m.built) };
   if (!m.built || !(mapById(from) || {}).built) return { ok: false, missing: ['Vùng đất này còn chìm trong Gió Đen. Sắp mở!'], built: false };
   if (profile && profile.admin) return { ok: true, missing: [], built: true };
+  if (m.no < mapById(from).no) return { ok: true, missing: [], built: true };      // (02/12, review bug 27) the way BACK to an earlier map is always open: a very old save could stand in the forest below the level its gate asked
   const missing = (CONDITIONS[r.need] || CONDITIONS.later)(profile);
   return { ok: !missing.length, missing, built: true };
 }
