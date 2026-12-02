@@ -66,6 +66,7 @@ import { DayNight } from './game/daynight.js';
 import { tierOf } from './core/tiers.js';
 import { gameFee, levelCap, LEARN, learnExp, WORD_PAY } from './core/progress.js';
 import * as Drops from './core/drops.js';
+import { exampleOf, gapChoices } from './core/examples.js';
 import * as Playtime from './core/playtime.js';
 import * as Serial from './core/serial.js';
 import { DICT } from './core/explain.js';
@@ -609,7 +610,7 @@ function wordDrop(m) {
     const due = Review.dueIds(profile.words).map((id) => all.find((c) => c.id === id)).filter(Boolean), fresh = pool.filter((c) => !profile.words[c.id]);
     const from = due.length && Math.random() < 0.6 ? due.slice(0, 8) : fresh.length ? fresh : pool, card = from[Math.floor(Math.random() * from.length)];
     const gram = grammarFor(profile.grade, unit, 1)[0] || null, who = `✨ ${m.def.name} dropped a word`, t0 = Date.now();
-    const kind = Drops.pickForm({ word: card.word, last: lastForm, lastOfCard: formOfCard.get(card.id) || '', voice: voiceOn(), grammar: !!gram }); lastForm = kind;
+    const sentence = exampleOf(card.id), kind = Drops.pickForm({ word: card.word, last: lastForm, lastOfCard: formOfCard.get(card.id) || '', voice: voiceOn(), grammar: !!gram, example: !!sentence }); lastForm = kind;
     const pay = (ok, text) => {
       sfx(ok ? 'correct' : 'wrong'); if (!ok) return;
       const exp = Save.killExp(profile, m.def.exp * WORD_PAY, m.def.level), hp = Math.round(Save.maxHp(profile) * 0.12); Save.addExp(profile, exp); profile.stats.hp = Math.min(Save.maxHp(profile), (profile.stats.hp || 0) + hp);
@@ -627,15 +628,17 @@ function wordDrop(m) {
     formOfCard.set(card.id, kind);
     const others = all.filter((c) => c.id !== card.id && c.vi !== card.vi && c.word !== card.word).sort(() => Math.random() - 0.5).slice(0, 2), opts = [card, ...others].sort(() => Math.random() - 0.5);
     const known = new Set(all.map((c) => c.word.toLowerCase())), wrong = kind === 'spell' ? Drops.misspell(card.word, Math.random, (w) => known.has(w) || DICT.has(w)) : null;
-    const form = kind === 'spell' && !wrong ? 'word' : kind, spellings = wrong ? [card.word, ...wrong].sort(() => Math.random() - 0.5) : null;
+    // a gap question offers only words that have a sentence themselves (core/examples.js): no near-synonym can stand beside the right word
+    const gapWords = kind === 'gap' ? gapChoices(card.id).sort(() => Math.random() - 0.5).slice(0, 2) : [], gapOpts = gapWords.length === 2 ? [card.word, ...gapWords].sort(() => Math.random() - 0.5) : null;
+    const form = (kind === 'spell' && !wrong) || (kind === 'gap' && !gapOpts) ? 'word' : kind, spellings = wrong ? [card.word, ...wrong].sort(() => Math.random() - 0.5) : null;
     const page = form === 'mean' ? { who, en: `What does "${card.word}" mean?`, vi: 'Chọn nghĩa đúng (phím 1-2-3).' } : form === 'word' ? { who, en: `Which word means "${card.vi}"?`, vi: 'Chọn từ tiếng Anh đúng (phím 1-2-3).' }
-      : form === 'spell' ? { who, en: 'Which spelling is right?', vi: `Chọn cách VIẾT ĐÚNG của từ có nghĩa "${card.vi}" (phím 1-2-3).` } : { who, en: '🔊 Listen! Which word did you hear?', vi: 'Nghe rồi chọn từ vừa đọc (phím 1-2-3).' };
+      : form === 'spell' ? { who, en: 'Which spelling is right?', vi: `Chọn cách VIẾT ĐÚNG của từ có nghĩa "${card.vi}" (phím 1-2-3).` } : form === 'gap' ? { who, en: sentence, vi: 'Chọn TỪ điền vào chỗ trống cho đúng nghĩa của câu (phím 1-2-3).' } : { who, en: '🔊 Listen! Which word did you hear?', vi: 'Nghe rồi chọn từ vừa đọc (phím 1-2-3).' };
     teach([card], () => {
       if (form === 'listen') speak(card.word, true, 0.8);
-      ui.choose(page, form === 'spell' ? spellings : opts.map((o) => (form === 'mean' ? o.vi : o.word)), (i) => {
-        const ok = form === 'spell' ? spellings[i] === card.word : opts[i].id === card.id; Review.record(profile.words, card.id, { correct: ok, hints: 0, ms: Date.now() - t0 }); Save.recordSkill(profile, form === 'listen' ? 'listening' : 'vocabulary', ok, 0);
+      ui.choose(page, form === 'spell' ? spellings : form === 'gap' ? gapOpts : opts.map((o) => (form === 'mean' ? o.vi : o.word)), (i) => {
+        const ok = form === 'spell' ? spellings[i] === card.word : form === 'gap' ? gapOpts[i] === card.word : opts[i].id === card.id; Review.record(profile.words, card.id, { correct: ok, hints: 0, ms: Date.now() - t0 }); Save.recordSkill(profile, form === 'listen' ? 'listening' : 'vocabulary', ok, 0);
         pay(ok, `${card.word} = ${card.vi}`);
-        if (!ok) ui.dialogue([{ who: '✨', en: form === 'spell' ? `The right spelling is "${card.word}".` : `"${card.word}" means "${card.vi}".`, vi: `${card.word} = ${card.vi}. Lần sau con sẽ nhớ!` }]);
+        if (!ok) ui.dialogue([{ who: '✨', en: form === 'spell' ? `The right spelling is "${card.word}".` : form === 'gap' ? sentence.replace('___', card.word) : `"${card.word}" means "${card.vi}".`, vi: `${card.word} = ${card.vi}. Lần sau con sẽ nhớ!` }]);
         save(); refresh();
       });
     });

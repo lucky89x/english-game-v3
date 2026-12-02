@@ -87,3 +87,5 @@
 (ap) **bản lưu** (sửa lỗi 13): mỗi lần lưu có số thứ tự `seq`; khi mở game, nếu file trên máy (bản .exe) có số lớn hơn bản trong bộ nhớ trang thì lấy file.
 
 (aq) **(lượt 93, sửa lỗi 27) cổng dịch chuyển**: đường VỀ một map đã qua (số map nhỏ hơn) luôn mở, không cần điều kiện; đường đi TỚI map sau vẫn cần đủ điều kiện như cũ.
+
+(ar) **(lượt 93) chữ rơi có dạng thứ sáu: điền từ vào câu ví dụ** (`core/examples.js`): với từ có câu ví dụ (hiện có lớp 6 Unit 1–3 và lớp 8 Unit 1–3, 136 câu tự viết), câu hỏi có thể là câu ví dụ bị khuyết một chỗ, bé chọn từ điền vào trong ba từ; hai từ sai luôn là từ CÓ câu ví dụ riêng của cùng Unit (các từ gần nghĩa như kind, club, field không có câu nên không bao giờ được đưa ra), nên chỉ một từ điền được. Unit chưa có câu ví dụ thì không có dạng này.

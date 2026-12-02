@@ -5,9 +5,10 @@
 //   listen : the word is read aloud, pick the word heard (only when the voice is on)
 //   spell  : the meaning is shown, pick the right spelling among three (words of four letters or more)
 //   grammar: a sentence of the unit with a gap, pick the right form (units that have grammar)
+//   gap    : an example sentence with the word taken out, pick the word that fits (words that have a sentence in core/examples.js)
 // A question is not asked in the form of the one before it, and a word not in the form it had the last time, while there is a choice.
 import { WORD_GAPS } from './progress.js';
-export const FORMS = ['mean', 'word', 'listen', 'spell', 'grammar'];
+export const FORMS = ['mean', 'word', 'listen', 'spell', 'grammar', 'gap'];
 /** Does this monster leave a word? `since` = monsters beaten since the last word, `drops` = words left so far in this session. */
 export const dropDue = (since, drops) => since >= WORD_GAPS[drops % WORD_GAPS.length];
 const VOWELS = 'aeiou', SWAP = { a: 'e', e: 'a', i: 'y', y: 'i', o: 'u', u: 'o' };
@@ -33,8 +34,8 @@ export function misspell(word, rnd = Math.random, isWord = () => false) {
   const at = text.indexOf(target); return pool.slice(0, 2).map((x) => text.slice(0, at) + x + text.slice(at + target.length));
 }
 /** The form of the next question. last: the form of the question before; lastOfCard: the form this word had last time. */
-export function pickForm({ word, last = '', lastOfCard = '', voice = false, grammar = false, rnd = Math.random } = {}) {
-  let can = ['mean', 'word']; if (voice) can.push('listen'); if (spellable(word) && misspell(word, () => 0.3)) can.push('spell'); if (grammar) can.push('grammar');
+export function pickForm({ word, last = '', lastOfCard = '', voice = false, grammar = false, example = false, rnd = Math.random } = {}) {
+  let can = ['mean', 'word']; if (voice) can.push('listen'); if (spellable(word) && misspell(word, () => 0.3)) can.push('spell'); if (grammar) can.push('grammar'); if (example) can.push('gap');
   for (const not of [last, lastOfCard]) { const rest = can.filter((f) => f !== not); if (rest.length) can = rest; }
   return can[Math.floor(rnd() * can.length) % can.length];
 }

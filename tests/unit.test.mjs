@@ -2032,10 +2032,10 @@ test('review step 4.2: a level of the lands asks 260 monsters (it was 360), abou
 test('review step 3.3: a word drops after 4 monsters, then 5; five forms, never the form of the question before; wrong spellings are not real words', async () => {
   const D = await import('../src/core/drops.js');
   let since = 0, drops = 0; const at = []; for (let kill = 1; kill <= 27; kill++) { since += 1; if (D.dropDue(since, drops)) { at.push(kill); since = 0; drops += 1; } } assert.deepEqual(at, [4, 9, 13, 18, 22, 27]);
-  assert.deepEqual(D.FORMS, ['mean', 'word', 'listen', 'spell', 'grammar']);
+  assert.deepEqual(D.FORMS, ['mean', 'word', 'listen', 'spell', 'grammar', 'gap']);
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), seen = new Set(); let last = '';
-  for (let k = 0; k < 200; k++) { const f = D.pickForm({ word: 'neighbourhood', last, voice: true, grammar: true, rnd }); assert.notEqual(f, last, 'not the form of the question before'); seen.add(f); last = f; }
-  assert.deepEqual([...seen].sort(), [...D.FORMS].sort(), 'all five forms come up');
+  for (let k = 0; k < 300; k++) { const f = D.pickForm({ word: 'neighbourhood', last, voice: true, grammar: true, example: true, rnd }); assert.notEqual(f, last, 'not the form of the question before'); seen.add(f); last = f; }
+  assert.deepEqual([...seen].sort(), [...D.FORMS].sort(), 'all six forms come up');
   for (let k = 0; k < 50; k++) { const f = D.pickForm({ word: 'go', last: 'mean', voice: false, grammar: false, rnd }); assert.equal(f, 'word', 'no voice, no grammar, a short word: the other vocabulary form'); }
   for (let k = 0; k < 50; k++) assert.notEqual(D.pickForm({ word: 'cinema', last: 'word', lastOfCard: 'mean', voice: true, grammar: true, rnd }), 'mean', 'a word does not get the form it had last time');
   assert.equal(D.misspell('go'), null); assert.equal(D.spellable('art gallery'), true); assert.equal(D.spellable('TV'), false);
@@ -2157,6 +2157,25 @@ test('review bug 26 and 27: a focused window is never left paused; the way back 
   assert.equal(W.canGo(p, 'village', 'forest').ok, false, 'the way FORWARD still asks for its conditions'); assert.equal(W.canGo(p, 'forest', 'desert').ok, false); assert.ok(W.canGo(p, 'village', 'forest').missing.length > 0);
   assert.equal(W.canGo(p, 'village', 'nowhere').ok, false);
   const m = srcOf('main.js'); assert.ok(m.includes("addEventListener('focus', () => { hiddenWin = false; });") && m.includes('if (!document.hidden) hiddenWin = false;'));
+});
+test('the gap form: an example sentence for the words of grade 6 Units 1-3 and grade 8 Units 1-3, each with one gap that takes the card word', async () => {
+  const fs = await import('node:fs'), { EXAMPLES, exampleOf } = await import('../src/core/examples.js'), { explain: ex } = await import('../src/core/explain.js'), D = await import('../src/core/drops.js');
+  assert.deepEqual(Object.keys(EXAMPLES).sort(), ['g6_u01', 'g6_u02', 'g6_u03', 'g8_u01', 'g8_u02', 'g8_u03']); let total = 0;
+  for (const [unit, list] of Object.entries(EXAMPLES)) {
+    const data = JSON.parse(fs.readFileSync(new URL(`../data/learning/${unit}.json`, import.meta.url), 'utf8')), words = new Map(data.vocabulary.map((w) => [w.word.toLowerCase(), w.vi])), gloss = new Map(data.vocabulary.map((w) => [w.word.toLowerCase(), w.vi]));
+    for (const [word, s] of Object.entries(list)) {
+      total += 1; assert.ok(words.has(word.toLowerCase()), `${unit}: "${word}" is a word of the unit`); assert.equal(s.split('___').length, 2, `${unit} ${word}: one gap`);
+      assert.ok(!/[àáảãạăâđêôơư]/i.test(s) && /[.!?]$/.test(s) && s.length <= 110, s);
+      assert.ok(!new RegExp('\\b' + word.replace(/[-]/g, '[- ]') + '\\b', 'i').test(s), `${unit} ${word}: the sentence must not say the word itself`);
+      assert.deepEqual(ex(s.replace('___', word), gloss).unknown, [], `${unit} ${word}: every word of the sentence can be explained: ${s}`);
+      assert.equal(exampleOf(`${unit}:${word.toLowerCase()}`), s);
+    }
+    assert.ok(Object.keys(list).length >= 18, unit + ': at least eighteen words have a sentence');
+  }
+  assert.ok(total >= 130, `${total} sentences`); const { gapChoices } = await import('../src/core/examples.js');
+  { const c = gapChoices('g6_u03:generous'); assert.ok(c.length >= 10 && !c.includes('generous') && !c.includes('kind') && c.includes('shy'), 'the wrong choices are words with a sentence of their own: "kind" (which would fit) is never one'); assert.deepEqual(gapChoices('g7_u01:hobby'), []); } assert.equal(exampleOf('g6_u09:tower'), ''); assert.equal(exampleOf('nonsense'), '');
+  for (let k = 0; k < 40; k++) assert.notEqual(D.pickForm({ word: 'go', voice: false, grammar: false, example: false }), 'gap', 'no sentence, no gap form');
+  const m = srcOf('main.js'); assert.ok(m.includes('example: !!sentence') && m.includes("form === 'gap' ? { who, en: sentence") && m.includes("sentence.replace('___', card.word)")); assert.ok(m.includes('gapChoices(card.id)') && m.includes("form === 'gap' ? gapOpts[i] === card.word"));
 });
 // Bugs 22 and 23 (01/12).
 test('review bug 22 and 23: what a region leaves on the graphics card is freed; the world behind a mini game board is drawn sparsely', () => {
