@@ -17,6 +17,9 @@ export const BOARD = { x: -6.2, z: 0.6 }, BOSS_AT = { x: 38, z: -52 }, BOSS2_AT 
 export const FOREST_BOARD = { x: -33.5, z: 46 }, BOSS3_AT = { x: -46, z: -24 };
 /** Map 2 (Sunny Harbour, 18/11): the board beside the harbour square, Captain Octopus's cove next to the lighthouse. */
 export const HARBOR_BOARD = PLAY.board, BOSS4_AT = PLAY.boss;
+// (02/12, the rest of review step 5.1) the health bar, the element badge and the level tag of a monster are smaller, and a far monster shows
+// none of them: the bar from BAR_NEAR metres (or once it is hurt), the level tag from TAG_NEAR. A land full of red bars and "Lv" tags hid the land.
+const BAR_W = 0.72, BAR_NEAR = 7, TAG_NEAR = 16;
 const BOARD_OF = { village: BOARD, forest: FOREST_BOARD, harbor: HARBOR_BOARD, ...Object.fromEntries(Object.entries(LAND).map(([k, d]) => [k, d.board])) };      // (26/11) maps 4-7 have their board in the town by the gate
 const BOSS_NAMES = BOSS_VI;
 import { addExp, maxHp, killExp, atCap, capGold } from '../core/save.js';
@@ -64,8 +67,8 @@ export class Wild {
         const brow = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.045, 0.04), eye); brow.position.set(sx * 0.17, body.position.y + 0.19, 0.47); brow.rotation.z = -sx * 0.45; g.add(brow);
       }
       compact(g);        // eyes, brows, arms and moss become one mesh; the body stays separate because it flashes when hit
-      const bar = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xe23a2a, depthTest: false })); bar.center.set(0, 0.5); bar.scale.set(1, 0.12, 1); bar.position.set(-0.5, ({ golem: 1.75, bat: 1.95, shroom: 1.3 })[kind] || 1.2, 0); bar.renderOrder = 6; g.add(bar);
-      const back = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x3a2410, depthTest: false })); back.center.set(0, 0.5); back.scale.set(1.04, 0.16, 1); back.position.set(-0.52, bar.position.y, 0); back.renderOrder = 5; g.add(back);
+      const bar = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xe23a2a, depthTest: false })); bar.center.set(0, 0.5); bar.scale.set(BAR_W, 0.12, 1); bar.position.set(-BAR_W / 2, ({ golem: 1.75, bat: 1.95, shroom: 1.3 })[kind] || 1.2, 0); bar.renderOrder = 6; g.add(bar);
+      const back = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x3a2410, depthTest: false })); back.center.set(0, 0.5); back.scale.set(BAR_W + 0.04, 0.16, 1); back.position.set(-BAR_W / 2 - 0.02, bar.position.y, 0); back.renderOrder = 5; g.add(back);
       g.scale.setScalar(def.size); this.root.add(g);
       return { i, kind, def, region, g, body, bar, back, home: { x, z }, x, z, hp: def.hp, dead: 0, hitCool: 0, flash: 0, ph: i * 1.3 };
     });
@@ -160,8 +163,8 @@ export class Wild {
     compact(g);
     const shield = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, 1), new THREE.MeshBasicMaterial({ color: 0xffe28a, transparent: true, opacity: 0.3, wireframe: true, depthWrite: false })); shield.position.y = 0.45; shield.visible = false; g.add(shield);
     const top = stone ? 1.45 : queen ? 1.45 : 1.25;
-    const bar = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xe23a2a, depthTest: false })); bar.center.set(0, 0.5); bar.scale.set(1, 0.07, 1); bar.position.set(-0.5, top, 0); bar.renderOrder = 6; g.add(bar);
-    const back = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x3a2410, depthTest: false })); back.center.set(0, 0.5); back.scale.set(1.04, 0.1, 1); back.position.set(-0.52, top, 0); back.renderOrder = 5; g.add(back);
+    const bar = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xe23a2a, depthTest: false })); bar.center.set(0, 0.5); bar.scale.set(BAR_W, 0.07, 1); bar.position.set(-BAR_W / 2, top, 0); bar.renderOrder = 6; g.add(bar);
+    const back = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x3a2410, depthTest: false })); back.center.set(0, 0.5); back.scale.set(BAR_W + 0.04, 0.1, 1); back.position.set(-BAR_W / 2 - 0.02, top, 0); back.renderOrder = 5; g.add(back);
     g.scale.setScalar(def.size); this.root.add(g);
     const m = { i: this.mobs.length, kind: def.id, boss: true, region: def.region || 'village', def, g, body, bar, back, shield, home: { ...at }, x: at.x, z: at.z, hp: def.hp, dead: 0, hitCool: 0, flash: 0, ph: 0, broken: 0, shieldOn: false };
     this.mobs.push(m); return m;
@@ -175,7 +178,7 @@ export class Wild {
   /** (24/11) the level of a monster over its health bar (cached textures: one per level). */
   tagLevel(m) {
     const lv = m.boss ? m.def.level + 1 : m.def.level; LVTEX[lv] = LVTEX[lv] || label(`Lv ${lv}`, { size: 34, color: '#fff6dc', bg: 'rgba(58,36,16,0.85)', scale: 1 }).material.map;
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: LVTEX[lv], depthTest: false, transparent: true })); sp.scale.set(0.55, 0.3, 1); sp.position.set(0, m.bar.position.y + 0.3, 0); sp.renderOrder = 7; m.g.add(sp); m.lvTag = sp;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: LVTEX[lv], depthTest: false, transparent: true })); sp.scale.set(0.44, 0.24, 1); sp.position.set(0, m.bar.position.y + 0.26, 0); sp.renderOrder = 7; m.g.add(sp); m.lvTag = sp;
   }
   /** The region's fighting content is on: always in the village; the forest after the crystal quest (last chapter of Map 1); the harbor once Map 2 is open. */
   on(region, p) { return region === 'village' || region === 'forest' || isLand(region) || !!(p && p.flags.map2); }      // (24/11) the forest is only reached at level 10, so its monsters are always awake
@@ -198,14 +201,14 @@ export class Wild {
     return { g, mats, mixer, idle, walk, acts: act, top: box.max.y, box };
   }
   mobBars(g, top, thin) {
-    const bar = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xe23a2a, depthTest: false })); bar.center.set(0, 0.5); bar.scale.set(1, thin ? 0.07 : 0.12, 1); bar.position.set(-0.5, top, 0); bar.renderOrder = 6; g.add(bar);
-    const back = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x3a2410, depthTest: false })); back.center.set(0, 0.5); back.scale.set(1.04, thin ? 0.1 : 0.16, 1); back.position.set(-0.52, top, 0); back.renderOrder = 5; g.add(back);
+    const bar = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xe23a2a, depthTest: false })); bar.center.set(0, 0.5); bar.scale.set(BAR_W, thin ? 0.07 : 0.12, 1); bar.position.set(-BAR_W / 2, top, 0); bar.renderOrder = 6; g.add(bar);
+    const back = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x3a2410, depthTest: false })); back.center.set(0, 0.5); back.scale.set(BAR_W + 0.04, thin ? 0.1 : 0.16, 1); back.position.set(-BAR_W / 2 - 0.02, top, 0); back.renderOrder = 5; g.add(back);
     return { bar, back };
   }
   /** (20/11) the element badge left of the health bar: a round icon (flame, drop of ice, wind swirl, bolt), not a plain square.
    *  The badge shows the spell mark's element while one is on. */
   elementDot(m) {
-    if (m.elDot || !m.def.el) return; const d = new THREE.Sprite(new THREE.SpriteMaterial({ map: elementTex(m.def.el), transparent: true, depthTest: false })); d.scale.set(0.34, 0.34, 1); d.position.set(-0.72, m.bar.position.y, 0); d.renderOrder = 7; m.g.add(d); m.elDot = d; m.elShown = m.def.el;
+    if (m.elDot || !m.def.el) return; const d = new THREE.Sprite(new THREE.SpriteMaterial({ map: elementTex(m.def.el), transparent: true, depthTest: false })); d.scale.set(0.28, 0.28, 1); d.position.set(-BAR_W / 2 - 0.19, m.bar.position.y, 0); d.renderOrder = 7; m.g.add(d); m.elDot = d; m.elShown = m.def.el;
   }
   /** Map 2 (Sunny Harbour): the crabs, jellyfish, pirates and Captain Octopus, built when the hero first sails there so the
    *  models are only fetched then. load(key) -> a loaded glTF ({ scene, animations }) or null. Falls back to plain blobs. */
@@ -454,7 +457,7 @@ export class Wild {
       if (m.g.userData.wings) for (const [k, w] of m.g.userData.wings.entries()) w.rotation.z = (k ? -1 : 1) * Math.sin(this.t * 14 + m.ph) * 0.6;   // bats flap
       m.flash = Math.max(0, m.flash - dt); this.lit(m);
       if (m.shieldOn) m.shield.rotation.y += dt * 1.5;
-      m.bar.scale.x = Math.max(0.001, m.hp / m.def.hp); const show = m.hp < m.def.hp || d < 9; m.bar.visible = m.back.visible = show; if (m.elDot) m.elDot.visible = show;
+      m.bar.scale.x = Math.max(0.001, m.hp / m.def.hp) * BAR_W; const show = m.hp < m.def.hp || d < BAR_NEAR; m.bar.visible = m.back.visible = show; if (m.elDot) m.elDot.visible = show; if (m.lvTag) m.lvTag.visible = show || m.boss || d < TAG_NEAR;
       m.hitCool = Math.max(0, m.hitCool - dt);
       if (m.shotCool === undefined) m.shotCool = 1 + (m.ph % 2);      // not all at once
       m.shotCool -= dt;

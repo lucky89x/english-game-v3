@@ -2062,6 +2062,15 @@ test('review step 4.1: the time counter sorts every second into one activity, sk
   assert.ok(m.includes('Playtime.tick(profile, kind, real, Playtime.dayKey())') && m.includes('!profile.admin') && m.includes("for (const ev of ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart'])"));
   assert.ok(a.includes('${this.timeRows()}') && a.includes('Playtime.report(o, today)') && a.includes('filter((o) => !o.admin)'), 'a row for every child, not for the admin');
 });
+// The rest of step 5.1 (02/12): smaller bars and tags over the monsters.
+test('review step 5.1 (rest): a monster\'s health bar, badge and level tag are smaller, and far monsters show none', () => {
+  const c = srcOf('game/combat.js');
+  assert.ok(c.includes('const BAR_W = 0.72, BAR_NEAR = 7, TAG_NEAR = 16;'));
+  assert.equal(c.split('bar.scale.set(BAR_W, ').length - 1, 3, 'every kind of monster body gets the narrow bar'); assert.equal(c.split('back.scale.set(BAR_W + 0.04, ').length - 1, 3);
+  assert.ok(!/bar\.scale\.set\(1, /.test(c) && !c.includes('bar.position.set(-0.5, '), 'no bar of the old width is left');
+  assert.ok(c.includes('m.bar.scale.x = Math.max(0.001, m.hp / m.def.hp) * BAR_W;'), 'a full bar is as wide as its dark back');
+  assert.ok(c.includes('const show = m.hp < m.def.hp || d < BAR_NEAR;') && c.includes('m.lvTag.visible = show || m.boss || d < TAG_NEAR;'), 'a hurt monster always shows its bar; a guard always shows its level');
+});
 // Bugs 22 and 23 (01/12).
 test('review bug 22 and 23: what a region leaves on the graphics card is freed; the world behind a mini game board is drawn sparsely', () => {
   const m = srcOf('main.js'), w = srcOf('world/index.js');
