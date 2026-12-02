@@ -598,7 +598,7 @@ function learning(p, units) {
  *  (core/drops.js dropDue); the question takes one of five FORMS (meaning, word, listening, spelling, a grammar sentence of the unit) and
  *  never the form of the question before it. The monsters wait while it is open. Right = the EXP of WORD_PAY monsters of that kind and a
  *  little health; wrong = the answer is shown, nothing is lost. Words due for review come first (all units learned). */
-let wordKills = 0, wordDrops = 0, lastForm = ''; const formOfCard = new Map();
+let wordKills = 0, wordDrops = 0, lastForm = ''; const formOfCard = new Map(), recentGram = [];
 function wordDrop(m) {
   if (!profile || !m || !m.def || (navigator.webdriver && !/[?&]worddrop=1/.test(location.search))) return;      // the old tests kill monsters by the dozen: they ask for it with ?worddrop=1
   wordKills += 1; if (!Drops.dropDue(wordKills, wordDrops)) return;
@@ -609,7 +609,8 @@ function wordDrop(m) {
     const all = [...unitCards, ...older].filter((c) => c.word.length <= 18), pool = unitCards.filter((c) => c.word.length <= 18); if (pool.length < 4) return;
     const due = Review.dueIds(profile.words).map((id) => all.find((c) => c.id === id)).filter(Boolean), fresh = pool.filter((c) => !profile.words[c.id]);
     const from = due.length && Math.random() < 0.6 ? due.slice(0, 8) : fresh.length ? fresh : pool, card = from[Math.floor(Math.random() * from.length)];
-    const gram = grammarFor(profile.grade, unit, 1)[0] || null, who = `✨ ${m.def.name} dropped a word`, t0 = Date.now();
+    // a grammar sentence that was not among the last six asked (the same one came four times in fourteen questions)
+    const gramAll = grammarFor(profile.grade, unit, 20), gram = gramAll.find((g) => !recentGram.includes(g.q)) || gramAll[0] || null, who = `✨ ${m.def.name} dropped a word`, t0 = Date.now();
     const sentence = exampleOf(card.id), kind = Drops.pickForm({ word: card.word, last: lastForm, lastOfCard: formOfCard.get(card.id) || '', voice: voiceOn(), grammar: !!gram, example: !!sentence }); lastForm = kind;
     const pay = (ok, text) => {
       sfx(ok ? 'correct' : 'wrong'); if (!ok) return;
@@ -617,6 +618,7 @@ function wordDrop(m) {
       ui.toast(`✔ ${text}${exp ? `   +${exp} EXP` : ''}   +${hp} máu`);
     };
     if (kind === 'grammar') {      // a sentence of the unit with a gap: no word card before it
+      recentGram.push(gram.q); if (recentGram.length > 6) recentGram.shift();
       const order = gram.options.map((_, k) => k).sort(() => Math.random() - 0.5), right = gram.options[gram.a];
       ui.choose({ who: `✨ ${m.def.name} dropped a sentence`, en: gram.q, vi: 'Chọn dạng đúng điền vào chỗ trống (phím 1-2-3).' }, order.map((k) => gram.options[k]), (i) => {
         const ok = order[i] === gram.a; Save.recordSkill(profile, 'grammar', ok, 0); pay(ok, gram.q.replace('___', right));

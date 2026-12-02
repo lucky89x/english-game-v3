@@ -2175,7 +2175,7 @@ test('the gap form: an example sentence for the words of grade 6 Units 1-3 and g
   assert.ok(total >= 130, `${total} sentences`); const { gapChoices } = await import('../src/core/examples.js');
   { const c = gapChoices('g6_u03:generous'); assert.ok(c.length >= 10 && !c.includes('generous') && !c.includes('kind') && c.includes('shy'), 'the wrong choices are words with a sentence of their own: "kind" (which would fit) is never one'); assert.deepEqual(gapChoices('g7_u01:hobby'), []); } assert.equal(exampleOf('g6_u09:tower'), ''); assert.equal(exampleOf('nonsense'), '');
   for (let k = 0; k < 40; k++) assert.notEqual(D.pickForm({ word: 'go', voice: false, grammar: false, example: false }), 'gap', 'no sentence, no gap form');
-  const m = srcOf('main.js'); assert.ok(m.includes('example: !!sentence') && m.includes("form === 'gap' ? { who, en: sentence") && m.includes("sentence.replace('___', card.word)")); assert.ok(m.includes('gapChoices(card.id)') && m.includes("form === 'gap' ? gapOpts[i] === card.word"));
+  const m = srcOf('main.js'); assert.ok(m.includes('example: !!sentence') && m.includes("form === 'gap' ? { who, en: sentence") && m.includes("sentence.replace('___', card.word)")); assert.ok(m.includes('gapChoices(card.id)') && m.includes("form === 'gap' ? gapOpts[i] === card.word")); assert.ok(m.includes('gramAll.find((g) => !recentGram.includes(g.q))') && m.includes('if (recentGram.length > 6) recentGram.shift();'), 'a grammar sentence is not asked again while six others have not been');
 });
 // Bugs 22 and 23 (01/12).
 test('review bug 22 and 23: what a region leaves on the graphics card is freed; the world behind a mini game board is drawn sparsely', () => {
