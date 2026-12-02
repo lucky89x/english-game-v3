@@ -1,5 +1,7 @@
 # Nghiên cứu: thế giới mở cho khoảng chục bé, nhiều hoạt động kiểu Roblox (02/12, lượt 92)
 
+> **Quyết định của anh 02/12 sau khi đọc: "tạm thời bỏ qua việc phát triển thêm như roblox".** Bản này giữ lại làm tài liệu; không mốc nào được làm.
+
 Anh hỏi: "nếu muốn phát triển theo kiểu thế giới mở để khoảng chục bé vào chơi, có nhiều hoạt động giống kiểu Roblox thì như thế nào". Đây là bản nghiên cứu, CHƯA làm gì trong mã. Số liệu về Cloudflare lấy từ lần tra ngày 27/11 (`docs/NGHIEN_CUU_CHOI_ONLINE.md`); trước khi làm thật phải tra lại vì hạn mức có thể đổi.
 
 ## 1. Trả lời ngắn
