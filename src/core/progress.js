@@ -27,8 +27,13 @@ export const HIGHEST_SKILL_LEVEL = Math.max(...Object.values(TREE).flat().map((n
 // later maps 650-880 a level (10 h and 27 h of nothing but hitting). Now the count is lower and LEARNING fills the bar as well (LEARN below):
 // about 580 monsters for map 1, ~1.500 for map 2, ~3.900 for map 3 if the child learned nothing; a child who reads needs clearly fewer.
 export const KILLS_TABLE = [40, 100, 180, 260];      // levels 1-4: kills needed if the hero took nothing from quests or learning
-export const killsPerLevel = (level) => (level <= KILLS_TABLE.length ? KILLS_TABLE[level - 1] : Math.min(KILLS_CAP, KILLS_TABLE[KILLS_TABLE.length - 1] + 12 * (level - KILLS_TABLE.length)));
-/** (26/11, maps 4-7) the count stops growing here: the later lands are as long as the forest, not longer and longer. */
+// (02/12, the parent's decision after the review of 30/11: "giảm số quái mỗi vùng 4-12, bù bằng EXP từ việc học") From level LAND_FROM on
+// (the nine lands of maps 4-12) a level asks LAND_KILLS monsters instead of 360 if the child learned nothing; with the word a monster
+// leaves every 4-5 (WORD_GAPS) paying two monsters (WORD_PAY), a child who answers needs about 180 a level: some 900 a land of five levels
+// (it was 1.800), and clearly fewer with the daily lesson, the letter and the reading jobs of the board.
+export const LAND_FROM = 20, LAND_KILLS = 260;
+export const killsPerLevel = (level) => (level >= LAND_FROM ? LAND_KILLS : level <= KILLS_TABLE.length ? KILLS_TABLE[level - 1] : Math.min(KILLS_CAP, KILLS_TABLE[KILLS_TABLE.length - 1] + 12 * (level - KILLS_TABLE.length)));
+/** The count stops growing here (levels 13-19, the forest); the lands after it ask LAND_KILLS. */
 export const KILLS_CAP = 360;
 /** EXP of one normal monster of a level: a stronger monster pays clearly more, so fighting a level above you is worth the risk. */
 export const mobExp = (level) => 6 + 4 * level;
@@ -45,10 +50,11 @@ export const scaleExp = (level, base) => Math.max(1, Math.round(base * expNeed(l
 // Until now only monsters and quests filled the bar, so the fastest way to grow was to stop reading. Now every act of LEARNING pays a
 // share of the bar of the hero's level; each has its own natural limit a day (ten bubbles and five chests a map, one bonus a game),
 // so a week of play still takes a week, but the child who reads grows faster than the child who only hits.
-export const LEARN = { bubbleNew: 0.012, bubbleOld: 0.006, chest: 0.02, gate: 0.02 };
+export const LEARN = { bubbleNew: 0.012, bubbleOld: 0.006, chest: 0.02, gate: 0.02, lesson: 0.02 };      // (02/12) lesson: each right answer of the keeper's daily lesson (it paid bubbleNew): seven right answers are 14 % of a level
 export const learnExp = (level, share) => Math.max(1, Math.round(expNeed(level) * share));
-/** Every WORD_EVERY-th monster leaves a word behind; the right answer pays the EXP of one more monster of that kind. */
-export const WORD_EVERY = 3;
+/** (02/12) A monster leaves a word behind after 4 beaten, then after 5, then 4 … (it was every third); the right answer pays the EXP
+ *  of WORD_PAY monsters of that kind (it was one): fewer questions, each worth more. WORD_EVERY is the average, for the texts. */
+export const WORD_GAPS = [4, 5], WORD_PAY = 2, WORD_EVERY = 4.5;
 /** Ben's word jars (26/11, the parent's rule: "cho EXP vừa, càng lên cấp càng giảm"): a share of the bar that shrinks with the level,
  *  0.6% at level 1, 0.3% at 2, 0.15% at 4 … so the jars help a beginner and never replace the road ahead. */
 export const jarExp = (level) => Math.max(1, Math.round(expNeed(level) * 0.006 / Math.max(1, level)));

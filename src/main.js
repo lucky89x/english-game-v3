@@ -64,7 +64,10 @@ import { Arcade, candyGame, blocksGame, slingGame, spellGame, raceGame, withTier
 import { raceGame3d, loadRaceAssets } from './ui/race3d.js';
 import { DayNight } from './game/daynight.js';
 import { tierOf } from './core/tiers.js';
-import { gameFee, levelCap, LEARN, learnExp, WORD_EVERY } from './core/progress.js';
+import { gameFee, levelCap, LEARN, learnExp, WORD_PAY } from './core/progress.js';
+import * as Drops from './core/drops.js';
+import * as Playtime from './core/playtime.js';
+import { DICT } from './core/explain.js';
 import { fireflies } from './ui/lantern/fireflies.js';
 import { vault } from './ui/lantern/vault.js';
 import { courier } from './ui/lantern/courier.js';
@@ -296,6 +299,9 @@ function renderGear() {
 let saveWarned = false;
 function save() { if (!profile) return; store.last = profile.id; profile.region = L.NAME; try { Save.persist(store); saveWarned = false; } catch (e) { console.warn('save failed', e); if (!saveWarned) { saveWarned = true; ui.toast('⚠ Chưa lưu được tiến độ (bộ nhớ trình duyệt đầy hoặc bị chặn). Báo bố mẹ nhé!'); } } }
 addEventListener('beforeunload', () => { if (started && !(tailor && tailor.open)) save(); });
+// (02/12, review step 4.1) the last key, click or mouse move: time without any is not counted as play (core/playtime.js)
+let inputAt = performance.now(), timeSaveT = 0;
+for (const ev of ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart']) addEventListener(ev, () => { inputAt = performance.now(); }, { passive: true, capture: true });
 
 const NOTES = {      // short English objectives for the village chain
   arrive: 'Talk to Tom in the village square. (E)', letter_find: "Find Tom's letter near the door of his hall. ✉", letter_return: 'Take the letter back to Tom.',
@@ -586,28 +592,49 @@ function learning(p, units) {
 }
 /** Teach before testing (feedback 17/11): words the child has never met are shown first as big "new word" cards,
  *  read aloud with their meaning, then the question or game starts. Shown once per word. */
-/** (26/11) English inside the fight: every WORD_EVERY-th monster leaves a word behind. One quick question (three choices, keys 1-3; the
- *  monsters wait while it is open): the meaning of a word, the word for a meaning, or a word heard. Right = the EXP of one more monster
- *  of that kind and a little health; wrong = the answer is shown, nothing is lost. Words due for review come first (all units learned). */
-let wordKills = 0;
+/** English inside the fight. (02/12, review step 3.3, the parent's choice) A monster leaves a word behind after 4 beaten, then 5, then 4 …
+ *  (core/drops.js dropDue); the question takes one of five FORMS (meaning, word, listening, spelling, a grammar sentence of the unit) and
+ *  never the form of the question before it. The monsters wait while it is open. Right = the EXP of WORD_PAY monsters of that kind and a
+ *  little health; wrong = the answer is shown, nothing is lost. Words due for review come first (all units learned). */
+let wordKills = 0, wordDrops = 0, lastForm = ''; const formOfCard = new Map();
 function wordDrop(m) {
   if (!profile || !m || !m.def || (navigator.webdriver && !/[?&]worddrop=1/.test(location.search))) return;      // the old tests kill monsters by the dozen: they ask for it with ?worddrop=1
-  wordKills += 1; if (wordKills % WORD_EVERY) return;
+  wordKills += 1; if (!Drops.dropDue(wordKills, wordDrops)) return;
+  wordKills = 0; wordDrops += 1;
   setTimeout(() => {
     if (!started || switching || ui.busy || room || (arcade && arcade.open) || (shopWin && shopWin.open)) return;
     const unit = Save.unitOf(profile), older = []; for (let n = 1; n < unit; n++) older.push(...cardsOfUnit(n));
     const all = [...unitCards, ...older].filter((c) => c.word.length <= 18), pool = unitCards.filter((c) => c.word.length <= 18); if (pool.length < 4) return;
     const due = Review.dueIds(profile.words).map((id) => all.find((c) => c.id === id)).filter(Boolean), fresh = pool.filter((c) => !profile.words[c.id]);
     const from = due.length && Math.random() < 0.6 ? due.slice(0, 8) : fresh.length ? fresh : pool, card = from[Math.floor(Math.random() * from.length)];
+    const gram = grammarFor(profile.grade, unit, 1)[0] || null, who = `✨ ${m.def.name} dropped a word`, t0 = Date.now();
+    const kind = Drops.pickForm({ word: card.word, last: lastForm, lastOfCard: formOfCard.get(card.id) || '', voice: voiceOn(), grammar: !!gram }); lastForm = kind;
+    const pay = (ok, text) => {
+      sfx(ok ? 'correct' : 'wrong'); if (!ok) return;
+      const exp = Save.killExp(profile, m.def.exp * WORD_PAY, m.def.level), hp = Math.round(Save.maxHp(profile) * 0.12); Save.addExp(profile, exp); profile.stats.hp = Math.min(Save.maxHp(profile), (profile.stats.hp || 0) + hp);
+      ui.toast(`✔ ${text}${exp ? `   +${exp} EXP` : ''}   +${hp} máu`);
+    };
+    if (kind === 'grammar') {      // a sentence of the unit with a gap: no word card before it
+      const order = gram.options.map((_, k) => k).sort(() => Math.random() - 0.5), right = gram.options[gram.a];
+      ui.choose({ who: `✨ ${m.def.name} dropped a sentence`, en: gram.q, vi: 'Chọn dạng đúng điền vào chỗ trống (phím 1-2-3).' }, order.map((k) => gram.options[k]), (i) => {
+        const ok = order[i] === gram.a; Save.recordSkill(profile, 'grammar', ok, 0); pay(ok, gram.q.replace('___', right));
+        if (!ok) ui.dialogue([{ who: '✨', en: gram.q.replace('___', right), vi: gram.why }]);
+        save(); refresh();
+      });
+      return;
+    }
+    formOfCard.set(card.id, kind);
     const others = all.filter((c) => c.id !== card.id && c.vi !== card.vi && c.word !== card.word).sort(() => Math.random() - 0.5).slice(0, 2), opts = [card, ...others].sort(() => Math.random() - 0.5);
-    const kind = ['mean', 'word', voiceOn() ? 'listen' : 'mean'][Math.floor(Math.random() * 3)], t0 = Date.now(), who = `✨ ${m.def.name} dropped a word`;
-    const page = kind === 'mean' ? { who, en: `What does "${card.word}" mean?`, vi: 'Chọn nghĩa đúng (phím 1-2-3).' } : kind === 'word' ? { who, en: `Which word means "${card.vi}"?`, vi: 'Chọn từ tiếng Anh đúng (phím 1-2-3).' } : { who, en: '🔊 Listen! Which word did you hear?', vi: 'Nghe rồi chọn từ vừa đọc (phím 1-2-3).' };
+    const known = new Set(all.map((c) => c.word.toLowerCase())), wrong = kind === 'spell' ? Drops.misspell(card.word, Math.random, (w) => known.has(w) || DICT.has(w)) : null;
+    const form = kind === 'spell' && !wrong ? 'word' : kind, spellings = wrong ? [card.word, ...wrong].sort(() => Math.random() - 0.5) : null;
+    const page = form === 'mean' ? { who, en: `What does "${card.word}" mean?`, vi: 'Chọn nghĩa đúng (phím 1-2-3).' } : form === 'word' ? { who, en: `Which word means "${card.vi}"?`, vi: 'Chọn từ tiếng Anh đúng (phím 1-2-3).' }
+      : form === 'spell' ? { who, en: 'Which spelling is right?', vi: `Chọn cách VIẾT ĐÚNG của từ có nghĩa "${card.vi}" (phím 1-2-3).` } : { who, en: '🔊 Listen! Which word did you hear?', vi: 'Nghe rồi chọn từ vừa đọc (phím 1-2-3).' };
     teach([card], () => {
-      if (kind === 'listen') speak(card.word, true, 0.8);
-      ui.choose(page, opts.map((o) => (kind === 'mean' ? o.vi : o.word)), (i) => {
-        const ok = opts[i].id === card.id; Review.record(profile.words, card.id, { correct: ok, hints: 0, ms: Date.now() - t0 }); Save.recordSkill(profile, kind === 'listen' ? 'listening' : 'vocabulary', ok, 0); sfx(ok ? 'correct' : 'wrong');
-        if (ok) { const exp = Save.killExp(profile, m.def.exp, m.def.level), hp = Math.round(Save.maxHp(profile) * 0.12); Save.addExp(profile, exp); profile.stats.hp = Math.min(Save.maxHp(profile), (profile.stats.hp || 0) + hp); ui.toast(`✔ ${card.word} = ${card.vi}${exp ? `   +${exp} EXP` : ''}   +${hp} máu`); }
-        else ui.dialogue([{ who: '✨', en: `"${card.word}" means "${card.vi}".`, vi: `${card.word} = ${card.vi}. Lần sau con sẽ nhớ!` }]);
+      if (form === 'listen') speak(card.word, true, 0.8);
+      ui.choose(page, form === 'spell' ? spellings : opts.map((o) => (form === 'mean' ? o.vi : o.word)), (i) => {
+        const ok = form === 'spell' ? spellings[i] === card.word : opts[i].id === card.id; Review.record(profile.words, card.id, { correct: ok, hints: 0, ms: Date.now() - t0 }); Save.recordSkill(profile, form === 'listen' ? 'listening' : 'vocabulary', ok, 0);
+        pay(ok, `${card.word} = ${card.vi}`);
+        if (!ok) ui.dialogue([{ who: '✨', en: form === 'spell' ? `The right spelling is "${card.word}".` : `"${card.word}" means "${card.vi}".`, vi: `${card.word} = ${card.vi}. Lần sau con sẽ nhớ!` }]);
         save(); refresh();
       });
     });
@@ -665,7 +692,7 @@ function wordLesson(land, who) {
   const finish = () => {
     // (30/11, review bug 15) the EXP of the right answers is paid HERE, together with the stamp of the day: paid answer by answer, a lesson
     // left before its last question could be taken again for the same EXP
-    gained = right + gRight > 0 && !Save.atCap(profile) ? learnExp(profile.stats.level, LEARN.bubbleNew * (right + gRight)) : 0; Save.addExp(profile, gained);
+    gained = right + gRight > 0 && !Save.atCap(profile) ? learnExp(profile.stats.level, LEARN.lesson * (right + gRight)) : 0; Save.addExp(profile, gained);
     (profile.lessonDay || (profile.lessonDay = {}))[land] = Review.today(); (profile.lessons || (profile.lessons = {}))[land] = ((profile.lessons[land]) || 0) + 1; save(); refresh(); sfx('fanfare');
     const all = right === five.length && gRight === gAsked;
     ui.dialogue([{ who, en: all ? 'Perfect! You are a real Word Keeper.' : `Well done! ${right + gRight} of ${five.length + gAsked}.`, vi: `Bài học hôm nay: từ vựng đúng ${right}/${five.length}${gAsked ? `, ngữ pháp đúng ${gRight}/${gAsked}` : ''}${gained ? `, +${gained} EXP` : ''}. Đã học ${profile.lessons[land]} buổi ở vùng này.` }]);
@@ -2027,6 +2054,11 @@ const REST_MIN = 40;
 function frame() {
   const now = performance.now(), raw = (now - last) / 1000; let real = Math.min(0.25, raw); last = now;
   if (hiddenWin) return;
+  // (02/12, review step 4.1) what the child is doing, second by second, for the parent's table in the admin panel; saved once a minute
+  if (profile && started && !switching && !profile.admin && !(intro && intro.active)) {
+    const kind = Playtime.activity({ asking: ui.busy && !!ui.onPick, talking: ui.busy && !ui.onPick, board: !!(arcade && arcade.open), fighting: !!(wild && wild.fighting), room: !!room, idle: (now - inputAt) / 1000 });
+    if (kind) { Playtime.tick(profile, kind, real, Playtime.dayKey()); timeSaveT += real; if (timeSaveT > 60 && !ui.busy) { timeSaveT = 0; save(); } }
+  }
   hitStopGap -= real; if (hitStopT > 0) { const cut = Math.min(hitStopT, real); hitStopT -= cut; real = Math.max(1e-4, real - cut); }      // hit stop: that much time simply does not pass (on a slow machine a frame is only shortened)      // (26/11) the desktop window is minimised: nothing to draw, nothing moves
   if (profile && started && !navigator.webdriver && !switching && !(intro && intro.active)) {
     if (!profile.flags.taught && profile.flags.arrived && !ui.busy && !(creator && creator.open)) { profile.flags.taught = true; showKeys(true); }      // the keys, once, for a new player

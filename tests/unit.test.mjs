@@ -1252,7 +1252,7 @@ test('lands (maps 4-12): every place can be walked to, the grounds are full, eac
     assert.ok(hexists(new URL(`../data/learning/g6_u${String(d.no).padStart(2, '0')}.json`, import.meta.url)) && hexists(new URL(`../data/learning/g8_u${String(d.no).padStart(2, '0')}.json`, import.meta.url)), `${id}: Unit ${d.no} exists for grades 6 and 8`);
     const hero = S.newProfile('An', 6); hero.region = id; assert.equal(S.unitOf(hero), d.no); assert.equal(PRG.levelCap(hero), PRG.capOfRegion(id));
   }
-  assert.ok(PRG.killsPerLevel(30) === PRG.KILLS_CAP && PRG.killsPerLevel(44) === PRG.KILLS_CAP, 'the later lands do not get longer and longer');
+  assert.ok(PRG.killsPerLevel(30) === PRG.LAND_KILLS && PRG.killsPerLevel(44) === PRG.LAND_KILLS && PRG.LAND_KILLS < PRG.KILLS_CAP, 'the later lands do not get longer and longer (02/12: and shorter than the forest)');
   // (26/11, turn 63) a game master in every land, on ground the hero can stand on, away from the people and the board, running a game that exists
   const STARTS = (await import('../src/core/regions/lands.js')).LAND_GAMES, GAMES = ['candy', 'blocks', 'sling', 'race2', 'fireflies', 'vault', 'courier', 'workshop', 'bazaar', 'slide', 'mine', 'rune', 'balloon', 'robot'];
   for (const id of LAND_IDS) {
@@ -2016,6 +2016,51 @@ test('review bug 18 and 25: six lands have their own horizon; on arrival the cam
   }
   assert.equal(W.arrivalYaw('village', L.REGIONS.village.SPAWN.x, L.REGIONS.village.SPAWN.z), 0.25, 'far from a portal: the usual view');
   assert.ok(srcOf('main.js').includes('cam.tYaw = cam.yaw = WORLD.arrivalYaw(name, x, z,'));
+});
+// The parent's three decisions of 02/12: fewer monsters in the lands, a word every 4-5 monsters in several forms, the time counter.
+test('review step 4.2: a level of the lands asks 260 monsters (it was 360), about 180 for a child who answers the words; the earlier maps are as they were', async () => {
+  const P = await import('../src/core/progress.js'), S = await import('../src/core/save.js');
+  assert.equal(P.LAND_FROM, 20); for (const L of [20, 24, 35, 69]) assert.equal(P.killsPerLevel(L), P.LAND_KILLS); assert.equal(P.killsPerLevel(19), 360); assert.equal(P.killsPerLevel(4), 260); assert.equal(P.killsPerLevel(12), 356);
+  const land = (from) => [0, 1, 2, 3, 4].reduce((a, k) => a + P.killsPerLevel(from + k), 0); assert.equal(land(20), 1300); assert.equal(land(50), 1300);
+  // with the words answered: every 4.5 monsters one answer worth WORD_PAY monsters
+  const withWords = Math.round(land(20) / (1 + P.WORD_PAY / P.WORD_EVERY)); assert.ok(withWords >= 850 && withWords <= 1000, `about 900-1000 monsters a land for a child who answers (${withWords})`);
+  assert.deepEqual(P.WORD_GAPS, [4, 5]); assert.equal(P.WORD_EVERY, 4.5); assert.equal(P.WORD_PAY, 2);
+  // a save from before: a bar that is fuller than the new, shorter bar becomes a level (nothing is lost, nothing breaks)
+  const p = S.newProfile('An', 6); p.flags.map2 = true; p.flags.forest_open = true; for (const g of [5, 10, 15, 20]) (p.gates = p.gates || {})[g] = true; p.flags.met_desert = true; p.region = 'desert';
+  p.stats.level = 22; p.stats.exp = 30000; assert.ok(p.stats.exp > P.expNeed(22)); const ups = S.addExp(p, 10); assert.ok(ups >= 0 && Number.isFinite(p.stats.exp) && p.stats.exp >= 0 && p.stats.level >= 22);
+});
+test('review step 3.3: a word drops after 4 monsters, then 5; five forms, never the form of the question before; wrong spellings are not real words', async () => {
+  const D = await import('../src/core/drops.js');
+  let since = 0, drops = 0; const at = []; for (let kill = 1; kill <= 27; kill++) { since += 1; if (D.dropDue(since, drops)) { at.push(kill); since = 0; drops += 1; } } assert.deepEqual(at, [4, 9, 13, 18, 22, 27]);
+  assert.deepEqual(D.FORMS, ['mean', 'word', 'listen', 'spell', 'grammar']);
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), seen = new Set(); let last = '';
+  for (let k = 0; k < 200; k++) { const f = D.pickForm({ word: 'neighbourhood', last, voice: true, grammar: true, rnd }); assert.notEqual(f, last, 'not the form of the question before'); seen.add(f); last = f; }
+  assert.deepEqual([...seen].sort(), [...D.FORMS].sort(), 'all five forms come up');
+  for (let k = 0; k < 50; k++) { const f = D.pickForm({ word: 'go', last: 'mean', voice: false, grammar: false, rnd }); assert.equal(f, 'word', 'no voice, no grammar, a short word: the other vocabulary form'); }
+  for (let k = 0; k < 50; k++) assert.notEqual(D.pickForm({ word: 'cinema', last: 'word', lastOfCard: 'mean', voice: true, grammar: true, rnd }), 'mean', 'a word does not get the form it had last time');
+  assert.equal(D.misspell('go'), null); assert.equal(D.spellable('art gallery'), true); assert.equal(D.spellable('TV'), false);
+  for (const w of ['cinema', 'art gallery', 'neighbourhood', 'exhausted', 'be keen on', 'temple', 'hate']) for (let k = 0; k < 20; k++) {
+    const m = D.misspell(w, rnd); assert.equal(m.length, 2); assert.equal(new Set([w, ...m]).size, 3, w + ': three different spellings'); for (const x of m) { assert.equal(x.length >= w.length - 1 && x.length <= w.length + 1, true); assert.equal(x[0], w[0], 'the first letter stays'); }
+  }
+  for (let k = 0; k < 60; k++) { const m = D.misspell('form', rnd, (x) => x === 'from'); if (m) assert.ok(!m.includes('from'), 'a wrong spelling that is a real word is never offered'); }
+  const m = srcOf('main.js'); assert.ok(m.includes('Drops.dropDue(wordKills, wordDrops)') && m.includes('m.def.exp * WORD_PAY') && m.includes("en: 'Which spelling is right?'") && m.includes('dropped a sentence'));
+  assert.ok(m.includes('(w) => known.has(w) || DICT.has(w)'), 'the game tells the rules which spellings are real words');
+});
+test('review step 4.1: the time counter sorts every second into one activity, skips an empty chair, keeps 35 days, and the admin panel shows it', async () => {
+  const T = await import('../src/core/playtime.js');
+  assert.equal(T.activity({ asking: true, fighting: true, room: true }), 'learn'); assert.equal(T.activity({ talking: true, board: true }), 'read'); assert.equal(T.activity({ board: true, fighting: true }), 'game');
+  assert.equal(T.activity({ fighting: true, room: true }), 'fight'); assert.equal(T.activity({ room: true }), 'home'); assert.equal(T.activity({}), 'walk');
+  assert.equal(T.activity({ asking: true, idle: T.IDLE_AFTER }), null, 'nobody at the keyboard: not counted, whatever is on screen'); assert.equal(T.activity({ idle: T.IDLE_AFTER - 1 }), 'walk');
+  const p = {}; for (let k = 0; k < 600; k++) T.tick(p, 'fight', 0.5, '2026-12-02'); for (let k = 0; k < 240; k++) T.tick(p, 'learn', 0.5, '2026-12-02'); T.tick(p, 'read', 60, '2026-12-01'); T.tick(p, 'nonsense', 5, '2026-12-02'); T.tick(p, 'walk', -1, '2026-12-02');
+  const day = T.sum(p, ['2026-12-02']); assert.equal(day.fight, 300); assert.equal(day.learn, 120); assert.equal(day.total, 420); assert.equal(T.sum(p, ['2026-12-01']).read, 1, 'one frame never counts for more than a second');
+  const r = T.report(p, '2026-12-02'); assert.deepEqual([r.today.total, r.today.minutes.fight, r.today.minutes.learn, r.today.learn], [7, 5, 2, 29]); assert.equal(r.days, 1); assert.equal(r.week.total, 7);
+  assert.deepEqual(T.lastDays('2026-03-01', 3), ['2026-02-27', '2026-02-28', '2026-03-01']); assert.equal(T.dayKey(new Date(2026, 0, 5)), '2026-01-05'); assert.equal(T.learnShare(T.sum({}, ['2026-12-02'])), 0);
+  const q = {}; for (let d = 1; d <= 40; d++) T.tick(q, 'walk', 1, `2027-01-${String(d).padStart(2, '0')}`.replace('-01-3', d > 31 ? '-02-0' : '-01-3').replace('-01-4', '-02-1')); assert.ok(Object.keys(q.time.d).length <= T.KEEP_DAYS);
+  // an old save has no time record: the report is all zeros, and a broken one is repaired
+  assert.equal(T.report({}, '2026-12-02').week.total, 0); const broken = { time: 'x' }; T.tick(broken, 'walk', 1, '2026-12-02'); assert.equal(T.sum(broken, ['2026-12-02']).walk, 1);
+  const m = srcOf('main.js'), a = srcOf('ui/admin.js');
+  assert.ok(m.includes('Playtime.tick(profile, kind, real, Playtime.dayKey())') && m.includes('!profile.admin') && m.includes("for (const ev of ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart'])"));
+  assert.ok(a.includes('${this.timeRows()}') && a.includes('Playtime.report(o, today)') && a.includes('filter((o) => !o.admin)'), 'a row for every child, not for the admin');
 });
 // Bugs 22 and 23 (01/12).
 test('review bug 22 and 23: what a region leaves on the graphics card is freed; the world behind a mini game board is drawn sparsely', () => {

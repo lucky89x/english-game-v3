@@ -1,4 +1,4 @@
-# Cấp độ, bãi quái, trang bị (01/12)
+# Cấp độ, bãi quái, trang bị (02/12)
 
 Sinh từ code (`src/core/progress.js`, `zones.js`, `rules.js`): sửa số ở code rồi chạy lại lệnh sinh bảng này.
 
@@ -90,16 +90,16 @@ Công thức (`progress.js`): máu = công của bé trong đồ cùng cấp × 
 | Slime King | village | 4 | 845 | 22 | 1061 |
 | Captain Octopus | harbor | 9 | 1520 | 34 | 2291 |
 | Mushroom Queen | forest | 17 | 2907 | 52 | 4212 |
-| Ancient Golem | forest | 19 | 3302 | 56 | 4644 |
-| Sand Dragon | desert | 24 | 4410 | 67 | 5724 |
-| Ice Dragon | mountain | 29 | 5466 | 79 | 6804 |
-| Stone Giant | ruins | 34 | 6272 | 90 | 7884 |
-| Sun Dragon | sky | 44 | 7885 | 112 | 10044 |
-| Thorn Queen | fairy | 49 | 8691 | 124 | 11124 |
-| Magma Titan | volcano | 54 | 9498 | 135 | 12204 |
-| Crystal Dragon | crystal | 59 | 10304 | 146 | 13284 |
-| Iron Warden | city | 64 | 11110 | 157 | 14364 |
-| Lord Hush | dream | 69 | 11917 | 169 | 15444 |
+| Ancient Golem | forest | 19 | 3302 | 56 | 3354 |
+| Sand Dragon | desert | 24 | 4410 | 67 | 4134 |
+| Ice Dragon | mountain | 29 | 5466 | 79 | 4914 |
+| Stone Giant | ruins | 34 | 6272 | 90 | 5694 |
+| Sun Dragon | sky | 44 | 7885 | 112 | 7254 |
+| Thorn Queen | fairy | 49 | 8691 | 124 | 8034 |
+| Magma Titan | volcano | 54 | 9498 | 135 | 8814 |
+| Crystal Dragon | crystal | 59 | 10304 | 146 | 9594 |
+| Iron Warden | city | 64 | 11110 | 157 | 10374 |
+| Lord Hush | dream | 69 | 11917 | 169 | 11154 |
 
 ## Vũ khí (công thức: 80% công cơ bản của cấp đó)
 | Cấp | Nơi bán | Món | Công | Giá |

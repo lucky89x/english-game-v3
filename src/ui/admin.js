@@ -5,6 +5,7 @@
 // by accident: it is not real security (anyone can read the game's files).
 import * as SK from '../core/skills.js';
 import * as Save from '../core/save.js';
+import * as Playtime from '../core/playtime.js';
 import { ITEMS, bag, giveLoot } from '../core/rules.js';
 export const ADMIN_PASS = '321';
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -47,6 +48,7 @@ export class AdminPanel {
       <div class="row">Lớp: ${[6, 7, 8, 9].map((g) => `<button data-a="grade" data-v="${g}">${g === p.grade ? '✔ ' : ''}Lớp ${g}</button>`).join('')}</div>
       <h4>🏠 Vào nhà từng người chơi (toàn quyền: sơn, mua, nâng cấp, gỡ đồ, bày trí, không tốn vàng của bé)</h4><div class="row">${(this.api.profiles ? this.api.profiles() : []).filter((o) => !o.admin).map((o) => `<button data-a="visit" data-v="${o.id}">🏠 ${o.name} (lớp ${o.grade}, ${o.stats.gold} vàng)</button>`).join('') || 'Chưa có người chơi nào.'}</div>
       <h4>🗑 Xoá người chơi (xoá luôn nhà, đồ và tiến độ của bé đó)</h4><div class="row">${(this.api.profiles ? this.api.profiles() : []).filter((o) => !o.admin).map((o) => `<button data-a="del" data-v="${o.id}" style="${this.armedDel === o.id ? 'background:#8a2a22' : ''}">${this.armedDel === o.id ? 'Chắc chắn xoá ' : 'Xoá '}${o.name}</button>`).join('') || '<small>Chưa có bé nào.</small>'}</div>
+      ${this.timeRows()}
       ${this.backupRows()}
       ${this.onlineRows()}
       <h4>Mở khóa</h4><div class="row"><button data-a="unlock">Mở hết (rừng, cầu, Map 2, boss, cổng Cú Mèo)</button><button data-a="limits">Xóa giới hạn mini game hôm nay</button>
@@ -55,6 +57,13 @@ export class AdminPanel {
       <div class="row"><button data-a="forest">Làm lại nhiệm vụ pha lê Rừng Ký Ức</button><button data-a="hunts">Làm lại 3 bảng săn quái</button></div>
       ${Object.entries(by).map(([r, list]) => `<h4>Đi tới · ${r === 'village' ? 'Làng Khởi Đầu (Map 1)' : r === 'forest' ? 'Rừng Ký Ức' : r === 'harbor' ? 'Cảng Mặt Trời (Map 2)' : r}</h4><div class="row">${list.map((pl, i) => `<button data-a="go" data-v="${r}|${i}">${pl.name}</button>`).join('')}</div>`).join('')}`;
     this.list = by;
+  }
+  /** (02/12, review step 4.1) How each child's time was really spent, today and over the last seven days (core/playtime.js). */
+  timeRows() {
+    const kids = (this.api.profiles ? this.api.profiles() : []).filter((o) => !o.admin), today = Playtime.dayKey();
+    const cell = (r) => `<td><b>${r.total}</b> phút</td>${Playtime.KINDS.map((k) => `<td>${r.minutes[k]}</td>`).join('')}<td><b>${r.total ? r.learn + ' %' : '–'}</b></td>`;
+    const rows = kids.map((o) => { const r = Playtime.report(o, today); return `<tr><td rowspan="2"><b>${o.name}</b><br><small>lớp ${o.grade} · cấp ${o.stats.level}</small></td><td>Hôm nay</td>${cell(r.today)}</tr><tr><td>7 ngày (${r.days} ngày có chơi)</td>${cell(r.week)}</tr>`; }).join('');
+    return `<h4>⏱ Thời gian chơi thật của từng bé (phút; không tính lúc bé rời máy quá ${Playtime.IDLE_AFTER} giây)</h4>` + (kids.length ? `<table class="adtime" style="border-collapse:collapse;font-size:13px"><tr><th></th><th></th><th>Tổng</th>${Playtime.KINDS.map((k) => `<th style="padding:2px 6px">${Playtime.KIND_VI[k]}</th>`).join('')}<th>Phần tiếng Anh</th></tr>${rows}</table><small>"Phần tiếng Anh" = (trả lời câu hỏi + đọc lời thoại) / tổng. Mục tiêu của game là khoảng 30 %. Bảng đếm từ bản cập nhật ngày 02/12.</small>` : '<small>Chưa có bé nào.</small>');
   }
   /** (27/11, turn 73) The daily copies of the save (desktop app): pick a day, see the children in it, take one child back. */
   backupRows() {
