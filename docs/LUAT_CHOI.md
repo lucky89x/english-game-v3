@@ -1,0 +1,73 @@
+# Luật chơi đang áp dụng (chuyển từ khối bàn giao của CLAUDE.md ngày 02/12, lượt 93)
+
+Đây là danh sách đầy đủ các luật chơi đã chốt, theo thứ tự thời gian. Thêm luật mới thì nối vào cuối, ghi ngày và lượt; đổi một luật thì sửa đúng mục đó. Số liệu cân bằng không chép vào đây: xem `src/core/progress.js`, `rules.js`, `zones.js` và `docs/CAP_DO_QUAI_TRANG_BI.md`.
+
+**Luật chơi đang áp dụng** (số ở `src/core/progress.js`, `rules.js`, `zones.js`; bảng `docs/CAP_DO_QUAI_TRANG_BI.md` đã sinh lại đủ 12 map bằng `node tools/balance_doc.mjs`): (a) cấp tối đa 70; cấp tối đa theo map: Làng 5, Biển 10, Rừng 20, Sa mạc 25, Núi tuyết 30, Di tích 35, Trời 45, Đảo tiên 50, Núi lửa 55, Hang tinh thể 60, Thành phố 65, Mộng mơ 70 (`world.js MAPS.lv`);
+
+(b) EXP từ quái, nhiệm vụ VÀ việc học (chữ rơi sau 4 rồi 5 quái, xem (ag); bong bóng, rương, cổng mini game đúng hết, hũ chữ, bài học hằng ngày của người giữ vùng gồm 5 từ + 2 câu ngữ pháp);
+
+(c) mỗi loại quái một bãi, một cấp; vùng mới bắt đầu ở cấp tối đa của vùng trước;
+
+(d) mini game: phí vàng + 3 câu, không thưởng; mỗi vùng 4–12 có chủ trò cạnh cổng (`LAND_GAMES`);
+
+(e) mở vùng sau = hạ trùm vùng trước + cấp tối đa của vùng + bài thi 10 câu (`EXAM_GATES` 10, 20, 25, 30, 35, 45, 50, 55, 60, 65, 70; `EXAM_UNIT`);
+
+(f) trùm vùng 4–12: khiên thứ hai, thứ tư… là khiên NGỮ PHÁP (câu của Unit vùng đó);
+
+(g) cấp 13–19 cần `KILLS_CAP` 360 quái mỗi cấp, **từ cấp 20 (vùng 4–12) cần `LAND_KILLS` 260** (02/12, xem (ah)); hồi sinh 20 s;
+
+(h) 12 mảnh La Bàn, 13 hạng Người Giữ Chữ; trùm cuối là Chúa tể Im Lặng, kết bằng lời tử tế (Hugh nói "Thank you"), không phải tiêu diệt;
+
+(i) một số vùng có giờ riêng (`hour` trong `lands.js`: Hang tinh thể luôn đêm, Núi lửa chiều muộn, Mộng mơ chạng vạng);
+
+(j) **nhà** (`core/homeplay.js`): trong nhà F = tên món đồ / dán nhãn / ngủ, G = Find it!; điểm Ấm cúng 10 hạng; ngủ mỗi ngày một lần, cần giường, 20 phút quái cho thêm 5–14% EXP (`save.js restMul` trong `killExp`); Find it! 2 ván đầu mỗi ngày có EXP; đồ lưu niệm chỉ thương nhân vùng 4–12 bán; cúp trùm tự về nhà; **khách tới thăm** (`core/guests.js`): mỗi ngày một người bé đã giúp (12 người, mỗi người một Unit) chờ trong nhà, nhờ 3 việc bằng tiếng Anh (chỉ đồ, câu ngữ pháp của Unit người đó, đặt A cạnh B trong 2,2 m), xong được vàng + EXP, bạn mới +3 Ấm cúng;
+
+(k) **hai người bạn** (`core/buddies.js`): Kit và Mai đứng cạnh cổng mọi vùng; mỗi bạn một việc mỗi map theo thứ tự (việc map N mở khi tới map N và xong việc map N−1), đếm từ lúc nhận; Kit: hạ quái / việc bảng săn → +1 công mãi mãi; Mai: từ mới / buổi học với người giữ vùng / nhãn ở nhà / khách ở nhà → +6 máu mãi mãi + một trang nhật ký về Hugh; trò chuyện lần đầu mỗi ngày có EXP; rủ đi cùng 5 phút; hai bạn dạo quanh chỗ của mình, khi có chuyện (chưa quen, có việc mới, xong việc, chưa trò chuyện hôm nay) thì tự đi tới bé và gọi, ở xa thì xuất hiện cách bé 11–16 m rồi chạy lại; bé bấm E để nghe, bỏ đi thì bạn thôi và vài phút sau mới tìm lại; phím E: bạn vừa TỰ ĐI TỚI gọi bé thì được trả lời trước, còn bạn chỉ đứng gần thì trả lời SAU CÙNG (sau Cú Mèo, cửa hàng, rương, NPC);
+
+(l) **nhà thám hiểm khác** (`core/crowd.js`, `game/crowd.js`): Minh, Sora, Bella có bảng tên và cấp như người chơi, đi giữa các địa điểm của vùng bé đang ở, vẫy chào, bấm E thì kể một chuyện hoặc hỏi bé một câu; trò chuyện không có EXP;
+
+(m) **mini game riêng của vùng** (`core/landgames.js`, `ui/landgames.js`): Bazaar Bargain (Sa mạc), Snow Slide (Núi tuyết), Rune Decoder (Di tích), Balloon Ride (Trời), Gem Mine (Hang tinh thể), Robot Builder (Thành phố); phí và 3 câu ở cổng như mọi trò; đạt điểm `PRIZES[trò].score` lần đầu thì nhận một món đồ trang trí cho nhà (`gm_*`, không bán, +6 Ấm cúng), không có vàng hay EXP;
+
+(n) **việc nhỏ của nhà thám hiểm** (`core/crowd.js FAVOURS`): 12 việc, mỗi map một việc, mỗi bạn 4 việc (đọc bong bóng, mở rương, chơi mini game, trả lời đúng); đếm từ lúc nhận bằng `profile.tally` (tăng trong `main.js track()`); thưởng vàng bằng nửa việc của Kit/Mai + ít EXP, không có chỉ số vĩnh viễn.;
+
+(o) **chơi chung qua mạng** (`core/net.js`): vào phòng bằng mã 6 ký tự (không I, O, 0, 1), tối đa 8 bạn; chỉ thấy nhau khi đứng cùng vùng (trong nhà riêng thì không); chỉ nói được 18 câu có sẵn (gửi số thứ tự), không gõ chữ tự do; quái, nhiệm vụ, vàng, bản lưu vẫn riêng từng máy; gửi vị trí nhiều nhất 160 ms một lần khi có thay đổi, đứng yên 20 giây một lần; nút 👫 chỉ hiện khi có địa chỉ máy chủ (`data/online.json` hoặc bảng Quản trị) và bố mẹ chưa tắt trên máy đó.
+
+(p) **hiệu ứng chiêu** (lượt 72): chỉ đổi hình; sát thương, tầm, thời điểm trúng, hồi chiêu, mana của 16 chiêu giữ nguyên; thêm rung máy quay và ánh sáng loé ở đòn nặng (mức nhẹ vì người chơi là trẻ em);
+
+(q) **sổ góp ý F1**: chỉ tài khoản Quản trị mở được; khi bảng mở nhân vật không mất máu; nút chiêu trong bảng dùng chiêu miễn phí, không cần học.
+
+(r) **khôi phục bản sao lưu** (lượt 73): chỉ tài khoản Quản trị, chỉ bản .exe; mỗi lần lấy lại MỘT bé theo `id`, không bao giờ đè tài khoản Quản trị; bản lưu hiện tại được cất trước khi thay.
+
+(s) **(lượt 87) khi có hộp thoại, câu hỏi hay bảng mở** (game "đóng băng"): quái ĐỨNG CHỜ tại chỗ, không về nhà, không hồi máu, không nguôi giận (`core/mobstep.js`); khi bé ở chỗ an toàn thì quái vẫn về nhà và hồi máu như cũ;
+
+(t) **giảm chớp và rung** (`core/calm.js`): mọi chiêu loé sáng cả cảnh nhiều nhất 3 lần/giây; công tắc "Giảm chớp và rung" trong ⚙ mặc định BẬT: 2 lần/giây, sáng một nửa, rung 40 %, Hỏa Ngục chỉ VẼ 3 trong 6 vụ nổ nhỏ (cả 6 vẫn gây sát thương);
+
+(u) việc "học N từ" của Mai đếm mọi câu trả lời ĐÚNG về một từ (mới hoặc cũ) và mỗi bong bóng chữ đọc to;
+
+(v) bài học hằng ngày của người giữ vùng và lượt khách tới nhà trả EXP MỘT LẦN ở cuối;
+
+(w) thưởng cho việc học trong nhà (nhãn, Find it!, khách) và việc của Kit, Mai, nhà thám hiểm tính theo trần cấp của vùng CAO NHẤT đã mở, không theo vùng đang đứng;
+
+(x) bản đồ thế giới đang mở thì nhận hết phím (Esc hoặc O đóng); phím số bên phải (Numpad 1–3) trả lời câu hỏi được.
+
+(y) **(lượt 88) quái ở xa**: con quái thường cách bé hơn 50 m, đang đứng ở nhà, đủ máu, không giận, không dính trạng thái thì không được vẽ và không chạy hoạt ảnh; lại gần dưới 46 m thì hiện; trùm luôn hiện; luật đánh, hồi sinh, về nhà KHÔNG đổi (`core/mobstep.js asleep`); khi bé ở trong nhà thì quái, NPC, nước, cổng ngoài kia đứng yên (giờ hồi sinh của quái cũng dừng).
+
+(z) mức đồ hoạ Thấp: ô cây xa hơn ~95 m ẩn, cây gần đường dùng bản nhẹ; mức Vừa và Cao vẽ đủ cây như cũ.
+
+(aa) **(lượt 89)** nhân vật và quái cách bé hơn 18 m (mức Vừa; 32 m ở mức Cao) không đổ bóng, lại gần dưới ngưỡng thì có lại (`render/cull.js cullShadows`, `QUALITY.castFar`); khi bàn mini game đang mở thì thế giới phía sau chỉ vẽ 4 lần mỗi giây (nó vốn đứng yên).
+
+(ab) **(lượt 90)** ngữ pháp: lớp 6 Unit 2–11 và lớp 8 Unit 1–12 có 20 câu mỗi Unit (các Unit khác 10 câu); bài thi mở map vẫn 4 từ + 3 câu điền dạng đúng + 3 câu "Which sentence is correct?" (ba câu chỉ khác dạng từ, không còn câu xáo trộn thứ tự từ), đạt 8/10; bài thi rút từ cả 20 câu.
+
+(ac) bảng "Chưa hiểu": tên của bé và tên nhân vật hiện là "tên riêng", không dịch; 12 trang "đọc bản vẽ cầu" cố ý không có lời Việt (là bài đọc).
+
+(ad) **(lượt 91) bảng săn vùng 4–12**: việc thứ hai và thứ ba của mỗi bảng là việc PHẢI ĐỌC: bảng tả con quái bằng tiếng Anh (hệ, cấp, sống ở hướng nào của vùng) và không ghi tên nó, kể cả trong dòng Việt; không có mũi tên chỉ tới quái. Việc "mang về" (`fetch`): quái được tả rơi món đồ với xác suất 60 %, chắc chắn rơi sau hai con không rơi, cần 3 món. Việc "tìm con quái" (`spot`): hạ 3 con (mỗi lần game báo tên tiếng Anh của nó), về bảng chọn đúng tên trong ba tên; chọn sai thì phải hạ thêm một con rồi trả lời lại. Hạ nhầm loài khác bốn lần thì game nhắc đọc lại bảng. Thưởng cao hơn việc thường một phần tư (số ở `rules.js`). Ba vùng đầu vẫn chỉ có việc "hạ N con".
+
+(ae) **lá thư của người giữ vùng** (`core/letters.js`): mỗi vùng 4–12 một lá thư tiếng Anh 4 dòng (bản dễ lớp 6–7, bản khó lớp 8–9), không có lời Việt dưới dòng thư (bấm H để xem từng từ); đọc xong trả lời 3 câu hỏi; đúng cả 3 thì xong việc `<vùng>_read` trong sổ nhiệm vụ (thưởng nhận ở sổ), sai câu nào thì game cho xem lại dòng thư chứa câu trả lời và lần sau đọc lại; bé đã hạ trùm của vùng thì việc này tự coi là xong.
+
+(af) **(lượt 91)** tán cây nằm giữa máy quay và bé không được vẽ (bóng của cây vẫn còn); lúc tới một vùng qua cổng, máy quay xoay sang bên nếu chỗ đứng quen của nó nằm trong vòm cổng; sáu vùng (Sa mạc, Núi tuyết, Di tích, Núi lửa, Hang, Thành phố) có chân trời riêng.
+
+(ag) **(lượt 92, anh chốt 02/12) chữ rơi**: quái rơi chữ sau 4 con, rồi 5 con, rồi 4… (`WORD_GAPS`); câu hỏi có 5 dạng: nghĩa của từ, từ của nghĩa, nghe (khi bật giọng đọc), chọn cách viết đúng trong ba cách viết (từ 4 chữ cái trở lên; cách viết sai không bao giờ là một từ có thật), một câu ngữ pháp của Unit; không lặp dạng của câu ngay trước, một từ không lặp dạng lần trước của nó; đúng thì được EXP của HAI con quái loại đó (`WORD_PAY`) và 12 % máu; sai thì xem đáp án, không mất gì.
+
+(ah) **số quái vùng 4–12**: mỗi cấp từ 20 trở lên cần 260 quái nếu bé không học gì (trước 360); bé trả lời đúng chữ rơi cần khoảng 180 con mỗi cấp, tức khoảng 900 con một vùng 5 cấp (trước 1.800); mỗi câu đúng của bài học hằng ngày trả 2 % một cấp (`LEARN.lesson`, trước 1,2 %). Thanh EXP ngắn lại nên bé đang ở vùng 4–12 có thể lên một cấp ngay lần nhận EXP kế tiếp. Ba vùng đầu không đổi.
+
+(ai) **bộ đếm thời gian** (`core/playtime.js`): mỗi giây chơi của bé (không phải tài khoản Quản trị) được ghi vào một trong sáu loại: trả lời câu hỏi, đọc lời thoại tiếng Anh, đánh quái, mini game, trong nhà, đi lại; không có phím, chuột trong 75 giây thì không ghi; giữ 35 ngày; bảng Quản trị hiện hôm nay và 7 ngày của từng bé kèm "tiếng Anh … %" = (trả lời + đọc) / tổng.
