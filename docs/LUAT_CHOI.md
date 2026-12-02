@@ -71,3 +71,11 @@
 (ah) **số quái vùng 4–12**: mỗi cấp từ 20 trở lên cần 260 quái nếu bé không học gì (trước 360); bé trả lời đúng chữ rơi cần khoảng 180 con mỗi cấp, tức khoảng 900 con một vùng 5 cấp (trước 1.800); mỗi câu đúng của bài học hằng ngày trả 2 % một cấp (`LEARN.lesson`, trước 1,2 %). Thanh EXP ngắn lại nên bé đang ở vùng 4–12 có thể lên một cấp ngay lần nhận EXP kế tiếp. Ba vùng đầu không đổi.
 
 (ai) **bộ đếm thời gian** (`core/playtime.js`): mỗi giây chơi của bé (không phải tài khoản Quản trị) được ghi vào một trong sáu loại: trả lời câu hỏi, đọc lời thoại tiếng Anh, đánh quái, mini game, trong nhà, đi lại; không có phím, chuột trong 75 giây thì không ghi; giữ 35 ngày; bảng Quản trị hiện hôm nay và 7 ngày của từng bé kèm "tiếng Anh … %" = (trả lời + đọc) / tổng.
+
+(aj) **(lượt 93, 02/12) truyện mỗi ngày của Mai** (`core/serial.js`): trong bảng nói chuyện với Mai có mục "Today's story page" mỗi ngày một lần; Mai đọc một trang của truyện 14 trang "Nori and the Paper Boat" (bản dễ lớp 6–7, bản khó lớp 8–9), không có lời Việt dưới dòng truyện (bấm H để xem từng từ), rồi hỏi một câu 3 đáp án; đúng thì được EXP như một rương chữ; sai thì xem đáp án; dù đúng hay sai trang đó coi như đã đọc và hôm sau là trang kế; hết 14 trang thì mục này không còn.
+
+(ak) **Hội chợ chữ cuối tuần**: thứ Bảy và Chủ nhật (giờ của máy), EXP của việc học nhân 1,5: bong bóng chữ, rương, bài học của người giữ vùng, cổng mini game đúng hết, và mọi khoản trả qua `learnPay` (nhãn ở nhà, Find it!, khách, việc của Kit và Mai, trò chuyện đầu ngày, lá thư, trang truyện). Chữ rơi từ quái và EXP của quái, nhiệm vụ KHÔNG nhân. Game báo một lần khi vào chơi.
+
+(al) **thanh máu và nhãn cấp của quái**: thanh máu chỉ hiện khi quái bị thương hoặc cách bé dưới 7 m; nhãn cấp hiện dưới 16 m (trùm luôn hiện); cả hai nhỏ hơn trước.
+
+(am) ra khỏi nhà thì thanh công cụ của nhà ẩn ngay.
