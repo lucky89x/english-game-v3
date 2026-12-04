@@ -226,7 +226,7 @@ let profile = null, quest = null, story = null, world = null, player = null, cam
 let shopWin = null, walkers = null, talkW = -1, touch = null, quality = localStorage.getItem('eq-quality') || 'medium', perfOn = false, started = false, switching = false, wordIds = {}, jarKey = '';
 const keys = new Set();
 let raceAssets = null;
-const game = { friendsStay: false, noPeek: false, errors, voiceDisable, get reader() { return reader; }, SK, games: { raceGame, raceGame3d, slingGame, candyGame }, goHome: (o, mine) => goHome(o || profile, mine !== false), get room() { return room; }, get homes() { return homes; }, get buddies() { return buddies; }, get crowd() { return crowd; }, get notes() { return notesUI; }, get online() { return online; }, get peers() { return peers; }, get onlineUI() { return onlineUI; }, Farm, get trail() { return guide && guide.trail; }, get tom() { return tom; }, get fishing() { return fishing; }, get profile() { return profile; }, get quest() { return quest; }, get story() { return story; }, get player() { return player; }, get cam() { return cam; }, get minimap() { return minimap; }, ui, L, stats: { fps: 0, ms: 0, calls: 0, tris: 0 },
+const game = { friendsStay: false, noPeek: false, errors, voiceDisable, get reader() { return reader; }, SK, games: { raceGame, raceGame3d, slingGame, candyGame }, goHome: (o, mine) => goHome(o || profile, mine !== false), get room() { return room; }, get homes() { return homes; }, get buddies() { return buddies; }, get crowd() { return crowd; }, get notes() { return notesUI; }, get online() { return online; }, get peers() { return peers; }, get onlineUI() { return onlineUI; }, Farm, get trail() { return guide && guide.trail; }, get tom() { return tom; }, get sam() { return sam; }, get fishing() { return fishing; }, get profile() { return profile; }, get quest() { return quest; }, get story() { return story; }, get player() { return player; }, get cam() { return cam; }, get minimap() { return minimap; }, ui, L, stats: { fps: 0, ms: 0, calls: 0, tris: 0 },
   teleport(x, z) { player.place(x, z); cam.target.set(x, player.pos.y + 1.25, z); }, cullCheck: () => cullCheck(scene), applyLook, syncPet, get dayNight() { return dayNight; }, get digs() { return digMeshes; }, catchFish, gainItems, cardsOfUnit: (n) => cardsOfUnit(n), get pet() { return petObj; }, get petPanel() { return petPanel; },  setQuality, key: (code) => onKey({ code, preventDefault() {} }), get started() { return started && !switching; }, get worldUI() { return worldUI; }, openPortal, travelTo, get portals() { return portalGroup; }, get region() { return L.NAME; }, chooseProfile, enterRegion, MARKET_JARS, BRIDGE_SPOTS, get mini() { return mini; }, get wild() { return wild; }, get scene() { return scene; }, openShop, get sword() { return swordMesh; }, get armor() { return armorShown; }, setWear, openBag: () => openBag(), get arcade() { return arcade; }, get chests() { return chests; }, get spots() { return spots; }, get admin() { return admin; }, get friends() { return friends; }, get walkers() { return walkers; }, get shopWin() { return shopWin; }, get music() { return music; }, get journal() { return journal; }, get homePanel() { return homePanel; }, get homeGuest() { return homeGuest; }, guestTalk: () => guestTalk(), get packUI() { return packUI; }, get fxGate() { return fxGate; }, get spells() { return spells; }, get floaters() { return floaters; }, get skillUI() { return skillUI; }, get intro() { return intro; }, cardOf: (id) => cardOfFn(id), pause: (on) => renderer.setAnimationLoop(on ? null : frame), renderNow: () => { post.setSun(camera, sunDir); post.render(scene, camera); },      // tests: stop drawing while another page is checked
   post, refresh: () => refresh(), refreshGear: () => { setSword(); setWear(); } };
 if (navigator.webdriver || /[?&]debug=1/.test(location.search)) globalThis.__eq = game;      // (26/11) the test hook is not in the children's game (a console line gave gold)
@@ -670,6 +670,13 @@ function keeperTalk(land) {
 }
 /** (01/12, review step 4.3) The land's letter: the keeper shows it line by line (no Vietnamese under the lines: it is the reading; H explains
  *  every word), then asks three questions about it. All three right: the land's reading job is done (the reward is in the quest book). */
+/** (04/12) Maps 1-3 have no keeper: Sam (who is in the village, the harbour and the forest) has their letters (core/letters.js). While the
+ *  map's letter is unread he offers it before his usual words; in the village only once the village story is over (it uses Sam). */
+function samLetter(land, talk) {
+  if (!Letters.LETTERS[land] || Letters.letterRead(profile, land) || (land === 'village' && !profile.flags.forest_open)) { talk(); return; }
+  ui.choose({ who: 'Sam', en: 'Hello! I have a letter here, but my eyes are tired. Will you read it with me?', vi: 'Chú Sam có một lá thư tiếng Anh: con đọc rồi trả lời 3 câu hỏi nhé (nhiệm vụ đọc hiểu của vùng).' },
+    ['Read the letter · Đọc lá thư', 'Not now · Để sau'], (k) => (k === 0 ? readLetter(land, 'Sam') : talk()));
+}
 function readLetter(land, who) {
   const L = Letters.LETTERS[land], lines = Letters.letterLines(land, profile.grade), tip = 'Đọc kỹ nhé: sau lá thư có 3 câu hỏi. Chưa hiểu từ nào thì bấm H.';
   const pages = [{ who, en: L.intro, vi: 'Một lá thư tiếng Anh. Con đọc từng dòng, rồi trả lời 3 câu hỏi về nó.' }, ...lines.map((en, k) => ({ who: `✉ ${L.title} · ${k + 1}/${lines.length}`, en, vi: tip, tip: true }))];
@@ -1100,7 +1107,7 @@ function buddyTalk(b) {
   const no = Save.MAP_NO[L.NAME] || 1, land = Saga.LANDS[no - 1], hi = Buddies.greeting(b.id, { bossDown: !!(land && land.piece && profile.flags[land.piece]), level: profile.stats.level, cap: levelCap(profile) });
   const job = st.status === 'offer' ? 'Can I help you? · Bạn cần giúp gì không?' : st.status === 'active' ? `About your job… · Việc đang làm (${st.got}/${st.need})` : null;
   // (02/12, review step 4.5) Mai reads one page of her story a day (core/serial.js); the line stands before the goodbye so the others keep their places
-  const pageNo = b.id === 'mai' ? Serial.pageDue(profile, Review.today()) : -1, story = pageNo >= 0 ? `📖 Today's story page · Trang truyện hôm nay (${pageNo + 1}/${Serial.STORY.pages.length})` : null;
+  const pageNo = b.id === 'mai' ? Serial.pageDue(profile, Review.today()) : -1, pg = pageNo >= 0 ? Serial.pageOf(pageNo, profile.grade) : null, story = pg ? `📖 Today's story page · Trang truyện hôm nay (${pg.no}/${pg.of})` : null;
   const opts = [...(job ? [job] : []), "Let's chat! · Trò chuyện", b.follow ? 'Wait here, please. · Bạn chờ ở đây nhé' : 'Come with me! · Đi cùng mình nhé', ...(story ? [story] : []), 'See you! · Tạm biệt'], base = job ? 0 : -1;
   ui.choose({ who, en: hi, vi: st.status === 'later' ? `${who} sẽ có việc mới khi con tới vùng tiếp theo.` : st.status === 'done' ? `Con đã giúp ${who} đủ 12 việc. Cảm ơn con!` : '' }, opts, (i) => {
     const k = i - base - 1;      // 0 chat, 1 walk, 2 bye (after the job line when there is one)
@@ -1116,14 +1123,14 @@ function buddyTalk(b) {
  *  question. The page counts as read whatever the answer; a right answer pays like a word chest (more at the weekend fair). */
 function storyPage(who, n) {
   const pg = Serial.pageOf(n, profile.grade), tip = 'Đọc kỹ nhé: sau trang truyện có một câu hỏi. Chưa hiểu từ nào thì bấm H.';
-  const head = `📖 ${Serial.STORY.title} · ${pg.no}/${pg.of}`, first = { who, en: n === 0 ? 'I have a storybook. I will read you one page every day. Listen!' : 'Here is the next page of our story.', vi: `Truyện "${Serial.STORY.vi}": mỗi ngày Mai đọc một trang (${pg.no}/${pg.of}).` + (fair() > 1 ? ' Hôm nay là Hội chợ chữ cuối tuần: việc học được EXP gấp rưỡi!' : '') };
+  const head = `📖 ${pg.title} · ${pg.no}/${pg.of}`, first = { who, en: n === 0 ? 'I have a storybook. I will read you one page every day. Listen!' : pg.no === 1 ? 'I have a new storybook! One page every day again. Listen!' : 'Here is the next page of our story.', vi: `Truyện "${pg.vi}": mỗi ngày Mai đọc một trang (${pg.no}/${pg.of}).` + (fair() > 1 ? ' Hôm nay là Hội chợ chữ cuối tuần: việc học được EXP gấp rưỡi!' : '') };
   ui.dialogue([first, ...pg.lines.map((en) => ({ who: head, en, vi: tip, tip: true }))], () => {
     const q = Serial.storyQuestion(n);
     ui.choose({ who: head, en: q.q, vi: 'Chọn câu trả lời đúng theo trang truyện vừa đọc.' }, q.options, (pick) => {
       const ok = pick === q.a; Serial.turnPage(profile, Review.today()); Save.recordSkill(profile, 'reading', ok, 0); sfx(ok ? 'correct' : 'wrong');
       const e = ok ? learnPay(LEARN.chest).e : 0, last = pg.no === pg.of; save(); refresh();
       ui.dialogue([{ who, en: ok ? (last ? 'Yes! And that is the end of the story. Did you like it?' : 'Yes! Come back tomorrow for the next page.') : `Not quite. The answer is: ${q.options[q.a]}. ${last ? 'That is the end of the story.' : 'Come back tomorrow for the next page.'}`,
-        vi: (ok ? `Đúng rồi!${e ? ` +${e} EXP.` : ''}` : `Chưa đúng: đáp án là "${q.options[q.a]}".`) + (last ? ' Con đã nghe hết truyện.' : ' Mai sẽ đọc trang tiếp theo vào ngày mai.') }]);
+        vi: (ok ? `Đúng rồi!${e ? ` +${e} EXP.` : ''}` : `Chưa đúng: đáp án là "${q.options[q.a]}".`) + (last ? ' Con đã nghe hết truyện.' + (n + 1 < Serial.PAGES ? ' Từ ngày mai Mai đọc một truyện mới.' : '') : ' Mai sẽ đọc trang tiếp theo vào ngày mai.') }]);
     });
   });
 }
@@ -1769,7 +1776,7 @@ function interactTarget() {
     if (near(H.isle.x, H.isle.z, 2.3)) return { text: 'E · Đi thuyền tới Đảo Kho Báu', run: () => enterRegion('isle') };
     if (near(H.market.x, H.market.z - 1.2, 3.4)) { const n = Sea.bucketCount(profile); return { text: n ? `E · Bán ${n} món trong xô cá ở chợ cá` : 'E · Chợ cá (xô cá đang trống)', run: sellFish }; }
     if (near(H.shop.x + 1.6, H.shop.z + 0.6, 2.4)) return { text: "E · Quầy của Willow (đồ cấp 6–10)", run: () => { enterRoom('forest'); shopWin.show("Willow's Harbour Stall", ['harbor']); } };
-    if (near(sam.x, sam.z, 3)) return { text: 'E · Nói chuyện với Sam', run: () => ui.dialogue([{ who: 'Sam', en: 'Welcome to Sunny Harbour! The sea is big and blue.', vi: 'Chào mừng tới Cảng Mặt Trời (Map 2)! Ghé Style Boutique bên trái quảng trường nhé.' }]) };
+    if (near(sam.x, sam.z, 3)) return { text: 'E · Nói chuyện với Sam', run: () => samLetter('harbor', () => ui.dialogue([{ who: 'Sam', en: 'Welcome to Sunny Harbour! The sea is big and blue.', vi: 'Chào mừng tới Cảng Mặt Trời (Map 2)! Ghé Style Boutique bên trái quảng trường nhé.' }])) };
     for (const f of [mini, wild, chests, spots]) { const c = f && f.interact(p); if (c) return c; }
     return friendTarget();
   }
@@ -1787,7 +1794,7 @@ function interactTarget() {
     const c = crystals.nearest(p);
     if (c) return { text: 'E · Chạm vào pha lê ký ức', run: () => { player.emote('Interact'); if (quest.touch(c)) player.emote('Celebrate'); } };
     if (near(tom.x, tom.z, 3)) return { text: 'E · Nói chuyện với Tom', run: () => quest.talkTom() };
-    if (near(sam.x, sam.z, 3)) return { text: 'E · Nói chuyện với Sam', run: () => ui.dialogue(SAM_LINES) };
+    if (near(sam.x, sam.z, 3)) return { text: 'E · Nói chuyện với Sam', run: () => samLetter('forest', () => ui.dialogue(SAM_LINES)) };
     const tree = landmark('tree');
     if (quest.step === 'tree' && near(tree.spot[0], tree.spot[1], 3.2)) return { text: 'E · Đặt pha lê vào cây cổ thụ', run: () => quest.treeChallenge() };
     for (const f of friends) if (f.region === 'forest' && near(f.npc.x, f.npc.z, 2.6)) return { text: 'E · Cửa hàng thuốc của ' + f.who + ' (bình máu, bình mana)', run: () => ui.dialogue([{ who: f.who, en: f.lines[0] }, { who: f.who, en: 'Herbs make the best potions. Take a look!', vi: 'Thảo mộc làm ra những bình thuốc tốt nhất. Con xem thử đi!' }], () => villageShop(f.shop)) };
@@ -1809,7 +1816,7 @@ function interactTarget() {
   for (const [id, m] of Object.entries(itemProps)) if (m.visible && near(m.position.x, m.position.z, 2.0)) return { text: 'E · Nhặt vật này', run: () => { player.emote('Interact'); if (story.pick(id)) player.emote('Celebrate'); } };
   if (near(tom.x, tom.z, 3)) return { text: 'E · Nói chuyện với Tom', run: () => story.talkTom() };
   if (near(ben.x, ben.z, 3.6)) return { text: 'E · Nói chuyện với Ben', run: () => story.talkBen() };
-  if (near(sam.x, sam.z, 3)) return { text: 'E · Nói chuyện với Sam', run: () => story.talkSam() };
+  if (near(sam.x, sam.z, 3)) return { text: 'E · Nói chuyện với Sam', run: () => samLetter('village', () => story.talkSam()) };
   if (L.NAME === 'village' && near(VILLAGE_DOCK[0], VILLAGE_DOCK[1], 2.4)) return profile.flags.map2 ? { text: 'E · Đi thuyền tới Cảng Mặt Trời (Map 2)', run: () => enterRegion('harbor') } : { text: 'Bến thuyền: mở Map 2 để đi Cảng Mặt Trời', run: () => ui.toast(WORLD.canGo(profile, 'village', 'harbor').missing.join(' ') || 'Biển cả đã mở.') };
   if (homes) {       // the children's homes, Bram's furniture shop and the two stalls (18/11)
     const fa = homes.farmAt(player.pos);      // (21/11) the home farm: beds, the coop, the pig pen

@@ -1,10 +1,23 @@
-// (01/12, review step 4.3) One READING job for each land of maps 4-12: the keeper has a letter (a note, a notice, a notebook page)
+// (01/12, review step 4.3) One READING job for each land of maps 4-12 (04/12: and of maps 1-3, see below): the keeper has a letter (a note, a notice, a notebook page)
 // that somebody of the land wrote, about the very thing the Dark Wind took there (questions, comparing, the past, wishes, orders,
 // warnings, messages, "if", the best and "can"). The child reads it, then answers three questions about it. Pure data and rules.
 // Original texts. `easy` is for grades 6-7, `hard` for grades 8-9: the same letter, line for line, so a question points at one
 // line of both. In `ask`, the FIRST option is the right one (the game shuffles them) and `line` is the line that holds the answer.
 const A = (q, right, wrong1, wrong2, line) => ({ q, options: [right, wrong1, wrong2], line });
 export const LETTERS = {
+  // (04/12) the first three maps too: Sam (who walks from the village to the harbour and the forest) gets these letters and asks the child to read them
+  village: { title: "Lily's letter", intro: 'My cousin Lily sent me a letter from the city. Will you read it with me?',
+    easy: ['Dear Sam, I live in a flat near a big park.', 'Every morning, I walk to school with my friend Anna.', 'On Sundays, we play badminton in the park.', 'I am coming to the village in the summer. Lily'],
+    hard: ['Dear Sam, my family now lives in a small flat on the tenth floor, near a big park.', 'Every morning, I walk to school with my best friend Anna, because it is only ten minutes away.', 'On Sundays, we usually play badminton in the park, and sometimes we fly kites there.', 'I am coming to visit the village in the summer holiday. Love, Lily'],
+    ask: [A('Where does Lily live?', 'In a flat near a big park', 'In a house by the river', 'In a cottage in the village', 0), A('Who does Lily walk to school with?', 'Her friend Anna', 'Her little brother', 'Her teacher', 1), A('What do they play on Sundays?', 'Badminton', 'Football', 'Chess', 2)] },
+  harbor: { title: "Captain Mira's note", intro: 'Captain Mira left me a note about her ship. Can you read it for me?',
+    easy: ['Dear Sam, my ship is next to the lighthouse.', 'The fish boxes are under the blue sail.', 'There are twelve crabs in the big box.', 'Please sell them at the fish market on Saturday. Mira'],
+    hard: ['Dear Sam, I have tied my ship next to the lighthouse, at the north end of the harbour.', 'You will find the fish boxes under the blue sail, between the ropes and the water barrels.', 'There are twelve crabs in the big box, and they are still alive, so be careful!', 'Could you sell them at the fish market on Saturday morning? Thank you, Mira'],
+    ask: [A('Where is the ship?', 'Next to the lighthouse', 'Behind the café', 'On Treasure Isle', 0), A('Where are the fish boxes?', 'Under the blue sail', 'In the boutique', 'On the beach', 1), A('How many crabs are in the big box?', 'Twelve', 'Two', 'Twenty', 2)] },
+  forest: { title: "Hazel's note", intro: 'Hazel the herbalist wrote me a note about her herbs. Shall we read it?',
+    easy: ['Dear Sam, I am picking herbs near the old ruins today.', 'The red flowers help you when you are tired.', 'The blue mushrooms are bad. Do not eat them!', 'Please come to my camp before dark. Hazel'],
+    hard: ['Dear Sam, I am spending the whole day picking herbs near the old ruins in the west.', 'The red flowers are useful: a cup of their tea helps you when you are tired.', 'The blue mushrooms look pretty, but they are poisonous, so never eat them!', 'Please come to my camp before it gets dark. Hazel'],
+    ask: [A('Where is Hazel picking herbs?', 'Near the old ruins', 'By the big lake', 'In the village market', 0), A('When do the red flowers help you?', 'When you are tired', 'When you have a cough', 'When you cut your finger', 1), A('What must you not eat?', 'The blue mushrooms', 'The red flowers', 'The green leaves', 2)] },
   desert: { title: "Omar's letter", intro: 'Omar sent me a letter from the oasis. Will you read it with me?',
     easy: ['Dear Zara, I am at the oasis with three camels.', 'The water jars are behind the big tent.', 'A jar costs two gold coins.', 'I will come back to the bazaar on Friday. Omar'],
     hard: ['Dear Zara, I have reached the oasis with three of our camels, but the journey took longer than I expected.', 'You will find the water jars behind the big tent, where the traders rest.', 'Each jar costs two gold coins, which is cheaper than last year.', 'I am going to return to the bazaar on Friday. Yours, Omar'],

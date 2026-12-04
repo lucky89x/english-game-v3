@@ -1958,9 +1958,9 @@ test('review step 4.4: two of the four jobs of every land describe the monster i
   const c = srcOf('game/combat.js'); assert.ok(c.includes('if (q.type) return null;'), 'no arrow to the monster of a reading job'); assert.ok(c.includes('spotQuestion(this.region, q)') && c.includes('h.got = q.need - 1'), 'a wrong name: one more monster, then ask again');
 });
 // Step 4.3 (01/12): one reading job in each land.
-test('review step 4.3: every land of maps 4-12 has a letter to read (two levels, line for line) and three questions about it', async () => {
+test('review step 4.3: every land of maps 1-12 has a letter to read (two levels, line for line) and three questions about it', async () => {
   const Lt = await import('../src/core/letters.js'), { LAND_IDS } = await import('../src/core/regions/lands.js'), { explain: ex } = await import('../src/core/explain.js'), Q = await import('../src/core/quests.js'), S = await import('../src/core/save.js');
-  assert.deepEqual(Object.keys(Lt.LETTERS).sort(), [...LAND_IDS].sort());
+  assert.deepEqual(Object.keys(Lt.LETTERS).sort(), [...LAND_IDS, 'village', 'harbor', 'forest'].sort());
   for (const [land, L] of Object.entries(Lt.LETTERS)) {
     assert.equal(L.easy.length, L.hard.length, land + ': the two levels go line for line'); assert.ok(L.easy.length >= 4 && L.title && L.intro); assert.equal(L.ask.length, 3);
     assert.ok(L.easy.join(' ').length < L.hard.join(' ').length, land + ': the hard letter is the longer one');
@@ -1976,11 +1976,17 @@ test('review step 4.3: every land of maps 4-12 has a letter to read (two levels,
     assert.deepEqual(Lt.letterLines(land, 6), L.easy); assert.deepEqual(Lt.letterLines(land, 9), L.hard);
   }
   // the save: a new field, absent in old saves; the land's quest list has the reading job after the hunt job
-  const p = S.newProfile('An', 6); assert.equal(Lt.letterRead(p, 'desert'), false); assert.equal(Lt.markLetter(p, 'desert'), true); assert.equal(Lt.letterRead(p, 'desert'), true); assert.equal(Lt.letterRead(p, 'sky'), false); assert.equal(Lt.markLetter(p, 'village'), false);
+  const p = S.newProfile('An', 6); assert.equal(Lt.letterRead(p, 'desert'), false); assert.equal(Lt.markLetter(p, 'desert'), true); assert.equal(Lt.letterRead(p, 'desert'), true); assert.equal(Lt.letterRead(p, 'sky'), false); assert.equal(Lt.markLetter(p, 'isle'), false);
   const ids = Q.MAIN.map((q) => q.id), at = ids.indexOf('desert_read'); assert.ok(at > 0 && ids[at - 1] === 'desert_hunt' && ids[at + 1] === 'desert_lesson');
   const job = Q.MAIN[at], fresh = S.newProfile('Bi', 6); assert.equal(job.done(fresh), false); assert.equal(job.done(p), true);
   fresh.flags.boss5 = true; assert.equal(job.done(fresh), true, 'a child who already beat the land\'s guard is not sent back for the letter');
-  for (const land of LAND_IDS) assert.ok(ids.includes(land + '_read'), land);
+  for (const land of [...LAND_IDS, 'village', 'harbor', 'forest']) assert.ok(ids.includes(land + '_read'), land);
+  // (04/12) maps 1-3: Sam has the letter; the job follows the map's last job before its guard, and a child past the map is not sent back
+  for (const [land, before, past] of [['village', 'gate', 'map2'], ['harbor', 'hunt3', 'boss4'], ['forest', 'hunt2', 'boss2']]) {
+    const k = ids.indexOf(land + '_read'), q = Q.MAIN[k], f = S.newProfile('Bo', 8); assert.equal(ids[k - 1], before, land);
+    assert.equal(q.done(f), false); f.flags[past] = true; assert.equal(q.done(f), true, land + ': past the map'); const g = S.newProfile('Cu', 6); Lt.markLetter(g, land); assert.equal(q.done(g), true);
+  }
+  assert.ok(srcOf('main.js').includes("samLetter('village', () => story.talkSam())") && srcOf('main.js').includes("samLetter('harbor',") && srcOf('main.js').includes("samLetter('forest',") && srcOf('main.js').includes("land === 'village' && !profile.flags.forest_open"), 'Sam offers the letters of maps 1-3');
   const m = srcOf('main.js'); assert.ok(m.includes("'Read the letter · Đọc lá thư'") && m.includes('Letters.markLetter(profile, land)'), 'the keeper offers the letter');
   assert.ok(m.includes('vi: tip, tip: true') && srcOf('ui/ui.js').includes('p.vi && !p.tip'), 'the hint under a letter line is not shown as the meaning of the line');
   assert.ok(m.indexOf("opts.push('Yes, please! · Học luôn')") < m.indexOf("opts.push('Read the letter · Đọc lá thư')"), 'the lesson stays the first choice');
@@ -2074,18 +2080,20 @@ test('review step 5.1 (rest): a monster\'s health bar, badge and level tag are s
 // Step 4.5 (02/12): one page of a story a day, and the weekend fair.
 test('review step 4.5: Mai reads one page of the story a day (two levels, one question), and learning pays more at the weekend', async () => {
   const SR = await import('../src/core/serial.js'), { explain: ex } = await import('../src/core/explain.js');
-  assert.equal(SR.STORY.pages.length, 14);
-  for (const [n, g] of SR.STORY.pages.entries()) {
+  assert.equal(SR.STORY.pages.length, 14); assert.equal(SR.STORIES.length, 2); assert.equal(SR.STORY2.pages.length, 14); assert.equal(SR.PAGES, 28);
+  for (const [n, g] of SR.STORIES.flatMap((st) => st.pages).entries()) {
     assert.ok(g.easy.length >= 1 && g.easy.length <= 2 && g.hard.length >= 1 && g.hard.length <= 2, 'page ' + (n + 1)); assert.ok(g.easy.join(' ').length < g.hard.join(' ').length, 'the hard page is the longer one');
     assert.equal(new Set(g.ask.options).size, 3); assert.ok(/\?$/.test(g.ask.q));
     for (const t of [...g.easy, ...g.hard, g.ask.q, ...g.ask.options]) { assert.ok(t.length <= 200, 'fits the talk box: ' + t); assert.ok(!/[àáảãạăâđêôơư]/i.test(t)); assert.deepEqual(ex(t).unknown, [], t); }
     for (let k = 0; k < 5; k++) { const q = SR.storyQuestion(n); assert.equal(q.options[q.a], g.ask.options[0]); }
-    assert.deepEqual(SR.pageOf(n, 6).lines, g.easy); assert.deepEqual(SR.pageOf(n, 8).lines, g.hard); assert.equal(SR.pageOf(n, 6).no, n + 1);
+    assert.deepEqual(SR.pageOf(n, 6).lines, g.easy); assert.deepEqual(SR.pageOf(n, 8).lines, g.hard); assert.equal(SR.pageOf(n, 6).no, (n % 14) + 1); assert.equal(SR.pageOf(n, 6).of, 14); assert.equal(SR.pageOf(n, 6).title, n < 14 ? SR.STORY.title : SR.STORY2.title);
   }
   // one page a day, in order, none after the last; an old save has no record
   const p = {}; assert.equal(SR.pageDue(p, 100), 0); assert.equal(SR.turnPage(p, 100), true); assert.equal(SR.pageDue(p, 100), -1, 'not twice a day'); assert.equal(SR.turnPage(p, 100), false);
-  assert.equal(SR.pageDue(p, 101), 1); for (let d = 101; d < 101 + 13; d++) assert.equal(SR.turnPage(p, d), true); assert.equal(p.serial.n, 14); assert.equal(SR.pageDue(p, 500), -1, 'the story is over');
-  assert.equal(SR.pageOf(14, 6), null);
+  assert.equal(SR.pageDue(p, 101), 1); for (let d = 101; d < 101 + 13; d++) assert.equal(SR.turnPage(p, d), true); assert.equal(p.serial.n, 14);
+  // (04/12) the second story follows on the next day, with the same save field
+  assert.equal(SR.pageDue(p, 114), 14); assert.equal(SR.pageOf(14, 6).no, 1); for (let d = 114; d < 114 + 14; d++) assert.equal(SR.turnPage(p, d), true); assert.equal(p.serial.n, 28); assert.equal(SR.pageDue(p, 500), -1, 'both stories are over');
+  assert.equal(SR.pageOf(28, 6), null);
   // the fair: Saturday and Sunday
   assert.equal(SR.fairBoost(new Date(2026, 11, 5)), 1.5); assert.equal(SR.fairBoost(new Date(2026, 11, 6)), 1.5); assert.equal(SR.fairBoost(new Date(2026, 11, 2)), 1); assert.equal(SR.isWeekend(new Date(2026, 11, 4)), false);
   const m = srcOf('main.js');

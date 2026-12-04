@@ -50,16 +50,69 @@ export const STORY = {
       'What does Nori do every week?', 'She writes back', 'She goes to the island', 'She makes tea'),
   ],
 };
+/** (04/12) The second story, read when the first one is over. Original. */
+export const STORY2 = {
+  title: 'Pepper and the Lighthouse', vi: 'Mèo Pepper và ngọn hải đăng',
+  pages: [
+    P(['Pepper is a grey cat. She lives in a lighthouse by the sea with an old man called Grandpa Lo. Every night, he turns on the big lamp for the ships.'],
+      ['Pepper is a small grey cat who lives in a tall lighthouse by the sea with an old keeper called Grandpa Lo.', 'Every night, when the sun goes down, Grandpa Lo climbs to the top and turns on the big lamp, so the ships can see the rocks.'],
+      'Where does Pepper live?', 'In a lighthouse', 'In a bakery', 'On a farm'),
+    P(['One evening, Grandpa Lo has a bad cold. He cannot climb the stairs. "Pepper," he says, "the ships need the light tonight."'],
+      ['One windy evening, Grandpa Lo has such a bad cold that he cannot get out of bed, let alone climb the stairs.', '"Pepper," he whispers, "a ship is coming tonight, and it will need our light."'],
+      'Why can Grandpa Lo not climb the stairs?', 'He has a bad cold', 'He has lost his key', 'He is too busy'),
+    P(['Pepper runs up the stairs. There are one hundred steps! At the top, she sees the lamp. It needs oil, but the oil is in the shed by the beach.'],
+      ['Pepper runs up all one hundred steps to the top of the lighthouse.', 'The lamp is there, but it is empty: it needs oil, and the oil is kept in the old shed down by the beach.'],
+      'Where is the oil?', 'In the shed by the beach', 'At the top of the lighthouse', 'In the kitchen'),
+    P(['Pepper runs down to the shed, but the door is closed. A seagull called Flap is sitting on the roof. "I can open it with my beak," he says.'],
+      ['Pepper hurries down to the shed, but the door is shut and she cannot reach the handle.', 'A seagull called Flap is sitting on the roof. "Leave it to me," he says. "I can open it with my beak."'],
+      'Who helps Pepper open the door?', 'A seagull', 'A crab', 'A dog'),
+    P(['Inside the shed, there is a big can of oil. But it is too heavy for a small cat, and Flap is too small too. "We need someone strong," says Pepper.'],
+      ['Inside the shed, they find a big can of oil, but it is far too heavy for a small cat to move.', 'Flap tries to lift it too, but he cannot. "We need someone much stronger than us," says Pepper.'],
+      'What is the problem?', 'The oil can is too heavy', 'The shed is too dark', 'The oil can is empty'),
+    P(['On the beach, they meet Shell, an old turtle. She is slow, but she is very strong. She carries the can on her back.'],
+      ['On the beach, they meet Shell, an old turtle who has lived by the sea for a hundred years.', 'She is very slow, but she is also very strong, and she agrees to carry the can on her back.'],
+      'Who carries the oil can?', 'An old turtle', 'The seagull', 'Grandpa Lo'),
+    P(['The turtle walks very slowly, and the sun is going down. Far away, Pepper can see a ship. It is coming towards the rocks!'],
+      ['The turtle walks very slowly, and the sun is already going down behind the hills.', 'Far away on the dark water, Pepper can see the lights of a ship coming towards the rocks.'],
+      'What can Pepper see far away?', 'A ship', 'A storm', 'A whale'),
+    P(['The wind gets stronger, and it starts to rain. The path is wet and slippery. Pepper walks in front and shows the way.'],
+      ['The wind gets stronger, and soon it is raining hard. The path up the hill becomes wet and slippery.', 'Pepper walks in front with her bright eyes and shows the others the safest way.'],
+      'What is the weather like now?', 'Windy and rainy', 'Hot and sunny', 'Cold and snowy'),
+    P(['At last, they reach the lighthouse. But now the can must go up one hundred steps! Flap has an idea: "Let us use the rope and the basket."'],
+      ['At last, they reach the lighthouse, but now the heavy can must go up one hundred steps.', 'Flap has an idea. "Look, there is an old rope and a basket by the door. Let us use them!"'],
+      'What does Flap want to use?', 'The rope and the basket', 'A ladder', 'A boat'),
+    P(['Shell puts the can in the basket. Flap flies to the top with the end of the rope. Pepper and Shell pull together, and the basket goes up and up.'],
+      ['Shell puts the can in the basket, and Flap flies up to the top window with the end of the rope.', 'Then Pepper and Shell pull as hard as they can, and slowly the basket goes up and up.'],
+      'Who flies to the top with the rope?', 'Flap', 'Pepper', 'Shell'),
+    P(['Pepper climbs the steps and pours the oil into the lamp. But how can she light it? Grandpa Lo always uses matches, and cats cannot use matches.'],
+      ['Pepper climbs the steps again and carefully pours the oil into the lamp.', 'But how can she light it? Grandpa Lo always uses matches, and a cat cannot strike a match.'],
+      'What does Grandpa Lo always use to light the lamp?', 'Matches', 'A torch', 'A candle'),
+    P(['Then they hear slow steps. It is Grandpa Lo! He is coughing, but he has the matches. He lights the lamp, and the light shines over the sea.'],
+      ['Just then, they hear slow steps on the stairs. It is Grandpa Lo, coughing, with the matches in his hand.', 'He lights the lamp, and a bright light shines far out over the stormy sea.'],
+      'Who lights the lamp?', 'Grandpa Lo', 'Pepper', 'Flap'),
+    P(['The ship sees the light and turns away from the rocks. The sailors wave and blow the horn three times. It means "Thank you!"'],
+      ['The ship sees the light just in time and turns away from the rocks.', 'The sailors wave from the deck and blow the horn three times, which means "Thank you!"'],
+      'How many times do the sailors blow the horn?', 'Three times', 'Once', 'Ten times'),
+    P(['The next morning, Grandpa Lo makes breakfast for everyone: fish for Pepper and Flap, and lettuce for Shell. "You are the best keepers," he says.'],
+      ['The next morning, Grandpa Lo feels better and makes a big breakfast: fish for Pepper and Flap, and fresh lettuce for Shell.', '"You three are the best lighthouse keepers I have ever known," he says with a smile.'],
+      'What does Shell eat for breakfast?', 'Lettuce', 'Fish', 'Bread'),
+  ],
+};
+/** The stories in the order Mai reads them; the save counts pages across all of them (profile.serial.n), so a child who heard the
+ *  whole first story goes on with the second one without any change to the save. */
+export const STORIES = [STORY, STORY2];
+const ALL = STORIES.flatMap((st, b) => st.pages.map((pg, k) => ({ st, b, k, pg })));
+export const PAGES = ALL.length;
 /** What the save keeps: how many pages the child has heard and the day of the last one (profile.serial; absent in old saves). */
 export const serial = (p) => (p.serial && typeof p.serial === 'object' ? p.serial : (p.serial = { n: 0, day: 0 }));
 /** The page Mai can read today (0-based), or -1: one page a day, none after the last. `today` is the day number of core/review.js. */
-export function pageDue(p, today) { const s = p.serial || { n: 0, day: 0 }; return (s.n || 0) < STORY.pages.length && s.day !== today ? (s.n || 0) : -1; }
-/** The lines and the question of a page for a grade. */
-export function pageOf(n, grade) { const g = STORY.pages[n]; return g ? { no: n + 1, of: STORY.pages.length, lines: grade >= 8 ? g.hard : g.easy, ask: g.ask } : null; }
+export function pageDue(p, today) { const s = p.serial || { n: 0, day: 0 }; return (s.n || 0) < ALL.length && s.day !== today ? (s.n || 0) : -1; }
+/** The lines and the question of a page for a grade; `n` counts across the stories, `no`/`of` are inside the page's own story (`book` 0, 1 …). */
+export function pageOf(n, grade) { const a = ALL[n]; return a ? { no: a.k + 1, of: a.st.pages.length, lines: grade >= 8 ? a.pg.hard : a.pg.easy, ask: a.pg.ask, title: a.st.title, vi: a.st.vi, book: a.b } : null; }
 /** The page has been read today (whatever the answer was). */
 export function turnPage(p, today) { if (pageDue(p, today) < 0) return false; const s = serial(p); s.n = (s.n || 0) + 1; s.day = today; return true; }
 /** The question of a page with its options shuffled: { q, options, a }. */
-export function storyQuestion(n, rnd = Math.random) { const q = STORY.pages[n].ask, order = [0, 1, 2].sort(() => rnd() - 0.5); return { q: q.q, options: order.map((i) => q.options[i]), a: order.indexOf(0) }; }
+export function storyQuestion(n, rnd = Math.random) { const q = ALL[n].pg.ask, order = [0, 1, 2].sort(() => rnd() - 0.5); return { q: q.q, options: order.map((i) => q.options[i]), a: order.indexOf(0) }; }
 /** The Weekend Word Fair: on Saturday and Sunday every act of learning pays FAIR times its EXP. */
 export const FAIR = 1.5;
 export const isWeekend = (date = new Date()) => date.getDay() === 0 || date.getDay() === 6;
