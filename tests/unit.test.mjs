@@ -2158,9 +2158,9 @@ test('review bug 26 and 27: a focused window is never left paused; the way back 
   assert.equal(W.canGo(p, 'village', 'nowhere').ok, false);
   const m = srcOf('main.js'); assert.ok(m.includes("addEventListener('focus', () => { hiddenWin = false; });") && m.includes('if (!document.hidden) hiddenWin = false;'));
 });
-test('the gap form: an example sentence for the words of grade 6 Units 1-3 and grade 8 Units 1-3, each with one gap that takes the card word', async () => {
+test('the gap form: an example sentence for the words of grade 6 Units 1-6 and grade 8 Units 1-6, each with one gap that takes the card word', async () => {
   const fs = await import('node:fs'), { EXAMPLES, exampleOf } = await import('../src/core/examples.js'), { explain: ex } = await import('../src/core/explain.js'), D = await import('../src/core/drops.js');
-  assert.deepEqual(Object.keys(EXAMPLES).sort(), ['g6_u01', 'g6_u02', 'g6_u03', 'g8_u01', 'g8_u02', 'g8_u03']); let total = 0;
+  assert.deepEqual(Object.keys(EXAMPLES).sort(), ['g6_u01', 'g6_u02', 'g6_u03', 'g6_u04', 'g6_u05', 'g6_u06', 'g8_u01', 'g8_u02', 'g8_u03', 'g8_u04', 'g8_u05', 'g8_u06']); let total = 0;
   for (const [unit, list] of Object.entries(EXAMPLES)) {
     const data = JSON.parse(fs.readFileSync(new URL(`../data/learning/${unit}.json`, import.meta.url), 'utf8')), words = new Map(data.vocabulary.map((w) => [w.word.toLowerCase(), w.vi])), gloss = new Map(data.vocabulary.map((w) => [w.word.toLowerCase(), w.vi]));
     for (const [word, s] of Object.entries(list)) {
@@ -2170,9 +2170,9 @@ test('the gap form: an example sentence for the words of grade 6 Units 1-3 and g
       assert.deepEqual(ex(s.replace('___', word), gloss).unknown, [], `${unit} ${word}: every word of the sentence can be explained: ${s}`);
       assert.equal(exampleOf(`${unit}:${word.toLowerCase()}`), s);
     }
-    assert.ok(Object.keys(list).length >= 18, unit + ': at least eighteen words have a sentence');
+    assert.ok(Object.keys(list).length >= Math.min(18, Math.ceil(words.size * 0.7)), unit + ': at least eighteen words (or most of a short unit) have a sentence');
   }
-  assert.ok(total >= 130, `${total} sentences`); const { gapChoices } = await import('../src/core/examples.js');
+  assert.ok(total >= 270, `${total} sentences`); const { gapChoices } = await import('../src/core/examples.js');
   { const c = gapChoices('g6_u03:generous'); assert.ok(c.length >= 10 && !c.includes('generous') && !c.includes('kind') && c.includes('shy'), 'the wrong choices are words with a sentence of their own: "kind" (which would fit) is never one'); assert.deepEqual(gapChoices('g7_u01:hobby'), []); } assert.equal(exampleOf('g6_u09:tower'), ''); assert.equal(exampleOf('nonsense'), '');
   for (let k = 0; k < 40; k++) assert.notEqual(D.pickForm({ word: 'go', voice: false, grammar: false, example: false }), 'gap', 'no sentence, no gap form');
   const m = srcOf('main.js'); assert.ok(m.includes('example: !!sentence') && m.includes("form === 'gap' ? { who, en: sentence") && m.includes("sentence.replace('___', card.word)")); assert.ok(m.includes('gapChoices(card.id)') && m.includes("form === 'gap' ? gapOpts[i] === card.word")); assert.ok(m.includes('gramAll.find((g) => !recentGram.includes(g.q))') && m.includes('if (recentGram.length > 6) recentGram.shift();'), 'a grammar sentence is not asked again while six others have not been');

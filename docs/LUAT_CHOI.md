@@ -88,4 +88,4 @@
 
 (aq) **(lượt 93, sửa lỗi 27) cổng dịch chuyển**: đường VỀ một map đã qua (số map nhỏ hơn) luôn mở, không cần điều kiện; đường đi TỚI map sau vẫn cần đủ điều kiện như cũ.
 
-(ar) **(lượt 93) chữ rơi có dạng thứ sáu: điền từ vào câu ví dụ** (`core/examples.js`): với từ có câu ví dụ (hiện có lớp 6 Unit 1–3 và lớp 8 Unit 1–3, 136 câu tự viết), câu hỏi có thể là câu ví dụ bị khuyết một chỗ, bé chọn từ điền vào trong ba từ; hai từ sai luôn là từ CÓ câu ví dụ riêng của cùng Unit (các từ gần nghĩa như kind, club, field không có câu nên không bao giờ được đưa ra), nên chỉ một từ điền được. Unit chưa có câu ví dụ thì không có dạng này.
+(ar) **(lượt 93) chữ rơi có dạng thứ sáu: điền từ vào câu ví dụ** (`core/examples.js`): với từ có câu ví dụ (hiện có lớp 6 Unit 1–6 và lớp 8 Unit 1–6, 270 câu tự viết; thêm Unit 4–6 ngày 04/12), câu hỏi có thể là câu ví dụ bị khuyết một chỗ, bé chọn từ điền vào trong ba từ; hai từ sai luôn là từ CÓ câu ví dụ riêng của cùng Unit (các từ gần nghĩa như kind, club, field không có câu nên không bao giờ được đưa ra), nên chỉ một từ điền được. Unit chưa có câu ví dụ thì không có dạng này.
