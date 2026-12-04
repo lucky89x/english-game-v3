@@ -98,9 +98,57 @@ export const STORY2 = {
       'What does Shell eat for breakfast?', 'Lettuce', 'Fish', 'Bread'),
   ],
 };
+/** (04/12, turn 95) The third story: the Mid-Autumn Festival, written for this game. */
+export const STORY3 = {
+  title: 'Momo and the Moon Cakes', vi: 'Thỏ Momo và những chiếc bánh trung thu',
+  pages: [
+    P(['Momo is a little white rabbit. She lives in a village in the forest. Tomorrow is the Mid-Autumn Festival, and everyone is getting ready.'],
+      ['Momo is a little white rabbit who lives in a quiet village in the middle of the forest.', 'Tomorrow is the Mid-Autumn Festival, and all the animals are busy getting ready for the big night.'],
+      'What festival is tomorrow?', 'The Mid-Autumn Festival', 'A birthday party', 'A football match'),
+    P(['Grandma Bunny makes moon cakes every year. But this year her arm hurts. "Momo, can you make the cakes for the party?" she asks.'],
+      ['Every year, Grandma Bunny makes the moon cakes for the festival party.', 'But this year her arm hurts. "Momo, dear," she says, "can you make the cakes for everyone?"'],
+      'Why can Grandma not make the cakes?', 'Her arm hurts', 'She is on holiday', 'She has no oven'),
+    P(['Momo opens the cupboard. There is sugar, there are eggs, and there are sweet beans. But there is no flour!'],
+      ['Momo opens the kitchen cupboard and looks inside carefully.', 'There is sugar, there are eggs, and there is a bag of sweet beans, but there is no flour at all.'],
+      'What does Momo not have?', 'Flour', 'Sugar', 'Eggs'),
+    P(['Momo goes to the mill. The miller is a big brown bear called Tobi. "I have flour," he says, "but my lantern is broken. Can you help me?"'],
+      ['Momo walks to the old mill by the river, where a big brown bear called Tobi makes flour.', '"You can have some flour," says Tobi, "but first, can you help me? My lantern for tonight is broken."'],
+      'Who makes the flour?', 'A bear', 'A rabbit', 'A fox'),
+    P(['Momo looks at the lantern. It is a paper star, but it has a big hole. "I can fix it with paper and glue," she says.'],
+      ['Tobi\'s lantern is a paper star, but the wind has torn a big hole in one side.', '"Don\'t worry," says Momo. "I can fix it with some coloured paper and a little glue."'],
+      'What is wrong with the lantern?', 'It has a big hole', 'It is too small', 'It is wet'),
+    P(['Momo fixes the star. Now it is red and yellow and very bright. Tobi is happy. He gives her a big bag of flour.'],
+      ['Momo works for an hour, and soon the star is as good as new: red and yellow and very bright.', 'Tobi is so happy that he gives her a big bag of flour and a jar of honey too.'],
+      'What does Tobi give Momo?', 'A bag of flour', 'A new lantern', 'A red hat'),
+    P(['The bag is heavy, and the way home goes up a hill. On the way, Momo meets Pip, a squirrel. Pip helps her carry it.'],
+      ['The bag is heavy, and the way home goes up a steep hill.', 'Halfway up, Momo meets her friend Pip, a quick little squirrel, who helps her carry it.'],
+      'Who helps Momo carry the bag?', 'Pip the squirrel', 'Tobi the bear', 'Grandma Bunny'),
+    P(['At home, Momo and Pip mix the flour, the eggs and the sugar. They put sweet beans in the middle of each cake.'],
+      ['At home, Momo and Pip mix the flour, the eggs and the sugar in a big bowl.', 'Then they make round cakes and put sweet beans in the middle of each one.'],
+      'What do they put in the middle of each cake?', 'Sweet beans', 'Cheese', 'Ice cream'),
+    P(['They put the cakes in the oven and make paper lanterns. Then Pip shouts, "Oh no! We forgot the time!" There is smoke in the kitchen.'],
+      ['They put the cakes in the oven and start to make paper lanterns while they wait.', 'Suddenly Pip shouts, "Oh no! We forgot the time!" Grey smoke is coming out of the oven.'],
+      'What comes out of the oven?', 'Smoke', 'Water', 'A bird'),
+    P(['Some cakes are black, but six cakes are still good. "Six cakes are not enough for the whole village," says Momo sadly.'],
+      ['Some of the cakes are burnt and black, but six of them are still golden and good.', '"Six cakes are not enough for the whole village," says Momo sadly. "What can we do now?"'],
+      'How many good cakes are there?', 'Six', 'Two', 'Twenty'),
+    P(['Grandma Bunny has an idea. "Cut each cake into small pieces. Then everyone can have a taste."'],
+      ['Grandma Bunny comes into the kitchen and smiles. "Don\'t be sad," she says.', '"Cut each cake into small pieces, and everyone can have a taste. Sharing is the best part of the festival."'],
+      'What is Grandma\'s idea?', 'Cut the cakes into small pieces', 'Buy new cakes', 'Stay at home'),
+    P(['In the evening, the animals walk through the forest with their lanterns. Tobi\'s red and yellow star is the brightest of all.'],
+      ['When the evening comes, all the animals walk through the forest with their lanterns.', 'There are fish, stars and flowers of every colour, and Tobi\'s red and yellow star is the brightest of all.'],
+      'Whose lantern is the brightest?', 'Tobi\'s', 'Pip\'s', 'Momo\'s'),
+    P(['But big clouds cover the moon. "We can\'t see the moon!" cries a little mouse. So everyone waits and sings a song.'],
+      ['But when they reach the top of the hill, big dark clouds are covering the moon.', '"We can\'t see the moon!" cries a little mouse. So everyone sits down, waits and sings a song together.'],
+      'What covers the moon?', 'Clouds', 'Trees', 'Smoke'),
+    P(['Slowly, the clouds move away, and the moon is round and bright. Everyone eats a piece of moon cake. "This is the best festival ever," says Momo.'],
+      ['Slowly the wind blows the clouds away, and the moon comes out, round and bright like a golden plate.', 'Everyone eats a small piece of moon cake, and Momo smiles. "This is the best festival ever," she says.'],
+      'What is the moon like at the end?', 'Round and bright', 'Small and red', 'Square and green'),
+  ],
+};
 /** The stories in the order Mai reads them; the save counts pages across all of them (profile.serial.n), so a child who heard the
  *  whole first story goes on with the second one without any change to the save. */
-export const STORIES = [STORY, STORY2];
+export const STORIES = [STORY, STORY2, STORY3];
 const ALL = STORIES.flatMap((st, b) => st.pages.map((pg, k) => ({ st, b, k, pg })));
 export const PAGES = ALL.length;
 /** What the save keeps: how many pages the child has heard and the day of the last one (profile.serial; absent in old saves). */

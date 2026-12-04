@@ -300,8 +300,11 @@ export class Wild {
     this.cool = 0.85; if (player.swing && bag(p).weapon) player.swing();      // (24/11) "the left-click slash is too fast": one swing in 0.85 s
     else player.emote('Interact'); this.api.sfx('swish');
     const el = (p.gear && p.gear.el) || '';
-    this.slash.material.color.set(el ? ELEMENTS[el].hex : 0xfff2a0);
-    this.slash.visible = true; this.slashT = 0.16; this.slash.position.set(player.pos.x, player.pos.y + 0.9, player.pos.z); this.slash.rotation.z = -player.yaw + Math.PI * 0.05;
+    const fx = this.api.fx && this.api.fx();
+    // (04/12, step 6.2) the swing is drawn like the spells (game/spells.js swipe); the old ring stays for a game without them
+    if (fx) fx.swipe(player.pos, player.yaw, el);
+    else { this.slash.material.color.set(el ? ELEMENTS[el].hex : 0xfff2a0); this.slash.visible = true; }
+    this.slashT = 0.16; this.slash.position.set(player.pos.x, player.pos.y + 0.9, player.pos.z); this.slash.rotation.z = -player.yaw + Math.PI * 0.05;
     let hits = 0; const atk = playerAtk(p);
     for (const m of this.targets(p)) if (inArc(player.pos.x, player.pos.z, player.yaw, m.x, m.z, 2.4 + m.def.size * 0.3)) { hits += 1; this.damage(m, atk, el, { knock: 0.9, mark: !!el }); }
     if (hits) this.api.sfx('correct');
@@ -468,7 +471,7 @@ export class Wild {
         m.hitCool = 1.1; this.cue(m, 'Attack');
         if (m.stun > 0) m.hitCool = 0.3;      // stunned: no hit
         else if (Math.random() < powers(p).dodge) this.api.floater(player.pos.x, player.pos.z, 'Miss!', '#9fe8ff', 0.9);      // Wind Steps: a dodge
-        else { if (!p.god) p.stats.hp -= hurt(m.def.atk, p, m.def.el); this.api.sfx('wrong'); this.api.onChange(); }      // god: admin's no-damage switch
+        else { if (!p.god) p.stats.hp -= hurt(m.def.atk, p, m.def.el); this.api.sfx('wrong'); this.api.onChange(); this.bite(m, player); }      // god: admin's no-damage switch
         if (p.stats.hp <= 0) { p.stats.hp = Math.max(1, Math.ceil(hpMax * 0.3)); this.api.save(); this.api.respawn(); return; }
       }
     }
@@ -481,9 +484,14 @@ export class Wild {
   /** (20/11) A monster casts: a glowing ball of its element flies at where the hero stands (n balls in a fan for bosses).
    *  The hero dodges with K (the roll's invulnerable moment) or by walking away; the ball hurts like the monster's hit at 80%. */
   shoot(m, at, n = 1) {
-    const el = m.def.el || 'fire', hex = ELEMENTS[el].hex;
+    const el = m.def.el || 'fire', hex = ELEMENTS[el].hex, fx = this.api.fx && this.api.fx();
+    if (fx && m.boss) fx.runes(new THREE.Vector3(m.x, 0, m.z), el, 1.4 + m.def.size * 0.45, 0.8);      // (04/12, step 6.2) a boss casts from a circle of its element
     for (let k = 0; k < n; k++) {
       const a = Math.atan2(at.x - m.x, at.z - m.z) + (n > 1 ? (k - (n - 1) / 2) * 0.28 : 0);
+      if (fx) {
+        const y = L.groundHeight(m.x, m.z) + (m.def.fly ? 1.2 : 0.9) * (m.def.fit || 1), g = fx.orb(el, new THREE.Vector3(m.x + Math.sin(a) * 0.5, y, m.z + Math.cos(a) * 0.5), m.boss);
+        this.shots.push({ g, fx, vx: Math.sin(a) * 7, vz: Math.cos(a) * 7, t: 1.9, el, atk: m.def.atk * (m.boss ? 0.7 : 0.8), spin: 0 }); continue;
+      }
       const g = new THREE.Group(), core = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: hex, toneMapped: false })), halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: elementTex(el), transparent: true, depthWrite: false }));
       halo.scale.set(0.9, 0.9, 1); g.add(core, halo);
       const y = L.groundHeight(m.x, m.z) + (m.def.fly ? 1.2 : 0.9) * (m.def.fit || 1);
@@ -495,17 +503,20 @@ export class Wild {
   updateShots(dt, p, hpMax, frozen) {
     const player = this.api.player;
     for (let i = this.shots.length - 1; i >= 0; i--) {
-      const s = this.shots[i]; s.t -= dt; s.g.position.x += s.vx * dt; s.g.position.z += s.vz * dt; s.spin += dt * 9; s.g.children[1].material.rotation = s.spin;
+      const s = this.shots[i]; s.t -= dt; s.g.position.x += s.vx * dt; s.g.position.z += s.vz * dt; s.spin += dt * 9; if (!s.fx) s.g.children[1].material.rotation = s.spin;
       const dx = player.pos.x - s.g.position.x, dz = player.pos.z - s.g.position.z, hit = Math.hypot(dx, dz) < 0.75 && Math.abs(s.g.position.y - (player.pos.y + 0.8)) < 1.4;
       if (hit && !frozen && !this.iframes && !inSafe(this.region, player.pos.x, player.pos.z)) {
         if (Math.random() < powers(p).dodge) this.api.floater(player.pos.x, player.pos.z, 'Miss!', '#9fe8ff', 0.9);
         else { if (!p.god) p.stats.hp -= hurt(s.atk, p, s.el); this.api.sfx('wrong'); this.api.onChange(); this.api.floater(player.pos.x, player.pos.z, '💥', ELEMENTS[s.el].color, 0.8); }
         if (p.stats.hp <= 0) { p.stats.hp = Math.max(1, Math.ceil(hpMax * 0.3)); this.clearShots(); this.api.save(); this.api.respawn(); return; }
       }
+      if (s.fx && (hit || s.t <= 0)) { s.fx.orbEnd(s.g, hit); this.shots.splice(i, 1); continue; }
       if (hit || s.t <= 0) { s.g.removeFromParent(); s.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.shots.splice(i, 1); }
     }
   }
-  clearShots() { for (const s of this.shots) { s.g.removeFromParent(); s.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); } this.shots.length = 0; }
+  /** (04/12, step 6.2) a monster's bite shows on the hero: a small steep scratch of its element from the monster's side. */
+  bite(m, player) { const fx = this.api.fx && this.api.fx(); if (fx) fx.swipe(player.pos, Math.atan2(m.x - player.pos.x, m.z - player.pos.z), m.def.el || '', { r: 0.75, h: 1.0, tilt: 1.15, life: 0.22, sweep: Math.PI * 0.7, n: 5 }); }
+  clearShots() { for (const s of this.shots) { if (s.fx) { s.fx.orbEnd(s.g, false, true); continue; } s.g.removeFromParent(); s.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); } this.shots.length = 0; }
   /** Where the hunt board sends the hero: the nearest living monster of the asked kind, or the board when the job is done. */
   guide(pos) {
     const p = this.api.profile(); if (!p || !this.root.visible || !this.on(this.region, p)) return null;

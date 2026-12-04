@@ -19,6 +19,8 @@ import { FlashGate } from '../core/calm.js';
 const rnd = (a, b) => a + Math.random() * (b - a);
 /** The colours of the big shapes: like PAL, but wind and ice keep more of their own colour (their palettes for the small particles end in white). */
 const SHAPE = { fire: PAL.fire, ice: { core: 0xf4fdff, mid: 0x8fe0ff, deep: 0x2f8fd8 }, wind: { core: 0xd6ffe2, mid: 0x5fe08c, deep: 0x1c9a56 }, thunder: { core: 0xfffbe0, mid: 0xffe84a, deep: 0x8a5cf0 } };
+/** (04/12, step 6.2) the plain swing of a weapon with no element: warm steel. */
+const STEEL = { core: 0xffffff, mid: 0xfff0b0, deep: 0xd8a640 };
 
 export class Spells {
   /** api: { scene, wild, player, profile(), sfx(name), ui, onChange(), camera? } */
@@ -222,6 +224,42 @@ export class Spells {
       else if (el === 'wind') this.parts.one({ x, y: y0, z, vx: Math.cos(a) * 4.5, vy: rnd(0, 1.6), vz: -Math.sin(a) * 4.5, life: rnd(0.4, 0.75), size: rnd(0.22, 0.4), color: C.mid, color1: C.deep, cell: 4, spin: rnd(-10, 10), drag: 1 });
       else this.parts.one({ x, y: y0, z, vx: Math.sin(a) * out * 2.2, vy: rnd(-1, 3), vz: Math.cos(a) * out * 2.2, life: rnd(0.15, 0.38), size: rnd(0.22, 0.45), color: C.core, color1: C.mid, glow: true, cell: 1 });
     }
+  }
+  /** (04/12, step 6.2) The hero's plain swing (J / F): a short crescent of the weapon's element (warm steel with none) and a few
+   *  sparks along its edge. The same shape, small and steep (o: r, h, tilt, life, sweep, n), marks a monster's bite on the hero. */
+  swipe(at, yaw, el, o = {}) {
+    const S = SHAPE[el] || STEEL, life = o.life || 0.26, r = o.r || 2.2, sweep = o.sweep || Math.PI * 0.95, a0 = Math.PI / 2 - sweep / 2;
+    const body = V.bandMat(S, { tile: [2, 1], scroll: [-3, 0.2], edge: 0.72, sharp: 1.4, taper: [0.45, 0.06], soft: 0.18, boost: 1.05 });
+    const edge = V.bandMat({ core: 0xffffff, mid: S.core, deep: S.mid }, { tile: [3, 1], scroll: [-4, 0], edge: 0.6, sharp: 2.6, taper: [0.3, 0.04], soft: 0.1, add: true, boost: 1.2 });
+    const pivot = new THREE.Group(), tilt = new THREE.Group(), spin = new THREE.Group(); pivot.position.set(at.x, at.y + (o.h ?? 0.95), at.z); pivot.rotation.y = yaw; tilt.rotation.z = o.tilt ?? 0.3; pivot.add(tilt); tilt.add(spin);
+    spin.add(new THREE.Mesh(V.arcGeo(r * 0.5, r * 1.02, a0, sweep, 40, r * 0.05), body), new THREE.Mesh(V.arcGeo(r * 0.86, r * 1.0, a0, sweep, 40, r * 0.05), edge));
+    this.play(pivot, [body, edge], life, (k) => { spin.rotation.y = 0.9 - 1.4 * V.easeOut(k * 2.2); body.uniforms.uErode.value = Math.max(0, (k - 0.3) / 0.7) * 1.5; edge.uniforms.uErode.value = Math.max(0, (k - 0.1) / 0.5) * 1.6; spin.scale.setScalar(0.85 + 0.2 * V.easeOut(k * 2)); });
+    const n = o.n ?? 8, y0 = at.y + (o.h ?? 0.95);
+    for (let i = 0; i < n; i++) { const a = yaw + (i / Math.max(1, n - 1) - 0.5) * sweep * 0.7, rr = r * rnd(0.8, 1.0); this.parts.one({ x: at.x + Math.sin(a) * rr, y: y0 + rnd(-0.15, 0.2), z: at.z + Math.cos(a) * rr, vx: Math.sin(a) * rnd(1, 2.5), vy: rnd(0.4, 2), vz: Math.cos(a) * rnd(1, 2.5), life: rnd(0.18, 0.34), size: rnd(0.14, 0.26), size1: 0.03, color: S.core, color1: S.mid, glow: true, cell: i % 2, grav: 4 }); }
+  }
+  /** (04/12, step 6.2) A monster's shot: a small orb of its element (a hot core in a crawling shell) with a ribbon behind it.
+   *  Combat moves the returned group and its hits; it calls orbEnd when the shot hits the hero, runs out, or is cleared (quiet). */
+  orb(el, at, big = false) {
+    el = PAL[el] ? el : 'fire'; const C = PAL[el], S = SHAPE[el], s = big ? 0.3 : 0.22, g = new THREE.Group(); g.position.copy(at);
+    const hot = V.orbMat({ core: 0xffffff, mid: C.core, deep: C.mid }, { rim: 0.8, fill: 0.95, tile: [2, 2], scroll: [0, 2.5], add: true, boost: 1.3 });
+    const shell = V.orbMat(S, { rim: 1.6, fill: 0.4, bulge: s * 0.5, tile: [2, 2], scroll: [0.4, 2.2], alpha: 0.92 });
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(s * 1.2, 16, 12), shell); ball.scale.z = 1.3; g.add(new THREE.Mesh(new THREE.SphereGeometry(s * 0.65, 14, 10), hot), ball);
+    const tailMat = V.bandMat(S, { tile: [1.6, 1], scroll: [2.8, 0], edge: 0.5, sharp: el === 'ice' ? 1.9 : 1.1, taper: [0.02, 0.8], soft: 0.22, boost: 1.05, heat: 0.85 }), tail = new V.Ribbon(tailMat, s * 2.2, 14);
+    const st = { el, done: false, end: 0 }; g.userData.orb = st; let last = at.clone();
+    this.play(g, [hot, shell], 99, (k, f) => {
+      if (st.done) { f.t = 1e9; return; }
+      const P = g.position, vx = (P.x - last.x) / Math.max(f.dt, 1e-3), vz = (P.z - last.z) / Math.max(f.dt, 1e-3); last.copy(P); if (vx || vz) g.rotation.y = Math.atan2(vx, vz);
+      if (Math.random() < 0.6) this.parts.one({ x: P.x + rnd(-0.1, 0.1), y: P.y + rnd(-0.1, 0.1), z: P.z + rnd(-0.1, 0.1), vx: -vx * 0.15 + rnd(-0.6, 0.6), vy: rnd(-0.2, el === 'fire' ? 1.4 : 0.6), vz: -vz * 0.15 + rnd(-0.6, 0.6), life: rnd(0.25, 0.45), size: rnd(0.16, 0.3) * (big ? 1.3 : 1), size1: 0.04, color: C.core, color1: C.mid, glow: el !== 'wind', cell: el === 'fire' ? 2 : el === 'ice' ? 3 : el === 'wind' ? 4 : 1, alpha: 0.85 });
+    });
+    this.play(tail.mesh, [tailMat], 99, (k, f) => { if (!st.done) { tail.push(g.position, this.api.camera); return; } st.end += f.dt; tailMat.uniforms.uErode.value = st.end / 0.25 * 1.5; if (st.end > 0.25) f.t = 1e9; });
+    this.parts.one({ x: at.x, y: at.y, z: at.z, life: 0.16, size: 0.6 * (big ? 1.4 : 1), size1: 1.1 * (big ? 1.4 : 1), color: C.core, color1: C.mid, glow: true, cell: 1, alpha: 0.7, fadeIn: 0.01 });      // the cast leaves the monster's hand
+    return g;
+  }
+  orbEnd(g, hit, quiet = false) {
+    const st = g.userData.orb; if (!st || st.done) return; st.done = true; if (quiet) return;
+    const at = g.position.clone(), C = PAL[st.el];
+    if (hit) this.pop(at, st.el, 0.45);
+    else this.parts.burst(at.x, at.y, at.z, 6, { speed: 1.5, life: 0.35, size: 0.3, size1: 0.05, color: C.core, color1: C.mid, glow: true, cell: 0, alpha: 0.7 });      // ran out: it fizzles
   }
   /** A wave running out over the ground: a torn ring that grows fast and is eaten away. */
   shock(at, el, r, life = 0.45) {

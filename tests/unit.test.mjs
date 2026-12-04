@@ -2080,20 +2080,22 @@ test('review step 5.1 (rest): a monster\'s health bar, badge and level tag are s
 // Step 4.5 (02/12): one page of a story a day, and the weekend fair.
 test('review step 4.5: Mai reads one page of the story a day (two levels, one question), and learning pays more at the weekend', async () => {
   const SR = await import('../src/core/serial.js'), { explain: ex } = await import('../src/core/explain.js');
-  assert.equal(SR.STORY.pages.length, 14); assert.equal(SR.STORIES.length, 2); assert.equal(SR.STORY2.pages.length, 14); assert.equal(SR.PAGES, 28);
+  assert.equal(SR.STORY.pages.length, 14); assert.equal(SR.STORIES.length, 3); assert.equal(SR.STORY2.pages.length, 14); assert.equal(SR.STORY3.pages.length, 14); assert.equal(SR.PAGES, 42);
   for (const [n, g] of SR.STORIES.flatMap((st) => st.pages).entries()) {
     assert.ok(g.easy.length >= 1 && g.easy.length <= 2 && g.hard.length >= 1 && g.hard.length <= 2, 'page ' + (n + 1)); assert.ok(g.easy.join(' ').length < g.hard.join(' ').length, 'the hard page is the longer one');
     assert.equal(new Set(g.ask.options).size, 3); assert.ok(/\?$/.test(g.ask.q));
     for (const t of [...g.easy, ...g.hard, g.ask.q, ...g.ask.options]) { assert.ok(t.length <= 200, 'fits the talk box: ' + t); assert.ok(!/[àáảãạăâđêôơư]/i.test(t)); assert.deepEqual(ex(t).unknown, [], t); }
     for (let k = 0; k < 5; k++) { const q = SR.storyQuestion(n); assert.equal(q.options[q.a], g.ask.options[0]); }
-    assert.deepEqual(SR.pageOf(n, 6).lines, g.easy); assert.deepEqual(SR.pageOf(n, 8).lines, g.hard); assert.equal(SR.pageOf(n, 6).no, (n % 14) + 1); assert.equal(SR.pageOf(n, 6).of, 14); assert.equal(SR.pageOf(n, 6).title, n < 14 ? SR.STORY.title : SR.STORY2.title);
+    assert.deepEqual(SR.pageOf(n, 6).lines, g.easy); assert.deepEqual(SR.pageOf(n, 8).lines, g.hard); assert.equal(SR.pageOf(n, 6).no, (n % 14) + 1); assert.equal(SR.pageOf(n, 6).of, 14); assert.equal(SR.pageOf(n, 6).title, SR.STORIES[Math.floor(n / 14)].title);
   }
   // one page a day, in order, none after the last; an old save has no record
   const p = {}; assert.equal(SR.pageDue(p, 100), 0); assert.equal(SR.turnPage(p, 100), true); assert.equal(SR.pageDue(p, 100), -1, 'not twice a day'); assert.equal(SR.turnPage(p, 100), false);
   assert.equal(SR.pageDue(p, 101), 1); for (let d = 101; d < 101 + 13; d++) assert.equal(SR.turnPage(p, d), true); assert.equal(p.serial.n, 14);
   // (04/12) the second story follows on the next day, with the same save field
-  assert.equal(SR.pageDue(p, 114), 14); assert.equal(SR.pageOf(14, 6).no, 1); for (let d = 114; d < 114 + 14; d++) assert.equal(SR.turnPage(p, d), true); assert.equal(p.serial.n, 28); assert.equal(SR.pageDue(p, 500), -1, 'both stories are over');
-  assert.equal(SR.pageOf(28, 6), null);
+  assert.equal(SR.pageDue(p, 114), 14); assert.equal(SR.pageOf(14, 6).no, 1); for (let d = 114; d < 114 + 14; d++) assert.equal(SR.turnPage(p, d), true); assert.equal(p.serial.n, 28);
+  // (04/12, turn 95) and the third one after it
+  assert.equal(SR.pageDue(p, 128), 28); assert.equal(SR.pageOf(28, 8).title, 'Momo and the Moon Cakes'); for (let d = 128; d < 128 + 14; d++) assert.equal(SR.turnPage(p, d), true); assert.equal(p.serial.n, 42); assert.equal(SR.pageDue(p, 500), -1, 'every story is over');
+  assert.equal(SR.pageOf(42, 6), null);
   // the fair: Saturday and Sunday
   assert.equal(SR.fairBoost(new Date(2026, 11, 5)), 1.5); assert.equal(SR.fairBoost(new Date(2026, 11, 6)), 1.5); assert.equal(SR.fairBoost(new Date(2026, 11, 2)), 1); assert.equal(SR.isWeekend(new Date(2026, 11, 4)), false);
   const m = srcOf('main.js');
@@ -2189,7 +2191,8 @@ test('the gap form: an example sentence for the words of all twelve units of gra
 test('review bug 22 and 23: what a region leaves on the graphics card is freed; the world behind a mini game board is drawn sparsely', () => {
   const m = srcOf('main.js'), w = srcOf('world/index.js');
   assert.ok(m.includes('for (const m of [].concat(o.material || [])) { if (m.map && m.map.isCanvasTexture) m.map.dispose(); m.dispose(); } }); portalGroup = null;'), 'portal arches');
-  assert.ok(srcOf('game/combat.js').includes('clearShots() { for (const s of this.shots) { s.g.removeFromParent(); s.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); } this.shots.length = 0; }'), 'monster shots');
+  assert.ok(srcOf('game/combat.js').includes('clearShots() { for (const s of this.shots) { if (s.fx) { s.fx.orbEnd(s.g, false, true); continue; } s.g.removeFromParent(); s.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); } this.shots.length = 0; }'), 'monster shots');
+  assert.ok(srcOf('game/spells.js').includes("if (st.done) { f.t = 1e9; return; }") && srcOf('game/spells.js').includes('if (st.end > 0.25) f.t = 1e9;'), 'a monster orb (step 6.2) and its tail end through Spells.free');
   assert.ok(srcOf('game/floaters.js').includes('else { f.tex.dispose(); f.s.material.dispose(); }'), 'numbers beyond the pool');
   assert.ok(w.includes("const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap'];") && w.includes('for (const k of MAPS) if (m[k] && m[k].isTexture) m[k].dispose();'), 'pictures of the models of the region left');
   assert.ok(m.includes('const still = !room && !!(arcade && arcade.open); boardT = still ? boardT - raw : 0; const drawWorld = !still || boardT <= 0; if (drawWorld) { boardT = 0.25; renderer.info.reset(); }'));

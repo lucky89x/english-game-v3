@@ -46,5 +46,15 @@ Xếp theo mức đáng làm:
 
 - Sửa theo file góp ý F1 của anh.
 - Quái phản ứng khi trúng (mục 5 ở trên).
-- Hiệu ứng cho đòn đánh thường, cho quái và trùm (hiện vẫn kiểu cũ).
+- ~~Hiệu ứng cho đòn đánh thường, cho quái và trùm~~: làm ở lượt 95 (mục dưới).
 - Nút "giảm rung và chớp sáng" trong Cài đặt.
+
+## Lượt 95 (04/12): đòn thường của bé, đạn và cú cắn của quái, trùm ra chiêu
+
+Luật đánh (ai trúng, trúng bao nhiêu, đạn bay nhanh bao nhiêu) KHÔNG đổi; chỉ đổi hình.
+- **Nhát chém thường (J / F)**: một vầng trăng ngắn có mép trắng sáng, màu theo hệ của vũ khí (vũ khí không có hệ thì màu thép ấm), vài tia lửa nhỏ dọc mép; tắt trong khoảng 0,26 giây (`spells.js swipe`). Trước đây là một vòng tròn phẳng một màu.
+- **Đạn của quái**: quả cầu nhỏ của hệ (lõi trắng nóng, vỏ có vân chạy) với vệt đuôi và hạt nhỏ rơi lại; trúng bé thì nổ nhỏ (`pop`), hết tầm thì xì tắt (`orb`, `orbEnd`). Trước đây là một hình cầu một màu và một ảnh tròn.
+- **Cú cắn của quái**: một vết cào nhỏ, dựng xiên, của hệ quái, ở phía con quái (`combat.js bite`). Trước đây không có gì ngoài con số máu.
+- **Trùm bắn**: một vòng phép của hệ hiện dưới chân trùm khi trùm bắn ba quả (`runes`).
+- Xem từng khung hình: `node tests/swing_look.mjs <thư mục> [low|medium|high] [id,…]` (12 tờ: chém 5 hệ, cắn 2, đạn 4, trùm).
+- **Cần anh xem trên máy thật**: nhát chém có quá sáng khi bấm liên tục không; đạn của quái có dễ thấy để né (phím K) không.
