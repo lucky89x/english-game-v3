@@ -220,7 +220,13 @@ export function toonTex(kind) {
   const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d');
   const disc = (x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
   const star = (n, R, r, col, turn = 0) => { c.fillStyle = col; c.beginPath(); for (let i = 0; i < n * 2; i++) { const a = turn + i * Math.PI / n, rad = i % 2 ? r : R * (0.72 + 0.28 * ((i * 7) % 5) / 4); c[i ? 'lineTo' : 'moveTo'](128 + Math.cos(a) * rad, 128 + Math.sin(a) * rad); } c.closePath(); c.fill(); };
-  if (kind === 'flame') {
+  if (/^flame[1-3]$/.test(kind)) {      // (04/12, step 6.1) three more flame shapes: a few tongues of different heights over a round base, so a ring of flames is not one picture repeated
+    const T = { flame1: [[-40, 150, -25, 38], [10, 232, 15, 48], [56, 128, 30, 32]], flame2: [[-18, 205, -48, 56], [42, 150, -12, 38]], flame3: [[-46, 118, -20, 30], [0, 180, -6, 42], [36, 218, 24, 40], [72, 108, 34, 26]] }[kind];
+    const layer = (k, col) => { c.save(); c.translate(128, 248); c.scale(k, k); c.fillStyle = col; c.beginPath(); c.ellipse(8, -58, 84, 58, 0, 0, 7); c.fill();
+      for (const [x, h, lean, wb] of T) { c.beginPath(); c.moveTo(x - wb, -40); c.bezierCurveTo(x - wb * 1.15, -40 - h * 0.45, x + lean * 0.2 - wb * 0.35, -h * 0.8, x + lean, -h); c.bezierCurveTo(x + lean * 0.4 + wb * 0.5, -h * 0.72, x + wb * 1.2, -40 - h * 0.42, x + wb, -40); c.closePath(); c.fill(); }
+      c.restore(); };
+    layer(1, '#e8421a'); layer(0.78, '#ff8a1e'); layer(0.55, '#ffc93a'); layer(0.3, '#fff3c4');
+  } else if (kind === 'flame') {
     const flame = (k, col) => { c.save(); c.translate(128, 248); c.scale(k, k); c.fillStyle = col; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-95, -10, -100, -110, -48, -150); c.bezierCurveTo(-52, -120, -30, -105, -22, -120); c.bezierCurveTo(-30, -180, 0, -215, 22, -240); c.bezierCurveTo(14, -190, 52, -170, 60, -130); c.bezierCurveTo(70, -150, 66, -170, 62, -182); c.bezierCurveTo(105, -140, 100, -20, 0, 0); c.closePath(); c.fill(); c.restore(); };
     flame(1, '#e8421a'); flame(0.78, '#ff8a1e'); flame(0.55, '#ffc93a'); flame(0.3, '#fff3c4');
   } else if (kind === 'boom') {

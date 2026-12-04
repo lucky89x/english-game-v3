@@ -58,3 +58,13 @@ Luật đánh (ai trúng, trúng bao nhiêu, đạn bay nhanh bao nhiêu) KHÔNG
 - **Trùm bắn**: một vòng phép của hệ hiện dưới chân trùm khi trùm bắn ba quả (`runes`).
 - Xem từng khung hình: `node tests/swing_look.mjs <thư mục> [low|medium|high] [id,…]` (12 tờ: chém 5 hệ, cắn 2, đạn 4, trùm).
 - **Cần anh xem trên máy thật**: nhát chém có quá sáng khi bấm liên tục không; đạn của quái có dễ thấy để né (phím K) không.
+
+## Lượt 96 (04/12): bước 6.1, phần không cần file góp ý
+
+Theo các điểm yếu báo cáo 30/11 đã chỉ ra (so với ảnh mẫu `docs/ref/chieu_lua.webp`, `chieu_gio.webp`):
+- **Ngọn lửa**: thêm 3 hình (nhiều lưỡi lửa cao thấp khác nhau trên một gốc tròn, `vfx.js toonTex('flame1'…'flame3')`); mỗi ngọn chọn ngẫu nhiên một trong 4 hình, một nửa lật ngang (`spells.js sprite`). Vòng lửa của Hỏa Ngục và lửa trên quái không còn là một hình lặp lại.
+- **Hỏa Ngục**: vết nứt cuối chiêu là dung nham đỏ cam vẽ màu thường (không cộng sáng) trên một lớp nứt tối rộng hơn (`mark(…, { paint: true, core })`); trước đây cộng sáng trên cỏ ra vàng chanh như tia sét. Lõi cột lửa màu vàng ấm, mờ hơn (`pillar`).
+- **Lốc Xoáy**: vầng trăng màu xanh vàng và xanh lá đậm (`LEAFY`), ít lớp cộng sáng hơn (trước gần như trắng bạc hà); lá to hơn, bụi đậm hơn.
+- **Vòi Rồng**: 9 dải mảnh khác cỡ, khác màu (`TWIST`), mỗi dải chỉ hiện một đoạn chạy dần lên phễu (`uTail`/`uHead` của `toonMat`), thay cho 4 dải đều như lò xo kẹo; cuộn bụi quanh chân đi theo vòi rồng, thỉnh thoảng một hòn đá văng ra, lá to hơn.
+- Đã xem ảnh từng khung (`tests/fx_look.mjs`, mức Vừa) trước và sau. **Vẫn chờ anh**: xem trên máy thật và gửi file góp ý F1 (phần chính của 6.1).
+
