@@ -281,15 +281,15 @@ const HUB = 15, hubPts = (n = 25) => Array.from({ length: n }, (_, i) => { const
 const GEMS = [[46, -22, 9, 0x6ad8ff], [-48, -20, 8, 0xd08cff], [44, 32, 7, 0xff8ad8], [-44, 34, 7, 0x8affc8], [0, -44, 6, 0xb48cff], [14, 22, 4, 0x6ad8ff], [-14, 22, 4, 0xff8ad8], [22, -8, 4.5, 0x8affc8], [-22, -8, 4.5, 0xd08cff]];      // great crystals: [x, z, height, colour]
 const CRYSTAL_DECOR = [
   D('vil_tent_v01', -12, 42, 0.6, 2.2), D('for_stall_willow_v01', 10, 38, 0, 1.8), D('harbor_crate_stack_v01', -6, 46, 0.4, 1.0), D('for_woodpile_v01', 14, 46, 0.3, 1.2), D('vil_campfire_logs_v01', 3, 42, 0, 1.2, 0.8),
-  D('for_cave_v01', -58, 6, 1.5, 4.2), D('for_cave_v01', 58, 4, -1.5, 4.2), D('for_gate_arch_v01', 0, -42, 0, 0), D('crystal_gate_v01', 0, -74, 0, 0), D('map3_chest_v01', 46, 28, -0.6, 0.6),
+  D('for_cave_v01', -58, 6, 1.5, 4.2), D('for_cave_v01', 58, 4, -1.5, 4.2), D('@crystalgate', 0, -36, 0, 0), D('crystal_gate_v01', 0, -74, 0, 0), D('map3_chest_v01', 46, 28, -0.6, 0.6),
   D('nat_rock_c_v01', 28, 14, 1, 2.2), D('nat_rock_c_v01', -28, 14, 2, 2.2), D('nat_rock_c_v01', 30, -30, 0.4, 2.2), D('nat_rock_c_v01', -30, -30, 1.7, 2.2), D('nat_rock_c_v01', 20, 50, 2.6, 2.2), D('nat_rock_c_v01', -22, 52, 0.8, 2.2),
-  D('nat_rock_cluster_v01', 8, -24, 0.5, 1.4), D('nat_rock_cluster_v01', -8, -24, 1.5, 1.4), D('vil_lamp_v01', -3, 52, 0, 0.3), D('vil_lamp_v01', 3, 30, 0, 0.3), D('vil_lamp_v01', -3, -30, 0, 0.3), D('vil_lamp_v01', 30, 2, 0, 0.3), D('vil_lamp_v01', -30, 2, 0, 0.3),
+  D('nat_rock_cluster_v01', 8, -24, 0.5, 1.4), D('nat_rock_cluster_v01', -8, -24, 1.5, 1.4), D('@gemlamp', -3, 52, 0, 0.3), D('@gemlamp', 3, 30, 0, 0.3), D('@gemlamp', -3, -30, 0, 0.3), D('@gemlamp', 30, 2, 0, 0.3), D('@gemlamp', -30, 2, 0, 0.3),      // (05/12, stage 5) miners' lamps with a glowing crystal, drawn in world/lands.js crystalArt
 ];
 /** (29/11) "make the crystal cave a mine": loaded carts by the roads [x, z, turn]; rails, timber frames and lamps along the tunnels are drawn in world/lands.js. */
 const MINE_CARTS = [[29, -4, 0.2], [-34, -4, -0.3], [20, 32, 0.8]];
 const crystal = makeRegion({
   name: 'crystal', title: 'Crystal Cave', land: true, size: 200, playRadius: 82, seed: 20261203, trees: 0, rocks: 110, roughness: 0.55, ...DRY, rolling: 1.6,
-  horizon: { peak: [0x24204a, 0x302c60], cap: 0x6a5cd8, hill: [0x2a2650, 0x38346a], height: 1.9, width: 1.3 }, palette: { a: 0x3c3868, b: 0x4e4a84, far: 0x2a2650, path: 0x8a84c0, dirt: 0x6a64a0, sand: 0x9a94cc, rock: 0x45416e, rockL: 0x6e6aa8 }, flora: 'none', hour: 21.5,
+  horizon: { peak: [0x24204a, 0x302c60], cap: 0x6a5cd8, hill: [0x2a2650, 0x38346a], height: 1.9, width: 1.3 }, palette: { a: 0x34304e, b: 0x4c4672, far: 0x2a2650, path: 0x8a84c0, dirt: 0x6a64a0, sand: 0x9a94cc, rock: 0x45416e, rockL: 0x6e6aa8 }, flora: 'none', hour: 21.5,
   landmarks: [
     { id: 'camp', en: 'miners\' camp', vi: 'trại thợ mỏ', label: 'Miners\' Camp', x: -12, z: 42, spot: [-7, 43] },
     { id: 'lake', en: 'glow lake', vi: 'hồ phát sáng', label: 'Glow Lake', x: 0, z: 4, spot: [0, 21] },
@@ -312,7 +312,8 @@ const crystal = makeRegion({
     h += 5 * smooth(84, 98, d);                     // the walls of the cave rise round the rim
     return Math.max(0.22, h);
   },
-  decor: CRYSTAL_DECOR, gems: GEMS, keepClear: clearOf(CRYSTAL_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: 4, r: 11 }, { x: 2, z: 42, r: 13 }, ...GEMS.map(([x, z, hgt]) => ({ x, z, r: hgt * 0.5 + 2 }))]), carts: MINE_CARTS, solids: [...blocks(MINE_CARTS.map(([x, z]) => [x, z, 1.1])), ...solidsOf(CRYSTAL_DECOR), ...blocks(GEMS.map(([x, z, hgt]) => [x, z, hgt * 0.28]))],
+  decor: CRYSTAL_DECOR, gems: GEMS, keepClear: clearOf(CRYSTAL_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: 4, r: 11 }, { x: 2, z: 42, r: 13 }, ...GEMS.map(([x, z, hgt]) => ({ x, z, r: hgt * 0.5 + 2 }))]), carts: MINE_CARTS, rockTint: 0x3a3550, lateSolids: [{ x: -3.7, z: -36, r: 0.9 }, { x: 3.7, z: -36, r: 0.9 }],      // (05/12) violet cave rock, no green moss; the pillars of the crystal arch
+  solids: [...blocks(MINE_CARTS.map(([x, z]) => [x, z, 1.1])), ...solidsOf(CRYSTAL_DECOR), ...blocks(GEMS.map(([x, z, hgt]) => [x, z, hgt * 0.28]))],
   scatter: [['nat_rock_a_v01', 70, 1.3], ['nat_rock_b_v01', 40, 1.2], ['map3_dune_rock_b_v01', 20, 1.2]],
 });
 

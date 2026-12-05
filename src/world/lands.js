@@ -153,6 +153,7 @@ export async function landExtras(add, loadModel, shadowed) {
     for (const [col, parts] of byCol) { const m = merged(parts.map(flat), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.85, roughness: 0.25, flatShading: true })); add(m); }
     add(drift({ n: 320, color: 0xbfe8ff, size: 26, fall: -0.3, sway: 0.8, high: 10, opacity: 0.8 }));
     add(mine(R, gy, shadowed));
+    crystalArt(R, add, shadowed, free);      // (05/12, stage 5) a roof of rock with hanging crystals, the crystal arch, gem lamps, glowing mushrooms
   }
   if (L.NAME === 'city') {
     // (29/11) "a modern street with many tall futuristic buildings": glass towers with rows of lit windows, a podium of shops at the
@@ -393,6 +394,50 @@ function volcanoArt(R, add, shadowed, free) {
       cracks.push(put(new THREE.BoxGeometry(0.11 + vr() * 0.06, 0.04, len + 0.1).toNonIndexed(), (x + nx) / 2, gy((x + nx) / 2, (z + nz) / 2) + 0.05, (z + nz) / 2, 0, Math.atan2(nx - x, nz - z), 0)); x = nx; z = nz; a += (vr() - 0.5) * 1.6; } }
   if (cracks.length) add(merged(cracks, new THREE.MeshBasicMaterial({ color: 0xff7a24, toneMapped: false })));
   fireBowls((R.decor || []).filter((d) => d.f === '@brazier').map((d) => [d.x, d.z]), add, shadowed, 0x3a302c);
+}
+/** (05/12, stage 5) The Crystal Cave's own look: a roof of dark rock over the whole cave with stalactites hanging from it (some
+ *  tipped with glowing crystal), an arch of crystal on the road north (decor '@crystalgate'), miners' lamps with a glowing gem
+ *  ('@gemlamp'), and clumps of glowing mushrooms on the floor. No point lights (see world/lands.js fireBowls). */
+function crystalArt(R, add, shadowed, free) {
+  const cr = mulberry32(1203), GLOW = [0x6ad8ff, 0xd08cff, 0xff8ad8, 0x8affc8];
+  // the roof: a flattened dome seen from inside, rock colours in patches, darker towards the top
+  const dome = new THREE.SphereGeometry(300, 48, 18, 0, Math.PI * 2, 0, Math.PI / 2).toNonIndexed(); dome.scale(1, 0.5, 1);
+  const dp = dome.attributes.position, dc = new Float32Array(dp.count * 3), c = new THREE.Color();
+  for (let i = 0; i < dp.count; i += 3) { const y = (dp.getY(i) + dp.getY(i + 1) + dp.getY(i + 2)) / 3, k = cr(); c.set(k < 0.12 ? 0x3a3266 : k < 0.5 ? 0x231f40 : 0x2a2550).lerp(new THREE.Color(0x15122a), Math.min(1, y / 150) * 0.7); for (let j = 0; j < 3; j++) dc.set([c.r, c.g, c.b], (i + j) * 3); }
+  dome.setAttribute('color', new THREE.BufferAttribute(dc, 3));
+  const roof = new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: true })); roof.userData.keep = true; add(roof);
+  // stalactites: long rock cones hanging from the roof, thicker towards the walls; a glowing crystal on the tip of some
+  const hang = [], tips = new Map(); const roofY = (d) => 150 * Math.sqrt(Math.max(0, 1 - (d / 300) ** 2));
+  for (let k = 0; k < 150; k++) { const a = cr() * 6.283, d = 70 + Math.sqrt(cr()) * 200, x = Math.cos(a) * d, z = Math.sin(a) * d, top = roofY(d) + 2, len = 10 + cr() * 26 + (d / 270) * 20, w = 2 + cr() * 3 + len * 0.12;
+    const g = new THREE.ConeGeometry(w, len, 6, 2); g.rotateX(Math.PI); hang.push([put(g.toNonIndexed(), x, top - len / 2, z, 0, cr() * 6, 0), k % 3 ? 0x2b2650 : 0x37315e]);
+    if (k % 4 === 0) { const col = GLOW[k % 4 === 0 ? (k / 4) % 4 : 0]; if (!tips.has(col)) tips.set(col, []); const t = new THREE.OctahedronGeometry(w * 0.45); t.scale(1, 2.2, 1); tips.get(col).push(put(t, x, top - len - w * 0.5, z)); } }
+  const st = mergedC(hang, new THREE.MeshBasicMaterial({ vertexColors: true, fog: true })); st.userData.keep = true; add(st);
+  for (const [col, parts] of tips) { const m = merged(parts, new THREE.MeshBasicMaterial({ color: col, fog: true, toneMapped: false })); m.userData.keep = true; add(m); }
+  const stone = [], glow = new Map(), lit = (col, g) => { if (!glow.has(col)) glow.set(col, []); glow.get(col).push(g); };
+  // the crystal arch: two rock pillars grown over with crystals and a bow of rock with crystals standing on it
+  for (const d of (R.decor || []).filter((d) => d.f === '@crystalgate')) { const y = gy(d.x, d.z) - 0.1;
+    for (const sx of [-1, 1]) { const px = d.x + sx * 3.7; stone.push([put(new THREE.CylinderGeometry(0.75, 1.05, 5.2, 7).toNonIndexed(), px, y + 2.6, d.z, 0, cr(), 0), 0x5a5288], [put(new THREE.DodecahedronGeometry(1.2, 0), px, y + 0.4, d.z), 0x463f6e]);
+      for (let k = 0; k < 4; k++) { const p = []; gem(p, px + sx * (0.5 + cr() * 0.4), y, d.z + (cr() - 0.5) * 1.4, 1.6 + cr() * 1.8, 0.35, cr); for (const g of p) lit(GLOW[(k + (sx > 0 ? 1 : 0)) % 4], g); } }
+    const bow = new THREE.TorusGeometry(3.7, 0.62, 6, 18, Math.PI); stone.push([put(bow.toNonIndexed(), d.x, y + 5.2, d.z), 0x5a5288]);
+    for (let k = 0; k <= 8; k++) { const a = Math.PI * k / 8, p = []; gem(p, 0, 0, 0, 1 + (k % 2) * 0.9 + (k === 4 ? 1.2 : 0), 0.3, cr); for (const g of p) { g.applyMatrix4(new THREE.Matrix4().makeRotationZ(a - Math.PI / 2)); g.translate(d.x + Math.cos(a) * 4.1, y + 5.2 + Math.sin(a) * 4.1, d.z); lit(GLOW[k % 4], g); } } }
+  // miners' lamps: a timber post and arm, a small cage hanging from it with a glowing crystal inside
+  for (const d of (R.decor || []).filter((d) => d.f === '@gemlamp')) { const y = gy(d.x, d.z) - 0.05, ax = d.x + 0.55;
+    stone.push([put(new THREE.BoxGeometry(0.2, 2.8, 0.2).toNonIndexed(), d.x, y + 1.4, d.z), 0x5a4030], [put(new THREE.BoxGeometry(0.75, 0.14, 0.14).toNonIndexed(), d.x + 0.3, y + 2.7, d.z), 0x5a4030], [put(new THREE.CylinderGeometry(0.22, 0.26, 0.08, 6).toNonIndexed(), ax, y + 1.95, d.z), 0x2a2a30], [put(new THREE.CylinderGeometry(0.06, 0.22, 0.14, 6).toNonIndexed(), ax, y + 2.5, d.z), 0x2a2a30]);
+    for (let k = 0; k < 4; k++) { const a = k * 1.571 + 0.785; stone.push([put(new THREE.BoxGeometry(0.03, 0.5, 0.03).toNonIndexed(), ax + Math.cos(a) * 0.2, y + 2.22, d.z + Math.sin(a) * 0.2), 0x2a2a30]); }
+    const g = new THREE.OctahedronGeometry(0.16); g.scale(1, 1.7, 1); lit(0x8ae8ff, put(g, ax, y + 2.22, d.z)); }
+  if (stone.length) add(shadowed(mergedC(stone, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }))));
+  // patches of grey gravel and flat slabs on the floor so the ground is not one colour
+  const peb = [], PEB = [0x5a5674, 0x6a6684, 0x4a4664];
+  for (let t = 0, n = 0; t < 6000 && n < 90; t++) { const a = cr() * 6.283, d = 6 + Math.sqrt(cr()) * (R.PLAY_RADIUS - 4), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!free(x, z)) continue; n++;
+    for (let k = 0, m = 5 + Math.floor(cr() * 8); k < m; k++) { const px = x + (cr() - 0.5) * 3.4, pz = z + (cr() - 0.5) * 3.4, s = 0.12 + cr() * 0.28 + (k === 0 ? 0.4 : 0), g = new THREE.DodecahedronGeometry(s, 0); g.scale(1.3, k === 0 ? 0.25 : 0.5, 1.1); peb.push([put(g, px, gy(px, pz) + s * 0.08, pz, 0, cr() * 6, 0), PEB[(n + k) % 3]]); } }
+  if (peb.length) add(mergedC(peb, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true })));
+  // glowing mushrooms: small clumps on the cave floor, off the roads and grounds
+  const stems = [];
+  for (let t = 0, n = 0; t < 6000 && n < 70; t++) { const a = cr() * 6.283, d = 10 + Math.sqrt(cr()) * (R.PLAY_RADIUS - 8), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!free(x, z)) continue; n++; const col = n % 3 ? 0x7ae6ff : 0xc69aff;
+    for (let k = 0, m = 2 + Math.floor(cr() * 3); k < m; k++) { const px = x + (cr() - 0.5) * 0.9, pz = z + (cr() - 0.5) * 0.9, h = 0.18 + cr() * 0.3, r = 0.1 + cr() * 0.12, y = gy(px, pz);
+      stems.push(put(new THREE.CylinderGeometry(0.03, 0.045, h, 5).toNonIndexed(), px, y + h / 2, pz)); const cap = new THREE.SphereGeometry(r, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2); lit(col, put(cap.toNonIndexed(), px, y + h - 0.02, pz)); } }
+  if (stems.length) add(merged(stems, new THREE.MeshStandardMaterial({ color: 0xd8d0f0, emissive: 0x6a6090, emissiveIntensity: 0.5, roughness: 0.8 })));
+  for (const [col, parts] of glow) add(merged(parts.map(flat), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.9, roughness: 0.25, flatShading: true })));
 }
 function windowsTex() {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), r = mulberry32(4411);
