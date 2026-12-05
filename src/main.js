@@ -558,7 +558,7 @@ async function enterRegionNow(name, at) {
   // (01/12: it compiled for the screen, which is another program when the post effect is on), the spells' shaders included;
   // after the people and the monsters of the region are in the scene (the monsters of a land are added on the first visit)
   if (spells) spells.warm();
-  try { renderer.setRenderTarget(post.target()); const ready = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await ready; } catch { renderer.setRenderTarget(null); }
+  await warmScene();
   let [x, z] = at || [L.SPAWN.x, L.SPAWN.z];
   if (!L.walkable(x, z, 0.4)) { const o = nearestWalkable(x, z); if (o) [x, z] = o; }      // never arrive in the water or inside a wall
   game.teleport(x, z); player.yaw = Math.PI; cam.tYaw = cam.yaw = WORLD.arrivalYaw(name, x, z, Math.max(4, cam.tDist * Math.cos(cam.tPitch))); if (petObj) petObj.snap(x, z);
@@ -566,6 +566,48 @@ async function enterRegionNow(name, at) {
   if (profile && Save.unitOf(profile) !== unit0) await reloadUnit();      // (24/11) each map teaches its own unit
   switching = false; save(); refresh();
   if (name === 'isle' && trPanel && treasureMap()) trPanel.show();      // the map greets the hero on arrival
+}
+/** Compiles every shader the scene needs now, for the target the scene is really drawn into, then the shadow pass (warmShadows).
+ *  On entering a region (late = false) it waits for the compile (the scene is not drawn meanwhile). Later, when a model came in while
+ *  playing (late = true), it compiles at once (renderer.compile: compileAsync's wait broke when a frame disposed a material meanwhile,
+ *  05/12 review) and draws the shadow frame only if the scene needed a new program and nothing else started in between. */
+async function warmScene(late = false) {
+  const n0 = renderer.info.programs.length;
+  if (!late) { try { renderer.setRenderTarget(post.target()); const ready = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await ready; } catch { renderer.setRenderTarget(null); } warmShadows(); return; }
+  if (!started || switching || room) return;
+  try { renderer.setRenderTarget(post.target()); renderer.compile(scene, camera); } catch (e) { console.warn('warmScene', e); } finally { renderer.setRenderTarget(null); }
+  if (renderer.info.programs.length > n0) warmShadows();
+}
+/** (05/12, lượt 99) models still coming in after a region is entered (the hero's look, wings, the Map 1 monsters at the start, a pet):
+ *  once the loader has nothing left to fetch, warm again (the measuring script saw up to 13 programs compiled at the first sight). */
+let warmT = 0;
+manager.onLoad = () => { clearTimeout(warmT); warmT = setTimeout(() => { if (!document.hidden) warmScene(true); }, 1200); };
+/** (05/12, lượt 99) compileAsync does not compile the SHADOW pass: three.js builds a caster's depth program (skinned or not, cut-out or
+ *  not, one or two sided, with the lights of the scene) the first time it draws that caster's shadow, so one or two programs per region
+ *  were compiled when a monster or a far prop first came into view (measured: village, harbour, forest, desert). One frame into the post
+ *  target with nothing culled, the hidden things OF THIS REGION shown (its far props and tree cells, its sleeping monsters, a boss waiting
+ *  for the hero's level; not the monsters and outer rings of other regions, which only make the frame heavier) and every caster casting
+ *  builds them while the region is still loading; then everything is put back as it was. The number of lights is part of every program,
+ *  so a light inside a group shown for this frame (Pip carries one) is switched off for it. */
+function warmShadows() {
+  if (!renderer.shadowMap.enabled) return;
+  const culled = [], hidden = [], far = [], dark = [];
+  const show = (o) => {
+    if (o.visible || o.isLight || o.isCamera) return;
+    o.visible = true; hidden.push(o);
+    o.traverse((c) => { if (c !== o && c.isLight && c.visible) { c.visible = false; dark.push(c); } });
+  };
+  if (world) world.root.traverse(show);
+  if (wild) for (const m of wild.mobs) if (m.region === L.NAME) m.g.traverse(show);
+  scene.traverse((o) => {
+    if (o.frustumCulled && (o.isMesh || o.isPoints || o.isLine)) { o.frustumCulled = false; culled.push(o); }
+    if (o.isMesh && o.userData.shadowFar && !o.castShadow) { o.castShadow = true; far.push(o); }      // far characters cast no shadow (render/cull.js cullShadows)
+  });
+  try { renderer.setRenderTarget(post.target()); renderer.render(scene, camera); } catch (e) { console.warn('warmShadows', e); } finally { renderer.setRenderTarget(null); }
+  for (const o of culled) o.frustumCulled = true;
+  for (const o of far) o.castShadow = false;
+  for (const o of hidden) o.visible = false;
+  for (const l of dark) l.visible = true;
 }
 /** Words, story and quest for the profile's grade and current unit (Save.unitOf). Called again when the unit changes. */
 function learning(p, units) {
@@ -2048,7 +2090,8 @@ async function boot() {
       }));
     },
     respawn: () => { game.teleport(L.SPAWN.x, L.SPAWN.z); profile.stats.hp = Save.maxHp(profile); save(); refresh(); ui.dialogue([{ who: L.NAME === 'village' ? 'Tom' : 'Pip', en: L.NAME === 'village' ? 'You fainted, so I carried you home. Rest, then try again!' : 'You fainted, so I carried you back to the gate. Rest, then try again!', vi: (L.NAME === 'village' ? 'Con hết máu nên được đưa về làng.' : 'Con hết máu nên được đưa về lối vào của vùng.') + ' Máu đã đầy lại. Mua trang bị tốt hơn, mang bánh (Q) rồi quay lại nhé.' }]); } });
-  wild.addMap1(map1Model).catch((e) => console.warn('map 1 monsters', e));
+  // (05/12, lượt 99) the Map 1 monsters and bosses come in after the first region is often already warmed: warm again once they are in
+  wild.addMap1(map1Model).then(() => warmScene(true)).catch((e) => console.warn('map 1 monsters', e));
   spells = new Spells({ scene, wild, player, camera, canvas, renderer, profile: () => profile, sfx, ui, onChange: () => {}, shake: fxShake, flash: fxFlash, gate: fxGate });      // (20/11) magic skills: keys 1-4, the skill book T
   packUI = new PackUI({ profile: () => profile, sfx, toast: (t) => ui.toast(t), changed: () => { save(); refresh(); }, hpMax: () => Save.maxHp(profile), focus: creatorCamera, look: () => { setSword(); setWear(); }, swing: () => player.swing() });      // (21/11) the hero stands beside the bag and shows each piece
   skillUI = new SkillUI({ profile: () => profile, spells, sfx, usePotion, toast: (t) => ui.toast(t), atk: () => playerAtk(profile), changed: () => { save(); refresh(); } });      // the Blender monsters replace the shapes a moment after the game starts (not awaited: a slow download must not hold the boot)
