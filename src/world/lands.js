@@ -69,7 +69,9 @@ export async function landExtras(add, loadModel, shadowed) {
   const R = L.REGIONS[L.NAME], rnd = mulberry32(R.seed || 7), cache = {};
   const get = async (f) => { if (!(f in cache)) { try { cache[f] = await loadModel(f); } catch (e) { console.warn('land model', f, e.message); cache[f] = null; } } return cache[f]; };
   // the buildings and landmarks
-  for (const d of R.decor || []) { if (d.f[0] === '@') continue; const src = await get(d.f); if (!src) continue; const m = shadowed(src.clone(true)); m.position.set(d.x, L.groundHeight(d.x, d.z) - 0.05, d.z); m.rotation.y = d.rot; m.scale.setScalar(d.s); add(m); }
+  for (const d of R.decor || []) { if (d.f[0] === '@') continue; const src = await get(d.f); if (!src) continue; const m = shadowed(src.clone(true)); m.position.set(d.x, L.groundHeight(d.x, d.z) - 0.05, d.z); m.rotation.y = d.rot; m.scale.setScalar(d.s);
+    if (d.lighten) m.traverse((c) => { if (c.isMesh && c.material && !Array.isArray(c.material)) { c.material = c.material.clone(); c.material.color.lerp(new THREE.Color(d.lighten), 0.6); } });      // (05/12) e.g. the sky arena in white and gold
+    add(m); }
   // the small things on the ground: off the roads, out of the towns, the hunting grounds and the boss's arena
   const zones = ZONES[L.NAME] || [], clear = R.keepClear || [];
   const free = (x, z) => Math.hypot(x, z) < R.PLAY_RADIUS + 10 && (Math.hypot(x, z) > R.PLAY_RADIUS || (L.walkable(x, z, 0.6) && L.pathDistance(x, z) > 2.2 && !clear.some((c) => Math.hypot(x - c.x, z - c.z) < c.r) && !zones.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 1)));
@@ -102,12 +104,13 @@ export async function landExtras(add, loadModel, shadowed) {
   }
   if (L.NAME === 'sky') {
     const parts = [], cr = mulberry32(42);
-    for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283 + cr() * 0.1, d = R.PLAY_RADIUS + 10 + cr() * 22; puff(parts, Math.cos(a) * d, 1 + cr() * 4, Math.sin(a) * d, 7 + cr() * 6, cr); }      // the cloud banks round the island
+    for (let i = 0; i < 70; i++) { const a = i / 70 * 6.283 + cr() * 0.1, d = R.PLAY_RADIUS + 12 + cr() * 50; puff(parts, Math.cos(a) * d, -11 + cr() * 5, Math.sin(a) * d, 7 + cr() * 7, cr); }      // (05/12) the sea of clouds below the island's cliff
     for (let i = 0; i < 22; i++) { const a = cr() * 6.283, d = 20 + cr() * 110; puff(parts, Math.cos(a) * d, 24 + cr() * 16, Math.sin(a) * d, 4 + cr() * 5, cr); }      // clouds drifting overhead
     const clouds = merged(parts, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xbfd8ff, emissiveIntensity: 0.25 })); clouds.userData.far = true; add(clouds);
     const bow = new THREE.Group(), cols = [0xff5a5a, 0xffa040, 0xffe050, 0x6fd86a, 0x5ab0ff, 0x7a6aff, 0xc070ff];      // a rainbow behind the arena
     cols.forEach((c, i) => { const t = new THREE.Mesh(new THREE.TorusGeometry(46 - i * 1.1, 0.55, 5, 48, Math.PI), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, depthWrite: false, fog: false })); bow.add(t); });
     bow.position.set(0, -2, -96); add(bow);
+    skyTown(R, add, shadowed, free);      // (05/12, stage 5) bell tower, lookout, pavilion, floating islets, the cloud sheet, tufts on the ground
     add(drift({ n: 300, color: 0xfff6c0, size: 30, fall: -0.4, sway: 1.2, high: 12, opacity: 0.8 }));
   }
   // ------------------------------------------------ (26/11, turn 63) maps 8-12: their own scenery, drawn in code
@@ -312,6 +315,50 @@ function ruinsCity(A, add, shadowed) {
   for (const [x, z] of A.braziers) { const f = new THREE.Group(), y = gy(x, z) + 1.4; const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 1), hot), tip = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.7, 8), hot), i = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), core), t2 = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.5, 6), core);
     ball.position.y = 0.22; ball.scale.y = 0.8; tip.position.y = 0.6; i.position.y = 0.2; t2.position.y = 0.46; f.add(ball, tip, i, t2); f.position.set(x, y, z); fl.add(f); }
   fl.userData.update = (t) => fl.children.forEach((f, i) => { f.scale.set(1, 0.85 + 0.25 * Math.abs(Math.sin(t * 7 + i * 1.7)), 1); f.rotation.y = t * 2 + i; }); add(fl);
+}
+/** (05/12, stage 5) The Sky Kingdom in code: the white bell tower with a golden bell, the lookout with a telescope, a domed pavilion
+ *  ('@' decor of core/regions/lands.js, their solids stay there), islets floating round the island, a sheet of cloud far below the
+ *  cliff and little cloud tufts on the ground instead of grass. */
+function skyTown(R, add, shadowed, free) {
+  const parts = [], at = (id) => (R.decor || []).find((d) => d.f === id), WHITE = 0xf4f6fc, PEARL = 0xe4e9f6, GOLD = 0xf0c24a, ROOF = 0x8c97e8;
+  const cyl = (r0, r1, h, x, y, z, c, seg = 16) => parts.push([put(new THREE.CylinderGeometry(r0, r1, h, seg).toNonIndexed(), x, y + h / 2, z), c]);
+  const geo = (g, x, y, z, c, rx = 0, ry = 0, rz = 0) => parts.push([put(g.toNonIndexed(), x, y, z, rx, ry, rz), c]);
+  const b = at('@belltower');
+  if (b) { const { x, z } = b, y = gy(x, z) - 0.15;
+    cyl(2.7, 2.9, 1.0, x, y, z, PEARL); cyl(2.1, 2.3, 7.2, x, y + 1, z, WHITE); cyl(2.2, 2.2, 0.35, x, y + 4.2, z, GOLD); cyl(2.45, 2.45, 0.35, x, y + 8.1, z, GOLD);
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; cyl(0.22, 0.22, 2.7, x + Math.cos(a) * 1.7, y + 8.45, z + Math.sin(a) * 1.7, WHITE, 8); }
+    geo(new THREE.SphereGeometry(0.85, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), x, y + 9.55, z, GOLD); cyl(0.95, 0.95, 0.16, x, y + 9.45, z, GOLD); cyl(0.1, 0.1, 0.5, x, y + 10.3, z, GOLD, 6);
+    cyl(2.6, 2.6, 0.3, x, y + 11.15, z, PEARL); geo(new THREE.ConeGeometry(2.7, 3.4, 16), x, y + 13.15, z, ROOF); cyl(0.12, 0.2, 1.4, x, y + 14.8, z, GOLD, 6); geo(new THREE.SphereGeometry(0.3, 10, 8), x, y + 16.3, z, GOLD);
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; geo(new THREE.BoxGeometry(0.5, 1.1, 0.12), x + Math.cos(a) * 2.13, y + 6.1, z + Math.sin(a) * 2.13, 0x9fc4ff, 0, -a + Math.PI / 2, 0); } }      // blue windows
+  const l = at('@lookout');
+  if (l) { const { x, z } = l, y = gy(x, z) - 0.15;
+    cyl(1.9, 2.4, 0.8, x, y, z, PEARL); cyl(1.2, 1.5, 5.6, x, y + 0.8, z, WHITE); cyl(3.3, 3.0, 0.45, x, y + 6.4, z, PEARL);
+    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; cyl(0.07, 0.07, 0.9, x + Math.cos(a) * 3.05, y + 6.85, z + Math.sin(a) * 3.05, GOLD, 6); }
+    geo(new THREE.TorusGeometry(3.05, 0.08, 6, 40), x, y + 7.75, z, GOLD, Math.PI / 2);
+    const tx = x + Math.cos(l.rot) * 1.2, tz = z - Math.sin(l.rot) * 1.2; cyl(0.05, 0.05, 1.3, tx, y + 6.85, tz, 0x6a5a40, 6);
+    geo(new THREE.CylinderGeometry(0.16, 0.24, 1.8, 10), tx, y + 8.35, tz, GOLD, 0, l.rot, 1.1); }
+  const g = at('@skygate');      // the sky gate: two white pillars, a golden half ring, a small star on top
+  if (g) { const { x, z } = g, y = gy(x, z) - 0.1;
+    for (const s of [-1, 1]) { cyl(1.0, 1.2, 0.6, x + s * 3.2, y, z, PEARL); cyl(0.55, 0.65, 5.2, x + s * 3.2, y + 0.6, z, WHITE, 12); geo(new THREE.SphereGeometry(0.75, 12, 8), x + s * 3.2, y + 6.1, z, GOLD); }
+    geo(new THREE.TorusGeometry(3.2, 0.32, 8, 32, Math.PI), x, y + 6.1, z, GOLD); geo(new THREE.TorusGeometry(2.7, 0.16, 6, 28, Math.PI), x, y + 6.1, z, 0x9fc4ff);
+    geo(new THREE.OctahedronGeometry(0.7, 0), x, y + 10.0, z, 0xffe27a); }
+  const v = at('@pavilion');
+  if (v) { const { x, z } = v, y = gy(x, z) - 0.1;
+    cyl(2.9, 3.1, 0.4, x, y, z, PEARL); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; cyl(0.18, 0.2, 2.9, x + Math.cos(a) * 2.35, y + 0.4, z + Math.sin(a) * 2.35, WHITE, 8); }
+    cyl(2.75, 2.75, 0.3, x, y + 3.3, z, GOLD); geo(new THREE.SphereGeometry(2.7, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2), x, y + 3.6, z, 0xbcd9ff); geo(new THREE.SphereGeometry(0.28, 10, 8), x, y + 6.5, z, GOLD); }
+  // islets floating round the island: a rock pointing down, a green top, sometimes a little tree
+  const ir = mulberry32(77);
+  for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283 + ir() * 0.3, d = R.PLAY_RADIUS + 18 + ir() * 40, x = Math.cos(a) * d, z = Math.sin(a) * d, y = 3 + ir() * 16, r = 2.5 + ir() * 3.5, h = r * (1.6 + ir());
+    geo(new THREE.ConeGeometry(r, h, 7), x, y - h / 2, z, ir() < 0.5 ? 0xd6cfee : 0xc8c0e6, Math.PI, ir() * 6, 0); cyl(r * 1.02, r * 0.96, 0.7, x, y - 0.1, z, 0xc6ecd4, 10);
+    if (ir() < 0.6) { cyl(0.18, 0.22, 1.4, x, y + 0.6, z, 0x8a6a4a, 6); geo(new THREE.IcosahedronGeometry(1.1 + r * 0.12, 0), x, y + 2.4, z, ir() < 0.5 ? 0xffc6e0 : 0x9ed9a8); } }
+  add(shadowed(mergedC(parts, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true }))));
+  // the sheet of cloud far below, so the cliff does not open onto empty sky
+  const sheet = new THREE.Mesh(new THREE.CircleGeometry(700, 48), new THREE.MeshStandardMaterial({ color: 0xf6f9ff, roughness: 1, emissive: 0xcfdcff, emissiveIntensity: 0.35 }));
+  sheet.rotation.x = -Math.PI / 2; sheet.position.y = -12; sheet.userData.far = true; add(sheet);
+  // cloud tufts on the ground (the grass of the other lands)
+  const tuft = [], tr = mulberry32(19);
+  for (let k = 0, n = 0; k < 900 && n < 70; k++) { const a = tr() * 6.283, d = 8 + Math.sqrt(tr()) * (R.PLAY_RADIUS - 6), x = Math.cos(a) * d, z = Math.sin(a) * d; if (d > R.PLAY_RADIUS || !free(x, z)) continue; puff(tuft, x, gy(x, z) + 0.35, z, 0.55 + tr() * 0.6, tr); n++; }
+  if (tuft.length) { const m = merged(tuft, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xdfe8ff, emissiveIntensity: 0.3 })); m.receiveShadow = true; add(m); }
 }
 function windowsTex() {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), r = mulberry32(4411);

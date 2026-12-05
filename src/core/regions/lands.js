@@ -157,16 +157,17 @@ const ruins = makeRegion({
 const RING = 34;      // the ring road round the palace
 const ringPts = (a0, a1, n = 9) => Array.from({ length: n }, (_, i) => { const a = a0 + (a1 - a0) * i / (n - 1); return [+(Math.sin(a) * RING).toFixed(1), +(-Math.cos(a) * RING + 4).toFixed(1)]; });
 const SKY_DECOR = [
-  D('for_gate_arch_v01', 0, 50, 0, 0), D('cloud_palace_v01', 0, 4, 0, 3.4, 0.75), D('for_stall_willow_v01', 10, 44, 0, 1.8), D('vil_tent_v01', -11, 46, 0.5, 2.2),
-  D('ev_arena_v01', 0, -58, 0, 0), D('for_portal_v01', 0, -30, 0, 0), D('map3_house_tower_v01', 44, 10, 0.4, 2.6), D('for_tower_v01', -44, 6, -0.4, 2.4),
+  D('@skygate', 0, 50, 0, 0), D('cloud_palace_v01', 0, 4, 0, 3.4, 0.75), D('for_stall_willow_v01', 10, 44, 0, 1.8), D('@pavilion', -11, 46, 0.5, 2.2),
+  { ...D('ev_arena_v01', 0, -58, 0, 0), lighten: 0xfff3cf }, D('for_portal_v01', 0, -30, 0, 0), D('@belltower', 44, 10, 0.4, 2.6), D('@lookout', -44, 6, -0.4, 2.4),      // (05/12, stage 5) drawn in code (world/lands.js skyTown)
   D('nat_blossom_v01', 14, 16, 0, 0.6), D('nat_blossom_v01', -14, 16, 1, 0.6), D('nat_blossom_v01', 16, -8, 2, 0.6), D('nat_blossom_v01', -16, -8, 3, 0.6), D('nat_blossom_v01', 30, 40, 1.4, 0.6), D('nat_blossom_v01', -30, 40, 0.4, 0.6),
   D('nat_blossom_v01', 46, -18, 0.9, 0.6), D('nat_blossom_v01', -46, -18, 2.2, 0.6), D('nat_autumn_v01', 24, -40, 0.3, 0.6), D('nat_autumn_v01', -24, -40, 1.3, 0.6),
   D('ev_lantern_star_v01', -28, -32, 0, 0.3), D('ev_lantern_star_v01', -32, -36, 1, 0.3), D('ev_lantern_star_v01', -25, -38, 2, 0.3), D('ev_lantern_star_v01', -34, -30, 3, 0.3), D('ev_lantern_star_v01', -30, -41, 1.5, 0.3),
-  D('map3_obelisk_v01', 30, -34, 0, 0.8, 1.6), D('vil_lamp_v01', -3, 56, 0, 0.3), D('vil_lamp_v01', 3, 40, 0, 0.3), D('vil_lamp_v01', -3, -24, 0, 0.3), D('ev_ghost_friendly_v01', 36, 42, -0.8, 0.5),
+  D('map3_obelisk_v01', 30, -34, 0, 0.8, 1.6), D('ev_lantern_star_v01', -3, 56, 0, 0.3), D('ev_lantern_star_v01', 3, 40, 0, 0.3), D('ev_lantern_star_v01', -3, -24, 0, 0.3), D('ev_ghost_friendly_v01', 36, 42, -0.8, 0.5),
 ];
 const sky = makeRegion({
   name: 'sky', title: 'Sky Kingdom', land: true, size: 200, playRadius: 82, seed: 20261129, trees: 0, rocks: 18, roughness: 0.25, ...DRY,
-  palette: { a: 0xa8e6c8, b: 0xd2f6e0, far: 0xf2faff, path: 0xfff0b8, dirt: 0xf2dc9c, sand: 0xfdf6e0, rock: 0xeef4fc, rockL: 0xffffff }, flora: 'sparse', noFar: true, clouds: true,
+  palette: { a: 0xcfe2f2, b: 0xeaf3fb, far: 0xdde8f6, path: 0xfff0b8, dirt: 0xf2dc9c, sand: 0xfdf6e0, rock: 0xc9cfe6, rockL: 0xe6eaf6 }, flora: 'none', noFar: true, clouds: true,      // (05/12) an island of cloud, not a mint meadow
+  rim: () => 0,      // (05/12) no hills round the edge: the island ends in a cliff over the clouds (hills below)
   landmarks: [
     { id: 'gate', en: 'sky gate', vi: 'cổng trời', label: 'Sky Gate', x: 0, z: 50, spot: [0, 46] },
     { id: 'palace', en: 'cloud palace', vi: 'cung điện mây', label: 'Cloud Palace', x: 0, z: 4, spot: [0, 10] },
@@ -185,10 +186,11 @@ const sky = makeRegion({
     const d = Math.hypot(x, z);
     h = 0.6 + (h - 0.35) * 0.4 + 1.2 * gauss(Math.hypot(x, z - 4), 10);      // the palace stands on a low mound
     h += 0.9 * Math.max(0, Math.sin(d * 0.16)) * smooth(40, 60, d);            // soft cloud terraces towards the rim
+    if (d > 85) return 0.25 - 30 * smooth(85, 93, d);                         // (05/12) past the play ring the island ends: a cliff down to the sea of clouds
     return Math.max(0.25, h);
   },
   decor: SKY_DECOR, keepClear: clearOf(SKY_DECOR, [{ x: 0, z: -58, r: 13 }]), solids: solidsOf(SKY_DECOR),
-  scatter: [['nat_rock_a_v01', 20, 1.2], ['nat_mushroom_big_v01', 14, 1.3]],
+  scatter: [['nat_rock_a_v01', 20, 1.2]],      // (05/12) no forest mushrooms in the sky
 });
 
 export { desert, mountain, ruins, sky };
