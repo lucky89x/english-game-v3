@@ -65,11 +65,13 @@ function pool(x, z, r, color, { y = 0.14, opacity = 0.9, pulse = 0, glow = false
 function gem(parts, x, y, z, h, r, rnd) { const tilt = (rnd() - 0.5) * 0.7, turn = rnd() * 6.28; const a = new THREE.CylinderGeometry(r * 0.62, r, h * 0.78, 6), b = new THREE.ConeGeometry(r * 0.62, h * 0.22, 6); b.translate(0, h * 0.5, 0); for (const g of [a, b]) { g.translate(0, h * 0.39, 0); parts.push(put(g.toNonIndexed(), x, y, z, tilt, turn, 0)); } }
 const flat = (g) => { g.computeVertexNormals(); return g; };
 
+const darken = (m, hex) => m.traverse((c) => { if (c.isMesh && c.material && !Array.isArray(c.material)) { c.material = c.material.clone(); c.material.color.lerp(new THREE.Color(hex), 0.7); } });
 export async function landExtras(add, loadModel, shadowed) {
   const R = L.REGIONS[L.NAME], rnd = mulberry32(R.seed || 7), cache = {};
   const get = async (f) => { if (!(f in cache)) { try { cache[f] = await loadModel(f); } catch (e) { console.warn('land model', f, e.message); cache[f] = null; } } return cache[f]; };
   // the buildings and landmarks
   for (const d of R.decor || []) { if (d.f[0] === '@') continue; const src = await get(d.f); if (!src) continue; const m = shadowed(src.clone(true)); m.position.set(d.x, L.groundHeight(d.x, d.z) - 0.05, d.z); m.rotation.y = d.rot; m.scale.setScalar(d.s);
+    if (R.rockTint && /rock/.test(d.f)) darken(m, R.rockTint);      // (05/12) the volcano's rocks in dark basalt
     if (d.lighten) m.traverse((c) => { if (c.isMesh && c.material && !Array.isArray(c.material)) { c.material = c.material.clone(); c.material.color.lerp(new THREE.Color(d.lighten), 0.6); } });      // (05/12) e.g. the sky arena in white and gold
     add(m); }
   // the small things on the ground: off the roads, out of the towns, the hunting grounds and the boss's arena
@@ -78,7 +80,7 @@ export async function landExtras(add, loadModel, shadowed) {
   for (const [f, n, s] of R.scatter || []) {
     const src = await get(f); if (!src) continue; const list = [];
     for (let k = 0; k < n * 30 && list.length < n; k++) { const a = rnd() * 6.283, d = 6 + Math.sqrt(rnd()) * (R.PLAY_RADIUS + 4), x = Math.sin(a) * d, z = Math.cos(a) * d; if (free(x, z)) list.push({ x, z, s: s * (0.8 + rnd() * 0.5), ry: rnd() * 6.283 }); }
-    const g = new THREE.Group(); instances(g, shadowed(src.clone(true)), list); add(g);
+    const g = new THREE.Group(), one = shadowed(src.clone(true)); if (R.rockTint && /rock/.test(f)) darken(one, R.rockTint); instances(g, one, list); add(g);
   }
   // touches of each land
   if (L.NAME === 'desert') add(drift({ n: 420, color: 0xf2dca0, size: 34, fall: 0.35, sway: 1.6, high: 9, opacity: 0.5 }));
@@ -129,7 +131,8 @@ export async function landExtras(add, loadModel, shadowed) {
     add(drift({ n: 360, color: 0xffc8f0, size: 30, fall: -0.35, sway: 1.3, high: 10, opacity: 0.8 }));
   }
   if (L.NAME === 'volcano') {
-    for (const [x, z, r] of R.lava || []) { add(pool(x, z, r - 0.6, 0xf03a00, { y: 0.22, opacity: 1, pulse: 1.4, glow: true, hot: 0xff9a18 })); const rim = new THREE.Mesh(new THREE.TorusGeometry(r - 0.3, 0.55, 6, 28), new THREE.MeshStandardMaterial({ color: 0x241c1c, roughness: 1, flatShading: true })); rim.rotation.x = Math.PI / 2; rim.position.set(x, gy(x, z) + 0.2, z); rim.scale.z = 0.7; add(rim); }
+    for (const [x, z, r] of R.lava || []) add(pool(x, z, r - 0.6, 0xf03a00, { y: 0.22, opacity: 1, pulse: 1.4, glow: true, hot: 0xff9a18 }));
+    volcanoArt(R, add, shadowed, free);      // (05/12, stage 5) crusts and glow round the pools, cracks, basalt columns, fire bowls
     // Fire Mountain behind the gate: a broken cone with a glowing mouth and rivers of lava down its side
     const cone = new THREE.Group(), rock = new THREE.MeshStandardMaterial({ color: 0x2c2626, roughness: 1, flatShading: true }), fire = new THREE.MeshBasicMaterial({ color: 0xff5a10, fog: false, toneMapped: false });
     cone.add(new THREE.Mesh(new THREE.CylinderGeometry(11, 52, 62, 22, 4, true), rock));
@@ -296,8 +299,6 @@ function ruinsCity(A, add, shadowed) {
     const n = 20, zf = T.z + T.half, run = (T.half - top / 2) / n;
     for (let k = 0; k < n; k++) { const h = (k + 1) * T.h / n; box(4.6, h, run + 0.02, T.x, y0 + h / 2, zf - (k + 0.5) * run, 0, STONE[k % 2 ? 2 : 0]); }
     const ys = y0 + T.h; box(5.6, 3.8, 5.6, T.x, ys + 1.9, T.z, 0, STONE[2]); box(6.8, 0.6, 6.8, T.x, ys + 4.1, T.z, 0, STONE[3]); box(4.2, 0.9, 4.2, T.x, ys + 4.85, T.z, 0, STONE[0]); box(1.8, 2.6, 0.2, T.x, ys + 1.3, T.z + 2.82, 0, DARK); }
-  // the brazier stands
-  for (const [x, z] of A.braziers) { const y = gy(x, z) - 0.05; cyl(0.32, 0.45, 1.05, x, y + 0.52, z, STONE[1], 8); cyl(0.58, 0.3, 0.38, x, y + 1.2, z, 0x5a4632, 10); }
   add(shadowed(mergedC(parts, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }))));
   // paved floors that follow the ground: the pillar court (square tiles) and the arena (rings of stone)
   const floor = (geo, tone) => { geo = geo.toNonIndexed(); geo.deleteAttribute('uv'); const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
@@ -310,11 +311,7 @@ function ruinsCity(A, add, shadowed) {
   { const Ar = A.arena, g = new THREE.RingGeometry(0.02, Ar.r - 1, 72, 18); g.rotateX(-Math.PI / 2); g.translate(Ar.x, 0, Ar.z);
     floor(g, (x, z) => { const r = Math.hypot(x - Ar.x, z - Ar.z), a = Math.atan2(z - Ar.z, x - Ar.x), ring = Math.floor(r / 1.5), seg = Math.floor((a + Math.PI) / 6.2832 * (8 + ring * 5)), k = H(ring, seg);
       if (r < 2.2) return 0x8f8573; if (r > Ar.r - 1.6) return 0x9c917c; return k < 0.05 ? MOSS : TILE[(ring + seg) % 4]; }); }
-  // five flames that flicker
-  const fl = new THREE.Group(), hot = new THREE.MeshBasicMaterial({ color: 0xff7a1e, transparent: true, opacity: 0.9 }), core = new THREE.MeshBasicMaterial({ color: 0xffe27a });
-  for (const [x, z] of A.braziers) { const f = new THREE.Group(), y = gy(x, z) + 1.4; const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 1), hot), tip = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.7, 8), hot), i = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), core), t2 = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.5, 6), core);
-    ball.position.y = 0.22; ball.scale.y = 0.8; tip.position.y = 0.6; i.position.y = 0.2; t2.position.y = 0.46; f.add(ball, tip, i, t2); f.position.set(x, y, z); fl.add(f); }
-  fl.userData.update = (t) => fl.children.forEach((f, i) => { f.scale.set(1, 0.85 + 0.25 * Math.abs(Math.sin(t * 7 + i * 1.7)), 1); f.rotation.y = t * 2 + i; }); add(fl);
+  fireBowls(A.braziers, add, shadowed, STONE[1]);
 }
 /** (05/12, stage 5) The Sky Kingdom in code: the white bell tower with a golden bell, the lookout with a telescope, a domed pavilion
  *  ('@' decor of core/regions/lands.js, their solids stay there), islets floating round the island, a sheet of cloud far below the
@@ -322,7 +319,7 @@ function ruinsCity(A, add, shadowed) {
 function skyTown(R, add, shadowed, free) {
   const parts = [], at = (id) => (R.decor || []).find((d) => d.f === id), WHITE = 0xf4f6fc, PEARL = 0xe4e9f6, GOLD = 0xf0c24a, ROOF = 0x8c97e8;
   const cyl = (r0, r1, h, x, y, z, c, seg = 16) => parts.push([put(new THREE.CylinderGeometry(r0, r1, h, seg).toNonIndexed(), x, y + h / 2, z), c]);
-  const geo = (g, x, y, z, c, rx = 0, ry = 0, rz = 0) => parts.push([put(g.toNonIndexed(), x, y, z, rx, ry, rz), c]);
+  const geo = (g, x, y, z, c, rx = 0, ry = 0, rz = 0) => parts.push([put(g.index ? g.toNonIndexed() : g, x, y, z, rx, ry, rz), c]);
   const b = at('@belltower');
   if (b) { const { x, z } = b, y = gy(x, z) - 0.15;
     cyl(2.7, 2.9, 1.0, x, y, z, PEARL); cyl(2.1, 2.3, 7.2, x, y + 1, z, WHITE); cyl(2.2, 2.2, 0.35, x, y + 4.2, z, GOLD); cyl(2.45, 2.45, 0.35, x, y + 8.1, z, GOLD);
@@ -359,6 +356,43 @@ function skyTown(R, add, shadowed, free) {
   const tuft = [], tr = mulberry32(19);
   for (let k = 0, n = 0; k < 900 && n < 70; k++) { const a = tr() * 6.283, d = 8 + Math.sqrt(tr()) * (R.PLAY_RADIUS - 6), x = Math.cos(a) * d, z = Math.sin(a) * d; if (d > R.PLAY_RADIUS || !free(x, z)) continue; puff(tuft, x, gy(x, z) + 0.35, z, 0.55 + tr() * 0.6, tr); n++; }
   if (tuft.length) { const m = merged(tuft, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xdfe8ff, emissiveIntensity: 0.3 })); m.receiveShadow = true; add(m); }
+}
+/** (05/12) Fire bowls on stone stands with flames that flicker (no point lights): the ruins and the volcano. */
+function fireBowls(pts, add, shadowed, stone = 0x6a625c) {
+  if (!pts.length) return; const parts = [];
+  for (const [x, z] of pts) { const y = gy(x, z) - 0.05; parts.push([put(new THREE.CylinderGeometry(0.32, 0.45, 1.05, 8).toNonIndexed(), x, y + 0.52, z), stone], [put(new THREE.CylinderGeometry(0.58, 0.3, 0.38, 10).toNonIndexed(), x, y + 1.2, z), 0x5a4632]); }
+  add(shadowed(mergedC(parts, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }))));
+  const fl = new THREE.Group(), hot = new THREE.MeshBasicMaterial({ color: 0xff7a1e, transparent: true, opacity: 0.9 }), core = new THREE.MeshBasicMaterial({ color: 0xffe27a });
+  for (const [x, z] of pts) { const f = new THREE.Group(), y = gy(x, z) + 1.4; const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 1), hot), tip = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.7, 8), hot), i = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), core), t2 = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.5, 6), core);
+    ball.position.y = 0.22; ball.scale.y = 0.8; tip.position.y = 0.6; i.position.y = 0.2; t2.position.y = 0.46; f.add(ball, tip, i, t2); f.position.set(x, y, z); fl.add(f); }
+  fl.userData.update = (t) => fl.children.forEach((f, i) => { f.scale.set(1, 0.85 + 0.25 * Math.abs(Math.sin(t * 7 + i * 1.7)), 1); f.rotation.y = t * 2 + i; }); add(fl);
+}
+/** (05/12, stage 5) The volcano's own ground: each lava pool ringed by broken black rocks with plates of crust floating on it and a
+ *  glow on the ground round it; glowing cracks between the roads; clusters of basalt columns (solids in core/regions/lands.js BASALT);
+ *  fire bowls instead of the village lamps. */
+function volcanoArt(R, add, shadowed, free) {
+  const parts = [], vr = mulberry32(909), BLACK = [0x241c1a, 0x2e2422, 0x3a2e2a];
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0xff5a14, transparent: true, opacity: 0.42, depthWrite: false, toneMapped: false });
+  for (const [x, z, r] of R.lava || []) {
+    const n = Math.round(r * 2.6); for (let k = 0; k < n; k++) { const a = k / n * 6.283 + vr() * 0.2, d = r - 0.25 + vr() * 0.5, s = 0.45 + vr() * 0.55, g = new THREE.DodecahedronGeometry(s, 0); g.scale(1.2, 0.55 + vr() * 0.4, 1); parts.push([put(g, x + Math.cos(a) * d, gy(x + Math.cos(a) * d, z + Math.sin(a) * d) + 0.1, z + Math.sin(a) * d, 0, vr() * 6, 0), BLACK[k % 3]]); }
+    for (let k = 0; k < 3 + Math.round(r / 2); k++) { const a = vr() * 6.283, d = vr() * r * 0.55, w = 0.6 + vr() * 0.9; parts.push([put(new THREE.CylinderGeometry(w, w * 1.1, 0.12, 5 + (k % 3)).toNonIndexed(), x + Math.cos(a) * d, gy(x, z) + 0.27, z + Math.sin(a) * d, 0, vr() * 6, 0), 0x3b2a24]); }
+    const ring = new THREE.RingGeometry(r - 0.2, r + 2.2, 40, 2); ring.rotateX(-Math.PI / 2); const pos = ring.attributes.position;
+    for (let i = 0; i < pos.count; i++) { const px = x + pos.getX(i), pz = z + pos.getZ(i); pos.setXYZ(i, px, gy(px, pz) + 0.07, pz); }
+    const rc = new Float32Array(pos.count * 3), c = new THREE.Color(); for (let i = 0; i < pos.count; i++) { const d = Math.hypot(pos.getX(i) - x, pos.getZ(i) - z), k = 1 - Math.min(1, Math.max(0, (d - r) / 2.2)); c.setRGB(k, k * 0.45, k * 0.12); rc.set([c.r, c.g, c.b], i * 3); }
+    ring.setAttribute('color', new THREE.BufferAttribute(rc, 3)); const gm = new THREE.Mesh(ring, glowMat.clone()); gm.material.vertexColors = true; gm.material.color.set(0xffffff); gm.material.blending = THREE.AdditiveBlending; add(gm);
+  }
+  // basalt columns: tall six-sided stones packed together, a lighter worn top on each
+  for (const [x, z, r] of R.basalt || []) { const y = gy(x, z) - 0.3, n = 7 + Math.round(r * 1.5);
+    for (let k = 0; k < n; k++) { const a = vr() * 6.283, d = Math.sqrt(vr()) * r * 0.78, w = 0.42 + vr() * 0.3, h = 1.2 + (1 - d / r) * 2.8 + vr() * 1.2, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
+      parts.push([put(new THREE.CylinderGeometry(w, w, h, 6).toNonIndexed(), px, y + h / 2, pz, 0, vr(), 0), k % 2 ? 0x34302e : 0x2b2826], [put(new THREE.CylinderGeometry(w * 0.96, w * 0.96, 0.08, 6).toNonIndexed(), px, y + h + 0.03, pz, 0, 0, 0), 0x55504c]); } }
+  add(shadowed(mergedC(parts, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }))));
+  // glowing cracks in the ground: short zigzags between the roads
+  const cracks = [];
+  for (let t = 0, n = 0; t < 4000 && n < 46; t++) { let x = (vr() - 0.5) * 2 * (R.PLAY_RADIUS - 6), z = (vr() - 0.5) * 2 * (R.PLAY_RADIUS - 6); if (Math.hypot(x, z) > R.PLAY_RADIUS - 4 || !free(x, z)) continue; n++;
+    let a = vr() * 6.283; for (let k = 0, m = 3 + Math.floor(vr() * 4); k < m; k++) { const len = 0.7 + vr() * 1.2, nx = x + Math.cos(a) * len, nz = z + Math.sin(a) * len;
+      cracks.push(put(new THREE.BoxGeometry(0.11 + vr() * 0.06, 0.04, len + 0.1).toNonIndexed(), (x + nx) / 2, gy((x + nx) / 2, (z + nz) / 2) + 0.05, (z + nz) / 2, 0, Math.atan2(nx - x, nz - z), 0)); x = nx; z = nz; a += (vr() - 0.5) * 1.6; } }
+  if (cracks.length) add(merged(cracks, new THREE.MeshBasicMaterial({ color: 0xff7a24, toneMapped: false })));
+  fireBowls((R.decor || []).filter((d) => d.f === '@brazier').map((d) => [d.x, d.z]), add, shadowed, 0x3a302c);
 }
 function windowsTex() {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), r = mulberry32(4411);

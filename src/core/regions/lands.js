@@ -241,12 +241,14 @@ const fairy = makeRegion({
 
 // ---------------------------------------------------------------- Map 9: Volcano Valley (Unit 9)
 const LAVA = [[-22, 38, 5], [26, 22, 6], [-30, -2, 7], [30, -16, 5.5], [-20, -36, 6], [48, 40, 6], [-52, 20, 5]];      // pools of lava: [x, z, r]
+/** (05/12, stage 5) clusters of basalt columns drawn in code (world/lands.js volcanoArt): [x, z, radius]; solid. Places checked free of roads, pools, grounds and people. */
+const BASALT = [[30, 40, 2.6], [-28, 14, 2.4], [36, -30, 2.4], [-16, -46, 2.6], [-44, 8, 2.2], [22, 4, 2.0]];
 const VOLCANO_DECOR = [
   D('bld_village_forge', -13, 46, 1.4, 4.8), D('vil_tent_v01', 11, 48, -0.6, 2.2), D('vil_campfire_logs_v01', 4, 42, 0, 1.2, 0.8), D('for_stall_willow_v01', 10, 38, 0, 1.8),
   D('for_tower_v01', -44, -18, 0.6, 2.4), D('for_cave_v01', 50, -6, -0.9, 4.2), D('volcano_forge_gate_v01', 0, -42, 0, 0),
   D('nat_rock_c_v01', 14, 30, 1, 2.2), D('nat_rock_c_v01', -12, 16, 2, 2.2), D('nat_rock_c_v01', 12, -4, 0.4, 2.2), D('nat_rock_c_v01', -14, -22, 1.7, 2.2), D('nat_rock_c_v01', 40, 6, 2.6, 2.2), D('nat_rock_c_v01', -44, 36, 0.8, 2.2),
   D('nat_rock_cluster_v01', 36, 34, 0.5, 1.4), D('nat_rock_cluster_v01', -36, 12, 1.5, 1.4), D('nat_rock_cluster_v01', 22, -34, 2.5, 1.4), D('for_woodpile_v01', -18, 40, 0.3, 1.2), D('map3_skeleton_v01', 34, -30, 0.6, 0),
-  D('vil_lamp_v01', -3, 52, 0, 0.3), D('vil_lamp_v01', 3, 36, 0, 0.3), D('vil_lamp_v01', -3, -30, 0, 0.3), D('map3_signpost_v01', 2.6, 34, 0, 0.5),
+  D('@brazier', -3, 52, 0, 0.3), D('@brazier', 3, 36, 0, 0.3), D('@brazier', -3, -30, 0, 0.3), D('map3_signpost_v01', 2.6, 34, 0, 0.5),      // (05/12) fire bowls instead of the village lamps
 ];
 const volcano = makeRegion({
   name: 'volcano', title: 'Volcano Valley', land: true, size: 200, playRadius: 82, seed: 20261202, trees: 0, rocks: 90, roughness: 0.6, ...DRY, rolling: 2.0,
@@ -270,8 +272,8 @@ const volcano = makeRegion({
     for (const [lx, lz, r] of LAVA) h -= 0.45 * gauss(Math.hypot(x - lx, z - lz), r);      // every pool lies in a dip
     return Math.max(0.2, h);
   },
-  decor: VOLCANO_DECOR, lava: LAVA, keepClear: clearOf(VOLCANO_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 3, z: 42, r: 13 }, ...LAVA.map(([x, z, r]) => ({ x, z, r: r + 2 }))]), solids: [...solidsOf(VOLCANO_DECOR), ...blocks(LAVA)],
-  scatter: [['nat_rock_a_v01', 70, 1.3], ['nat_rock_b_v01', 40, 1.2], ['nat_stump_v01', 36, 1.1], ['nat_log_v01', 16, 1], ['map3_dune_rock_a_v01', 20, 1.3]],
+  decor: VOLCANO_DECOR, lava: LAVA, keepClear: clearOf(VOLCANO_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 3, z: 42, r: 13 }, ...LAVA.map(([x, z, r]) => ({ x, z, r: r + 2 }))]), solids: [...solidsOf(VOLCANO_DECOR), ...blocks(LAVA)], lateSolids: BASALT.map(([x, z, r]) => ({ x, z, r })), basalt: BASALT, rockTint: 0x2f2826,      // (05/12) dark basalt rocks, no green moss
+  scatter: [['nat_rock_a_v01', 70, 1.3], ['nat_rock_b_v01', 40, 1.2], ['map3_dune_rock_a_v01', 30, 1.3], ['map3_dune_rock_c_v01', 24, 1.2]],      // (05/12) no tree stumps or logs
 });
 
 // ---------------------------------------------------------------- Map 10: the Crystal Cave (Unit 10)
