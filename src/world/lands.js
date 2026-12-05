@@ -69,7 +69,7 @@ export async function landExtras(add, loadModel, shadowed) {
   const R = L.REGIONS[L.NAME], rnd = mulberry32(R.seed || 7), cache = {};
   const get = async (f) => { if (!(f in cache)) { try { cache[f] = await loadModel(f); } catch (e) { console.warn('land model', f, e.message); cache[f] = null; } } return cache[f]; };
   // the buildings and landmarks
-  for (const d of R.decor || []) { const src = await get(d.f); if (!src) continue; const m = shadowed(src.clone(true)); m.position.set(d.x, L.groundHeight(d.x, d.z) - 0.05, d.z); m.rotation.y = d.rot; m.scale.setScalar(d.s); add(m); }
+  for (const d of R.decor || []) { if (d.f[0] === '@') continue; const src = await get(d.f); if (!src) continue; const m = shadowed(src.clone(true)); m.position.set(d.x, L.groundHeight(d.x, d.z) - 0.05, d.z); m.rotation.y = d.rot; m.scale.setScalar(d.s); add(m); }
   // the small things on the ground: off the roads, out of the towns, the hunting grounds and the boss's arena
   const zones = ZONES[L.NAME] || [], clear = R.keepClear || [];
   const free = (x, z) => Math.hypot(x, z) < R.PLAY_RADIUS + 10 && (Math.hypot(x, z) > R.PLAY_RADIUS || (L.walkable(x, z, 0.6) && L.pathDistance(x, z) > 2.2 && !clear.some((c) => Math.hypot(x - c.x, z - c.z) < c.r) && !zones.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 1)));
@@ -94,6 +94,7 @@ export async function landExtras(add, loadModel, shadowed) {
     ice.rotation.x = -Math.PI / 2; ice.position.set(lm.x, L.groundHeight(lm.x, lm.z) + 0.16, lm.z); ice.receiveShadow = true; add(ice);
   }
   if (L.NAME === 'ruins') {      // runes that glow on the vault door and round the pillar court
+    if (R.ruinsArt) ruinsCity(R.ruinsArt, add, shadowed);      // (05/12, stage 5) walls, columns, gate, temple, braziers, paving
     const mat = new THREE.MeshBasicMaterial({ color: 0x7fe8ff, transparent: true, opacity: 0.9 }), g = new THREE.Group();
     for (const [x, z, y] of [[-3.2, -43.2, 2.2], [3.2, -43.2, 2.2], [0, -43.2, 4.4], [-6, 12, 2.6], [6, 12, 2.6], [-6, 0, 2.6], [6, 0, 2.6]]) { const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.28), mat); c.position.set(x, L.groundHeight(x, z) + y, z); g.add(c); }
     g.userData.update = (t) => { g.children.forEach((c, i) => { c.rotation.y = t * 1.2 + i; c.position.y += Math.sin(t * 2 + i) * 0.002; }); }; add(g);
@@ -262,6 +263,56 @@ export async function landExtras(add, loadModel, shadowed) {
 }
 
 /** (29/11) Rows of windows for the city's towers: lit warm or cool, some dark, with frames; also used as the glow map. */
+/** (05/12, stage 5) The Ancient Ruins in stone, from RUINS_ART (core/regions/lands.js: the same data gives the solids). One baked mesh
+ *  for the stone (walls, arena columns, gate, stepped temple, brazier stands), two paved floors that follow the ground, five flames. */
+function ruinsCity(A, add, shadowed) {
+  const parts = [], H = (a, b) => Math.abs(Math.sin(a * 12.9898 + b * 78.233) * 43758.5453) % 1;
+  const STONE = [0xb9ad94, 0xa99d84, 0xc7bca4, 0x9c917c], MOSS = 0x86955c, DARK = 0x4a4136;
+  const box = (w, h, d, x, y, z, ry, c) => parts.push([put(new THREE.BoxGeometry(w, h, d).toNonIndexed(), x, y, z, 0, ry, 0), c]);
+  const cyl = (r0, r1, h, x, y, z, c, seg = 10, rx = 0, ry = 0, rz = 0) => parts.push([put(new THREE.CylinderGeometry(r0, r1, h, seg).toNonIndexed(), x, y, z, rx, ry, rz), c]);
+  // crumbled walls: a block a metre, moss on some tops, a fallen stone at the foot of some
+  for (const w of A.walls) { const y = gy(w.x, w.z) - 0.25, k = H(w.x, w.z), c = STONE[Math.floor(k * 4)];
+    box(1.04, w.h + 0.25, 0.9, w.x, y + (w.h + 0.25) / 2, w.z, w.yaw + Math.PI / 2, c);
+    if (k > 0.72) box(0.9, 0.1, 0.8, w.x, y + w.h + 0.3, w.z, w.yaw + Math.PI / 2, MOSS);
+    if (k < 0.3) { const o = k < 0.15 ? 1.1 : -1.1, ox = Math.cos(w.yaw) * o, oz = -Math.sin(w.yaw) * o; box(0.55, 0.42, 0.6, w.x + ox, gy(w.x + ox, w.z + oz) + 0.12, w.z + oz, k * 9, STONE[(Math.floor(k * 40)) % 4]); } }
+  // the arena: standing columns (a capital on the whole ones), broken stumps, two fallen in pieces
+  for (const c of A.cols) { const y = gy(c.x, c.z) - 0.1; box(1.6, 0.45, 1.6, c.x, y + 0.22, c.z, c.yaw, STONE[1]);
+    if (c.fallen) { const tx = Math.cos(c.yaw), tz = -Math.sin(c.yaw); cyl(0.62, 0.62, 3.6, c.x + tx * 2.2, y + 0.62, c.z + tz * 2.2, STONE[0], 10, 0, c.yaw, Math.PI / 2); cyl(0.66, 0.66, 1.1, c.x - tx * 0.9, y + 0.55, c.z - tz * 0.9, STONE[2], 10, 0.3, c.yaw, Math.PI / 2); cyl(0.6, 0.66, 0.9, c.x, y + 0.9, c.z, STONE[3]); continue; }
+    cyl(0.6, 0.68, c.h, c.x, y + 0.45 + c.h / 2, c.z, STONE[c.h > 5 ? 0 : 2]);
+    if (c.h > 5) { box(1.45, 0.4, 1.45, c.x, y + 0.65 + c.h, c.z, c.yaw, STONE[1]); box(1.5, 0.12, 1.5, c.x, y + 0.9 + c.h, c.z, c.yaw, MOSS); }
+    else cyl(0.36, 0.55, 0.5, c.x + 0.12, y + 0.7 + c.h, c.z, STONE[3], 7); }
+  // the stone gate at the arrival: two pillars on stepped feet, a lintel broken at one end, a dark carved band
+  { const G = A.gate, y = gy(G.x, G.z) - 0.1;
+    for (const s of [-1, 1]) { box(2.2, 0.6, 2.2, G.x + s * G.w, y + 0.3, G.z, 0, STONE[1]); box(1.6, 6.2, 1.6, G.x + s * G.w, y + 3.6, G.z, 0, STONE[s > 0 ? 0 : 2]); box(1.9, 0.4, 1.9, G.x + s * G.w, y + 6.85, G.z, 0, STONE[3]); }
+    box(8.4, 1.1, 1.8, G.x - 0.7, y + 7.6, G.z, 0, STONE[0]); box(5.2, 0.45, 1.86, G.x - 0.7, y + 7.6, G.z, 0, DARK); box(1.2, 0.8, 1.6, G.x + G.w + 0.6, y + 7.4, G.z, 0.3, STONE[2]);
+    for (const [vx, vh] of [[-3.6, 2.2], [-2.1, 1.4], [0.4, 2.8], [1.8, 1.6]]) box(0.12, vh, 0.12, G.x + vx, y + 7.05 - vh / 2, G.z + 0.95, 0, MOSS);      // hanging vines
+    box(8.6, 0.16, 1.9, G.x - 0.7, y + 8.2, G.z, 0, MOSS); }
+  // the stepped temple behind the arena: six tiers, a stair in front, a shrine with a dark door on top, moss on every other tier
+  { const T = A.temple, y0 = gy(T.x, T.z) - 0.6, th = T.h / T.tiers, top = T.half * 2 / T.tiers;
+    for (let i = 0; i < T.tiers; i++) { const sz = T.half * 2 * (1 - i / T.tiers); box(sz, th, sz, T.x, y0 + th * (i + 0.5), T.z, 0, STONE[i % 4]); if (i % 2) box(sz + 0.12, 0.22, sz + 0.12, T.x, y0 + th * (i + 1) - 0.1, T.z, 0, MOSS); }
+    const n = 20, zf = T.z + T.half, run = (T.half - top / 2) / n;
+    for (let k = 0; k < n; k++) { const h = (k + 1) * T.h / n; box(4.6, h, run + 0.02, T.x, y0 + h / 2, zf - (k + 0.5) * run, 0, STONE[k % 2 ? 2 : 0]); }
+    const ys = y0 + T.h; box(5.6, 3.8, 5.6, T.x, ys + 1.9, T.z, 0, STONE[2]); box(6.8, 0.6, 6.8, T.x, ys + 4.1, T.z, 0, STONE[3]); box(4.2, 0.9, 4.2, T.x, ys + 4.85, T.z, 0, STONE[0]); box(1.8, 2.6, 0.2, T.x, ys + 1.3, T.z + 2.82, 0, DARK); }
+  // the brazier stands
+  for (const [x, z] of A.braziers) { const y = gy(x, z) - 0.05; cyl(0.32, 0.45, 1.05, x, y + 0.52, z, STONE[1], 8); cyl(0.58, 0.3, 0.38, x, y + 1.2, z, 0x5a4632, 10); }
+  add(shadowed(mergedC(parts, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }))));
+  // paved floors that follow the ground: the pillar court (square tiles) and the arena (rings of stone)
+  const floor = (geo, tone) => { geo = geo.toNonIndexed(); geo.deleteAttribute('uv'); const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
+    for (let i = 0; i < pos.count; i += 3) { const cx = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3, cz = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3; c.setHex(tone(cx, cz)); for (let k = 0; k < 3; k++) col.set([c.r, c.g, c.b], (i + k) * 3); }
+    for (let i = 0; i < pos.count; i++) pos.setY(i, gy(pos.getX(i), pos.getZ(i)) + 0.08);
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97 })); m.receiveShadow = true; add(m); };
+  const TILE = [0xc4b99f, 0xb9ad93, 0xcbc0a7, 0xb2a68c];
+  { const C = A.court, g = new THREE.PlaneGeometry(C.half * 2, C.half * 2, 40, 40); g.rotateX(-Math.PI / 2); g.translate(C.x, 0, C.z);
+    floor(g, (x, z) => { const u = x - C.x, v = z - C.z; if (Math.max(Math.abs(u), Math.abs(v)) > C.half - 0.8) return 0x8f8573; const tx = Math.floor((u + C.half) / 1.1), tz = Math.floor((v + C.half) / 1.1), k = H(tx, tz); return k < 0.05 ? MOSS : TILE[Math.floor(k * 4)]; }); }
+  { const Ar = A.arena, g = new THREE.RingGeometry(0.02, Ar.r - 1, 72, 18); g.rotateX(-Math.PI / 2); g.translate(Ar.x, 0, Ar.z);
+    floor(g, (x, z) => { const r = Math.hypot(x - Ar.x, z - Ar.z), a = Math.atan2(z - Ar.z, x - Ar.x), ring = Math.floor(r / 1.5), seg = Math.floor((a + Math.PI) / 6.2832 * (8 + ring * 5)), k = H(ring, seg);
+      if (r < 2.2) return 0x8f8573; if (r > Ar.r - 1.6) return 0x9c917c; return k < 0.05 ? MOSS : TILE[(ring + seg) % 4]; }); }
+  // five flames that flicker
+  const fl = new THREE.Group(), hot = new THREE.MeshBasicMaterial({ color: 0xff7a1e, transparent: true, opacity: 0.9 }), core = new THREE.MeshBasicMaterial({ color: 0xffe27a });
+  for (const [x, z] of A.braziers) { const f = new THREE.Group(), y = gy(x, z) + 1.4; const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 1), hot), tip = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.7, 8), hot), i = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), core), t2 = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.5, 6), core);
+    ball.position.y = 0.22; ball.scale.y = 0.8; tip.position.y = 0.6; i.position.y = 0.2; t2.position.y = 0.46; f.add(ball, tip, i, t2); f.position.set(x, y, z); fl.add(f); }
+  fl.userData.update = (t) => fl.children.forEach((f, i) => { f.scale.set(1, 0.85 + 0.25 * Math.abs(Math.sin(t * 7 + i * 1.7)), 1); f.rotation.y = t * 2 + i; }); add(fl);
+}
 function windowsTex() {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), r = mulberry32(4411);
   g.fillStyle = '#26364a'; g.fillRect(0, 0, 256, 256);

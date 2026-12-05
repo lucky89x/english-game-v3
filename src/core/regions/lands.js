@@ -95,18 +95,39 @@ const mountain = makeRegion({
 });
 
 // ---------------------------------------------------------------- Map 6: the Ancient Ruins (Unit 6)
+// (05/12, stage 5) "the ruins look like the village and the forest mixed": their own stone city, drawn in code by world/lands.js
+// from this data (the same list gives the solids): crumbled walls at the corners of the old blocks (one stone block a metre,
+// a few missing), a ring of columns round the Stone Giant's arena, a stone gate at the arrival, a stepped temple behind the arena.
+const hash = (a, b) => Math.abs(Math.sin(a * 127.1 + b * 311.7) * 43758.5453) % 1;
+const RUIN_WALLS = [[[20, 10], [28, 10], [28, 2]], [[-20, 10], [-28, 10], [-28, 2]], [[12, -16], [24, -16], [24, -26]], [[-24, -15], [-12, -15]], [[14, 22], [22, 22]], [[-44, 14], [-44, 24]], [[44, 14], [44, 22]]];
+const wallBlocks = () => { const out = [];
+  for (const line of RUIN_WALLS) for (let i = 0; i < line.length - 1; i++) {
+    const [ax, az] = line[i], [bx, bz] = line[i + 1], len = Math.hypot(bx - ax, bz - az), n = Math.round(len), yaw = Math.atan2(bx - ax, bz - az);
+    for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n, h = hash(x, z); if (k > 0 && k < n && h < 0.14) continue;      // a gap here and there
+      out.push({ x: +x.toFixed(2), z: +z.toFixed(2), yaw, h: k === 0 || k === n ? 2.2 + h * 0.8 : 0.7 + h * 1.9 }); }
+  }
+  return out; };
+const ARENA = { x: 0, z: -58, r: 11.5 };
+const arenaCols = () => Array.from({ length: 11 }, (_, i) => { const a = (i + 1) * Math.PI / 6, x = ARENA.x + ARENA.r * Math.sin(a), z = ARENA.z + ARENA.r * Math.cos(a), h = hash(i, 3);
+  return { x: +x.toFixed(2), z: +z.toFixed(2), h: i === 3 || i === 8 ? 0 : h < 0.35 ? 2.2 + h * 3 : 5.6, fallen: i === 3 || i === 8, yaw: a }; });      // a = 0 would stand on the road in
+export const RUINS_ART = { walls: wallBlocks(), cols: arenaCols(), arena: ARENA, gate: { x: 0, z: 48, w: 3.4 }, temple: { x: 0, z: -88, half: 14, h: 15, tiers: 6 }, court: { x: 0, z: 6, half: 11 },
+  braziers: [[-3, 42], [3, 18], [-3, -20], [-3, -47], [3, -47]] };
+const RUINS_SOLIDS = [...RUINS_ART.walls.map((b) => ({ x: b.x, z: b.z, r: 0.7 })), ...RUINS_ART.cols.map((c) => ({ x: c.x, z: c.z, r: c.fallen ? 1.1 : 0.85 })),
+  { x: -RUINS_ART.gate.w, z: RUINS_ART.gate.z, r: 0.95 }, { x: RUINS_ART.gate.w, z: RUINS_ART.gate.z, r: 0.95 }, { x: -3, z: -47, r: 0.45 }, { x: 3, z: -47, r: 0.45 },
+  ...[-9, -4.5, 0, 4.5, 9].map((x) => ({ x, z: -79, r: 4.2 }))];
+
 const RUINS_DECOR = [
-  D('for_gate_arch_v01', 0, 48, 0, 0), D('for_ruins_v01', -14, 24, 0.3, 4.4), D('for_stall_willow_v01', 10, 30, 0, 1.8), D('vil_campfire_logs_v01', 3, 34, 0, 1.2, 0.8), D('vil_tent_v01', 14, 38, -0.5, 2.2),
+  D('for_ruins_v01', -14, 24, 0.3, 4.4), D('for_stall_willow_v01', 10, 30, 0, 1.8), D('vil_campfire_logs_v01', 3, 34, 0, 1.2, 0.8), D('vil_tent_v01', 14, 38, -0.5, 2.2),
   D('ruins_statue_v01', 0, 6, 0, 1.4), D('map3_ruin_arch_v01', 28, -8, 1.57, 0), D('map3_ruin_arch_v01', -28, -8, 1.57, 0), D('map3_temple_gate_v01', 0, -44, 0, 0),
   D('for_tower_v01', 42, -24, 0.6, 2.4), D('for_ruins_v01', -40, 2, 2.2, 4.4), D('map3_obelisk_v01', 30, 30, 0, 0.8, 1.5), D('map3_obelisk_v01', -30, 30, 0, 0.8, 1.5), D('map3_obelisk_v01', 30, -36, 0, 0.8, 1.5), D('map3_obelisk_v01', -30, -36, 0, 0.8, 1.5),
   D('map3_ruin_pillar_v01', -6, 12, 0, 0.9), D('map3_ruin_pillar_v01', 6, 12, 1, 0.9), D('map3_ruin_pillar_v01', -6, 0, 2, 0.9), D('map3_ruin_pillar_v01', 6, 0, 3, 0.9),
   D('map3_ruin_pillar_v01', 22, -2, 0.5, 0.9), D('map3_ruin_pillar_v01', 34, -2, 1.5, 0.9), D('map3_ruin_pillar_v01', -22, -2, 2.5, 0.9), D('map3_ruin_pillar_v01', -34, -14, 0.2, 0.9),
-  D('map3_ruin_pillar_v01', -5, -38, 0, 0.9), D('map3_ruin_pillar_v01', 5, -38, 1.2, 0.9), D('nat_mushroom_big_v01', -20, 40, 0, 0.6, 1.4), D('nat_rock_c_v01', 20, 14, 0.4, 2.2), D('nat_rock_cluster_v01', -18, -24, 1, 1.4),
-  D('vil_lamp_v01', -3, 42, 0, 0.3), D('vil_lamp_v01', 3, 18, 0, 0.3), D('vil_lamp_v01', -3, -20, 0, 0.3), D('map3_chest_v01', -41, -1, 0.6, 0.6),
+  D('map3_ruin_pillar_v01', -5, -38, 0, 0.9), D('map3_ruin_pillar_v01', 5, -38, 1.2, 0.9), D('nat_rock_c_v01', 20, 14, 0.4, 2.2), D('nat_rock_cluster_v01', -18, -24, 1, 1.4),
+  D('@brazier', -3, 42, 0, 0.3), D('@brazier', 3, 18, 0, 0.3), D('@brazier', -3, -20, 0, 0.3), D('map3_chest_v01', -41, -1, 0.6, 0.6),      // (05/12) stone braziers (world/lands.js) instead of the village lamps
 ];
 const ruins = makeRegion({
   name: 'ruins', title: 'Ancient Ruins', land: true, size: 200, playRadius: 82, seed: 20261128, trees: 170, rocks: 70, treeMix: [0.12, 0.8], roughness: 0.45, ...DRY, rolling: 2.2,
-  horizon: { peak: [0x8a9e8c, 0x9db09a], cap: null }, palette: { a: 0x6fa65a, b: 0x93bd6c, far: 0x4f8a4a, path: 0xb9b3a4, dirt: 0x9c968a, sand: 0xc8c2ae, rock: 0x8e8b86, rockL: 0xb0aca4 }, flora: 'sparse',
+  horizon: { peak: [0x8a9e8c, 0x9db09a], cap: null }, palette: { a: 0x9ea06a, b: 0xb7ae7e, far: 0x7f8a58, path: 0xc6b696, dirt: 0xa8977a, sand: 0xcfc2a2, rock: 0x9a9488, rockL: 0xbab3a6 }, flora: 'sparse',      // (05/12) dry olive and old stone, not the village's green
   landmarks: [
     { id: 'gate', en: 'old gate', vi: 'cổng cũ', label: 'Old Gate', x: 0, z: 48, spot: [0, 44] },
     { id: 'hall', en: 'broken hall', vi: 'sảnh đổ nát', label: 'Broken Hall', x: -14, z: 24, spot: [-8, 26] },
@@ -127,7 +148,9 @@ const ruins = makeRegion({
     return Math.max(0.22, h);
   },
   decor: RUINS_DECOR, keepClear: clearOf(RUINS_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: 6, r: 12 }, { x: 4, z: 34, r: 14 }]), solids: solidsOf(RUINS_DECOR),
-  scatter: [['map3_ruin_pillar_v01', 34, 1.1], ['nat_rock_a_v01', 50, 1.2], ['nat_rock_b_v01', 24, 1.1], ['nat_mushroom_big_v01', 30, 1.2], ['nat_stump_v01', 20, 1]],
+  scatter: [['map3_ruin_pillar_v01', 34, 1.1], ['nat_rock_a_v01', 50, 1.2], ['nat_rock_b_v01', 24, 1.1], ['nat_stump_v01', 20, 1]],      // (05/12) no forest mushrooms
+  thinTrees: 0.5, lateSolids: RUINS_SOLIDS, lateClear: (x, z) => Math.abs(x - RUINS_ART.court.x) < RUINS_ART.court.half + 1 && Math.abs(z - RUINS_ART.court.z) < RUINS_ART.court.half + 1,      // (05/12) half the trees; none on the paved court
+  ruinsArt: RUINS_ART,
 });
 
 // ---------------------------------------------------------------- Map 7: the Sky Kingdom (Unit 7)
