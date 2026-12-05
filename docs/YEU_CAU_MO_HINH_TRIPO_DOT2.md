@@ -17,6 +17,24 @@ Lần gửi 05/12 **chưa tới GitHub**: GitHub từ chối vì 7 file nặng 1
 - **Còn thiếu (76/80)**: F1–F11 (11 NPC Làng), G1–G16 (16 sa mạc), H1–H10 (10 cảng), I1–I12 (12 thành phố), J2–J13 (12 mộng mơ), K2, K4–K8 (6 khu mỏ), L1–L9 (9 cây và rau).
 - **Thứ tự nên làm tiếp**: F (NPC Làng, bé gặp đầu tiên) → G (sa mạc) → J (mộng mơ, vùng cuối) → I (thành phố) → H → K → L. Từ lượt 101–106 cảnh sáu vùng sau đã vẽ bằng mã, nên I10 (đèn đường) và K6 (đèn pha lê) để cuối cùng.
 
+### Phương án đặt vào game (em chốt 05/12 theo lời anh "cân đối các mô hình đưa vào các map phù hợp")
+
+Chưa đặt được vì file chưa tới GitHub; khi tới, em làm đúng bảng này. Mỗi mô hình được giảm bằng `tools/tripo/optimize.py` theo hạn mức ở cột cuối (để máy hai bé không nặng thêm; Làng đang quá mức nên KHÔNG thêm công trình vào Làng).
+
+| Mô hình anh gửi | Đặt ở đâu | Làm gì, thay cái gì | Hạn mức tam giác |
+|---|---|---|---|
+| `crystal golem` | Hang Tinh Thể (Map 10), bãi Golem Pha Lê (30, −52) | Thân của quái Crystal Golem (cấp 59), thay golem băng mượn của Núi Tuyết nhuộm tím | 8 000 |
+| `crystal fox` | Hang Tinh Thể, cửa hàng thú (và thưởng khi hạ trùm Rồng Pha Lê) | Thú đồng hành mới "crystal fox · cáo pha lê", đứng cạnh cáo lửa `ember` trong `core/pet.js`. KHÔNG làm quái: bãi Tinh Thể Vọng có lời tả "lặp lại mọi từ" trong bảng săn, cáo không hợp | 6 000 |
+| `mine entrance` (K1) | Hang Tinh Thể, sau lưng bác Garnet, trò Đào mỏ đá quý (16, 56) | Cửa hầm có khung gỗ làm cảnh cho mini game; là vật cản | 12 000 |
+| `Crystal Mushroom House` | Hang Tinh Thể, trại của người giữ vùng (−5, 40) | Nhà của người giữ vùng, cửa sổ sáng trong hang tối | 15 000 |
+| `purple crystal` ×2, `red crystal cluster` (K3) | Hang Tinh Thể, rải dọc hai bên đường và quanh các bãi | Thay một phần tinh thể vẽ bằng mã (`GEMS`); dùng chung một bản vẽ nhiều lần nên nhẹ | 3 000 mỗi loại |
+| `pink castle` | Vương quốc Mộng Mơ (Map 12), cuối đường (0, −84), sau trùm | Thay lâu đài `star_castle_v01` hiện nay | 20 000 |
+| `cake house` (J1) | Vương quốc Mộng Mơ, hai chỗ nhà kẹo của `DREAM_HOUSES` (29, 20) và (23, −22) | Thay hai nhà kẹo vẽ bằng mã | 12 000 |
+| `sunflower` (L10) | Đảo Thần Tiên (Map 8) và trang trại Làng, rải theo cụm 5–7 cây | Hoa trang trí; ở Làng chỉ đặt quanh trang trại, dùng chung một bản vẽ | 1 500 |
+| `crystal wand` | Nhà của bé: kệ đồ lưu niệm | Thay đồ lưu niệm Hang Tinh Thể `sv_crystal` (bé nhận sau khi qua Map 10) | 3 000 |
+
+Nếu anh muốn khác (ví dụ cáo pha lê làm quái, lâu đài hồng đặt ở Đảo Thần Tiên) thì nói em đổi; chưa có gì được làm trong mã.
+
 ## Nhóm F. NPC của Làng vẽ lại (11)
 
 Cài đặt: Face limit **40.000**, chữ T, bật rig humanoid nếu có. Thay mô hình Blender cũ (cứng, đầu tròn). Chọn bản nháp tay tách thân, mặt có mắt và miệng rõ.
