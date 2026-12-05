@@ -1,9 +1,11 @@
-Thư mục gửi mô hình mới cho Claude (30/11).
+Thư mục gửi mô hình mới cho Claude (30/11; sửa 05/12).
 
 1. Chép file .glb (tải từ Tripo hoặc nơi khác) vào thư mục này.
-2. Nhấp đúp file 0-GUI-MO-HINH-LEN-GITHUB.bat.
+2. Nhấp đúp file 1-THU-NHO-VA-GUI-MO-HINH.bat (thay cho file 0-… cũ).
+   File nào trên 45 MB được Blender trên máy thu nhỏ trước (mỗi file 1–3 phút), vì GitHub từ chối file trên 100 MB.
+   File gốc được chuyển vào incoming\goc và giữ trên máy, không gửi lên.
 3. Thấy chữ XONG thì nhắn Claude: "có mô hình mới trong incoming" và mô tả từng cái để làm gì.
 
-Không chép file thô vào assets\models: mọi thứ trong assets đều vào bản .exe, file Tripo thô nặng 15–60 MB.
+Không chép file thô vào assets\models: mọi thứ trong assets đều vào bản .exe, file Tripo thô nặng 15–180 MB.
 Claude sẽ giảm file còn 1–3 MB, đặt tên rõ ràng rồi mới đưa vào assets\models.
 Thư mục này không vào bản .exe và không làm GitHub dựng lại .exe.
