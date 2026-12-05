@@ -87,6 +87,7 @@ export default makeRegion({
     { x: 14.5, z: -15, r: 2.6 }, { x: 14.5, z: -5, r: 2.6 },              // quay crane legs
     { x: -1, z: 18, r: 1.6 }, { x: 5, z: 18, r: 1.6 },                    // fish market stalls
     { x: -7.5, z: 9.5, r: 1.9 },                                          // Willow's stall
+    { x: -12, z: 2, r: 2.4 },                                             // (05/12) the anchor fountain in the middle of the square
     { x: -61, z: 40, r: 2.2 },                                            // the start arch of the Coast Race (24/11)
   ],
 });

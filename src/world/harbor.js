@@ -90,6 +90,67 @@ async function props(add, loadModel, shadowed) {
   await put('mannequin', bd[0] + 0.2, bd[1] + 3.4, Math.PI / 2, gh(bd[0], bd[1] + 3.4), 1, 'mannequin_coat');
 }
 
+/** (05/12, lượt 100) "the square is just sand with two boardwalks crossing": a round paved plaza with a compass rose,
+ *  an anchor on a fountain in the middle, benches, flower tubs and lamps round the rim. One baked group + the paving disc. */
+const PLAZA_R = 6.6;
+async function plaza(add, loadModel, shadowed) {
+  const S = HARBOR.square, gh = (x, z) => L.groundHeight(x, z), g = new THREE.Group();
+  // paving: a disc that follows the ground; each triangle coloured by where it lies (rim band, compass rose, stone rings)
+  let geo = new THREE.RingGeometry(0.02, PLAZA_R, 96, 30); geo.rotateX(-Math.PI / 2); geo = geo.toNonIndexed(); geo.deleteAttribute('uv');
+  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color(), q = Math.PI / 8;
+  const tone = (r, a) => {
+    if (r > PLAZA_R - 0.45) return 0x8f8374;
+    if (r > PLAZA_R - 0.8) return 0xeadfc8;
+    const d1 = Math.abs(((a % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2) - Math.PI / 4), main = Math.PI / 4 - d1, diag = d1;      // angle to the nearest N/E/S/W point and to the nearest diagonal
+    const rMain = 4.7 - main * 3.7 / q, rDiag = 3.1 - diag * 2.1 / q;
+    if (r < Math.max(1, rMain) && main < q) return Math.sin(a * 4) > 0 ? 0x2f5f9e : 0xf3ecd9;      // the four long points, half blue half white
+    if (r < Math.max(1, rDiag) && diag < q) return Math.sin(a * 4) < 0 ? 0xd2a54a : 0x9b7433;       // the four short gold points
+    if (r > 4.85 && r < 5.1) return 0x2f5f9e;                                                         // a blue ring round the rose
+    const ring = Math.floor(r / 0.75), seg = Math.floor((a + Math.PI) / (Math.PI * 2) * (12 + ring * 6));
+    return [0xd9cdb3, 0xcbbd9f, 0xe2d6bd][(ring + seg) % 3];
+  };
+  for (let i = 0; i < pos.count; i += 3) {
+    const cx = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3, cz = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3;
+    c.setHex(tone(Math.hypot(cx, cz), Math.atan2(cz, cx)));
+    for (let k = 0; k < 3; k++) col.set([c.r, c.g, c.b], (i + k) * 3);
+  }
+  for (let i = 0; i < pos.count; i++) { const x = S.x + pos.getX(i), z = S.z + pos.getZ(i); pos.setXYZ(i, x, gh(x, z) + 0.09, z); }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+  const paving = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })); paving.receiveShadow = true; add(paving);
+  // the fountain: a stone basin with water, a pedestal and a big bronze anchor on it
+  let base = 0; for (let k = 0; k < 8; k++) base += gh(S.x + 2 * Math.cos(k * 0.785), S.z + 2 * Math.sin(k * 0.785)) / 8;
+  const stone = M(0xcfc6b6), dark = M(0x9d9282), bronze = M(0xb57a3a, 0.45, { metalness: 0.25 });
+  mesh(g, new THREE.CylinderGeometry(2.1, 2.25, 0.95, 40), stone, S.x, base + 0.08, S.z);
+  mesh(g, new THREE.TorusGeometry(2.05, 0.16, 8, 40), dark, S.x, base + 0.56, S.z).rotation.x = Math.PI / 2;
+  mesh(g, new THREE.CylinderGeometry(1.92, 1.92, 0.06, 40), M(0x3d90c8, 0.2, { metalness: 0.1 }), S.x, base + 0.53, S.z);
+  mesh(g, new THREE.CylinderGeometry(0.55, 0.7, 1.5, 16), stone, S.x, base + 1.2, S.z);
+  mesh(g, new THREE.CylinderGeometry(0.75, 0.75, 0.16, 16), dark, S.x, base + 2.0, S.z);
+  const a0 = base + 2.08;      // the anchor stands on the pedestal, facing the pier (east)
+  mesh(g, new THREE.CylinderGeometry(0.12, 0.12, 2.3, 10), bronze, S.x, a0 + 1.25, S.z);                                  // shank
+  mesh(g, new THREE.BoxGeometry(0.16, 0.16, 1.4), bronze, S.x, a0 + 2.05, S.z);                                            // stock
+  mesh(g, new THREE.TorusGeometry(0.26, 0.07, 8, 20), bronze, S.x, a0 + 2.55, S.z).rotation.y = Math.PI / 2;              // ring
+  mesh(g, new THREE.TorusGeometry(0.8, 0.12, 8, 24, Math.PI), bronze, S.x, a0 + 0.95, S.z).rotation.set(Math.PI, Math.PI / 2, 0);      // arms
+  for (const s of [-1, 1]) { const f = mesh(g, new THREE.ConeGeometry(0.24, 0.5, 4), bronze, S.x, a0 + 1.12, S.z + s * 0.8); f.rotation.x = s * 0.5; }      // flukes
+  // round the rim, away from the boardwalks into the square: benches facing the anchor, flower tubs, lamps
+  const at = (deg, r) => { const a = deg * Math.PI / 180; return [S.x + r * Math.cos(a), S.z + r * Math.sin(a)]; };
+  const pot = M(0xc0663a), soil = M(0x5a3b22), leaf = M(0x4f9a3c), flowers = [0xf25c7a, 0xffd23f, 0xffffff, 0xb05cf2];
+  [22, 68, -22, -68, 140, -140].forEach((deg, k) => {
+    const [x, z] = at(deg, 5.9), y = gh(x, z) + 0.09;
+    mesh(g, new THREE.CylinderGeometry(0.55, 0.42, 0.55, 12), pot, x, y + 0.27, z); mesh(g, new THREE.CylinderGeometry(0.5, 0.5, 0.05, 12), soil, x, y + 0.53, z);
+    mesh(g, new THREE.IcosahedronGeometry(0.48, 0), leaf, x, y + 0.78, z).scale.set(1, 0.7, 1);
+    for (let j = 0; j < 5; j++) { const b = j * 1.26 + k; mesh(g, new THREE.IcosahedronGeometry(0.11, 0), M(flowers[(j + k) % 4], 0.7), x + 0.33 * Math.cos(b), y + 0.92 + (j % 2) * 0.08, z + 0.33 * Math.sin(b)); }
+  });
+  add(bake(g));
+  try {
+    const bench = await loadModel('harbor_pier_bench_v01');
+    for (const deg of [45, 90, -45, 160, -160]) { const [x, z] = at(deg, 4.9), m = shadowed(bench.clone(true)); m.position.set(x, gh(x, z) + 0.09, z); m.rotation.y = Math.atan2(S.x - x, S.z - z) + Math.PI; add(m); }
+  } catch { /* no bench file: the tubs are enough */ }
+  try {
+    const lamp = await loadModel('harbor_lamp_post_v01');
+    for (const deg of [34, -34, 150, -150]) { const [x, z] = at(deg, 6.2), m = shadowed(lamp.clone(true)); m.position.set(x, gh(x, z) + 0.09, z); add(m); }
+  } catch { /* no lamp file */ }
+}
+
 export async function harborExtras(add, loadModel, shadowed) {
   // the open sea: one big water sheet; the land hides it where the ground is higher
   const seaGeo = new THREE.PlaneGeometry(1000, 1000, 1, 1); seaGeo.rotateX(-Math.PI / 2);      // the sea closes round the whole island and runs to the horizon
@@ -129,7 +190,8 @@ export async function harborExtras(add, loadModel, shadowed) {
   await props(add, loadModel, shadowed);
   await lighthouse(add, loadModel, shadowed); await ship(add, loadModel, shadowed);
   add(shells()); add(fishSchools());      // (29/11) "shells on the sand, more fish in the sea"
-  const sq = label('HARBOR SQUARE', { size: 30, scale: 0.9 }); sq.position.set(B.square.x, gh(B.square.x, B.square.z) + 3.2, B.square.z); add(sq);
+  await plaza(add, loadModel, shadowed);
+  const sq = label('HARBOUR SQUARE', { size: 30, scale: 0.9 }); sq.position.set(B.square.x, gh(B.square.x, B.square.z) + 5.6, B.square.z); add(sq);
 }
 
 /** (29/11) Shells and starfish lying on the beach all along the shore (one instanced mesh each, a few hundred). */
