@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import * as L from '../core/layout.js';
 import { TIME } from './common.js';
 import { ZONES } from '../core/zones.js';
+import { LAND, LAND_GAMES } from '../core/regions/lands.js';
 
 function mulberry32(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -201,8 +202,8 @@ export async function landExtras(add, loadModel, shadowed) {
     }
     // the Solar Tower in the middle of the main avenue (30/11: a giant game console on a stepped purple base, as in the picture): a screen with
     // glowing lines, a cross and two buttons under it, neon seams down the shaft; a little sun turns over it. Both faces look the same.
-    const tx = 0, tz = -12, ty = gy(tx, tz);
-    box(body, 11, 1.2, 8, tx, ty + 0.6, tz, 0x6a5cb0); box(body, 9, 2.2, 6.6, tx, ty + 2.3, tz, 0x8474c8); box(body, 5.2, 12, 3.6, tx, ty + 9.4, tz, 0xf2ecf6); box(body, 7.4, 13, 4.2, tx, ty + 21.9, tz, 0xf6f0fa); box(body, 7.9, 0.7, 4.7, tx, ty + 28.7, tz, 0xcfc6e6); box(body, 5.8, 0.6, 4.0, tx, ty + 15.4, tz, 0xcfc6e6);
+    const tx = 0, tz = -12, ty = gy(tx, tz);      // (05/12) the base is light with neon edges now (dark purple blocks before)
+    box(body, 11, 1.2, 8, tx, ty + 0.6, tz, 0xc8bce8); box(body, 9, 2.2, 6.6, tx, ty + 2.3, tz, 0xe6def6); box(lights, 11.1, 0.16, 8.1, tx, ty + 1.15, tz, 0x6ad8ff); box(lights, 9.1, 0.16, 6.7, tx, ty + 3.35, tz, 0xff9a3a); box(body, 5.2, 12, 3.6, tx, ty + 9.4, tz, 0xf2ecf6); box(body, 7.4, 13, 4.2, tx, ty + 21.9, tz, 0xf6f0fa); box(body, 7.9, 0.7, 4.7, tx, ty + 28.7, tz, 0xcfc6e6); box(body, 5.8, 0.6, 4.0, tx, ty + 15.4, tz, 0xcfc6e6);
     for (const q of [-1, 1]) { const fz = tz + q * 2.14;
       box(body, 5.8, 4.8, 0.2, tx, ty + 24.8, fz, 0x2a2050); for (let i = 0; i < 3; i++) box(lights, 3.8 - i * 0.9, 0.36, 0.1, tx - i * 0.45, ty + 25.9 - i * 1.0, fz + q * 0.12, i === 1 ? 0xffd24a : 0xff8a3a);      // the screen and its glowing lines
       box(body, 1.9, 0.6, 0.22, tx - q * 1.7, ty + 19.6, fz, 0x4a4466); box(body, 0.6, 1.9, 0.22, tx - q * 1.7, ty + 19.6, fz, 0x4a4466);      // the cross
@@ -246,6 +247,7 @@ export async function landExtras(add, loadModel, shadowed) {
     const cars = new THREE.Group();      // little flying cars on a higher ring, the other way round
     for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, c = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.5, 2.4), new THREE.MeshBasicMaterial({ color: [0xff8ad8, 0xffd24a, 0x8affc8][i % 3] })); c.position.set(Math.cos(a) * (38 + (i % 2) * 14), 24 + (i % 3) * 5, Math.sin(a) * (38 + (i % 2) * 14)); c.rotation.y = -a; cars.add(c); }
     cars.userData.update = (t) => { cars.rotation.y = t * 0.2; }; add(cars);
+    cityPark(R, add, shadowed, free, (x, z) => L.walkable(x, z, 0.6) && L.pathDistance(x, z) > 2.2 && !clear.some((c) => Math.hypot(x - c.x, z - c.z) < c.r), (x, z) => zones.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 1));      // (05/12, stage 5) lawns, round trees, modern street lamps
   }
   if (L.NAME === 'dream') {
     add(banks(R, 0xf4ecff, 0xd8c8ff));
@@ -266,6 +268,7 @@ export async function landExtras(add, loadModel, shadowed) {
     add(drift({ n: 360, color: 0xfff0b0, size: 32, fall: -0.3, sway: 1.2, high: 12, opacity: 0.85 }));
     for (const [x, z, ry, kind] of R.cottages || []) add(shadowed(cottage(x, gy(x, z), z, ry, kind)));
     for (const [x, z, ry, kind] of R.kiosks || []) add(shadowed(dreamStall(x, gy(x, z), z, ry, kind)));
+    dreamArt(R, add, shadowed, free);      // (05/12, stage 5) the candy arch, giant lollipops, cloud bushes, star flowers
   }
 }
 
@@ -438,6 +441,65 @@ function crystalArt(R, add, shadowed, free) {
       stems.push(put(new THREE.CylinderGeometry(0.03, 0.045, h, 5).toNonIndexed(), px, y + h / 2, pz)); const cap = new THREE.SphereGeometry(r, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2); lit(col, put(cap.toNonIndexed(), px, y + h - 0.02, pz)); } }
   if (stems.length) add(merged(stems, new THREE.MeshStandardMaterial({ color: 0xd8d0f0, emissive: 0x6a6090, emissiveIntensity: 0.5, roughness: 0.8 })));
   for (const [col, parts] of glow) add(merged(parts.map(flat), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.9, roughness: 0.25, flatShading: true })));
+}
+/** (05/12, stage 5) The Future City's ground was an empty lavender plain: small lawns with a white kerb, round trees and bushes in
+ *  the free blocks (as in docs/ref/city_style.webp), and modern street lamps ('@citylamp' decor, their solids in core/regions/lands.js)
+ *  instead of the old harbour lamps. A flat lawn may lie in a hunting ground (`open`), its trees only outside one (`inZone`). */
+function cityPark(R, add, shadowed, free, open, inZone) {
+  const pr = mulberry32(1105), parts = [], glow = [], TOP = [0x5fbf5a, 0x8ad06a, 0x6ac87a, 0xf29ac0];
+  const nearShop = (x, z) => (R.towers || []).some(([tx, tz, w, d]) => Math.abs(x - tx) < (w + 1.7) / 2 + 3.4 && Math.abs(z - tz) < (d + 1.7) / 2 + 3.4);      // the shops' and towers' footprints and a lawn's half
+  const tree = (x, z, s) => { const y = gy(x, z); parts.push([put(new THREE.CylinderGeometry(0.1 * s, 0.14 * s, 1.7 * s, 6).toNonIndexed(), x, y + 0.85 * s, z), 0xf0ecf6]);
+    const c = new THREE.IcosahedronGeometry(1.05 * s, 1); c.scale(1, 0.92, 1); parts.push([put(c, x, y + 2.25 * s, z, 0, pr() * 6, 0), TOP[Math.floor(pr() * 4)]]); };
+  let n = 0;
+  for (let gx = -74; gx <= 74; gx += 5.6) for (let gz = -74; gz <= 74; gz += 5.6) {
+    const x = gx + (pr() - 0.5) * 0.5, z = gz + (pr() - 0.5) * 0.5; if (n >= 160 || Math.hypot(x, z) > R.PLAY_RADIUS - 8 || nearShop(x, z) || busyNear(x, z, 5)) continue;
+    let ok = true; for (const [ox, oz] of [[0, 0], [-2.7, -2.7], [2.7, -2.7], [-2.7, 2.7], [2.7, 2.7], [0, 2.9], [0, -2.9], [2.9, 0], [-2.9, 0]]) if (!open(x + ox, z + oz)) { ok = false; break; }
+    if (!ok) continue; n++; const y = gy(x, z), ry = 0;
+    parts.push([put(new THREE.BoxGeometry(5.0, 0.22, 5.0).toNonIndexed(), x, y + 0.06, z, 0, ry, 0), 0xeeeaf8], [put(new THREE.BoxGeometry(4.5, 0.3, 4.5).toNonIndexed(), x, y + 0.12, z, 0, ry, 0), 0x86c86e]);
+    if (!inZone(x, z)) { tree(x + (pr() - 0.5) * 1.4, z + (pr() - 0.5) * 1.4, 1 + pr() * 0.35); if (pr() < 0.5) tree(x + (pr() < 0.5 ? -1.4 : 1.4), z + (pr() < 0.5 ? -1.4 : 1.4), 0.7 + pr() * 0.2); }
+    for (let k = 0; k < 4; k++) { const bx = x + (pr() - 0.5) * 3.4, bz = z + (pr() - 0.5) * 3.4, b = new THREE.IcosahedronGeometry(0.42 + pr() * 0.2, 0); b.scale(1.2, 0.8, 1.2); parts.push([put(b, bx, y + 0.45, bz), k % 2 ? 0x4fa84a : 0x62b85a]); } }
+  // street lamps: a slim white post, an arm over the road, a glowing strip under the head, a ring of light half way up
+  for (const d of (R.decor || []).filter((d) => d.f === '@citylamp')) { const y = gy(d.x, d.z);
+    let best = 0, bd = 1e9; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([ax, az], i) => { const v = L.pathDistance(d.x + ax * 1.5, d.z + az * 1.5); if (v < bd) { bd = v; best = i; } });
+    const [ax, az] = [[1, 0], [-1, 0], [0, 1], [0, -1]][best], ry = Math.atan2(ax, az);
+    parts.push([put(new THREE.CylinderGeometry(0.08, 0.13, 4.2, 8).toNonIndexed(), d.x, y + 2.1, d.z), 0xf4f2fa], [put(new THREE.CylinderGeometry(0.24, 0.3, 0.3, 10).toNonIndexed(), d.x, y + 0.15, d.z), 0x9a94c0]);
+    parts.push([put(new THREE.BoxGeometry(0.12, 0.12, 1.3).toNonIndexed(), d.x + ax * 0.6, y + 4.15, d.z + az * 0.6, 0, ry, 0), 0xf4f2fa], [put(new THREE.BoxGeometry(0.42, 0.14, 0.9).toNonIndexed(), d.x + ax * 1.15, y + 4.1, d.z + az * 1.15, 0, ry, 0), 0xf4f2fa]);
+    glow.push([put(new THREE.BoxGeometry(0.3, 0.05, 0.8).toNonIndexed(), d.x + ax * 1.15, y + 4.02, d.z + az * 1.15, 0, ry, 0), 0x9ff0ff]);
+    const ring = new THREE.TorusGeometry(0.16, 0.04, 5, 14); ring.rotateX(Math.PI / 2); glow.push([put(ring.toNonIndexed(), d.x, y + 2.6, d.z), 0x6ad8ff]); }
+  if (parts.length) add(shadowed(mergedC(parts, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true }))));
+  if (glow.length) add(mergedC(glow, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
+}
+/** (05/12) The places in this land where someone stands or something is picked up (people, board, boss, chests, word bubbles, mini
+ *  game hosts): new things drawn on the ground keep `r` metres away from them. */
+function busyNear(x, z, r) {
+  const d = LAND[L.NAME]; if (!d) return false;
+  const pts = [d.keeper, d.merchant, d.shopAt, d.arrive, d.board && [d.board.x, d.board.z], d.boss && [d.boss.x, d.boss.z], ...(d.chests || []), ...(d.spots || []), ...LAND_GAMES.filter((g) => g.region === L.NAME).map((g) => [g.x, g.z])];
+  return pts.some((p) => p && Math.hypot(p[0] - x, p[1] - z) < r);
+}
+/** (05/12, stage 5) The Dream Kingdom's ground was bare lilac: a candy arch on the road in ('@dreamgate': two striped posts, a rainbow
+ *  bow, a star on top), giant lollipops, puffy cloud bushes and small star flowers in the free ground. */
+function dreamArt(R, add, shadowed, free) {
+  const dr = mulberry32(1206), parts = [], glow = [], PASTEL = [0xff9ac0, 0xffd08a, 0xfff0a0, 0xa0e8b0, 0x9ad0ff, 0xc0a8ff];
+  const cane = (x, z, h, r, c) => { const y = gy(x, z); for (let i = 0, n = Math.round(h / 0.45); i < n; i++) parts.push([put(new THREE.CylinderGeometry(r, r, h / n + 0.01, 12).toNonIndexed(), x, y + (i + 0.5) * h / n, z), i % 2 ? c : 0xfffaff]); return y; };
+  for (const d of (R.decor || []).filter((d) => d.f === '@dreamgate')) { const H = 5.2, W = 3.9;
+    let y = 0; for (const sx of [-1, 1]) { y = cane(d.x + sx * W, d.z, H, 0.42, sx < 0 ? 0xff7ab0 : 0x8ab8ff); parts.push([put(new THREE.SphereGeometry(0.62, 14, 10).toNonIndexed(), d.x + sx * W, y + H + 0.3, d.z), 0xfff0a0]); }
+    PASTEL.forEach((c, i) => { const g = new THREE.TorusGeometry(W + 0.75 - i * 0.3, 0.17, 6, 30, Math.PI); parts.push([put(g.toNonIndexed(), d.x, y + H, d.z), c]); });
+    const st = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 0.45 : 1.05; k ? st.lineTo(Math.cos(a) * r, Math.sin(a) * r) : st.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    const sg = new THREE.ExtrudeGeometry(st, { depth: 0.3, bevelEnabled: false }); sg.translate(0, 0, -0.15); glow.push([put(sg, d.x, y + H + W + 1.3, d.z), 0xffe27a]); }
+  const lolly = (x, z, h, c1, c2) => { const y = gy(x, z); parts.push([put(new THREE.CylinderGeometry(0.09, 0.09, h, 6).toNonIndexed(), x, y + h / 2, z), 0xfffaff]);
+    const ry = dr() * 6.283; for (let i = 0; i < 4; i++) { const g = new THREE.TorusGeometry(0.22 + i * 0.24, 0.13, 6, 18); parts.push([put(g.toNonIndexed(), x, y + h + 0.95, z, 0, ry, 0), i % 2 ? c1 : c2]); }
+    parts.push([put(new THREE.CylinderGeometry(0.2, 0.2, 0.24, 10).toNonIndexed(), x, y + h + 0.95, z, Math.PI / 2, ry, 0), c2]); };
+  const bush = (x, z, s, c) => { const y = gy(x, z); for (let k = 0; k < 4; k++) { const g = new THREE.IcosahedronGeometry((0.55 + dr() * 0.35) * s, 1); parts.push([put(g, x + (dr() - 0.5) * 1.4 * s, y + 0.35 * s + dr() * 0.3 * s, z + (dr() - 0.5) * 1.4 * s), k % 3 ? c : 0xffffff]); } };
+  const spots = []; for (let t = 0; t < 8000 && spots.length < 70; t++) { const a = dr() * 6.283, d = 8 + Math.sqrt(dr()) * (R.PLAY_RADIUS - 4), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!busyNear(x, z, 4) && free(x, z) && free(x + 1, z) && free(x - 1, z) && free(x, z + 1) && free(x, z - 1) && !spots.some(([px, pz]) => Math.hypot(px - x, pz - z) < 5)) spots.push([x, z]); }
+  spots.forEach(([x, z], i) => { if (i % 3 === 0) lolly(x, z, 1.6 + dr() * 1.4, PASTEL[i % 6], 0xfffaff); else bush(x, z, 0.9 + dr() * 0.6, [0xffd6ea, 0xe4d8ff, 0xd6f0ff, 0xfff0c8][i % 4]); });
+  // star flowers: a thin stem and a small star-shaped head that glows faintly
+  const fl = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 0.07 : 0.17; k ? fl.lineTo(Math.cos(a) * r, Math.sin(a) * r) : fl.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+  const stems = []; let n = 0;
+  for (let t = 0; t < 9000 && n < 160; t++) { const a = dr() * 6.283, d = 6 + Math.sqrt(dr()) * (R.PLAY_RADIUS - 2), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!free(x, z) || busyNear(x, z, 1.5)) continue; n++; const y = gy(x, z), h = 0.3 + dr() * 0.3;
+    stems.push(put(new THREE.CylinderGeometry(0.018, 0.024, h, 4).toNonIndexed(), x, y + h / 2, z)); const g = new THREE.ShapeGeometry(fl); glow.push([put(g.toNonIndexed(), x, y + h + 0.05, z, -0.5, dr() * 6.283, 0), [0xfff0a0, 0xffb8d8, 0xb8e0ff, 0xd8c0ff][n % 4]]); }
+  if (stems.length) add(merged(stems, new THREE.MeshStandardMaterial({ color: 0x8acb8a, roughness: 0.9 })));
+  if (parts.length) add(shadowed(mergedC(parts, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }))));
+  if (glow.length) add(mergedC(glow, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false })));
 }
 function windowsTex() {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), r = mulberry32(4411);

@@ -326,9 +326,9 @@ const TOWERS = [
   [-22, -14, 7, 7, 30, 0x8affc8], [26, -14, 7, 7, 24, 0xffd24a], [-46, -2, 7, 7, 20, 0x6ad8ff], [46, -10, 7, 7, 32, 0xff8ad8], [-46, -14, 7, 7, 16, 0xb48cff],
   [-22, -50, 7, 7, 26, 0x6ad8ff], [-34, -50, 7, 7, 22, 0xff8ad8],
 ];
-const CITY_DECOR = [
-  D('future_station_v01', 0, 63, Math.PI, 0), D('harbor_lamp_post_v01', -4, 56, 0, 0.3), D('harbor_lamp_post_v01', 4, 34, 0, 0.3), D('harbor_lamp_post_v01', -4, 8, 0, 0.3), D('harbor_lamp_post_v01', 4, -30, 0, 0.3),
-  D('harbor_lamp_post_v01', 32, 44, 0, 0.3), D('harbor_lamp_post_v01', -32, 44, 0, 0.3), D('harbor_lamp_post_v01', 40, 10, 0, 0.3), D('harbor_lamp_post_v01', -40, 10, 0, 0.3), D('harbor_lamp_post_v01', 32, -42, 0, 0.3), D('harbor_lamp_post_v01', -32, -42, 0, 0.3),
+const CITY_DECOR = [      // (05/12, stage 5) '@citylamp': modern street lamps drawn in world/lands.js cityPark (old harbour lamps before)
+  D('future_station_v01', 0, 63, Math.PI, 0), D('@citylamp', -4, 56, 0, 0.3), D('@citylamp', 4, 34, 0, 0.3), D('@citylamp', -4, 8, 0, 0.3), D('@citylamp', 4, -30, 0, 0.3),
+  D('@citylamp', 32, 44, 0, 0.3), D('@citylamp', -32, 44, 0, 0.3), D('@citylamp', 40, 10, 0, 0.3), D('@citylamp', -40, 10, 0, 0.3), D('@citylamp', 32, -42, 0, 0.3), D('@citylamp', -32, -42, 0, 0.3),
   D('harbor_container_blue_v01', 50, 4, 0.3, 2.4), D('harbor_container_orange_v01', 53, 0, 1.2, 2.4), D('harbor_crane_v01', -56, 0, 0.8, 3.0, 0.4), D('harbor_crate_stack_v01', -48, 6, 0.4, 1.0),
   D('nat_oak_a_v01', 14, -50, 0, 0.7), D('nat_oak_b_v01', -14, -50, 1, 0.7), D('nat_blossom_v01', 8, 20, 2, 0.6), D('nat_blossom_v01', -8, 20, 3, 0.6), D('yard_bench_v01', 6, 22, -1.2, 0.7), D('yard_bench_v01', -6, 22, 1.2, 0.7),
   D('yard_flowerbed_v01', 10, 8, 0, 0.8), D('yard_flowerbed_v01', -10, 8, 0, 0.8), D('ev_scoreboard_v01', -12, 40, 0.5, 1.0),
@@ -363,7 +363,7 @@ const city = makeRegion({
 const STAR = [90, 162, 234, 306, 18].map((deg) => { const a = deg * Math.PI / 180; return [+(Math.cos(a) * 46).toFixed(1), +(-Math.sin(a) * 46).toFixed(1)]; });      // the five points of the star of roads; the first one is in the north
 const [S0, S1, S2, S3, S4] = STAR;
 const DREAM_DECOR = [
-  D('for_gate_arch_v01', 0, 52, 0, 0), D('star_castle_v01', 0, -84, 0, 0), D('for_portal_v01', 0, -50, 0, 0),
+  D('@dreamgate', 0, 52, 0, 0), D('star_castle_v01', 0, -84, 0, 0),      // (05/12, stage 5) a candy arch drawn in world/lands.js dreamArt (the forest's leafy arch before) D('for_portal_v01', 0, -50, 0, 0),
   D('ev_lantern_star_v01', -4, 40, 0, 0.3), D('ev_lantern_star_v01', 4, 24, 1, 0.3), D('ev_lantern_star_v01', -4, 8, 2, 0.3), D('ev_lantern_star_v01', 4, -8, 3, 0.3), D('ev_lantern_star_v01', -4, -30, 1.5, 0.3),
   D('ev_lantern_star_v01', S1[0] + 3, S1[1], 0, 0.3), D('ev_lantern_star_v01', S4[0] - 3, S4[1], 0, 0.3), D('ev_lantern_star_v01', S2[0] - 3, S2[1] + 2, 0, 0.3), D('ev_lantern_star_v01', S3[0] + 3, S3[1] + 2, 0, 0.3),
   D('ev_gift_box_v01', 20, 14, 0.4, 1.6, 4), D('ev_gift_box_v01', -22, 10, 1.2, 1.6, 4), D('ev_candy_bucket_v01', 14, -24, 0, 1.0, 3.5), D('ev_candy_bucket_v01', -16, -22, 1, 1.0, 3.5), D('ev_ghost_friendly_v01', -12, 44, 0.8, 0.5),
@@ -395,7 +395,8 @@ const dream = makeRegion({
     h = 0.6 + (h - 0.35) * 0.3 + 0.8 * Math.max(0, Math.sin(d * 0.14 + 1)) * smooth(52, 70, d) + 1.6 * gauss(Math.hypot(x, z + 62), 13);
     return Math.max(0.25, h);
   },
-  decor: DREAM_DECOR, keepClear: clearOf(DREAM_DECOR, [{ x: 0, z: -60, r: 13 }, { x: 0, z: 0, r: 7 }, { x: 0, z: 46, r: 12 }]), kiosks: [[9, 46, 0, 'cupcake'], [-8, 48, 0.2, 'star']], cottages: DREAM_HOUSES, solids: [...blocks([[9, 46, 1.8], [-8, 48, 1.8], ...DREAM_HOUSES.map(([x, z]) => [x, z, 3.2])]), ...solidsOf(DREAM_DECOR), ...blocks([[0, 0, 2.6]])],
+  decor: DREAM_DECOR, keepClear: clearOf(DREAM_DECOR, [{ x: 0, z: -60, r: 13 }, { x: 0, z: 0, r: 7 }, { x: 0, z: 46, r: 12 }]), kiosks: [[9, 46, 0, 'cupcake'], [-8, 48, 0.2, 'star']], cottages: DREAM_HOUSES, rockTint: 0xeadcff, lateSolids: [{ x: -3.9, z: 52, r: 0.7 }, { x: 3.9, z: 52, r: 0.7 }],      // (05/12) pastel rocks; the candy arch's two posts
+  solids: [...blocks([[9, 46, 1.8], [-8, 48, 1.8], ...DREAM_HOUSES.map(([x, z]) => [x, z, 3.2])]), ...solidsOf(DREAM_DECOR), ...blocks([[0, 0, 2.6]])],
   scatter: [['ev_lantern_star_v01', 26, 1], ['ev_gift_box_v01', 16, 1.8], ['ev_candy_bucket_v01', 12, 1.8]],
 });
 
