@@ -458,8 +458,8 @@ test('grammar gate items: valid answers, English-only sentences with one blank, 
     assert.ok(g.a >= 0 && g.a < g.options.length && new Set(g.options).size === g.options.length);
     assert.ok(!/[àáảãạăâđêôơư]/i.test(g.q + g.options.join('')), g.q); assert.ok(g.why.length > 3);
   }
-  assert.equal(grammarFor(6, 1).length, 2); assert.equal(grammarFor(9, 1).length, 2); assert.equal(grammarFor(7, 2).length, 2, 'Unit 2 has grammar since 19/11'); assert.equal(grammarFor(8, 2, 6).length, 6); assert.deepEqual(grammarFor(7, 3), [], 'grades 7 and 9: Unit 3 is not written yet');
-  for (const g of [6, 8]) for (let u = 1; u <= 12; u++) { assert.equal(grammarFor(g, u, 10).length, 10, `(26/11) grade ${g} Unit ${u} has ten sentences`); const n = noteFor(g, u); assert.ok(n && n.name && n.vi.length <= 200 && n.ex.length === 2 && !/[àáảãạăâđêôơư]/i.test(n.ex[0][0] + n.ex[1][0]), `grade ${g} Unit ${u} has a grammar card`); }
+  assert.equal(grammarFor(6, 1).length, 2); assert.equal(grammarFor(9, 1).length, 2); assert.equal(grammarFor(7, 2).length, 2, 'Unit 2 has grammar since 19/11'); assert.equal(grammarFor(8, 2, 6).length, 6); assert.deepEqual(grammarFor(5, 3), [], 'a grade without grammar has none');
+  for (const g of [6, 7, 8, 9]) for (let u = 1; u <= 12; u++) { assert.equal(grammarFor(g, u, 10).length, 10, `(26/11; grades 7 and 9 since 05/12) grade ${g} Unit ${u} has ten sentences`); const n = noteFor(g, u); assert.ok(n && n.name && n.vi.length <= 200 && n.ex.length === 2 && !/[àáảãạăâđêôơư]/i.test(n.ex[0][0] + n.ex[1][0]), `grade ${g} Unit ${u} has a grammar card`); }
 });
 test('review step 3.4: twenty grammar sentences a unit (grade 6 Units 2-11, grade 8 Units 1-12), none twice; the exam sentence question is the same sentence with a wrong form', async () => {
   const { GRAMMAR_EXTRA } = await import('../src/core/grammar_extra.js'), EX = await import('../src/core/exam.js');
@@ -867,6 +867,18 @@ test('treasure maps: every map for every tier is English, solvable, and leads to
   } finally { L.setRegion('forest'); }
 });
 
+test('(05/12, lượt 98) grades 7 and 9: twenty grammar sentences in every unit, none twice, the right answer spread over the three places', async () => {
+  const { GRAMMAR_79, NOTES_79 } = await import('../src/core/grammar_79.js');
+  const ids = [7, 9].flatMap((g) => Array.from({ length: 12 }, (_, k) => `g${g}_u${String(k + 1).padStart(2, '0')}`));
+  assert.deepEqual(Object.keys(GRAMMAR_79).sort(), ids.sort()); assert.deepEqual(Object.keys(NOTES_79).sort(), ids.sort());
+  for (const id of ids) {
+    const list = GRAMMAR[id], mine = GRAMMAR_79[id]; assert.equal(list.length, 20, id); assert.equal(mine.length, /u0[12]$/.test(id) ? 10 : 20, id);
+    assert.equal(new Set(list.map((g) => g.q)).size, 20, id + ': no sentence twice'); assert.equal(new Set(list.map((g) => g.q.replace('___', g.options[g.a]))).size, 20, id + ': no finished sentence twice');
+    for (const g of mine) { assert.equal(g.options.length, 3, g.q); assert.ok(/[.?!]$/.test(g.q), g.q); assert.ok(g.why.length >= 4 && g.why.length <= 140, g.why); }
+    const spread = [0, 1, 2].map((k) => mine.filter((g) => g.a === k).length); assert.ok(Math.min(...spread) >= Math.floor(mine.length / 3) - 1, id + ': the right answer is not always in the same place ' + spread);
+  }
+  for (const g of [7, 9]) { const EX = await import('../src/core/exam.js'); for (let u = 2; u <= 12; u++) { const paper = EX.buildExam({ cards: Array.from({ length: 20 }, (_, i) => ({ id: 'w' + i, word: 'word' + i, vi: 'nghia' + i })), grammar: grammarFor(g, u, 20) }); assert.equal(paper.questions.filter((q) => q.kind === 'sentence').length, 3, `grade ${g} Unit ${u}: the map exam has its sentence questions`); } }
+});
 test('map exams ask the map just finished: level 10 is Unit 2 (the sea), level 20 is Unit 3 (the forest)', async () => {
   const EX = await import('../src/core/exam.js'); assert.deepEqual(EX.EXAM_UNIT, { 10: 2, 20: 3, 25: 4, 30: 5, 35: 6, 45: 7, 50: 8, 55: 9, 60: 10, 65: 11, 70: 12 });
   for (const g of EX.EXAM_GATES) assert.ok(EX.EXAM_UNIT[g], 'every exam gate has a unit');
@@ -1583,7 +1595,7 @@ test('review bug 9: "Chưa hiểu" does not teach wrong things (forest is no sup
   assert.ok(!explain('Press E to talk.').words.some((x) => x.w.toLowerCase() === 'e'));
   assert.ok(!note("That's a metal chain. Let's go!", "Sở hữu 's") && note("Tom's letter is here.", "Sở hữu 's"));
   // every English line of the talk-bearing sources: no unknown word, and nothing but the known names is called a name
-  const FILES = ['game/content.js', 'game/saga.js', 'core/saga.js', 'core/quests.js', 'game/village.js', 'game/quest.js', 'core/buddies.js', 'core/crowd.js', 'core/guests.js', 'core/homeplay.js', 'core/world.js', 'core/regions/lands.js', 'core/regions/village.js', 'core/regions/harbor.js', 'core/regions/forest.js', 'core/regions/isle.js', 'main.js', 'core/sea.js', 'core/grammar.js', 'core/grammar_units.js', 'core/landgames.js', 'core/net.js'];
+  const FILES = ['game/content.js', 'game/saga.js', 'core/saga.js', 'core/quests.js', 'game/village.js', 'game/quest.js', 'core/buddies.js', 'core/crowd.js', 'core/guests.js', 'core/homeplay.js', 'core/world.js', 'core/regions/lands.js', 'core/regions/village.js', 'core/regions/harbor.js', 'core/regions/forest.js', 'core/regions/isle.js', 'main.js', 'core/sea.js', 'core/grammar.js', 'core/grammar_79.js', 'core/grammar_units.js', 'core/landgames.js', 'core/net.js'];
   const lines = new Set();
   for (const f of FILES) for (const q of srcOf(f).matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)) {
     const t = (q[1] ?? q[2] ?? q[3]).replace(/\\'/g, "'").replace(/\\n/g, ' ').replace(/\$\{[^}]*\}/g, 'Tom').trim();

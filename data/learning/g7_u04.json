@@ -113,7 +113,9 @@
       "source": "vietjack"
     }
   ],
-  "grammar": [],
+  "grammar": [
+    "comparisons: like, different from, (not) as ... as (khung theo mục lục sách Global Success, câu trong game tự viết; chưa đối chiếu sách)"
+  ],
   "activities": {},
   "version": 1,
   "vocabulary_checked": false,

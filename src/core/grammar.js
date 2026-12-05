@@ -3,6 +3,7 @@
 // q: sentence with ___, options: forms of the same word, a: index of the right one, why: one-line Vietnamese reason.
 import { GRAMMAR_MORE, GRAMMAR_NOTES } from './grammar_units.js';
 import { GRAMMAR_EXTRA } from './grammar_extra.js';
+import { GRAMMAR_79, NOTES_79 } from './grammar_79.js';
 export const GRAMMAR = {
   g6_u01: [
     { q: 'My brother ___ to school by bike every day.', options: ['rides', 'ride', 'is riding'], a: 0, why: 'every day → hiện tại đơn; he/she/it thêm -s.' },
@@ -104,6 +105,9 @@ export const GRAMMAR = {
 Object.assign(GRAMMAR, GRAMMAR_MORE);      // (26/11, turn 63) Units 3-12 of grades 6 and 8: core/grammar_units.js
 // (01/12, review step 3.4) ten more sentences for each unit (core/grammar_extra.js): a land asks from twenty, not from the same ten
 for (const [id, more] of Object.entries(GRAMMAR_EXTRA)) GRAMMAR[id] = [...(GRAMMAR[id] || []), ...more];
+// (05/12, lượt 98) grades 7 and 9 (core/grammar_79.js): Units 3-12, ten more for Units 1-2, and the grammar card of every unit
+for (const [id, more] of Object.entries(GRAMMAR_79)) GRAMMAR[id] = [...(GRAMMAR[id] || []), ...more];
+Object.assign(GRAMMAR_NOTES, NOTES_79);
 /** The one-card note of a unit's grammar ({ name, vi, ex: [[en, vi], [en, vi]] }) or null when none is written. */
 export const noteFor = (grade, unit) => GRAMMAR_NOTES[`g${grade}_u${String(unit).padStart(2, '0')}`] || null;
 /** Levels whose owl gate also asks two grammar questions. */

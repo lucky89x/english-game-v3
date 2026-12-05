@@ -56,7 +56,7 @@
 
 (aa) **(lượt 89)** nhân vật và quái cách bé hơn 18 m (mức Vừa; 32 m ở mức Cao) không đổ bóng, lại gần dưới ngưỡng thì có lại (`render/cull.js cullShadows`, `QUALITY.castFar`); khi bàn mini game đang mở thì thế giới phía sau chỉ vẽ 4 lần mỗi giây (nó vốn đứng yên).
 
-(ab) **(lượt 90)** ngữ pháp: lớp 6 Unit 2–11 và lớp 8 Unit 1–12 có 20 câu mỗi Unit (các Unit khác 10 câu); bài thi mở map vẫn 4 từ + 3 câu điền dạng đúng + 3 câu "Which sentence is correct?" (ba câu chỉ khác dạng từ, không còn câu xáo trộn thứ tự từ), đạt 8/10; bài thi rút từ cả 20 câu.
+(ab) **(lượt 90)** ngữ pháp: lớp 6 Unit 2–11 và lớp 8 Unit 1–12 có 20 câu mỗi Unit (các Unit khác 10 câu); bài thi mở map vẫn 4 từ + 3 câu điền dạng đúng + 3 câu "Which sentence is correct?" (ba câu chỉ khác dạng từ, không còn câu xáo trộn thứ tự từ), đạt 8/10; bài thi rút từ cả 20 câu. **(lượt 98, 05/12)** lớp 7 và lớp 9 cũng có ngữ pháp đủ 12 Unit (`core/grammar_79.js`): Unit 3–12 mỗi Unit 20 câu tự viết, Unit 1–2 thêm 10 câu (thành 20), mỗi Unit một thẻ ghi nhớ; khung ngữ pháp lấy theo mục lục sách Global Success, CHƯA đối chiếu với sách thật; trước đó lớp 7, 9 từ Unit 3 trở đi không có câu ngữ pháp nào (bài thi, bài học, chữ rơi dạng ngữ pháp, khách tới thăm đều thiếu phần này).
 
 (ac) bảng "Chưa hiểu": tên của bé và tên nhân vật hiện là "tên riêng", không dịch; 12 trang "đọc bản vẽ cầu" cố ý không có lời Việt (là bài đọc).
 

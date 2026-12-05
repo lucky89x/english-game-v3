@@ -118,7 +118,9 @@
       "source": "vietjack"
     }
   ],
-  "grammar": [],
+  "grammar": [
+    "suggest / advise / recommend + V-ing or (that) + S + (should) + V (khung theo mục lục sách Global Success, câu trong game tự viết; chưa đối chiếu sách)"
+  ],
   "activities": {},
   "version": 1,
   "vocabulary_checked": false,
