@@ -10,7 +10,7 @@ export const OUTER = {
 // (30/11) "harbour houses are too sparse": ten more along the new lanes of the harbour town, doors facing the nearest road (found by a probe like the ring's).
 export const TOWN = {
   harbor: [[-22, -16, -0.59], [-40, -6, 0.2], [-22, 22, -2.16], [-44, -18, 2.55], [-34, -28, -0.59], [-20, -32, -0.49], [-32, 30, -2.16], [-52, -28, 1.57], [-40, 40, -2.26], [-52, 44, -2.55]]
-    .map(([x, z, yaw], i) => ({ file: FILES[(i + 1) % FILES.length], x, z, yaw, r: 3.3, scale: 1.2 })),
+    .map(([x, z, yaw], i) => (i === 4 ? { file: 'harbor_fish_shop_v02', x, z, yaw, r: 3.3, scale: 1.1 } : i === 7 ? { file: 'harbor_hut_v02', x, z, yaw, r: 3.3, scale: 1 } : { file: i % 2 ? 'harbor_house_yellow_v02' : 'harbor_house_blue_v02', x, z, yaw, r: 3.3, scale: 0.95 })),      // (06/12, turn 111) Tripo H1-H4: seaside town houses (the village's cottages before)
 };
 /** Every house of a map (ring and town). */
 export const housesOf = (name) => [...(OUTER[name] || []), ...(TOWN[name] || [])];

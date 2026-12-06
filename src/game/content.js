@@ -183,7 +183,12 @@ export const FRIENDS = {
   nova: { who: 'Nova', file: 'npc_nova_inventor_v01', mul: 1.15, at: [-5, 44, 2.6], region: 'city', role: 'keeper', lines: [] },
   bolt: { who: 'Bolt', file: 'npc_desert_smith_v01', at: [9, 46.4, 0], region: 'city', role: 'merchant', lines: ['Beep! Welcome, customer. Neon gear is on sale today.'] },
   luma: { who: 'Luma', file: 'npc_luma_dreamweaver_v01', mul: 1.15, at: [-5, 44, 2.6], region: 'dream', role: 'keeper', lines: [] },
-  dozy: { who: 'Dozy', file: 'npc_ben_merchant_v02', at: [9, 46.4, 0], region: 'dream', role: 'merchant', lines: ['Yawn… oh, hello! Starlight gear… very soft… very strong. Take a look.'] },
+  dozy: { who: 'Dozy', file: 'npc_tin_knight_v01', mul: 1.15, at: [9, 46.4, 0], region: 'dream', role: 'merchant', lines: ['Yawn… oh, hello! Starlight gear… very soft… very strong. Take a look.'] },
+  // (06/12, turn 111) fairy-tale people of the Dream Kingdom (Tripo J8-J11, folk tales without copyright): they only chat
+  ginger: { who: 'Ginger', file: 'npc_gingerbread_v01', mul: 1.15, at: [12, 35, -0.6], region: 'dream', lines: ['Run, run, as fast as you can! I am Ginger, the gingerbread man.', 'Nobody can catch me… but you can say hello!'] },
+  stella: { who: 'Stella', file: 'npc_star_godmother_v01', mul: 1.15, at: [-11, 36, 0.6], region: 'dream', lines: ['Hello, dear. I am Stella, the star fairy.', 'Make a wish on a star tonight, and read a good book before bed.'] },
+  ella: { who: 'Ella', file: 'npc_little_red_hood_v01', mul: 1.15, at: [-21, 29, 1.2], region: 'dream', lines: ['Hi! I am Ella. I am taking this basket of cakes to my grandma.', 'Stay on the road, and say hello to everyone you meet!'] },
+  lune: { who: 'Lune', file: 'npc_moon_rabbit_v01', mul: 1.15, at: [21, 29, -1.2], region: 'dream', lines: ['Hello! I am Lune, the moon rabbit.', 'On the moon I make sweet rice cakes. Look up at the moon tonight!'] },
   owl8: { who: 'Owl', file: 'npc_owl_v01', at: [-9, 52, 2.6], region: 'fairy', role: 'owl', lines: [] },
   owl9: { who: 'Owl', file: 'npc_owl_v01', at: [-8, 54, 2.6], region: 'volcano', role: 'owl', lines: [] },
   owl10: { who: 'Owl', file: 'npc_owl_v01', at: [-8, 54, 2.6], region: 'crystal', role: 'owl', lines: [] },

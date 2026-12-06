@@ -391,6 +391,8 @@ async function loadTreeModelsOnce(loadModel) {
       if (kind === 'autumn' && mat.map && mat.map.image) for (const [k2, paint] of [['oakg', 'green'], ['pink', 'pink']]) { try { const m2 = hi[1].clone(); m2.metalness = 0; m2.roughness = 0.9; m2.map = repaint(mat.map, paint); if (m2.color) m2.color.multiplyScalar(1.1); out[k2] = [hi[0], peek(windy(m2, wind)), lo ? lo[0] : hi[0]]; } catch (e) { /* no canvas: that kind stays a code tree */ } }
     } catch (e) { /* this kind stays a code tree */ }
   }
+  // (06/12, turn 111) Tripo L1: a real green oak in place of the autumn oak painted green (2 500 triangles, one file for near and far)
+  try { const g2 = await geoOf('tree_oak_v02'); if (g2) { const m3 = g2[1].clone(); m3.metalness = 0; m3.roughness = 0.9; if (m3.color) m3.color.multiplyScalar(1.1); out.oakg = [g2[0], peek(windy(m3, 0.014)), g2[0]]; } } catch (e) { /* the painted oak stays */ }
   return out;
 }
 /** Round, lumpy crowns drawn in code: only the fallback now, for a tree kind whose model file is missing. With `models` (loadTreeModels) every

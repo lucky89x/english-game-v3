@@ -282,10 +282,10 @@ const volcano = makeRegion({
 const HUB = 15, hubPts = (n = 25) => Array.from({ length: n }, (_, i) => { const a = i / (n - 1) * Math.PI * 2; return [+(Math.sin(a) * HUB).toFixed(1), +(Math.cos(a) * HUB + 4).toFixed(1)]; });
 const GEMS = [[46, -22, 9, 0x6ad8ff], [-48, -20, 8, 0xd08cff], [44, 32, 7, 0xff8ad8], [-44, 34, 7, 0x8affc8], [0, -44, 6, 0xb48cff], [14, 22, 4, 0x6ad8ff], [-14, 22, 4, 0xff8ad8], [22, -8, 4.5, 0x8affc8], [-22, -8, 4.5, 0xd08cff]];      // great crystals: [x, z, height, colour]
 const CRYSTAL_DECOR = [
-  D('vil_tent_v01', -12, 42, 0.6, 2.2), D('for_stall_willow_v01', 10, 38, 0, 1.8), D('harbor_crate_stack_v01', -6, 46, 0.4, 1.0), D('for_woodpile_v01', 14, 46, 0.3, 1.2), D('vil_campfire_logs_v01', 3, 42, 0, 1.2, 0.8),
+  D('crystal_miner_hut_v01', -12, 42, 0.6, 2.2, 0.8), D('for_stall_willow_v01', 10, 38, 0, 1.8), D('crystal_ore_pile_v01', -6, 46, 0.4, 1.0), D('crystal_scaffold_v01', 14, 46, 0.3, 1.2),      // (06/12, turn 111) Tripo K5, K8, K4 in place of the village tent, a crate stack and a woodpile D('vil_campfire_logs_v01', 3, 42, 0, 1.2, 0.8),
   D('for_cave_v01', -58, 6, 1.5, 4.2), D('for_cave_v01', 58, 4, -1.5, 4.2), D('@crystalgate', 0, -36, 0, 0), D('crystal_gate_v01', 0, -74, 0, 0), D('map3_chest_v01', 46, 28, -0.6, 0.6),
   D('nat_rock_c_v01', 28, 14, 1, 2.2), D('nat_rock_c_v01', -28, 14, 2, 2.2), D('nat_rock_c_v01', 30, -30, 0.4, 2.2), D('nat_rock_c_v01', -30, -30, 1.7, 2.2), D('nat_rock_c_v01', 20, 50, 2.6, 2.2), D('nat_rock_c_v01', -22, 52, 0.8, 2.2),
-  D('nat_rock_cluster_v01', 8, -24, 0.5, 1.4), D('nat_rock_cluster_v01', -8, -24, 1.5, 1.4), D('@gemlamp', -3, 52, 0, 0.3), D('@gemlamp', 3, 30, 0, 0.3), D('@gemlamp', -3, -30, 0, 0.3), D('@gemlamp', 30, 2, 0, 0.3), D('@gemlamp', -30, 2, 0, 0.3),      // (05/12, stage 5) miners' lamps with a glowing crystal, drawn in world/lands.js crystalArt
+  D('nat_rock_cluster_v01', 8, -24, 0.5, 1.4), D('nat_rock_cluster_v01', -8, -24, 1.5, 1.4), D('crystal_mine_cart_v01', 29, -4, 0.2, 0), D('crystal_mine_cart_v01', -34, -4, -0.3, 0), D('crystal_mine_cart_v01', 20, 32, 0.8, 0),      // (06/12) Tripo K2 at the MINE_CARTS places (the region's `carts` list is empty so world/lands.js draws no code cart; MINE_CARTS still makes them solid) D('@gemlamp', -3, 52, 0, 0.3), D('@gemlamp', 3, 30, 0, 0.3), D('@gemlamp', -3, -30, 0, 0.3), D('crystal_lamp_post_v01', 30, 2, 0, 0.3), D('crystal_lamp_post_v01', -30, 2, 0, 0.3),      // (05/12, stage 5) miners' lamps with a glowing crystal, drawn in world/lands.js crystalArt
 ];
 /** (29/11) "make the crystal cave a mine": loaded carts by the roads [x, z, turn]; rails, timber frames and lamps along the tunnels are drawn in world/lands.js. */
 const MINE_CARTS = [[29, -4, 0.2], [-34, -4, -0.3], [20, 32, 0.8]];
@@ -314,7 +314,7 @@ const crystal = makeRegion({
     h += 5 * smooth(84, 98, d);                     // the walls of the cave rise round the rim
     return Math.max(0.22, h);
   },
-  decor: CRYSTAL_DECOR, gems: GEMS, keepClear: clearOf(CRYSTAL_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: 4, r: 11 }, { x: 2, z: 42, r: 13 }, ...GEMS.map(([x, z, hgt]) => ({ x, z, r: hgt * 0.5 + 2 }))]), carts: MINE_CARTS, rockTint: 0x3a3550, lateSolids: [{ x: -3.7, z: -36, r: 0.9 }, { x: 3.7, z: -36, r: 0.9 }],      // (05/12) violet cave rock, no green moss; the pillars of the crystal arch
+  decor: CRYSTAL_DECOR, gems: GEMS, keepClear: clearOf(CRYSTAL_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: 4, r: 11 }, { x: 2, z: 42, r: 13 }, ...GEMS.map(([x, z, hgt]) => ({ x, z, r: hgt * 0.5 + 2 }))]), carts: [], rockTint: 0x3a3550, lateSolids: [{ x: -3.7, z: -36, r: 0.9 }, { x: 3.7, z: -36, r: 0.9 }],      // (05/12) violet cave rock, no green moss; the pillars of the crystal arch
   solids: [...blocks(MINE_CARTS.map(([x, z]) => [x, z, 1.1])), ...solidsOf(CRYSTAL_DECOR), ...blocks(GEMS.map(([x, z, hgt]) => [x, z, hgt * 0.28]))],
   scatter: [['nat_rock_a_v01', 70, 1.3], ['nat_rock_b_v01', 40, 1.2], ['map3_dune_rock_b_v01', 20, 1.2]],
 });
@@ -330,10 +330,12 @@ const TOWERS = [
 ];
 const CITY_DECOR = [      // (05/12, stage 5) '@citylamp': modern street lamps drawn in world/lands.js cityPark (old harbour lamps before)
   D('future_station_v01', 0, 63, Math.PI, 0), D('@citylamp', -4, 56, 0, 0.3), D('@citylamp', 4, 34, 0, 0.3), D('@citylamp', -4, 8, 0, 0.3), D('@citylamp', 4, -30, 0, 0.3),
-  D('@citylamp', 32, 44, 0, 0.3), D('@citylamp', -32, 44, 0, 0.3), D('@citylamp', 40, 10, 0, 0.3), D('@citylamp', -40, 10, 0, 0.3), D('@citylamp', 32, -42, 0, 0.3), D('@citylamp', -32, -42, 0, 0.3),
-  D('harbor_container_blue_v01', 50, 4, 0.3, 2.4), D('harbor_container_orange_v01', 53, 0, 1.2, 2.4), D('harbor_crane_v01', -56, 0, 0.8, 3.0, 0.4), D('harbor_crate_stack_v01', -48, 6, 0.4, 1.0),
-  D('nat_oak_a_v01', 14, -50, 0, 0.7), D('nat_oak_b_v01', -14, -50, 1, 0.7), D('nat_blossom_v01', 8, 20, 2, 0.6), D('nat_blossom_v01', -8, 20, 3, 0.6), D('yard_bench_v01', 6, 22, -1.2, 0.7), D('yard_bench_v01', -6, 22, 1.2, 0.7),
-  D('yard_flowerbed_v01', 10, 8, 0, 0.8), D('yard_flowerbed_v01', -10, 8, 0, 0.8), D('ev_scoreboard_v01', -12, 40, 0.5, 1.0),
+  D('@citylamp', 32, 44, 0, 0.3), D('@citylamp', -32, 44, 0, 0.3), D('city_streetlamp_v01', 40, 10, 0, 0.3), D('city_streetlamp_v01', -40, 10, 0, 0.3), D('city_streetlamp_v01', 32, -42, 0, 0.3), D('city_streetlamp_v01', -32, -42, 0, 0.3),
+  D('city_tram_v01', 50, 4, 0.3, 2.4), D('city_hovercar_v01', 53, 0, 1.2, 2.4), D('city_monorail_pillar_v01', -56, 0, 0.8, 3.0), D('city_vending_robot_v01', -48, 6, 0.4, 1.0),      // (06/12, turn 111) Tripo I5, I6, I12, I9 in place of the harbour's containers, crane and crates
+  D('nat_oak_a_v01', 14, -50, 0, 0.7), D('nat_oak_b_v01', -14, -50, 1, 0.7), D('nat_blossom_v01', 8, 20, 2, 0.6), D('nat_blossom_v01', -8, 20, 3, 0.6), D('city_planter_bench_v01', 6, 22, -1.2, 0.7), D('city_planter_bench_v01', -6, 22, 1.2, 0.7),
+  D('city_kiosk_food_v01', 10, 8, -Math.PI / 2, 0.8), D('yard_flowerbed_v01', -10, 8, 0, 0.8), D('city_kiosk_holo_v01', -12, 40, 0.5, 1.0),
+  // (06/12) Tripo I1-I4 stand where four outer glass towers of TOWERS were drawn (towerModels: world/lands.js skips them; their solids stay)
+  D('city_tower_terrace_v01', -52, 28, 0.2, 0, 0.55), D('city_dome_mall_v01', 52, 27, -1.4, 0, 0.6), D('city_tower_glass_v01', -52, -26, 0.4, 0, 0.65), D('city_tower_twist_v01', 52, -27, 0, 0, 0.82),
 ];
 const city = makeRegion({
   name: 'city', title: 'Future City', land: true, size: 200, playRadius: 82, seed: 20261204, trees: 0, rocks: 0, roughness: 0.12, ...DRY,
@@ -355,7 +357,7 @@ const city = makeRegion({
     P(2.8, [-36, 42], [-36, 14], [-36, -40]), P(2.8, [36, 42], [36, 14], [36, -40]), P(2.4, [-36, 14], [-46, 10]), P(2.4, [36, 14], [44, 10]),
   ],
   hills: (x, z, h) => Math.max(0.3, 0.5 + (h - 0.35) * 0.12 + 1.2 * gauss(Math.hypot(x, z + 60), 14)),      // a city is flat
-  decor: CITY_DECOR, towers: TOWERS, keepClear: clearOf(CITY_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: -12, r: 8 }, { x: 0, z: 46, r: 12 }]),
+  decor: CITY_DECOR, towers: TOWERS, towerModels: new Set(['-52,28', '52,27', '-52,-26', '52,-27']), keepClear: clearOf(CITY_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: -12, r: 8 }, { x: 0, z: 46, r: 12 }]),
   kiosks: [[9, 46, 0], [-8, 48, 0.2]],      // (29/11) the shop counters: futuristic kiosks, not the village's market stalls
   solids: [...solidsOf(CITY_DECOR), ...blocks(TOWERS.map(([x, z, w, d]) => [x, z, Math.max(w, d) * 0.62])), ...blocks([[0, -12, 4.2], [9, 46, 1.8], [-8, 48, 1.8]])],
   scatter: [],
@@ -365,10 +367,11 @@ const city = makeRegion({
 const STAR = [90, 162, 234, 306, 18].map((deg) => { const a = deg * Math.PI / 180; return [+(Math.cos(a) * 46).toFixed(1), +(-Math.sin(a) * 46).toFixed(1)]; });      // the five points of the star of roads; the first one is in the north
 const [S0, S1, S2, S3, S4] = STAR;
 const DREAM_DECOR = [
-  D('@dreamgate', 0, 52, 0, 0), D('star_castle_v01', 0, -84, 0, 0),      // (05/12, stage 5) a candy arch drawn in world/lands.js dreamArt (the forest's leafy arch before) D('for_portal_v01', 0, -50, 0, 0),
+  D('@dreamgate', 0, 52, 0, 0), D('dream_castle_pink_v01', 0, -84, 0, 0, 0.6),      // (05/12, stage 5) a candy arch drawn in world/lands.js dreamArt (the forest's leafy arch before) D('for_portal_v01', 0, -50, 0, 0),
   D('ev_lantern_star_v01', -4, 40, 0, 0.3), D('ev_lantern_star_v01', 4, 24, 1, 0.3), D('ev_lantern_star_v01', -4, 8, 2, 0.3), D('ev_lantern_star_v01', 4, -8, 3, 0.3), D('ev_lantern_star_v01', -4, -30, 1.5, 0.3),
   D('ev_lantern_star_v01', S1[0] + 3, S1[1], 0, 0.3), D('ev_lantern_star_v01', S4[0] - 3, S4[1], 0, 0.3), D('ev_lantern_star_v01', S2[0] - 3, S2[1] + 2, 0, 0.3), D('ev_lantern_star_v01', S3[0] + 3, S3[1] + 2, 0, 0.3),
-  D('ev_gift_box_v01', 20, 14, 0.4, 1.6, 4), D('ev_gift_box_v01', -22, 10, 1.2, 1.6, 4), D('ev_candy_bucket_v01', 14, -24, 0, 1.0, 3.5), D('ev_candy_bucket_v01', -16, -22, 1, 1.0, 3.5), D('ev_ghost_friendly_v01', -12, 44, 0.8, 0.5),
+  D('dream_toy_dragon_v01', 20, 14, -0.8, 1.6, 0.8), D('dream_rainbow_bridge_v01', -22, 10, 1.2, 1.6), D('dream_stall_sweets_v01', 14, -24, 0, 1.0),      // (06/12, turn 111) Tripo J7, J13, J4 in place of a gift box, a gift box and a candy bucket
+  D('dream_house_teapot_v01', -34, 2, 1.5, 0), D('dream_house_moon_v01', -28, -22, 0.8, 0), D('dream_stall_lanterns_v01', -8, 48, 0.2, 0),      // (06/12) Tripo J2, J3, J5 where the code drew a teapot, a moon house and the star kiosk (their solids stay in `solids` below) D('ev_candy_bucket_v01', -16, -22, 1, 1.0, 3.5), D('ev_ghost_friendly_v01', -12, 44, 0.8, 0.5),
   D('nat_blossom_v01', 30, 50, 0, 0.6), D('nat_blossom_v01', -30, 50, 1, 0.6), D('nat_blossom_v01', 52, 10, 2, 0.6), D('nat_blossom_v01', -52, 10, 3, 0.6), D('nat_autumn_v01', 34, -42, 0.3, 0.6), D('nat_autumn_v01', -34, -42, 1.3, 0.6),
   D('yard_bench_v01', 6, 4, -1.2, 0.7), D('yard_bench_v01', -6, 4, 1.2, 0.7),
 ];
@@ -397,7 +400,7 @@ const dream = makeRegion({
     h = 0.6 + (h - 0.35) * 0.3 + 0.8 * Math.max(0, Math.sin(d * 0.14 + 1)) * smooth(52, 70, d) + 1.6 * gauss(Math.hypot(x, z + 62), 13);
     return Math.max(0.25, h);
   },
-  decor: DREAM_DECOR, keepClear: clearOf(DREAM_DECOR, [{ x: 0, z: -60, r: 13 }, { x: 0, z: 0, r: 7 }, { x: 0, z: 46, r: 12 }]), kiosks: [[9, 46, 0, 'cupcake'], [-8, 48, 0.2, 'star']], cottages: DREAM_HOUSES, rockTint: 0xeadcff, lateSolids: [{ x: -3.9, z: 52, r: 0.7 }, { x: 3.9, z: 52, r: 0.7 }],      // (05/12) pastel rocks; the candy arch's two posts
+  decor: DREAM_DECOR, keepClear: clearOf(DREAM_DECOR, [{ x: 0, z: -60, r: 13 }, { x: 0, z: 0, r: 7 }, { x: 0, z: 46, r: 12 }]), kiosks: [[9, 46, 0, 'cupcake']], cottages: DREAM_HOUSES.filter((h) => h[3] !== 'teapot' && h[3] !== 'moon'), rockTint: 0xeadcff, lateSolids: [{ x: -3.9, z: 52, r: 0.7 }, { x: 3.9, z: 52, r: 0.7 }],      // (05/12) pastel rocks; the candy arch's two posts
   solids: [...blocks([[9, 46, 1.8], [-8, 48, 1.8], ...DREAM_HOUSES.map(([x, z]) => [x, z, 3.2])]), ...solidsOf(DREAM_DECOR), ...blocks([[0, 0, 2.6]])],
   scatter: [['ev_lantern_star_v01', 26, 1], ['ev_gift_box_v01', 16, 1.8], ['ev_candy_bucket_v01', 12, 1.8]],
 });

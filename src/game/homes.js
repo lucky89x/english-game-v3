@@ -78,7 +78,7 @@ function gardenDecor(h, tier, gh, models) {
   const g = new THREE.Group(), cfg = gardenOf({ garden: tier });
   for (let i = 0; i < cfg.veg; i++) { const o = vegBed(false), [dx, dz] = bedOffset(i), x = h.x + dx, z = h.z + dz; o.position.set(x, gh(x, z), z); g.add(o); }      // (21/11) the crops are planted by the child (cropsOf)
   for (let i = 0; i < cfg.flowers; i++) { const o = flowerBed(), [dx, dz] = flowerOffset(i), x = h.x + dx, z = h.z + dz; o.position.set(x, gh(x, z), z); g.add(o); }
-  for (let i = 0; i < cfg.trees; i++) { const x = h.x - 5.6, z = h.z + (i ? 3.2 : -3.2); const t = models.tree ? models.tree.clone(true) : null; if (t) { t.scale.setScalar(0.85); t.position.set(x, gh(x, z), z); t.traverse((c) => { if (c.isMesh) c.castShadow = true; }); g.add(t); } }
+  for (let i = 0; i < cfg.trees; i++) { const x = h.x - 5.6, z = h.z + (i ? 3.2 : -3.2); const t = models.tree ? models.tree.clone(true) : null; if (t) { t.scale.setScalar(0.72); t.position.set(x, gh(x, z), z); t.traverse((c) => { if (c.isMesh) c.castShadow = true; }); g.add(t); } }
   if (cfg.pond) { const x = h.x - 3.5, z = h.z; const w = new THREE.Mesh(new THREE.CircleGeometry(1.6, 24), new THREE.MeshStandardMaterial({ color: 0x4fc6e8, roughness: 0.15, transparent: true, opacity: 0.9 })); w.rotation.x = -Math.PI / 2; w.scale.set(1.3, 1, 1); w.position.set(x + 5.4, gh(x + 5.4, z) + 0.08, z + 2.6); g.add(w); }
   if (cfg.arch) { const x = h.x + PLOT.x1 - 0.1; for (const dz of [-PLOT.gate - 0.2, PLOT.gate + 0.2]) { const fl = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), M(0xff5a8a, 0.6)); fl.position.set(x - 0.3, gh(x, h.z + dz) + 1.9, h.z + dz); g.add(fl); } }
   return g;
@@ -276,7 +276,7 @@ export class Homes {
         else if (id === 'mailbox') o = mailbox();
         else if (id === 'garden_lamp') o = gardenLamp();
         else if (id === 'veg_patch' && this.api.models.garden) { o = this.api.models.garden.clone(true); o.scale.setScalar(0.75); }
-        else if (id === 'fruit_tree' && this.api.models.tree) { o = this.api.models.tree.clone(true); o.scale.setScalar(0.9); }
+        else if (id === 'fruit_tree' && this.api.models.tree) { o = this.api.models.tree.clone(true); o.scale.setScalar(0.76); }      // (06/12) Tripo L2 maple, 5.5 m tall in the file
         if (!o) continue;
         o.position.set(x, y, z);
         o.traverse((c) => { if (c.isMesh) c.castShadow = true; }); lot.yard.add(o);

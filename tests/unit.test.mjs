@@ -1204,6 +1204,11 @@ test('tripo batch: model files exist and are game-sized, the ember fox is a shop
     'npc_kit_boy_v01', 'npc_mai_girl_v01', 'chr_boy1_v01', 'npc_minh_boy_v01', 'npc_sora_girl_v01', 'npc_bella_girl_v01',      // (29/11) Tripo A1-A6
     'npc_tom_elder_v04', 'npc_sam_fisherman_v03', 'npc_ben_merchant_v03', 'npc_bram_blacksmith_v01', 'npc_rose_baker_v03', 'npc_mia_tailor_v02', 'npc_lily_druid_v03', 'npc_anna_bard_v03', 'npc_professor_v02', 'npc_herbalist_v02', 'npc_hana_orchard_v01',      // (06/12) Tripo đợt 2, F1-F11
     'desert_pyramid_big_v01', 'desert_pyramid_small_v01', 'desert_sphinx_v01', 'desert_obelisk_v01', 'desert_house_big_v01', 'desert_house_dome_v01', 'desert_house_tower_v01', 'desert_stall_spice_v01', 'desert_stall_rugs_v01', 'desert_stall_lamps_v01', 'desert_well_v01', 'desert_camel_v01', 'desert_palm_v01', 'mob_sand_scorpion_v02', 'npc_desert_elder_v02', 'npc_desert_merchant_v02',      // (06/12) Tripo đợt 2, G1-G16
+    'dream_house_teapot_v01', 'dream_house_moon_v01', 'dream_stall_sweets_v01', 'dream_stall_lanterns_v01', 'dream_rainbow_bridge_v01', 'dream_toy_dragon_v01', 'mob_cloud_ogre_v01', 'dream_castle_pink_v01', 'npc_gingerbread_v01', 'npc_moon_rabbit_v01', 'npc_star_godmother_v01', 'npc_little_red_hood_v01', 'npc_tin_knight_v01',      // J
+    'city_tower_glass_v01', 'city_tower_twist_v01', 'city_tower_terrace_v01', 'city_dome_mall_v01', 'city_tram_v01', 'city_hovercar_v01', 'city_kiosk_food_v01', 'city_kiosk_holo_v01', 'city_vending_robot_v01', 'city_streetlamp_v01', 'city_planter_bench_v01', 'city_monorail_pillar_v01',      // I
+    'harbor_house_blue_v02', 'harbor_house_yellow_v02', 'harbor_fish_shop_v02', 'harbor_hut_v02', 'harbor_palm_v02', 'harbor_shells_v01', 'harbor_rowboat_v02', 'harbor_crates_v02', 'harbor_lamp_v02',      // H
+    'crystal_mine_cart_v01', 'crystal_scaffold_v01', 'crystal_miner_hut_v01', 'crystal_lamp_post_v01', 'crystal_rail_turn_v01', 'crystal_ore_pile_v01',      // K
+    'tree_oak_v02', 'tree_maple_v02', 'tree_birch_v02', 'tree_pine_v02', 'crop_corn_v01', 'crop_cabbage_v01', 'crop_tomato_v01', 'crop_carrot_v01', 'flower_bush_pink_v01',      // L
     // (29/11) Tripo A7-A12, B1-B5, C1-C8, D1-D12 (E1-E16 keep the old names: home_sv_*, home_trophy, home_gm_* are checked by the home tests)
     'chr_hugh_boy_v01', 'npc_flora_fairy_v01', 'npc_brann_firewatcher_v01', 'npc_opal_miner_v01', 'npc_nova_inventor_v01', 'npc_luma_dreamweaver_v01',
     'boss_thorn_queen_v01', 'boss_magma_titan_v01', 'boss_crystal_dragon_v01', 'boss_iron_warden_v02', 'boss_lord_hush_v01',
@@ -2011,7 +2016,7 @@ test('review step 4.3: every land of maps 1-12 has a letter to read (two levels,
 test('review bug 19: every tree material drops the leaves between the camera and the hero; main.js tells the shader where the hero is', () => {
   const c = srcOf('world/common.js'), m = srcOf('main.js');
   assert.ok(c.includes('export const PEEK = { value: new THREE.Vector3() };') && c.includes('export function peek(mat)'));
-  assert.equal(c.split('peek(windy(').length - 1, 3, 'the two kinds of Tripo tree material and the trees drawn in code');
+  assert.equal(c.split('peek(windy(').length - 1, 4, 'the two kinds of Tripo tree material, the green Tripo oak (06/12) and the trees drawn in code');
   const body = c.slice(c.indexOf('export function peek(mat)'), c.indexOf('export function windy('));
   assert.ok(body.includes("key() + '|peek'"), 'its own program: three.js must not reuse the shader of a material without it');
   assert.ok(body.includes('if (prev) prev(sh, r);') && body.includes('sh.uniforms.uPeek = PEEK;'), 'chained after the paint and wind hooks, one shared uniform');
