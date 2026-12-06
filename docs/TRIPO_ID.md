@@ -60,7 +60,7 @@ Tài khoản Tripo Studio của anh, tạo bằng Tripo Studio MCP (HD v3.1). D�
 
 ## Đợt 2 (05–06/12): 76 mô hình nhóm F–L, CHƯA đưa vào game
 
-Tạo bằng Tripo Studio MCP: HD v3.1, vân 2K, Face limit theo dòng "Cài đặt" từng nhóm của `docs/YEU_CAU_MO_HINH_TRIPO_DOT2.md` (vật nhỏ ghi 8.000 thì đặt 20.000 vì HD không cho thấp hơn), kèm Negative prompt của đợt 1. Chưa gắn xương. File thô (đã nén meshopt, 0,6–1,4 MB) nằm ở `incoming/<tên file>.glb`. Cột dưới là **mã việc** (task): `tripo_get_model_task(task_id)` trả `model_ids`, rồi `tripo_get_model_asset` cho link tải (hết hạn sau 24 giờ). F11 lần gửi đầu hết hạn ở trạng thái chờ, không ra mô hình; mã dưới là lần gửi lại.
+Tạo bằng Tripo Studio MCP: HD v3.1, vân 2K, Face limit theo dòng "Cài đặt" từng nhóm của `docs/YEU_CAU_MO_HINH_TRIPO_DOT2.md` (vật nhỏ ghi 8.000 thì đặt 20.000 vì HD không cho thấp hơn), kèm Negative prompt của đợt 1. Chưa gắn xương. File thô (đã nén meshopt, 0,6–1,4 MB) nằm ở `incoming/<tên file>.glb`. Cột dưới là **mã việc** (task): `tripo_get_model_task(task_id)` trả `model_ids`, rồi `tripo_get_model_asset` cho link tải (hết hạn sau 24 giờ). F11 lần gửi đầu hết hạn ở trạng thái chờ, không ra mô hình; mã dưới là lần gửi lại. F6–F8 (Mia, Lily, Anna) lần 1 ra mặt trống (không mắt, miệng), đã tạo lại với câu lệnh thêm "cute face with big round dark brown eyes, eyebrows and a small smiling mouth clearly painted, rosy cheeks" và negative thêm "blank face, faceless". Gắn xương (`tripo_rig_model`, biped, bộ xương mặc định): Bram `01a2492e-c0e0-72f4-8db7-e63aad511fcb` → mô hình `01a2492e-f436-7d7c-b17a-e384c9a4535d`; Giáo sư `01a2492e-c30b-748d-b53b-f0e163546b2a` → `01a2492e-f549-7ebd-98cf-67ad3685abb0`; 9 người Làng còn lại CHƯA gắn (lệnh gắn xương bị hệ thống quyền của Claude Code chặn, chờ anh cho phép).
 
 | # | Tên file (`incoming/`) | Mã việc Tripo |
 |---|---|---|
@@ -69,9 +69,9 @@ Tạo bằng Tripo Studio MCP: HD v3.1, vân 2K, Face limit theo dòng "Cài đ�
 | F3 | `npc_ben_merchant_v03.glb` | `01a245b1-6ae6-7f3c-b647-e46d84d56f50` |
 | F4 | `npc_bram_blacksmith_v01.glb` | `01a245b1-96e1-7481-9df3-823a2e1395bd` |
 | F5 | `npc_rose_baker_v03.glb` | `01a245b1-9981-71a5-8720-81a67019de36` |
-| F6 | `npc_mia_tailor_v02.glb` | `01a245b1-9c1c-7627-abe0-6a7496336075` |
-| F7 | `npc_lily_druid_v03.glb` | `01a245b1-dd8e-7247-9be1-e4aa2c1a15ef` |
-| F8 | `npc_anna_bard_v03.glb` | `01a245b1-e07c-7a9f-941e-5f531329e1dc` |
+| F6 | `npc_mia_tailor_v02.glb` | `01a2492c-b21f-7390-a6b2-b3f2ae22c949` (lần 2; lần 1 `01a245b1-9c1c-7627-abe0-6a7496336075` mặt trống, bỏ) |
+| F7 | `npc_lily_druid_v03.glb` | `01a2492c-af23-7b56-82f2-45c623b4a6c5` (lần 2; lần 1 `01a245b1-dd8e-7247-9be1-e4aa2c1a15ef` mặt trống, bỏ) |
+| F8 | `npc_anna_bard_v03.glb` | `01a2492c-ac21-7511-bbdc-d01828656d10` (lần 2; lần 1 `01a245b1-e07c-7a9f-941e-5f531329e1dc` mặt trống, bỏ) |
 | F9 | `npc_professor_v02.glb` | `01a245b1-e35b-73cd-b63d-f044f5b4311a` |
 | F10 | `npc_herbalist_v02.glb` | `01a245b1-e64e-716f-8260-515bcf77f347` |
 | F11 | `npc_hana_orchard_v01.glb` | `01a24906-0a6c-7408-97a7-7490d71e3e37` |
