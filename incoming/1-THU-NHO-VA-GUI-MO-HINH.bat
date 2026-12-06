@@ -61,7 +61,11 @@ git diff --cached --quiet && (echo Khong co file moi nao trong thu muc incoming.
 git commit -m "Mo hinh moi trong incoming" || goto loi
 echo.
 echo [4/4] Day len GitHub...
+git push origin %NHANH% && goto daxong
+echo Tren GitHub vua co phan moi, lay ve roi gui lai...
+git pull --no-rebase --no-edit origin %NHANH% || goto loi
 git push origin %NHANH% || goto loi
+:daxong
 echo.
 echo ===== XONG =====
 echo Nhan cho Claude: "co mo hinh moi trong incoming", kem mo ta tung cai.
