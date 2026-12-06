@@ -57,3 +57,88 @@ Tài khoản Tripo Studio của anh, tạo bằng Tripo Studio MCP (HD v3.1). D�
 | E14 | `home_gm_starlamp_v01` | `01a22647-71c0-7650-9e4c-eee5531daee0` | — |
 | E15 | `home_gm_gemchest_v01` | `01a22648-661b-7a72-9f09-39f5a67f6523` | — |
 | E16 | `home_gm_robot_v01` | `01a22647-d88a-7424-be5d-da357385097f` | — |
+
+## Đợt 2 (05–06/12): 76 mô hình nhóm F–L (F1–F11, G1–G16 đã vào game, còn lại chưa)
+
+Tạo bằng Tripo Studio MCP: HD v3.1, vân 2K, Face limit theo dòng "Cài đặt" từng nhóm của `docs/YEU_CAU_MO_HINH_TRIPO_DOT2.md` (vật nhỏ ghi 8.000 thì đặt 20.000 vì HD không cho thấp hơn), kèm Negative prompt của đợt 1. Chưa gắn xương. File thô (đã nén meshopt, 0,6–1,4 MB) nằm ở `incoming/<tên file>.glb`. Cột dưới là **mã việc** (task): `tripo_get_model_task(task_id)` trả `model_ids`, rồi `tripo_get_model_asset` cho link tải (hết hạn sau 24 giờ). F11 lần gửi đầu hết hạn ở trạng thái chờ, không ra mô hình; mã dưới là lần gửi lại. F6–F8 (Mia, Lily, Anna) lần 1 ra mặt trống (không mắt, miệng), đã tạo lại với câu lệnh thêm "cute face with big round dark brown eyes, eyebrows and a small smiling mouth clearly painted, rosy cheeks" và negative thêm "blank face, faceless". Gắn xương (`tripo_rig_model`, biped, bộ xương mặc định): Bram `01a2492e-c0e0-72f4-8db7-e63aad511fcb` → mô hình `01a2492e-f436-7d7c-b17a-e384c9a4535d`; Giáo sư `01a2492e-c30b-748d-b53b-f0e163546b2a` → `01a2492e-f549-7ebd-98cf-67ad3685abb0`; 9 người còn lại gắn ngày 06/12 sau khi anh cho phép (mã việc → mô hình đã gắn): Tom `01a24934-cffe-774e-bd5d-1946592bdbbf` → `01a24934-f142-72aa-aa47-ccf31052ab63`; Sam `01a24934-d1c1-72ad-bf71-f46c913fecb7` → `01a24934-f239-7384-a9a7-9519696b8b73`; Ben `01a24934-d396-73b7-9692-020a998a9e0a` → `01a24934-fd63-76ef-b355-6acd31cd7dd4`; Rose `01a24934-d557-730c-b309-c8f464bb18d1` → `01a24935-0035-70c4-a26a-5e73a2107203`; Hazel `01a24934-dd2a-7ebc-8b41-acc2d26d051d` → `01a24935-0c8d-74c4-8246-2afdce29a922`; Hana `01a24934-dee6-7598-a085-6ae9e204cece` → `01a24935-3f55-7447-8975-2079a501e280`; Anna `01a24934-e0e4-7dfb-bf5f-96c4cf927db4` → `01a24935-0edc-763e-8849-46ee334a41f8`; Lily `01a24934-e2aa-7889-b6fa-6e9b8e2b9837` → `01a24935-5473-77c8-b307-b9ff2bc22cb9`; Mia `01a24934-e4a6-7c4e-b5e2-c65aba408779` → `01a24935-1f45-7db1-911a-be98ca7a6751`. Cả 11 đã qua `rig_girl.py` vào `assets/models/` (cùng tên file).
+
+| # | Tên file (`incoming/`) | Mã việc Tripo |
+|---|---|---|
+| F1 | `npc_tom_elder_v04.glb` | `01a245b1-471b-7390-9cf4-3ac0e23306ec` |
+| F2 | `npc_sam_fisherman_v03.glb` | `01a245b1-67ec-7f1d-9c46-32fcd955cad8` |
+| F3 | `npc_ben_merchant_v03.glb` | `01a245b1-6ae6-7f3c-b647-e46d84d56f50` |
+| F4 | `npc_bram_blacksmith_v01.glb` | `01a245b1-96e1-7481-9df3-823a2e1395bd` |
+| F5 | `npc_rose_baker_v03.glb` | `01a245b1-9981-71a5-8720-81a67019de36` |
+| F6 | `npc_mia_tailor_v02.glb` | `01a2492c-b21f-7390-a6b2-b3f2ae22c949` (lần 2; lần 1 `01a245b1-9c1c-7627-abe0-6a7496336075` mặt trống, bỏ) |
+| F7 | `npc_lily_druid_v03.glb` | `01a2492c-af23-7b56-82f2-45c623b4a6c5` (lần 2; lần 1 `01a245b1-dd8e-7247-9be1-e4aa2c1a15ef` mặt trống, bỏ) |
+| F8 | `npc_anna_bard_v03.glb` | `01a2492c-ac21-7511-bbdc-d01828656d10` (lần 2; lần 1 `01a245b1-e07c-7a9f-941e-5f531329e1dc` mặt trống, bỏ) |
+| F9 | `npc_professor_v02.glb` | `01a245b1-e35b-73cd-b63d-f044f5b4311a` |
+| F10 | `npc_herbalist_v02.glb` | `01a245b1-e64e-716f-8260-515bcf77f347` |
+| F11 | `npc_hana_orchard_v01.glb` | `01a24906-0a6c-7408-97a7-7490d71e3e37` |
+| G1 | `desert_pyramid_big.glb` | `01a24906-0dbd-70c5-ab8c-6ac204457d1d` |
+| G2 | `desert_pyramid_small.glb` | `01a24906-10c8-7318-90b4-e186d2c84e19` |
+| G3 | `desert_sphinx.glb` | `01a24906-13d7-7654-8597-e689bd08976b` |
+| G4 | `desert_obelisk.glb` | `01a24906-1691-7066-a9d8-e18c0284902f` |
+| G5 | `mob_sand_scorpion_v02.glb` | `01a24906-1983-780e-99ed-f616e1941ba7` |
+| G6 | `desert_house_big.glb` | `01a24906-1c9d-74ed-95de-55e6233a39a0` |
+| G7 | `desert_house_dome.glb` | `01a24906-1fce-7f3f-b4dc-8e50443549f6` |
+| G8 | `desert_house_tower.glb` | `01a24906-22b2-795e-88f0-d1a01d7df6a5` |
+| G9 | `desert_stall_spice.glb` | `01a24908-65d2-76af-ae68-cd02a799dcb4` |
+| G10 | `desert_stall_rugs.glb` | `01a24908-68c8-72e1-bd1c-44cdfd94bef1` |
+| G11 | `desert_stall_lamps.glb` | `01a24908-6b75-7c25-b0ea-5d33be673ec4` |
+| G12 | `desert_well.glb` | `01a24908-6e6d-7d0e-90fb-ca14de6e8ce7` |
+| G13 | `desert_camel.glb` | `01a24908-716a-74ac-bf4a-8ad7ec1031d2` |
+| G14 | `desert_palm.glb` | `01a24908-7470-758b-853c-0bc4c307cb75` |
+| G15 | `npc_desert_elder_v02.glb` | `01a24909-8b13-70be-a93c-ef271cd66b88` |
+| G16 | `npc_desert_merchant_v02.glb` | `01a24909-8df1-7391-933c-799a83b302a2` |
+| H1 | `harbor_house_blue.glb` | `01a24917-4e6b-7931-b14e-c680fc1ddc3d` |
+| H2 | `harbor_house_yellow.glb` | `01a24917-512b-72f8-b229-0a1731a2ab0e` |
+| H3 | `harbor_fish_shop.glb` | `01a24917-558f-7cd0-a073-260fd1488b08` |
+| H4 | `harbor_hut.glb` | `01a24917-5876-7691-bffb-ea1c28174b98` |
+| H5 | `harbor_palm.glb` | `01a24917-5b2e-7965-a4c4-5fdf4e399ce4` |
+| H6 | `harbor_shells.glb` | `01a24917-5de5-73ca-a98e-5a2f0f4fdc2f` |
+| H7 | `harbor_rowboat.glb` | `01a24917-60a1-7298-b15e-da747bb2b0ba` |
+| H8 | `harbor_crates.glb` | `01a24917-6356-7bbf-9760-e7c9a41ec07e` |
+| H9 | `harbor_lamp.glb` | `01a2491a-2210-7a27-941a-ced2a8a10b8b` |
+| H10 | `harbor_fish_school.glb` | `01a2491a-24fc-723a-8ec3-cdb56a0511b5` |
+| I1 | `city_tower_glass.glb` | `01a24912-c81e-7af4-953a-430c31abd361` |
+| I2 | `city_tower_twist.glb` | `01a24912-cacb-7516-881a-d837f6d1cea6` |
+| I3 | `city_tower_terrace.glb` | `01a24912-cda6-7d6e-9704-c9d90801845c` |
+| I4 | `city_dome_mall.glb` | `01a24912-d0bc-71b8-a228-229f7a6bcafd` |
+| I5 | `city_tram.glb` | `01a24912-d36f-7444-a02b-5c05a9242cdc` |
+| I6 | `city_hovercar.glb` | `01a24914-6a76-761f-b16e-e56c5c54de42` |
+| I7 | `city_kiosk_food.glb` | `01a24914-6d71-7a7e-8669-56665351fbbe` |
+| I8 | `city_kiosk_holo.glb` | `01a24914-7056-7423-a655-31188442f681` |
+| I9 | `city_vending_robot.glb` | `01a24914-731a-7133-b2f3-b38189303039` |
+| I10 | `city_streetlamp.glb` | `01a24914-75e2-71bc-b9b5-51854014ea4b` |
+| I11 | `city_planter_bench.glb` | `01a24914-787d-7cb7-b659-9096c65f4e33` |
+| I12 | `city_monorail_pillar.glb` | `01a24917-4b4b-7e01-b106-a40f0ee46520` |
+| J2 | `dream_house_teapot.glb` | `01a24910-91f9-7dc4-be8b-2c940a208973` |
+| J3 | `dream_house_moon.glb` | `01a24910-95c2-7a22-a2b0-1e59b4a68d9e` |
+| J4 | `dream_stall_sweets.glb` | `01a24910-98c9-7913-8a84-8738ef94edd3` |
+| J5 | `dream_stall_lanterns.glb` | `01a24910-9b84-7540-ad41-95bfc81d76aa` |
+| J6 | `dream_giant_cloud.glb` | `01a24910-9e75-7282-9723-bce26f58d032` |
+| J7 | `dream_toy_dragon.glb` | `01a24910-a13a-7eb7-b122-99f36fb276b2` |
+| J8 | `npc_gingerbread_v01.glb` | `01a24910-a464-7079-903c-4ee766baffee` |
+| J9 | `npc_moon_rabbit_v01.glb` | `01a24910-a729-7806-9089-cd7dbc6d1424` |
+| J10 | `npc_star_godmother_v01.glb` | `01a24910-aa2b-7617-a74d-5f23e344ac91` |
+| J11 | `npc_little_red_hood_v01.glb` | `01a24912-bf5d-7803-a604-a316785f850f` |
+| J12 | `npc_tin_knight_v01.glb` | `01a24912-c24e-7bc1-b127-20ec65ab7eed` |
+| J13 | `dream_rainbow_bridge.glb` | `01a24912-c540-76c6-ba05-8a5a56022385` |
+| K2 | `crystal_mine_cart.glb` | `01a2491a-27be-7189-a79a-799b98b7a50b` |
+| K4 | `crystal_scaffold.glb` | `01a2491a-2ab2-79cb-ab40-95eee57ae760` |
+| K5 | `crystal_miner_hut.glb` | `01a2491a-2d9b-726b-b3a4-9bcd07b4173c` |
+| K6 | `crystal_lamp_post.glb` | `01a2491a-3092-7591-8d0b-6202b0edb277` |
+| K7 | `crystal_rail_turn.glb` | `01a2491a-3469-7aef-9944-4904b4c4554a` |
+| K8 | `crystal_ore_pile.glb` | `01a2491a-375c-761f-b130-8e1aa3602831` |
+| L1 | `tree_oak_v02.glb` | `01a2491a-3a4f-7487-b334-1563dec983fb` |
+| L2 | `tree_maple_v02.glb` | `01a2491c-b766-7740-8b74-d4e0a3307fc5` |
+| L3 | `tree_birch_v02.glb` | `01a2491c-ba83-79cc-9a56-2b69f519a7c0` |
+| L4 | `tree_pine_v02.glb` | `01a2491c-bd86-796b-ad2e-674d2076b068` |
+| L5 | `crop_corn.glb` | `01a2491c-c276-7db6-a1ba-06310a717eea` |
+| L6 | `crop_cabbage.glb` | `01a2491c-c52e-7d5b-8c3b-276d0e936e7b` |
+| L7 | `crop_tomato.glb` | `01a2491c-c848-761b-8ede-4c1643bfc81b` |
+| L8 | `crop_carrot.glb` | `01a2491c-cb2a-7c1b-9b07-04d7255bd937` |
+| L9 | `flower_bush_pink.glb` | `01a2491c-ce19-7232-8aa0-186de21ddb1e` |
+
+Nhóm G (06/12, lượt 110): G16 lần 1 mặt trống, tạo lại `01a2496b-53b0-7020-82f0-e534ac95f863` → mô hình `01a2496c-8dd6-7d79-9da6-3ce2f4eab3a2` (thay mã G16 ở bảng trên). Gắn xương: G15 già làng (trong game là Omar) `01a2496b-5112-7de4-bab9-a4ba298b76fb` → `01a2496b-7f5d-7a35-b61b-977e02702287`; G16 thương nhân nữ (trong game là Zara) `01a24972-7c19-7cb4-9384-34a9f250c8d1` → `01a24972-aef5-7bbb-88dd-bf757d25d0df`.

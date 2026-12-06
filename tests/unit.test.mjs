@@ -1202,6 +1202,8 @@ import { PETS as TRIPO_PETS, buyPet as tripoBuy } from '../src/core/pet.js';
 test('tripo batch: model files exist and are game-sized, the ember fox is a shop pet', () => {
   for (const f of ['mob_golem_lava', 'mob_mushroom_giant', 'mob_treant_elder', 'pet_ember_v01', 'pet_puppy_v01', 'pet_kitten_v01', 'chr_girl1_v01', 'chr_girl2_v01',
     'npc_kit_boy_v01', 'npc_mai_girl_v01', 'chr_boy1_v01', 'npc_minh_boy_v01', 'npc_sora_girl_v01', 'npc_bella_girl_v01',      // (29/11) Tripo A1-A6
+    'npc_tom_elder_v04', 'npc_sam_fisherman_v03', 'npc_ben_merchant_v03', 'npc_bram_blacksmith_v01', 'npc_rose_baker_v03', 'npc_mia_tailor_v02', 'npc_lily_druid_v03', 'npc_anna_bard_v03', 'npc_professor_v02', 'npc_herbalist_v02', 'npc_hana_orchard_v01',      // (06/12) Tripo đợt 2, F1-F11
+    'desert_pyramid_big_v01', 'desert_pyramid_small_v01', 'desert_sphinx_v01', 'desert_obelisk_v01', 'desert_house_big_v01', 'desert_house_dome_v01', 'desert_house_tower_v01', 'desert_stall_spice_v01', 'desert_stall_rugs_v01', 'desert_stall_lamps_v01', 'desert_well_v01', 'desert_camel_v01', 'desert_palm_v01', 'mob_sand_scorpion_v02', 'npc_desert_elder_v02', 'npc_desert_merchant_v02',      // (06/12) Tripo đợt 2, G1-G16
     // (29/11) Tripo A7-A12, B1-B5, C1-C8, D1-D12 (E1-E16 keep the old names: home_sv_*, home_trophy, home_gm_* are checked by the home tests)
     'chr_hugh_boy_v01', 'npc_flora_fairy_v01', 'npc_brann_firewatcher_v01', 'npc_opal_miner_v01', 'npc_nova_inventor_v01', 'npc_luma_dreamweaver_v01',
     'boss_thorn_queen_v01', 'boss_magma_titan_v01', 'boss_crystal_dragon_v01', 'boss_iron_warden_v02', 'boss_lord_hush_v01',
@@ -1654,7 +1656,7 @@ test('character sizes: children and grown-ups at even heights', () => {
   const tall = (f) => { const b = sread(new URL(`../assets/models/${f}.glb`, import.meta.url)), j = JSON.parse(b.slice(20, 20 + b.readUInt32LE(12)).toString()); let lo = 1e9, hi = -1e9; for (const m of j.meshes) for (const p of m.primitives) { const a = j.accessors[p.attributes.POSITION]; lo = Math.min(lo, a.min[1]); hi = Math.max(hi, a.max[1]); } return hi - lo; };
   for (const [f, [h]] of Object.entries(SFIT)) assert.ok(Math.abs(tall(f) - h) < 0.03, `${f} is ${tall(f).toFixed(2)} m, the table says ${h}`);
   for (const f of ['chr_hero_v01', 'chr_girl1_v01', 'chr_girl2_v01', 'chr_boy1_v01', 'npc_kit_boy_v01', 'npc_mai_girl_v01']) { const h = tall(f) * ssizeOf(f); assert.ok(h > 1.5 && h < 1.65, `${f} stands ${h.toFixed(2)} m`); }
-  for (const f of ['npc_desert_elder_v01', 'npc_desert_guide_v01', 'npc_desert_merchant_v01', 'npc_desert_smith_v01', 'npc_tom_elder_v03', 'npc_sam_fisherman_v02']) { const h = tall(f) * ssizeOf(f); assert.ok(h > 1.62 && h < 1.85, `${f} stands ${h.toFixed(2)} m`); }
+  for (const f of ['npc_desert_elder_v01', 'npc_desert_guide_v01', 'npc_desert_merchant_v01', 'npc_desert_smith_v01', 'npc_tom_elder_v04', 'npc_sam_fisherman_v03', 'npc_ben_merchant_v03', 'npc_bram_blacksmith_v01', 'npc_professor_v02', 'npc_hana_orchard_v01', 'npc_desert_elder_v02', 'npc_desert_merchant_v02']) { const h = tall(f) * ssizeOf(f); assert.ok(h > 1.62 && h < 1.85, `${f} stands ${h.toFixed(2)} m`); }
 });
 
 // (30/11) the owner's six Tripo models from incoming/: shrunk game files exist and stay light (the raw 15-60 MB files stay in incoming/, out of the app)

@@ -153,16 +153,16 @@ export const BRIDGE_SPOTS = { rope: [7, 43.5], chain: [10.5, 36.6], log: [-6, 36
 // Friends in the Starter Village (original lines, simple English for every grade).
 export const FRIENDS = {
   // (24/11) two new people from the user's designs: the professor by the Village Hall (opens the word book) and the herbalist at the forest camp (potions)
-  professor: { who: 'Professor Finn', file: 'npc_village_professor', at: [-4.6, -16, 0.35], region: 'village', role: 'book', lines: ['Good day! I am Professor Finn. I love words.', 'Open my word book and read the new words aloud. A good reader is a good explorer!'] },
-  herbalist: { who: 'Hazel', file: 'npc_forest_herbalist', at: [-29.5, 50.5, 0.7], region: 'forest', shop: 'healer', lines: ['Hello, traveller! I am Hazel, the forest herbalist.'] },
+  professor: { who: 'Professor Finn', file: 'npc_professor_v02', mul: 1.15, at: [-4.6, -16, 0.35], region: 'village', role: 'book', lines: ['Good day! I am Professor Finn. I love words.', 'Open my word book and read the new words aloud. A good reader is a good explorer!'] },
+  herbalist: { who: 'Hazel', file: 'npc_herbalist_v02', mul: 1.15, at: [-29.5, 50.5, 0.7], region: 'forest', shop: 'healer', lines: ['Hello, traveller! I am Hazel, the forest herbalist.'] },
   greengrocer: { who: 'Poppy', file: 'npc_lily_druid_v02', tint: { hair: '#f0b030', top: '#e8603a', bottom: '#fff0d0' }, at: [-9.4, 24.8, Math.PI / 2], region: 'village', role: 'produce', lines: ['Hello! I am Poppy. I sell fruit and vegetables.', 'Fresh apples, sweet oranges and green cabbages! Take a look.'] },
-  forge: { who: 'Bram', file: 'npc_forge_blacksmith_v01', at: [6.2, -13.4, -0.5], shop: 'forge', lines: ['Clang, clang! I am Bram, the blacksmith. What would you like?'] },
-  lily: { who: 'Lily', file: 'npc_lily_druid_v02', tint: { hair: '#e0702c', top: '#8cc25a', bottom: '#f0e6cc' }, at: [-12.5, 26.5, 1.2], lines: ['Hi! I am Lily. I look after the plants.', 'The flowers are happy today. Can you smell them?'] },
-  rose: { who: 'Rose', file: 'npc_rose_baker_v02', tint: { hair: '#ee8a94', top: '#fbf6ec', bottom: '#c8352e' }, at: [5.8, -8.6, 0.6], shop: 'rose', lines: ['Hello! I am Rose. My bread is warm and soft. What would you like?'] },
-  mia: { who: 'Mia', file: 'npc_mia_tailor_v01', tint: { hair: '#8a3d2a', top: '#f4ead8', bottom: '#7a4ab0' }, at: [9.5, 21.2, Math.PI], lines: ['Hi! I am Mia, the tailor. I make clothes and jewellery.', 'Come to the front of my stall and press E to try things on!'] },
+  forge: { who: 'Bram', file: 'npc_bram_blacksmith_v01', mul: 1.15, at: [6.2, -13.4, -0.5], shop: 'forge', lines: ['Clang, clang! I am Bram, the blacksmith. What would you like?'] },
+  lily: { who: 'Lily', file: 'npc_lily_druid_v03', mul: 1.15, at: [-12.5, 26.5, 1.2], lines: ['Hi! I am Lily. I look after the plants.', 'The flowers are happy today. Can you smell them?'] },
+  rose: { who: 'Rose', file: 'npc_rose_baker_v03', mul: 1.15, at: [5.8, -8.6, 0.6], shop: 'rose', lines: ['Hello! I am Rose. My bread is warm and soft. What would you like?'] },
+  mia: { who: 'Mia', file: 'npc_mia_tailor_v02', mul: 1.15, at: [9.5, 21.2, Math.PI], lines: ['Hi! I am Mia, the tailor. I make clothes and jewellery.', 'Come to the front of my stall and press E to try things on!'] },
   // (26/11) maps 4-7: in each land a keeper who tells its story and gives the daily word lesson, a merchant, and the owl (the review and the exam of that land)
-  zara: { who: 'Zara', file: 'npc_desert_elder_v01', at: [-4, 36, 2.6], region: 'desert', role: 'keeper', lines: [] },
-  omar: { who: 'Omar', file: 'npc_desert_merchant_v01', at: [6.5, 34.4, 0], region: 'desert', role: 'merchant', lines: ['Welcome, traveller! Good blades and cool water. Take a look!'] },
+  zara: { who: 'Zara', file: 'npc_desert_merchant_v02', mul: 1.15, at: [-4, 36, 2.6], region: 'desert', role: 'keeper', lines: [] },
+  omar: { who: 'Omar', file: 'npc_desert_elder_v02', mul: 1.15, at: [6.5, 34.4, 0], region: 'desert', role: 'merchant', lines: ['Welcome, traveller! Good blades and cool water. Take a look!'] },
   bjorn: { who: 'Bjorn', file: 'npc_forge_blacksmith_v01', at: [-5, 34, 2.4], region: 'mountain', role: 'keeper', lines: [] },
   greta: { who: 'Greta', file: 'npc_forest_herbalist', at: [9, 26.4, 0], region: 'mountain', role: 'merchant', lines: ['Come in from the cold! I have warm armour and hot soup.'] },
   ada: { who: 'Professor Ada', file: 'npc_village_professor', at: [-5, 36, 2.6], region: 'ruins', role: 'keeper', lines: [] },
@@ -189,7 +189,7 @@ export const FRIENDS = {
   owl10: { who: 'Owl', file: 'npc_owl_v01', at: [-8, 54, 2.6], region: 'crystal', role: 'owl', lines: [] },
   owl11: { who: 'Owl', file: 'npc_owl_v01', at: [8, 56, 3.6], region: 'city', role: 'owl', lines: [] },
   owl12: { who: 'Owl', file: 'npc_owl_v01', at: [8, 56, 3.6], region: 'dream', role: 'owl', lines: [] },
-  anna: { who: 'Anna', file: 'npc_anna_bard_v02', tint: { hair: '#6b3a1e', top: '#3f6fc6', bottom: '#f4efe6' }, at: [-3.6, 7.6, 0.9], lines: ['Hi, I am Anna! I love singing in the square.', 'Listen… the river sings too. La la la!'] },
+  anna: { who: 'Anna', file: 'npc_anna_bard_v03', mul: 1.15, at: [-3.6, 7.6, 0.9], lines: ['Hi, I am Anna! I love singing in the square.', 'Listen… the river sings too. La la la!'] },
 };
 
 // Opening story (18/11: "a story introduction when a child first starts"). Original text; read aloud like every
