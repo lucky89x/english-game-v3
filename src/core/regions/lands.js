@@ -212,6 +212,7 @@ const FAIRY_DECOR = [
   D('nat_blossom_v01', 40, -30, 0.9, 0.6), D('nat_blossom_v01', -40, -30, 2.2, 0.6), D('nat_blossom_v01', 6, -34, 0.3, 0.6), D('nat_blossom_v01', -6, -34, 1.3, 0.6),
   D('nat_mushroom_group_v01', 20, 22, 0, 1.2, 4), D('nat_mushroom_group_v01', -34, 12, 1, 1.2, 4), D('nat_mushroom_group_v01', 34, -12, 2, 1.2, 4), D('yard_flowerbed_v01', 4, 40, 0, 0.8), D('yard_flowerbed_v01', -5, 42, 1.57, 0.8),
   D('vil_lantern_hang_v01', -3, 44, 0, 0.3), D('vil_lantern_hang_v01', 3, 22, 0, 0.3), D('vil_lantern_hang_v01', -3, -26, 0, 0.3), D('yard_bench_v01', 6, 36, -1.2, 0.7),
+  ...[[9, 42], [10.4, 43.2], [9.2, 44.4], [11.6, 41.8], [11.2, 44.9], [-9.5, 45], [-10.8, 46.2], [-11.9, 44.8], [-10.2, 47.4]].map(([x, z], i) => D('flower_sunflower_v01', x, z, i * 1.3, 0, 0.9 + (i % 3) * 0.08)),      // (06/12, turn 112) Tripo L10 sunflowers in two clumps by the flowerbeds
 ];
 const fairy = makeRegion({
   name: 'fairy', title: 'Fairy Isle', land: true, size: 200, playRadius: 82, seed: 20261201, trees: 150, rocks: 30, treeMix: [0.7, 0.95], roughness: 0.4, ...DRY, rolling: 2.4,
@@ -283,7 +284,8 @@ const HUB = 15, hubPts = (n = 25) => Array.from({ length: n }, (_, i) => { const
 const GEMS = [[46, -22, 9, 0x6ad8ff], [-48, -20, 8, 0xd08cff], [44, 32, 7, 0xff8ad8], [-44, 34, 7, 0x8affc8], [0, -44, 6, 0xb48cff], [14, 22, 4, 0x6ad8ff], [-14, 22, 4, 0xff8ad8], [22, -8, 4.5, 0x8affc8], [-22, -8, 4.5, 0xd08cff]];      // great crystals: [x, z, height, colour]
 const CRYSTAL_DECOR = [
   D('crystal_miner_hut_v01', -12, 42, 0.6, 2.2, 0.8), D('for_stall_willow_v01', 10, 38, 0, 1.8), D('crystal_ore_pile_v01', -6, 46, 0.4, 1.0), D('crystal_scaffold_v01', 14, 46, 0.3, 1.2),      // (06/12, turn 111) Tripo K5, K8, K4 in place of the village tent, a crate stack and a woodpile D('vil_campfire_logs_v01', 3, 42, 0, 1.2, 0.8),
-  D('for_cave_v01', -58, 6, 1.5, 4.2), D('for_cave_v01', 58, 4, -1.5, 4.2), D('@crystalgate', 0, -36, 0, 0), D('crystal_gate_v01', 0, -74, 0, 0), D('map3_chest_v01', 46, 28, -0.6, 0.6),
+  D('for_cave_v01', -58, 6, 1.5, 4.2), D('crystal_mine_entrance_v01', 58, 4, -1.57, 4.2),      // (06/12, turn 112) Tripo K1 mine entrance at the East Mine (was a second cave mouth)
+  D('crystal_mushroom_house_v01', -26, 40, 0.3, 0), D('crystal_cluster_round_v01', 6, 30, 0, 0), D('crystal_cluster_round_v01', -6, 26, 1, 0), D('crystal_cluster_round_v01', 34, 10, 2, 0, 0.8), D('crystal_cluster_round_v01', -34, 0, 0.5, 0, 0.8), D('crystal_cluster_round_v01', 20, -20, 1.2, 0, 1.2), D('crystal_cluster_round_v01', -20, -22, 2, 0, 1.2), D('crystal_cluster_round_v01', 6, -30, 0.7, 0, 0.7), D('crystal_cluster_round_v01', -30, 32, 1.5, 0),      // (06/12, turn 112) Tripo crystal mushroom house and round crystal clusters; solids in lateSolids so the seeded rocks keep their places D('@crystalgate', 0, -36, 0, 0), D('crystal_gate_v01', 0, -74, 0, 0), D('map3_chest_v01', 46, 28, -0.6, 0.6),
   D('nat_rock_c_v01', 28, 14, 1, 2.2), D('nat_rock_c_v01', -28, 14, 2, 2.2), D('nat_rock_c_v01', 30, -30, 0.4, 2.2), D('nat_rock_c_v01', -30, -30, 1.7, 2.2), D('nat_rock_c_v01', 20, 50, 2.6, 2.2), D('nat_rock_c_v01', -22, 52, 0.8, 2.2),
   D('nat_rock_cluster_v01', 8, -24, 0.5, 1.4), D('nat_rock_cluster_v01', -8, -24, 1.5, 1.4), D('crystal_mine_cart_v01', 29, -4, 0.2, 0), D('crystal_mine_cart_v01', -34, -4, -0.3, 0), D('crystal_mine_cart_v01', 20, 32, 0.8, 0),      // (06/12) Tripo K2 at the MINE_CARTS places (the region's `carts` list is empty so world/lands.js draws no code cart; MINE_CARTS still makes them solid) D('@gemlamp', -3, 52, 0, 0.3), D('@gemlamp', 3, 30, 0, 0.3), D('@gemlamp', -3, -30, 0, 0.3), D('crystal_lamp_post_v01', 30, 2, 0, 0.3), D('crystal_lamp_post_v01', -30, 2, 0, 0.3),      // (05/12, stage 5) miners' lamps with a glowing crystal, drawn in world/lands.js crystalArt
 ];
@@ -314,7 +316,7 @@ const crystal = makeRegion({
     h += 5 * smooth(84, 98, d);                     // the walls of the cave rise round the rim
     return Math.max(0.22, h);
   },
-  decor: CRYSTAL_DECOR, gems: GEMS, keepClear: clearOf(CRYSTAL_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: 4, r: 11 }, { x: 2, z: 42, r: 13 }, ...GEMS.map(([x, z, hgt]) => ({ x, z, r: hgt * 0.5 + 2 }))]), carts: [], rockTint: 0x3a3550, lateSolids: [{ x: -3.7, z: -36, r: 0.9 }, { x: 3.7, z: -36, r: 0.9 }],      // (05/12) violet cave rock, no green moss; the pillars of the crystal arch
+  decor: CRYSTAL_DECOR, gems: GEMS, keepClear: clearOf(CRYSTAL_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: 4, r: 11 }, { x: 2, z: 42, r: 13 }, ...GEMS.map(([x, z, hgt]) => ({ x, z, r: hgt * 0.5 + 2 }))]), carts: [], rockTint: 0x3a3550, lateSolids: [{ x: -3.7, z: -36, r: 0.9 }, { x: 3.7, z: -36, r: 0.9 }, { x: -26, z: 40, r: 3.2 }, ...[[6, 30, 1], [-6, 26, 1], [34, 10, 0.8], [-34, 0, 0.8], [20, -20, 1.2], [-20, -22, 1.2], [6, -30, 0.7], [-30, 32, 1]].map(([x, z, k]) => ({ x, z, r: 0.9 * k }))],      // (05/12) violet cave rock, no green moss; the pillars of the crystal arch
   solids: [...blocks(MINE_CARTS.map(([x, z]) => [x, z, 1.1])), ...solidsOf(CRYSTAL_DECOR), ...blocks(GEMS.map(([x, z, hgt]) => [x, z, hgt * 0.28]))],
   scatter: [['nat_rock_a_v01', 70, 1.3], ['nat_rock_b_v01', 40, 1.2], ['map3_dune_rock_b_v01', 20, 1.2]],
 });
@@ -371,7 +373,7 @@ const DREAM_DECOR = [
   D('ev_lantern_star_v01', -4, 40, 0, 0.3), D('ev_lantern_star_v01', 4, 24, 1, 0.3), D('ev_lantern_star_v01', -4, 8, 2, 0.3), D('ev_lantern_star_v01', 4, -8, 3, 0.3), D('ev_lantern_star_v01', -4, -30, 1.5, 0.3),
   D('ev_lantern_star_v01', S1[0] + 3, S1[1], 0, 0.3), D('ev_lantern_star_v01', S4[0] - 3, S4[1], 0, 0.3), D('ev_lantern_star_v01', S2[0] - 3, S2[1] + 2, 0, 0.3), D('ev_lantern_star_v01', S3[0] + 3, S3[1] + 2, 0, 0.3),
   D('dream_toy_dragon_v01', 20, 14, -0.8, 1.6, 0.8), D('dream_rainbow_bridge_v01', -22, 10, 1.2, 1.6), D('dream_stall_sweets_v01', 14, -24, 0, 1.0),      // (06/12, turn 111) Tripo J7, J13, J4 in place of a gift box, a gift box and a candy bucket
-  D('dream_house_teapot_v01', -34, 2, 1.5, 0), D('dream_house_moon_v01', -28, -22, 0.8, 0), D('dream_stall_lanterns_v01', -8, 48, 0.2, 0),      // (06/12) Tripo J2, J3, J5 where the code drew a teapot, a moon house and the star kiosk (their solids stay in `solids` below) D('ev_candy_bucket_v01', -16, -22, 1, 1.0, 3.5), D('ev_ghost_friendly_v01', -12, 44, 0.8, 0.5),
+  D('dream_house_teapot_v01', -34, 2, 1.5, 0), D('dream_house_moon_v01', -28, -22, 0.8, 0), D('dream_stall_lanterns_v01', -8, 48, 0.2, 0), D('dream_house_candy_v01', 29, 20, -2.2, 0), D('dream_house_candy_v01', 23, -22, -0.9, 0),      // (06/12) Tripo J2, J3, J5 where the code drew a teapot, a moon house and the star kiosk (their solids stay in `solids` below) D('ev_candy_bucket_v01', -16, -22, 1, 1.0, 3.5), D('ev_ghost_friendly_v01', -12, 44, 0.8, 0.5),
   D('nat_blossom_v01', 30, 50, 0, 0.6), D('nat_blossom_v01', -30, 50, 1, 0.6), D('nat_blossom_v01', 52, 10, 2, 0.6), D('nat_blossom_v01', -52, 10, 3, 0.6), D('nat_autumn_v01', 34, -42, 0.3, 0.6), D('nat_autumn_v01', -34, -42, 1.3, 0.6),
   D('yard_bench_v01', 6, 4, -1.2, 0.7), D('yard_bench_v01', -6, 4, 1.2, 0.7),
 ];
@@ -400,7 +402,7 @@ const dream = makeRegion({
     h = 0.6 + (h - 0.35) * 0.3 + 0.8 * Math.max(0, Math.sin(d * 0.14 + 1)) * smooth(52, 70, d) + 1.6 * gauss(Math.hypot(x, z + 62), 13);
     return Math.max(0.25, h);
   },
-  decor: DREAM_DECOR, keepClear: clearOf(DREAM_DECOR, [{ x: 0, z: -60, r: 13 }, { x: 0, z: 0, r: 7 }, { x: 0, z: 46, r: 12 }]), kiosks: [[9, 46, 0, 'cupcake']], cottages: DREAM_HOUSES.filter((h) => h[3] !== 'teapot' && h[3] !== 'moon'), rockTint: 0xeadcff, lateSolids: [{ x: -3.9, z: 52, r: 0.7 }, { x: 3.9, z: 52, r: 0.7 }],      // (05/12) pastel rocks; the candy arch's two posts
+  decor: DREAM_DECOR, keepClear: clearOf(DREAM_DECOR, [{ x: 0, z: -60, r: 13 }, { x: 0, z: 0, r: 7 }, { x: 0, z: 46, r: 12 }]), kiosks: [[9, 46, 0, 'cupcake']], cottages: DREAM_HOUSES.filter((h) => h[3] === 'mushroom'), rockTint: 0xeadcff, lateSolids: [{ x: -3.9, z: 52, r: 0.7 }, { x: 3.9, z: 52, r: 0.7 }],      // (05/12) pastel rocks; the candy arch's two posts
   solids: [...blocks([[9, 46, 1.8], [-8, 48, 1.8], ...DREAM_HOUSES.map(([x, z]) => [x, z, 3.2])]), ...solidsOf(DREAM_DECOR), ...blocks([[0, 0, 2.6]])],
   scatter: [['ev_lantern_star_v01', 26, 1], ['ev_gift_box_v01', 16, 1.8], ['ev_candy_bucket_v01', 12, 1.8]],
 });

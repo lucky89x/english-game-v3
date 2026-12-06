@@ -71,7 +71,7 @@ export const MONSTERS = {
   gemslime: mob(56, 'normal', { el: 'ice', name: 'Gem Crab', speed: 2.6, color: 0xd090ff, size: 1.1, model: 'gemcrab', fit: 1.2 }),
   glowwisp: mob(57, 'ranged', { el: 'thunder', name: 'Glow Wisp', speed: 3.0, color: 0x80ffe0, size: 1.1, fly: true, hover: 0.05, model: 'wisp', fit: 1.5, tint: 0x90ffe8 }),
   echo: mob(58, 'ranged', { el: 'ice', name: 'Echo Crystal', speed: 2.2, color: 0x60d0ff, size: 1.2, model: 'magma', fit: 0.8, tint: 0x70d8ff }),
-  gemgolem: mob(59, 'elite', { el: 'ice', name: 'Crystal Golem', speed: 1.8, color: 0xe0a0ff, size: 1.35, model: 'icegolem', fit: 1.0, tint: 0xe8b0ff }),
+  gemgolem: mob(59, 'elite', { el: 'ice', name: 'Crystal Golem', speed: 1.8, color: 0xe0a0ff, size: 1.35, model: 'crystalgolem', fit: 1.0 }),      // (06/12, turn 112) Tripo crystal golem (was the ice golem in purple)
   // Future City, levels 60-64 (robots drawn with Blender: tools/lands/build_robots.py)
   drone: mob(60, 'ranged', { el: 'thunder', name: 'Spark Drone', speed: 3.2, color: 0xffe060, size: 1.0, fly: true, hover: 1.2, model: 'drone', fit: 1.0 }),
   wheelbot: mob(61, 'normal', { el: 'wind', name: 'Wheel Bot', speed: 3.6, color: 0x60d0ff, size: 1.0, model: 'wheelbot', fit: 1.0 }),
@@ -185,7 +185,7 @@ export const ITEMS = {
   sv_cloudlamp: { en: 'Cloud Lamp', vi: 'đèn đám mây', slot: 'home', cost: 800, level: 35, seller: 'sky', land: 'sky' },
   sv_mushroom: { en: 'Mushroom Lamp', vi: 'đèn cây nấm', slot: 'home', cost: 1000, level: 45, seller: 'fairy', land: 'fairy' },
   sv_lavalamp: { en: 'Lava Lamp', vi: 'đèn dung nham', slot: 'home', cost: 1200, level: 50, seller: 'volcano', land: 'volcano' },
-  sv_crystal: { en: 'Crystal', vi: 'cụm pha lê', slot: 'home', cost: 1400, level: 55, seller: 'crystal', land: 'crystal' },
+  sv_crystal: { en: 'Crystal wand', vi: 'gậy pha lê', slot: 'home', cost: 1400, level: 55, seller: 'crystal', land: 'crystal' },
   sv_toyrobot: { en: 'Toy Robot', vi: 'robot đồ chơi', slot: 'home', cost: 1700, level: 60, seller: 'city', land: 'city' },
   sv_nightlight: { en: 'Night Light', vi: 'đèn ngủ ngôi sao', slot: 'home', cost: 2000, level: 65, seller: 'dream', land: 'dream' },
   // (27/11, turn 68) prizes of the lands' own mini games (core/landgames.js): not for sale, won once with a good score
