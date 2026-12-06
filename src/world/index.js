@@ -8,6 +8,7 @@ import { forestExtras } from './forest.js';
 import { harborExtras } from './harbor.js';
 import { isleExtras } from './isle.js';
 import { landExtras } from './lands.js';
+import { markTrees, buildNature } from './naturefx.js';
 
 /** The three animals made in Blender; any that fails to load falls back to the animals drawn by code. */
 async function animalModels(loadModel, loadAnimated) {
@@ -22,6 +23,7 @@ export async function buildWorld(scene, loadModel, loadAnimated) {
   add(buildTerrain());
   const HERE = L.REGIONS[L.NAME], flora = HERE.flora || 'full', none = () => { const g = new THREE.Group(); g.userData.full = 0; return g; };      // (26/11) maps 4-7: no meadow grass on sand and snow, no far mountains round the sky island
   const detail = { cobbles: add(HERE.noCobbles ? none() : buildCobbles()), grass: add(flora === 'none' ? none() : buildGrass()), flowers: add(flora === 'full' ? buildFlowers() : none()), far: add(L.isSea() || HERE.noFar ? new THREE.Group() : mountains()), critters: add(flora === 'full' ? critters() : none()) };      // no mountains round a harbour: open sea to the horizon
+  markTrees();      // (06/12, lượt 109) the few landmark trees of naturefx.js are drawn there, not with the instanced trees
   const treeModels = L.TREES.length ? await loadTreeModels(loadModel) : {};      // (30/11) the owner's Tripo trees
   if (HERE.land) { add(buildTrees(treeModels)); add(buildRocks()); if (flora === 'sparse') add(bushes()); }      // a dry land: no river, no fences, no farm animals
   else { add(buildWater()); add(buildTrees(treeModels)); add(buildRocks()); add(buildFences()); add(riverside()); add(bushes()); add(creatures(await animalModels(loadModel, loadAnimated))); if (L.WATERFALL) add(fallRocks()); }
@@ -50,6 +52,7 @@ export async function buildWorld(scene, loadModel, loadAnimated) {
   // middle is clipped away while they are broken) and not the layers the graphics level thins out or hides.
   const apart = new Set([...Object.values(detail), ...Object.values(bridges).flatMap((b) => [b.model, b.broken])]);
   const packed = mergeStatic(root, (o) => apart.has(o));
+  try { add(await buildNature()); } catch (e) { console.warn('nature fx', e); }      // swaying trees, mist, waves (lượt 109): after mergeStatic, they move
   // jar labels (village market): four pooled sprites, text swapped per customer
   const jarLabels = [];
   // (30/11, review step 2.2) the trees stand in squares (common.js instancedCells): the lowest quality hides the far squares

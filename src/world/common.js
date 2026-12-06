@@ -421,14 +421,14 @@ export function buildTrees(models = {}) {
   };
   const place = (t, p, e, s) => { p.set(t.x, L.groundHeight(t.x, t.z) - 0.08, t.z); e.set(0, t.rot, 0); s.setScalar(t.s * 1.3 * Math.min(1.3, L.treeScale())); };      // the files are already a tree's real height (5-6 m); the village's taller trees (treeScale 1.85) stop at 1.3 here, or these wide crowns fill the screen
   for (const [kind, [geo, mat, lo]] of Object.entries(models)) {
-    const list = L.TREES.filter((t) => look(t) === kind); if (!list.length) continue;
+    const list = L.TREES.filter((t) => !t.fx && look(t) === kind); if (!list.length) continue;
     const near = list.filter((t) => L.pathDistance(t.x, t.z) < 8), rest = list.filter((t) => L.pathDistance(t.x, t.z) >= 8);
     for (const a of instancedCells(geo, mat, near, place)) { a.userData.treeFine = true; g.add(a); }
     if (lo !== geo) for (const b of instancedCells(lo, mat, near, place)) { b.userData.treeLight = true; b.visible = false; g.add(b); }
     for (const c of instancedCells(lo, mat, rest, place)) g.add(c);
   }
   for (const [kind, [geo, wind]] of Object.entries(kinds)) {
-    const list = L.TREES.filter((t) => look(t) === kind); if (!list.length) continue;
+    const list = L.TREES.filter((t) => !t.fx && look(t) === kind); if (!list.length) continue;
     // treeScale: taller trees (village 17/11)
     for (const c of instancedCells(geo, peek(windy(std(), wind)), list, (t, p, e, s) => { p.set(t.x, L.groundHeight(t.x, t.z) - 0.08, t.z); e.set(0, t.rot, 0); const k = t.s * (kind === 'pine' ? 1.25 : 1.15) * L.treeScale(); s.set(k, k * (kind === 'pine' ? 1.05 : 1.12), k); })) g.add(c);
   }

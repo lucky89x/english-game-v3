@@ -9,6 +9,7 @@ import * as Review from './core/review.js';
 import { loadGrade } from './core/catalog.js';
 import { grammarFor, GRAMMAR_GATES, noteFor } from './core/grammar.js';
 import { buildWorld, bridgeItem, TIME, MARKET_JARS, PAINT, PEEK } from './world/index.js';
+import { natureLight } from './world/naturefx.js';
 import { Player, OrbitCamera, Npc, Pip, Crystals } from './game/actors.js';
 import { ForestQuest, landmark } from './game/quest.js';
 import { VillageStory } from './game/village.js';
@@ -283,7 +284,7 @@ function renderGear() {
   const un = profile && gradeUnits[Save.unitOf(profile) - 1];      // (21/11) each map teaches one Global Success unit
   g.innerHTML = `<b style="flex-basis:100%">Cài đặt <button id="gclose" style="float:right">✕</button></b>${un ? `<span style="flex-basis:100%;font-size:13px">📘 Đang học: Global Success ${profile.grade} · Unit ${Save.unitOf(profile)} — ${un.title} (Map ${Save.unitOf(profile)} ↔ Unit ${Save.unitOf(profile)})</span>` : ''}
     Đồ họa: <select id="gq">${Object.entries(QUALITY).map(([k, v]) => `<option value="${k}" ${k === quality ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
-    <button id="gs">Âm thanh: ${soundOn() ? 'bật' : 'tắt'}</button><button id="gv" title="Đọc to lời thoại tiếng Anh">Đọc to: ${voiceOn() ? 'bật' : 'tắt'}</button><button id="gp" title="Tốc độ giọng đọc tiếng Anh">Giọng đọc: ${paceOf().vi}</button><button id="gm" title="Nhạc nền nhẹ">Nhạc nền: ${musicOn() ? 'bật' : 'tắt'}</button><button id="gc" title="Phép thuật loé sáng thưa hơn, nhẹ hơn và máy quay rung ít hơn (nên để bật cho trẻ em)">Giảm chớp và rung: ${fxGate.calm ? 'bật' : 'tắt'}</button><button id="gb" title="Xem lại các từ đã gặp (phím B)">📖 Sổ từ</button>
+    <button id="gs">Âm thanh: ${soundOn() ? 'bật' : 'tắt'}</button><button id="gv" title="Đọc to lời thoại tiếng Anh">Đọc to: ${voiceOn() ? 'bật' : 'tắt'}</button><button id="gp" title="Tốc độ giọng đọc tiếng Anh">Giọng đọc: ${paceOf().vi}</button><button id="gm" title="Nhạc nền nhẹ">Nhạc nền: ${musicOn() ? 'bật' : 'tắt'}</button><button id="gc" title="Phép thuật loé sáng thưa hơn, nhẹ hơn và máy quay rung ít hơn (nên để bật cho trẻ em)">Giảm chớp và rung: ${fxGate.calm ? 'bật' : 'tắt'}</button><button id="gx" title="Hình chiêu phép mới (thư viện 00GameDevs); tắt thì dùng hình cũ">Hiệu ứng chiêu mới: ${spells && spells.lib && spells.lib.on ? 'bật' : 'tắt'}</button><button id="gb" title="Xem lại các từ đã gặp (phím B)">📖 Sổ từ</button>
     <button id="gk" title="Các phím điều khiển">⌨ Phím</button><button id="ge">Xuất hồ sơ</button><button id="gsw">Đổi người chơi</button><span style="color:#9a8060">F3: hiệu năng</span>`;
   const done = (e) => { if (e && e.target) e.target.blur(); };          // a focused list would eat W/S and the arrows
   $('gclose').onclick = () => { gearOpen = false; renderGear(); };
@@ -292,6 +293,7 @@ function renderGear() {
   $('gs').onclick = () => { setSound(!soundOn()); renderGear(); };
   $('gp').onclick = () => { const k = nextPace(); renderGear(); speak('Hello! This is how fast I read.', true); ui.toast('Tốc độ đọc: ' + k.vi); };
   $('gm').onclick = () => { setMusic(!musicOn()); renderGear(); };
+  $('gx').onclick = () => { if (!spells) return; spells.lib.set(!spells.lib.on); spells.warm(); warmScene(true); renderGear(); ui.toast(spells.lib.on ? (spells.lib.failed ? 'Hiệu ứng chiêu mới không nạp được: vẫn dùng hình cũ' : 'Hiệu ứng chiêu mới: BẬT') : 'Hiệu ứng chiêu mới: TẮT (dùng hình chiêu cũ)'); };
   $('gc').onclick = () => { fxGate.calm = !fxGate.calm; writeCalm(localStorage, fxGate.calm); renderGear(); ui.toast(fxGate.calm ? 'Giảm chớp và rung: BẬT (phép thuật loé sáng thưa và nhẹ hơn)' : 'Giảm chớp và rung: TẮT (hiệu ứng mạnh hơn; vẫn không quá 3 lần loé mỗi giây)'); };
   $('gv').onclick = () => { setVoice(!voiceOn()); renderGear(); };
   $('gb').onclick = () => { gearOpen = false; renderGear(); wordBook(); };
@@ -318,7 +320,7 @@ let shownLevel = 0, holdAnnounce = false;
 function refresh() {
   if (!profile) return;
   const gate = Save.gateWaiting(profile); if (gate && profile.toldGate !== gate) { profile.toldGate = gate; ui.toast('Gặp Cú Mèo để lên cấp!'); }
-  if (shownLevel && profile.stats.level > shownLevel) { profile.stats.hp = Save.maxHp(profile); ui.toast(`LEVEL UP!  Lv ${profile.stats.level} · +1 điểm kỹ năng (phím T)`); sfx('fanfare'); }
+  if (shownLevel && profile.stats.level > shownLevel) { profile.stats.hp = Save.maxHp(profile); ui.toast(`LEVEL UP!  Lv ${profile.stats.level} · +1 điểm kỹ năng (phím T)`); sfx('fanfare'); libFx('revival-bloom', { size: 1.0, color: '#ffd76a' }); }
   shownLevel = profile.stats.level;
   if (map2Ready(profile) && !profile.flags.map2 && !ui.busy && !holdAnnounce) {      // (24/11) never over another talk (the king's farewell and the Compass piece come first); frame() asks again when it is closed.  Slime King beaten, level 5 reached and the owl's review passed -> the sea (Map 2, Unit 2 words)
     profile.flags.map2 = true; save(); sfx('fanfare');
@@ -517,8 +519,10 @@ function usePotion(i) {
   const r = useQuick(profile, i, Save.maxHp(profile));
   if (r.why === 'none') { ui.toast('Ô trống: mở túi (V) để đặt bình máu/mana vào.'); return; }
   if (!r.ok) { ui.toast(r.why === 'full' ? (ITEMS[r.id] && ITEMS[r.id].mana ? 'Mana đã đầy.' : 'Máu đã đầy.') : 'Hết rồi! Mua thêm ở quầy Lily.'); return; }
-  sfx('correct'); ui.toast(r.heal ? `+${r.heal} máu` : `+${r.mana} mana`); save(); refresh();
+  sfx('correct'); ui.toast(r.heal ? `+${r.heal} máu` : `+${r.mana} mana`); libFx('healing-field', { size: 0.7, color: r.heal ? '#7dffa0' : '#7ac8ff', stopAt: 0.9, max: 3 }); save(); refresh();
 }
+/** (06/12, lượt 109) A library effect at the hero's feet, following them (level up, a potion); nothing when the new effects are off. */
+function libFx(id, o) { const lib = spells && spells.lib; if (!lib || !lib.usable() || !player) return; lib.spawn(id, { follow: { position: player.pos }, ...o }); }
 /** The closest walkable point to (x, z), searched in rings, or null. */
 function nearestWalkable(x, z) {
   for (let r = 0.5; r <= 12; r += 0.5) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (L.walkable(px, pz, 0.4)) return [px, pz]; }
@@ -557,7 +561,7 @@ async function enterRegionNow(name, at) {
   // no hitch when new things come into view: every shader of the scene is compiled now, for the target the scene is really drawn into
   // (01/12: it compiled for the screen, which is another program when the post effect is on), the spells' shaders included;
   // after the people and the monsters of the region are in the scene (the monsters of a land are added on the first visit)
-  if (spells) spells.warm();
+  if (spells) { await spells.lib.loading; spells.warm(); }      // (06/12, lượt 109) the library's effects are loaded and their shaders warmed with the region
   await warmScene();
   let [x, z] = at || [L.SPAWN.x, L.SPAWN.z];
   if (!L.walkable(x, z, 0.4)) { const o = nearestWalkable(x, z); if (o) [x, z] = o; }      // never arrive in the water or inside a wall
@@ -2185,7 +2189,7 @@ function frame() {
   if (skillUI) skillUI.sync(started && !switching && !room && !frozen && !(mini && mini.active) && !(intro && intro.active));
   if (portalGroup && out) for (const m of portalGroup.children) m.userData.update(t);
   if (out) crystals.update(t);
-  if (world && out) world.update(t); if (homeDoor && homeDoor.visible) homeDoor.userData.star.rotation.y = t * 1.6;
+  if (world && out) { natureLight(scene, dayNight); world.update(t); } if (homeDoor && homeDoor.visible) homeDoor.userData.star.rotation.y = t * 1.6;
   if (mini && started && !switching && !ui.modal && !arcade.open) mini.update(real, player.pos);      // real time, so timers stay honest on slow machines
   if (chests && started) chests.update(real);
   if (petObj && started && !switching) petObj.update(real, player.pos, player.yaw);
