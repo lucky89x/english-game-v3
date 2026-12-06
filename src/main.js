@@ -1969,7 +1969,7 @@ addEventListener('resize', resize);
 async function boot() {
   resize();
   $('loadtext').textContent = 'Đang gọi dân làng…';
-  const [ngoc, tomG, samG, benG, pipG, blink, talk, joy] = await Promise.all([gltf('chr_ngoc_adventurer_v05'), gltf('npc_tom_elder_v03'), gltf('npc_sam_fisherman_v02'), gltf('npc_ben_merchant_v02'), gltf('npc_pip_spirit_v02'), faceTex('blink'), faceTex('talk'), faceTex('joy')]);
+  const [ngoc, tomG, samG, benG, pipG, blink, talk, joy] = await Promise.all([gltf('chr_ngoc_adventurer_v05'), gltf('npc_tom_elder_v04'), gltf('npc_sam_fisherman_v03'), gltf('npc_ben_merchant_v03'), gltf('npc_pip_spirit_v02'), faceTex('blink'), faceTex('talk'), faceTex('joy')]);
   $('loadtext').textContent = 'Đang dựng ngôi làng…';
   L.setRegion('village');
   world = await buildWorld(scene, staticModel, animatedModel);
@@ -1978,6 +1978,8 @@ async function boot() {
   player.onSwim = onSwim;
   fishing = new Fishing({ scene, player, ui, sfx, profile: () => profile, tier: () => tierOf(profile.stats.level), speak: (en) => speak(en, true, 0.85), onCatch: onFishCaught, gate: (go) => gameGate('Sam', 'fishing', go), loadStatic: staticModel, loadAnimated: animatedModel });      // (23/11) four new words before fishing, the user's boat, rod, float and fish
   tom = new Npc(tomG, 2.6, 7.6, -0.4); sam = new Npc(samG, 14, 17, 1.2); ben = new Npc(benG, BEN_MARKET.npc[0], BEN_MARKET.npc[1], Math.PI / 2); scene.add(tom.root, sam.root, ben.root);
+  // (06/12, turn 108) Tom, Sam, Ben are Tripo models now (F1-F3 of docs/YEU_CAU_MO_HINH_TRIPO_DOT2.md): +15 % colour like the other Tripo people
+  for (const n of [tom, sam, ben]) n.root.traverse((o) => { if (o.isMesh && o.material.color) o.material.color.multiplyScalar(1.15); });
   pip = new Pip(pipG.scene); scene.add(pip.root);
   const usedFiles = new Set();      // two friends may share a model file (Mia uses Rose's): the second gets its own copy
   let oldRigClips = null; for (const f of Object.values(FRIENDS)) { let g = await gltf(f.file); if (usedFiles.has(f.file)) { const sc = SkeletonUtils.clone(g.scene); sc.traverse((o) => { if (o.isMesh) o.material = o.material.clone(); }); g = { ...g, scene: sc }; } usedFiles.add(f.file); if (!g.animations.length && !oldRigClips) { try { oldRigClips = (await gltf('chr_ngoc_adventurer_v04')).animations; } catch (e) { oldRigClips = []; } } let bun = false; g.scene.traverse((o) => { if (o.isBone && o.name === 'bun') bun = true; }); const npc = new Npc(g, ...f.at, bun && oldRigClips && oldRigClips.length ? oldRigClips : ngoc.animations); if (f.tint) tintBody(npc.root, f.tint); if (f.mul) npc.root.traverse((o) => { if (o.isMesh && o.material.color) o.material.color.multiplyScalar(f.mul); }); scene.add(npc.root); friends.push({ ...f, npc }); }      // (25/11) Lily, Rose, Anna are on the OLD skeleton (v04, with a 'bun' bone): Ngọc v05's clips lifted their hips and folded their legs away

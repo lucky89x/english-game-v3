@@ -8,9 +8,9 @@ import { neighbour } from './homeplay.js';
 
 /** Who can come, in the order of the story. needs: the flag that makes this person a friend; unit: whose grammar they ask about. */
 export const GUESTS = [
-  { id: 'tom', who: 'Tom', file: 'npc_tom_elder_v03', unit: 1, needs: 'badge1', hi: 'What a lovely home! May I look around?' },
-  { id: 'sam', who: 'Sam', file: 'npc_sam_fisherman_v02', unit: 2, needs: 'map2', hi: 'Ahoy! Your house is much drier than my boat.' },
-  { id: 'lily', who: 'Lily', file: 'npc_lily_druid_v02', unit: 3, needs: 'boss2', hi: 'Hello! I brought the smell of the forest with me.' },
+  { id: 'tom', who: 'Tom', file: 'npc_tom_elder_v04', mul: 1.15, unit: 1, needs: 'badge1', hi: 'What a lovely home! May I look around?' },
+  { id: 'sam', who: 'Sam', file: 'npc_sam_fisherman_v03', mul: 1.15, unit: 2, needs: 'map2', hi: 'Ahoy! Your house is much drier than my boat.' },
+  { id: 'lily', who: 'Lily', file: 'npc_lily_druid_v03', mul: 1.15, unit: 3, needs: 'boss2', hi: 'Hello! I brought the smell of the forest with me.' },
   { id: 'zara', who: 'Zara', file: 'npc_desert_elder_v01', unit: 4, needs: 'boss5', hi: 'May I come in? I have so many questions about your home!' },
   { id: 'bjorn', who: 'Bjorn', file: 'npc_forge_blacksmith_v01', unit: 5, needs: 'boss6', hi: 'Ho ho! Your home is warmer than my lodge.' },
   { id: 'ada', who: 'Professor Ada', file: 'npc_village_professor', unit: 6, needs: 'boss7', hi: 'Good day! Every home tells a story. Let me read yours.' },
