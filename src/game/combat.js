@@ -353,6 +353,8 @@ export class Wild {
     const death = m.acts && m.acts.Death;      // (20/11) monsters with a Death clip fall down first, then vanish
     if (death) { death.setLoop(THREE.LoopOnce, 1); death.clampWhenFinished = true; const prev = m.cur; death.reset().play(); if (prev && prev !== death) prev.crossFadeTo(death, 0.1, false); m.cur = death; m.once = null; m.dying = Math.min(1.4, death.getClip().duration); if (m.bar) m.bar.visible = m.back.visible = false; if (m.elDot) m.elDot.visible = false; }
     else m.g.visible = false;
+    // (06/12, lượt 109) a puff of smoke where the monster falls (00GameDevs library, only when the new effects are on)
+    { const fx = this.api.fx && this.api.fx(), lib = fx && fx.lib; if (lib && lib.usable() && !(lib.calm() && lib.skip())) lib.spawn('smoke-puff', { at: new THREE.Vector3(m.x, m.g.position.y + 0.05, m.z), size: m.boss ? 1.6 : 0.7 * Math.min(1.6, m.def.size || 1), color: '#f4efe6', max: 3 }); }
     const first = m.boss && !p.flags[m.def.flag], k = m.boss && !first ? 0.25 : 1, gold = capGold(p, Math.round(m.def.gold * k * (this.api.goldMul ? this.api.goldMul() : 1))), exp = killExp(p, Math.round(m.def.exp * k), m.def.level);      // (24/11) less for a monster far below the hero, none at the map's top level
     p.stats.gold += gold; addExp(p, exp); p.kills = (p.kills || 0) + 1; if (this.api.onKill) this.api.onKill(m);
     if (m.boss) { m.broken = 0; m.shieldOn = false; m.shield.visible = false; p.flags[m.def.flag] = true; }
