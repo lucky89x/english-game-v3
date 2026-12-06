@@ -60,7 +60,7 @@ function umbrella(still, x, z, col) {
 
 /** Blender props: container yard + quay crane, pier furniture, mannequins at the boutique door, fish nets. */
 async function props(add, loadModel, shadowed) {
-  const got = {}, get = async (k) => { if (!(k in got)) { try { got[k] = await loadModel(`harbor_${k}_v01`); } catch { got[k] = null; } } return got[k]; };
+  const got = {}, get = async (k) => { if (!(k in got)) { try { got[k] = await loadModel(/_v0\d$/.test(k) ? `harbor_${k}` : `harbor_${k}_v01`); } catch { got[k] = null; } } return got[k]; };
   const put = async (k, x, z, rot = 0, y = null, scale = 1, keep = null) => {
     const src = await get(k); if (!src) return null; const m = shadowed(src.clone(true));
     if (keep) m.children.forEach((c) => { if (c.name && c.name.startsWith('mannequin') && c.name !== keep) c.visible = false; });
@@ -78,9 +78,9 @@ async function props(add, loadModel, shadowed) {
   await put('crane', HARBOR.crane.x, HARBOR.crane.z, 0, gh(HARBOR.crane.x, HARBOR.crane.z), 0.45);
   // main pier: benches, lamps, bollards, crates (the pier deck top is y 0.22)
   for (const [x, z, r] of [[22, 0.75, 0], [31, 0.75, 0], [27, 3.25, Math.PI]]) await put('pier_bench', x, z, r, 0.22);
-  for (const [x, z] of [[16, 4.05], [28, 4.05], [40, 4.05], [22, -0.05], [34, -0.05]]) await put('lamp_post', x, z, 0, 0.22);
+  for (const [x, z] of [[16, 4.05], [28, 4.05], [40, 4.05], [22, -0.05], [34, -0.05]]) await put('lamp_v02', x, z, 0, 0.22);      // (06/12) Tripo H9
   for (const [x, z] of [[47, 0.15], [47, 3.85], [14, 0.15], [14, 3.85]]) await put('bollard', x, z, 0, 0.22);
-  for (const [x, z, r] of [[18.5, 3.2, Math.PI], [36, 3.2, Math.PI]]) await put('crate_stack', x, z, r, 0.22);
+  for (const [x, z, r] of [[18.5, 3.2, Math.PI], [36, 3.2, Math.PI]]) await put('crates_v02', x, z, r, 0.22);      // (06/12) Tripo H8
   // fishing pier: nets, bench and a bollard
   await put('fish_net', 24, 29.3, Math.PI, 0.22); await put('pier_bench', 30, 26.9, 0, 0.22); await put('bollard', 35, 29.2, 0, 0.22);
   await put('crate_stack', 18, 26.9, 0, 0.22, 0.8);
@@ -181,7 +181,7 @@ export async function harborExtras(add, loadModel, shadowed) {
   [[10, 40, 0xe2483e], [15, 34, 0x2f6fd0], [6, 47, 0xffb020], [18, 44, 0x2e9a5a]].forEach(([x, z, c]) => umbrella(still, x, z, c));
   for (const [x, z] of [[22, 0.5], [38, 0.6]]) mesh(still, new THREE.CylinderGeometry(0.4, 0.4, 0.95, 12), M(0x7a4a24), x, 0.7, z);
   // (30/11) "the palms look cut into pieces": the two smooth Blender palms of Treasure Isle; the code palm only if their files are missing
-  const palms = []; for (const f of ['isle_palm_v01', 'isle_palm_v02']) { try { palms.push(await loadModel(f)); } catch { /* fall back below */ } }
+  const palms = []; for (const f of ['harbor_palm_v02', 'isle_palm_v01', 'isle_palm_v02']) { try { palms.push(await loadModel(f)); } catch { /* fall back below */ } }
   for (const [x, z, k] of palmSpots) {
     if (!palms.length) { palm(still, x, z, k); continue; }
     const m = shadowed(palms[k % palms.length].clone(true)); m.position.set(x, L.groundHeight(x, z) - 0.05, z); m.rotation.y = k * 1.9; m.scale.setScalar(0.85 + (k % 3) * 0.12); add(m);
@@ -189,6 +189,11 @@ export async function harborExtras(add, loadModel, shadowed) {
   add(bake(still));
   await props(add, loadModel, shadowed);
   await lighthouse(add, loadModel, shadowed); await ship(add, loadModel, shadowed);
+  // (06/12, turn 111) Tripo H6 shell piles and H7 rowboats pulled up on the sand, beside some of the palms
+  try { const sh = await loadModel('harbor_shells_v01'), rb = await loadModel('harbor_rowboat_v02');
+    palmSpots.forEach(([x, z, k]) => { if (k % 3 === 0) { const s = shadowed(sh.clone(true)), a = k * 2.3; s.position.set(x + Math.sin(a) * 1.6, L.groundHeight(x, z) + 0.02, z + Math.cos(a) * 1.6); s.rotation.y = k; add(s); }
+      if (k % 7 === 3) { const b = shadowed(rb.clone(true)), a = k * 1.3; b.position.set(x + Math.sin(a) * 2.6, L.groundHeight(x, z), z + Math.cos(a) * 2.6); b.rotation.y = k * 0.9; add(b); } });
+  } catch (e) { /* the code shells below are enough */ }
   add(shells()); add(fishSchools());      // (29/11) "shells on the sand, more fish in the sea"
   await plaza(add, loadModel, shadowed);
   const sq = label('HARBOUR SQUARE', { size: 30, scale: 0.9 }); sq.position.set(B.square.x, gh(B.square.x, B.square.z) + 5.6, B.square.z); add(sq);

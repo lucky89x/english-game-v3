@@ -83,7 +83,7 @@ export const MONSTERS = {
   dreamfox: mob(66, 'normal', { el: 'ice', name: 'Dream Fox', speed: 3.4, color: 0xffb0e0, size: 1.1, model: 'moonfox', fit: 1.0, tint: 0xffb8e8 }),
   shade: mob(67, 'ranged', { el: 'wind', name: 'Whisper Shade', speed: 2.8, color: 0x6a5a9a, size: 1.1, fly: true, hover: 0.05, model: 'wraith', fit: 1.1 }),
   sleepghost: mob(68, 'ranged', { el: 'thunder', name: 'Sleepy Sheep', speed: 2.8, color: 0xa0c0ff, size: 1.1, model: 'dreamsheep', fit: 1.1 }),
-  nightgolem: mob(69, 'elite', { el: 'thunder', name: 'Nightmare Golem', speed: 1.9, color: 0x8060c0, size: 1.4, model: 'icegolem', fit: 1.0, tint: 0x9070d0 }),
+  nightgolem: mob(69, 'elite', { el: 'thunder', name: 'Nightmare Golem', speed: 1.9, color: 0x8060c0, size: 1.4, model: 'cloudogre', fit: 1.0 }),      // (06/12) Tripo J6, the giant cloud ogre (was the ice golem in purple)
 };
 // (24/11) Where monsters live: one hunting ground per kind, see core/zones.js (ZONES, spawnsOf). [kind, x, z] lists for the three maps.
 export const SPAWNS = spawnsOf('village'), FOREST_SPAWNS = spawnsOf('forest'), HARBOR_SPAWNS = spawnsOf('harbor');

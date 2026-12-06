@@ -194,6 +194,9 @@ export async function villageExtras(add, loadModel, shadowed) {
   if (gardenM) {      // nine raised vegetable beds on the farm, three rows of three
     const gg = new THREE.Group();
     for (const [x, z] of FARM_BEDS) gg.add(setup(gardenM.clone(true), x, z, 0, 1.25, -0.02));
+    // (06/12, turn 111) Tripo L5-L8: corn, cabbages, tomatoes and carrots growing in the beds, one kind per bed
+    const crops = await Promise.all(['crop_corn_v01', 'crop_cabbage_v01', 'crop_tomato_v01', 'crop_carrot_v01'].map(tryModel));
+    FARM_BEDS.forEach(([x, z], i) => { const c = crops[i % 4]; if (!c) return; const sc = i % 4 === 0 ? 0.8 : 1.15; for (let k = 0; k < 4; k++) gg.add(setup(c.clone(true), x - 1.35 + k * 0.9, z + (k % 2 ? 0.25 : -0.25), k * 1.7, sc, 0.18)); });
     add(bake(gg));
   }
   const stallName = label("Ben's Word Jars", { size: 28, scale: 0.8 }); stallName.position.set(BEN_MARKET.stall[0] + 0.6, L.groundHeight(BEN_MARKET.stall[0], BEN_MARKET.stall[1]) + 3.5, BEN_MARKET.stall[1]);
@@ -203,6 +206,8 @@ export async function villageExtras(add, loadModel, shadowed) {
   signs(add, [[2.9, 14.5, '← Market\nFarm ↓'], [30.5, 9.5, 'Orchard']]);
   // Quest Square: fountain in the middle, a signpost where each road leaves (17/11)
   if (fountainM) { setup(fountainM, 0, 4, 0, 1); const sh = glow(fountainM, ['water', 'water_spray'], 0.25, 0.7, 2.2); add(bake(fountainM)); add(sh); } else add(fountain(0, 4));
+  // (06/12, turn 111) Tripo L9: pink flower bushes on the four corners of Quest Square (between the roads that leave it)
+  { const fb = await tryModel('flower_bush_pink_v01'); if (fb) { const bg = new THREE.Group(); for (const [x, z] of [[4.6, 8.6], [-4.6, 8.6], [4.6, -0.6], [-4.6, -0.6]]) bg.add(setup(fb.clone(true), x, z, x * z, 0.9, 0)); add(bake(bg)); } }
   signs(add, [[-3.2, -4.6, '↑ Village Hall · Shop'], [8.6, 8.8, 'Bridge · Dock →\nOrchard · Wild Meadow ⚔'], [-9.6, -4.2, '← Forest Gate'], [-9.4, 9.6, "← Anna's · Lily's houses\nFarm ↓"]]);
   const sq = label('QUEST SQUARE', { size: 30, scale: 0.9 }); sq.position.set(0, L.groundHeight(0, 4) + (fountainM ? 6.9 : 3.3), 4); add(sq);
   for (const [kind, x, z, rot, sc] of VILLAGE_PROPS) still.add(prop(kind, x, z, rot, sc));

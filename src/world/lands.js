@@ -170,6 +170,7 @@ export async function landExtras(add, loadModel, shadowed) {
     const sign = (cell, wd, ht, x, y, z, ry) => { const g = new THREE.PlaneGeometry(wd, ht).toNonIndexed(), uv = g.attributes.uv, u0 = (cell % 4) / 4, v0 = 1 - (Math.floor(cell / 4) + 1) / 4; for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) / 4, v0 + uv.getY(i) / 4); signs.push([put(g, x, y, z, 0, ry, 0), 0xffffff]); };
     let bi = 0; const tubs = [];
     for (const [x, z, w, d, h, col] of R.towers || []) {
+      if (R.towerModels && R.towerModels.has(x + ',' + z)) continue;      // (06/12) a Tripo building stands here (CITY_DECOR)
       if (Math.abs(x) < 30 && Math.abs(z) < 60) {
         const y = gy(x, z), k = bi++, H = Math.min(15, Math.max(8.5, h * 0.36)), dark = k % 4 === 3, wall = dark ? 0x4a3f78 : [0xffecc8, 0xffe4ea, 0xfff0bc][k % 3], trim = [0xff9a3a, 0x3fc8d8, 0xff6fa8, 0xffc23a][k % 4], roof = dark ? 0x2f2752 : [0x9a6a3a, 0x7a6ab0, 0xb0703a][k % 3];
         const W = w + 1, D = d + 1, sx = x > 0 ? -1 : 1, sz = z > 14 ? -1 : 1, yS = y + H * 0.52 + 2.3;      // sx, sz: the walls that look at the main avenue and at the square
