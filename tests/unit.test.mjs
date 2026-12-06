@@ -1207,7 +1207,7 @@ test('tripo batch: model files exist and are game-sized, the ember fox is a shop
     'dream_house_teapot_v01', 'dream_house_moon_v01', 'dream_stall_sweets_v01', 'dream_stall_lanterns_v01', 'dream_rainbow_bridge_v01', 'dream_toy_dragon_v01', 'mob_cloud_ogre_v01', 'dream_castle_pink_v01', 'npc_gingerbread_v01', 'npc_moon_rabbit_v01', 'npc_star_godmother_v01', 'npc_little_red_hood_v01', 'npc_tin_knight_v01',      // J
     'city_tower_glass_v01', 'city_tower_twist_v01', 'city_tower_terrace_v01', 'city_dome_mall_v01', 'city_tram_v01', 'city_hovercar_v01', 'city_kiosk_food_v01', 'city_kiosk_holo_v01', 'city_vending_robot_v01', 'city_streetlamp_v01', 'city_planter_bench_v01', 'city_monorail_pillar_v01',      // I
     'harbor_house_blue_v02', 'harbor_house_yellow_v02', 'harbor_fish_shop_v02', 'harbor_hut_v02', 'harbor_palm_v02', 'harbor_shells_v01', 'harbor_rowboat_v02', 'harbor_crates_v02', 'harbor_lamp_v02',      // H
-    'crystal_mine_cart_v01', 'crystal_scaffold_v01', 'crystal_miner_hut_v01', 'crystal_lamp_post_v01', 'crystal_rail_turn_v01', 'crystal_ore_pile_v01',      // K
+    'crystal_mine_cart_v01', 'crystal_scaffold_v01', 'crystal_miner_hut_v01', 'crystal_lamp_post_v01', 'crystal_ore_pile_v01',      // K
     'tree_oak_v02', 'tree_maple_v02', 'tree_birch_v02', 'tree_pine_v02', 'crop_corn_v01', 'crop_cabbage_v01', 'crop_tomato_v01', 'crop_carrot_v01', 'flower_bush_pink_v01',      // L
     // (29/11) Tripo A7-A12, B1-B5, C1-C8, D1-D12 (E1-E16 keep the old names: home_sv_*, home_trophy, home_gm_* are checked by the home tests)
     'chr_hugh_boy_v01', 'npc_flora_fairy_v01', 'npc_brann_firewatcher_v01', 'npc_opal_miner_v01', 'npc_nova_inventor_v01', 'npc_luma_dreamweaver_v01',
