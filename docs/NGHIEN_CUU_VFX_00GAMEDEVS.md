@@ -62,3 +62,24 @@ Khung thử: `scratchpad/vfx/sheet.html` + `sheet.mjs` (không vào repo): Three
 | Băng | `ice-lance-study` | `frost-lance-rain` | `ground-freeze-study` | `ice-shatter` |
 | Gió | `energy-sword-wave` (hạ cỡ) | `wind-vortex` | `dust-devil` ×2 đổi màu xanh | `azure-sweep` |
 | Sét | `arc-ray` | `thunder-strike` ×6 | `thunder-strike` ×14 hoặc `electric-magic-arrow-strike` | `sustained-arc` ngắn |
+
+## Cây, cỏ, gió, nước, sương (06/12, câu hỏi thêm của anh)
+Ngoài 89 hiệu ứng, trang còn mục **Objects** (49 món) và **Shaders** (~110 cái, phần lớn là shader hậu kỳ có sẵn của three.js). Tải bằng nút "Download .js" trên trang (mã sinh ngay trong trình duyệt, không có đường tải thẳng như hiệu ứng). Cùng giấy phép MIT. Đã tải và chụp 16 món liên quan (khung thử `scratchpad/vfx/envsheet.html`, ảnh của trang cho món cần bộ dựng riêng).
+
+| Món | Là gì | Số tam giác, lệnh vẽ | Nhận xét |
+|---|---|---|---|
+| `watercolor-tree`, `watercolor-tree-v4` | cây màu nước, tán đung đưa theo gió, lá và đốm sáng bay quanh | 7 300–9 400; 11–14 lưới, 15–18 chương trình shader | Đẹp nhất. Quá nặng để thay hàng trăm cây; hợp làm 1–3 **cây mốc** (cây đầu làng, cây giữa Rừng Ký Ức) |
+| `watercolor-bush` | bụi cây màu nước, có lá bay | 3 400; 4 lưới | Hợp đặt quanh cây mốc, nhà của bé |
+| `round-tree` (= `custom-painterly-vegetation`) | cây thu vàng, lá rơi lả tả | 8 000; 1 lưới | Hợp Rừng Ký Ức (mùa thu); vài cây |
+| `pine-tree` | thông | 11 500; 1 lưới | Gió nhẹ, nặng hơn thông hiện có; không lợi |
+| `grass-clump`, `flower-clump` | bụi cỏ, bụi hoa hồng nhạt đung đưa | ~900; 1 lưới | Nhẹ; hợp rải ven đường, quanh nhà |
+| `painterly-grass` (hiệu ứng) | thảm cỏ vẽ tay có hoa trắng, gió thổi | 384 ngọn, vẽ theo lô | Hợp bãi cỏ quanh làng |
+| `ground-fog` (hiệu ứng) | sương mỏng bò sát đất | 64 tấm, 5 chương trình | Rẻ; hợp Rừng Ký Ức buổi sáng, Hang Tinh Thể, Núi Tuyết |
+| `interactive-ground-fog` | sương bị đẩy xoáy khi đi qua | cần lượt vẽ riêng (`render`, `_setDepth`) | Đẹp nhưng phải nối vào vòng vẽ của game; để sau |
+| `tidal-surge` (hiệu ứng) | một con sóng lớn đổ, bọt tung | 256 hạt | Không phải mặt nước; dùng làm sóng vỗ bờ thỉnh thoảng ở Cảng/Biển, hoặc chiêu nước |
+| `waterrefractionshader`, `mirrorshader` | shader có sẵn của three.js (kính gợn, gương) | | Không phải nước sông biển; **không có mặt nước nào tốt hơn nước của game** (`world/common.js waterMaterial`) |
+| `angular-rock`, `stone-arch` | đá, cổng đá | 1 600, 2 300 | Không gió; cổng đá hợp Di tích |
+
+**Điều phải sửa khi đưa vào game**: các shader này KHÔNG nhận sương mù (`fog`) và đèn của cảnh, nên không tối theo ngày đêm, không mờ dần ở xa, không nhận bóng; phải chèn đoạn sương mù và một hệ số sáng theo `dayNight`, và bỏ điểm ảnh che bé (`peek`) như cây hiện có. Mỗi cây mốc thêm 15–18 chương trình shader nên phải dựng trước lúc vào vùng (bẫy lượt 99).
+
+**Đề xuất theo thứ tự**: (1) `ground-fog` cho Rừng Ký Ức, Hang, Núi Tuyết (rẻ, thấy rõ khác biệt); (2) 1–2 `watercolor-tree` làm cây mốc ở Làng và `round-tree` ở Rừng Ký Ức, kèm `watercolor-bush`; (3) `flower-clump`, `grass-clump` rải ven đường gần nhà; (4) `tidal-surge` làm sóng vỗ ở bờ Cảng mỗi 10–20 giây. Gió cho cây thường và nước sông biển: giữ của game (`windy`, `waterMaterial`), nếu muốn đẹp hơn thì em tự viết thêm (bọt trắng ở mép bờ, gợn sáng) thay vì lấy từ thư viện này.
