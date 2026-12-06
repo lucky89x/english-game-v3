@@ -198,7 +198,7 @@ const gltf = (name) => { if (!modelCache.has(name)) modelCache.set(name, loader.
 const SEA_FILES = { crab: 'harbor_mob_crab_v01', jelly: 'harbor_mob_jellyfish_v01', pirate: 'harbor_mob_pirate_v01', octopus: 'harbor_boss_octopus_v02', gull: 'mob_gull_storm_v01' };
 const seaModel = (k) => gltf(SEA_FILES[k]).catch(() => null);
 // (26/11) maps 4-7: the monsters and bosses of each land, fetched the first time the hero walks in (combat.addLand)
-const LAND_FILES = { spark: 'mob_cactus_spark_v01', scorpion: 'mob_scorpion_sand_v01', tcactus: 'mob_cactus_thunder_v01', djinn: 'mob_djinn_dust_v01', dino: 'mob_dino_fire_v01', sanddragon: 'boss_sand_dragon_v01',
+const LAND_FILES = { spark: 'mob_cactus_spark_v01', scorpion: 'mob_sand_scorpion_v02', tcactus: 'mob_cactus_thunder_v01', djinn: 'mob_djinn_dust_v01', dino: 'mob_dino_fire_v01', sanddragon: 'boss_sand_dragon_v01',
   icebunny: 'mob_bunny_ice_v01', seal: 'mob_seal_frost_v01', frog: 'mob_frog_wind_v01', yeti: 'mob_yeti_ice_v01', icegolem: 'mob_golem_ice', icedragon: 'mob_dragon_ice',
   ghost: 'mob_ghost_thunder_v01', moonfox: 'mob_fox_moon_v01', wraith: 'mob_hush_wraith_v01', whirl: 'mob_whirl_wind_v01', turtle: 'mob_ancient_sea_turtle', giant: 'ev_boss_giant_v01',
   skybird: 'mob_bird_wind_v01', squid: 'mob_squid_ice_v01', sundragon: 'boss_dragon_fire_v01',

@@ -161,8 +161,8 @@ export const FRIENDS = {
   rose: { who: 'Rose', file: 'npc_rose_baker_v03', mul: 1.15, at: [5.8, -8.6, 0.6], shop: 'rose', lines: ['Hello! I am Rose. My bread is warm and soft. What would you like?'] },
   mia: { who: 'Mia', file: 'npc_mia_tailor_v02', mul: 1.15, at: [9.5, 21.2, Math.PI], lines: ['Hi! I am Mia, the tailor. I make clothes and jewellery.', 'Come to the front of my stall and press E to try things on!'] },
   // (26/11) maps 4-7: in each land a keeper who tells its story and gives the daily word lesson, a merchant, and the owl (the review and the exam of that land)
-  zara: { who: 'Zara', file: 'npc_desert_elder_v01', at: [-4, 36, 2.6], region: 'desert', role: 'keeper', lines: [] },
-  omar: { who: 'Omar', file: 'npc_desert_merchant_v01', at: [6.5, 34.4, 0], region: 'desert', role: 'merchant', lines: ['Welcome, traveller! Good blades and cool water. Take a look!'] },
+  zara: { who: 'Zara', file: 'npc_desert_merchant_v02', mul: 1.15, at: [-4, 36, 2.6], region: 'desert', role: 'keeper', lines: [] },
+  omar: { who: 'Omar', file: 'npc_desert_elder_v02', mul: 1.15, at: [6.5, 34.4, 0], region: 'desert', role: 'merchant', lines: ['Welcome, traveller! Good blades and cool water. Take a look!'] },
   bjorn: { who: 'Bjorn', file: 'npc_forge_blacksmith_v01', at: [-5, 34, 2.4], region: 'mountain', role: 'keeper', lines: [] },
   greta: { who: 'Greta', file: 'npc_forest_herbalist', at: [9, 26.4, 0], region: 'mountain', role: 'merchant', lines: ['Come in from the cold! I have warm armour and hot soup.'] },
   ada: { who: 'Professor Ada', file: 'npc_village_professor', at: [-5, 36, 2.6], region: 'ruins', role: 'keeper', lines: [] },

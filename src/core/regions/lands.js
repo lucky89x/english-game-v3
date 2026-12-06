@@ -14,18 +14,20 @@ const clearOf = (decor, more = []) => [...decor.filter((d) => d.r >= 2).map((d) 
 
 // ---------------------------------------------------------------- Map 4: the Golden Desert (Unit 4)
 const DESERT_DECOR = [
-  D('map3_oasis_pool_v01', 12, 20, 0.3, 4.4), D('map3_inn_oasis_v01', -15, 15, 0.35, 6.4, 1.15), D('map3_house_sand_a_v01', -17, 33, 1.2, 5.7, 1.3), D('map3_house_sand_b_v01', 17, 36, -0.8, 4.9, 1.3),
-  D('map3_house_tower_v01', 22, 8, 0, 3.4, 1.3), D('map3_tent_bazaar_v01', 6.5, 31.5, 0, 2.4), D('map3_well_v01', -4, 20, 0, 1.2), D('map3_house_home_v01', -30, 22, 0.9, 6.5, 1.3),
+  D('map3_oasis_pool_v01', 12, 20, 0.3, 4.4), D('map3_inn_oasis_v01', -15, 15, 0.35, 6.4, 1.15), D('desert_house_big_v01', -17, 33, 1.2, 5.7), D('desert_house_dome_v01', 17, 36, -0.8, 4.9, 1.15),
+  D('desert_house_tower_v01', 22, 8, 0, 3.4, 0.85), D('desert_stall_rugs_v01', 6.5, 31.5, 0, 2.4), D('desert_well_v01', -4, 20, 0, 1.2, 0.6), D('map3_house_home_v01', -30, 22, 0.9, 6.5, 1.3),
   // (29/11) "bigger houses; a market quarter, and outside it the pyramids, the sphinx and the scorpions": more stalls along the market street
-  D('map3_tent_bazaar_v01', -10, 30, Math.PI / 2, 2.4), D('map3_tent_bazaar_v01', 10, 40, -Math.PI / 2, 2.4), D('map3_tent_bazaar_v01', -14, 40, Math.PI / 2, 2.4), D('map3_crate_sack_v01', -12, 26, 0.8, 0.9), D('map3_carpet_v01', 12, 43, 1.1, 0),
-  D('map3_palm_date_a_v01', 17, 15, 0, 0.5), D('map3_palm_date_b_v01', 8, 13, 1, 0.5), D('map3_palm_date_a_v01', 16.5, 25.5, 2, 0.5), D('map3_palm_date_b_v01', -9, 10, 3, 0.5), D('map3_palm_date_a_v01', -22, 40, 1.4, 0.5),
-  D('desert_temple_v01', 0, -46, 0, 0), D('map3_obelisk_v01', -6.5, -44, 0, 0.8), D('map3_obelisk_v01', 6.5, -44, 0, 0.8), D('map3_obelisk_v01', 46, -6, 0.4, 0.8, 1.6),
+  D('desert_stall_spice_v01', -10, 30, Math.PI / 2, 2.4, 1.2), D('desert_stall_lamps_v01', 10, 40, -Math.PI / 2, 2.4, 1.3), D('desert_stall_spice_v01', -14, 40, Math.PI / 2, 2.4, 1.2), D('map3_crate_sack_v01', -12, 26, 0.8, 0.9), D('map3_carpet_v01', 12, 43, 1.1, 0),
+  D('desert_palm_v01', 17, 15, 0, 0.5), D('desert_palm_v01', 8, 13, 1, 0.5, 0.9), D('desert_palm_v01', 16.5, 25.5, 2, 0.5, 1.1), D('desert_palm_v01', -9, 10, 3, 0.5, 0.95), D('desert_palm_v01', -22, 40, 1.4, 0.5),
+  D('desert_temple_v01', 0, -46, 0, 0), D('desert_obelisk_v01', -6.5, -44, 0, 0.8), D('desert_obelisk_v01', 6.5, -44, 0, 0.8), D('desert_obelisk_v01', 46, -6, 0.4, 0.8, 1.5),
   D('map3_ruin_arch_v01', -48, -12, 0.5, 0), D('map3_ruin_pillar_v01', -44, -8, 0, 0.9), D('map3_ruin_pillar_v01', -52, -17, 1, 0.9), D('map3_ruin_pillar_v01', -43, -18, 2, 0.9),
-  D('map3_camel_v01', 30, 31, -1, 1.1), D('map3_camel_v01', 33, 35, 0.6, 1.1), D('vil_tent_v01', 36, 30, 0.8, 2.2), D('map3_crate_sack_v01', 10, 34, 0.4, 0.9), D('map3_carpet_v01', 4, 29, 0.2, 0),
+  D('desert_camel_v01', 30, 31, -1, 1.1), D('desert_camel_v01', 33, 35, 0.6, 1.1), D('vil_tent_v01', 36, 30, 0.8, 2.2), D('map3_crate_sack_v01', 10, 34, 0.4, 0.9), D('map3_carpet_v01', 4, 29, 0.2, 0),
   D('map3_skeleton_v01', -36, 44, 1.1, 0), D('map3_sand_skiff_v01', -40, 8, 0.7, 1.4), D('map3_signpost_v01', 2.6, 44, 0, 0.5), D('map3_signpost_v01', 2.4, 2, 0.6, 0.5),
+  // (06/12, turn 109) Tripo G1-G3: the pyramids (solid circles come from PYRAMIDS below) and the sphinx (solid from lateSolids, so the seeded rocks stay put)
+  D('desert_pyramid_big_v01', -25, -43, 0, 0), D('desert_pyramid_big_v01', 23, -67, 0.4, 0, 0.94), D('desert_pyramid_small_v01', -49, -52, 0.8, 0), D('desert_sphinx_v01', 11, -13, -Math.PI / 2, 0),
   D('map3_lantern_pole_v01', -3, 40, 0, 0.3), D('map3_lantern_pole_v01', 3, 12, 0, 0.3), D('map3_lantern_pole_v01', -3, -20, 0, 0.3), D('map3_sandstorm_post_v01', 3, -34, 0, 0.4),
 ];
-/** (29/11) The pyramids of the open desert south of the town, drawn in code (world/lands.js) until the Tripo ones come: [x, z, half width, height].
+/** (29/11) The pyramids of the open desert south of the town (06/12: Tripo models in DESERT_DECOR; this list keeps their ground clear and solid): [x, z, half width, height].
  *  Places checked free of roads, hunting grounds, chests and the boss; (11, -13) is kept for the sphinx (Tripo G3). */
 const PYRAMIDS = [[-25, -43, 9, 12], [23, -67, 8.5, 11], [-49, -52, 6.5, 8]];
 const desert = makeRegion({
@@ -53,7 +55,7 @@ const desert = makeRegion({
     h += 1.6 * gauss(Math.hypot(x, z + 58), 14);            // the temple stands on a rise
     return Math.max(0.2, h);
   },
-  decor: DESERT_DECOR, pyramids: PYRAMIDS, keepClear: clearOf(DESERT_DECOR, [{ x: 0, z: -60, r: 12 }, ...PYRAMIDS.map(([x, z, r]) => ({ x, z, r: r + 2 }))]), solids: [...solidsOf(DESERT_DECOR), ...PYRAMIDS.map(([x, z, r]) => ({ x, z, r: r * 0.92 }))],
+  decor: DESERT_DECOR, lateSolids: [{ x: 11, z: -13, r: 4.2 }], keepClear: clearOf(DESERT_DECOR, [{ x: 0, z: -60, r: 12 }, ...PYRAMIDS.map(([x, z, r]) => ({ x, z, r: r + 2 }))]), solids: [...solidsOf(DESERT_DECOR), ...PYRAMIDS.map(([x, z, r]) => ({ x, z, r: r * 0.92 }))],
   scatter: [['map3_cactus_a_v01', 46, 1.2], ['map3_cactus_b_v01', 46, 1.2], ['map3_cactus_flower_v01', 34, 1.3], ['map3_dry_bush_v01', 70, 1.3], ['map3_dune_rock_a_v01', 30, 1.2], ['map3_dune_rock_b_v01', 16, 1.1], ['map3_dune_rock_c_v01', 8, 1]],
 });
 
