@@ -45,3 +45,20 @@ Dùng thêm ngoài chiêu: `healing-field` (hồi máu), `revival-bloom` (lên c
 2. Chụp từng khung (như `tests/fx_look.mjs`) các ứng viên trên với Three.js r170, chọn 1 cái mỗi chiêu, gửi anh tờ ảnh để chọn.
 3. Lắp thử 4 chiêu (mỗi hệ một chiêu) sau một công tắc, giữ hiệu ứng cũ làm dự phòng; tách bộ máy chung; `prewarm` lúc vào vùng (tránh khựng, xem bẫy lượt 99).
 4. Anh xem trên máy thật (F3, cảm nhận), rồi mới thay cả 16.
+
+## Kết quả chạy thử (06/12, sau khi anh cho phép)
+Khung thử: `scratchpad/vfx/sheet.html` + `sheet.mjs` (không vào repo): Three.js r170 của game, bộ làm sáng `src/render/post.js` của game, tone mapping Neutral như `main.js`, nền trời và cỏ, một hình nhân ở giữa; mỗi hiệu ứng để thiết lập mặc định, chụp 8 khung từ 0,15 đến 3,2 giây.
+- **30/31 chạy được với r170, không lỗi console.** `impact-frame` là hiệu ứng màn hình (pass hậu kỳ), không chụp theo cách này. `Pass.js` lấy từ three r170 (unpkg) là đủ cho `ice-lance-study`.
+- Mỗi hiệu ứng dựng 8–39 chương trình shader (`meteor-strike` 39): BẮT BUỘC dựng trước (`prewarm`) lúc vào vùng, nếu không lần bấm chiêu đầu sẽ khựng (bẫy lượt 99). Thời gian `update` mỗi khung 0,01–1,3 ms trên máy không GPU (`hellfire-pillar` nặng nhất).
+- **Đẹp và vừa cỡ ngay**: `thunder-strike`, `arc-ray` (sét), `ice-lance-study`, `ground-freeze-study`, `frost-lance-rain` (băng), `wind-vortex`, `dust-devil`, `azure-sweep` (gió), `fire-explosion`, `rolling-fireburst`, `flame-magic-bolt` (lửa), `healing-field`, `revival-bloom`, `smoke-puff`, `spell-indicator-circle`.
+- **Quá to ở cỡ mặc định** (lấp cả màn hình, phải hạ `size`): `meteor-strike`, `hellfire-pillar`, `energy-sword-wave`, `energy-blade-flying-slash`.
+- **Gần như không thấy ở cách gọi mặc định** (cần lệnh kích riêng hoặc đặt khác): `fire-god-sword`, `shockwave`, `spiral-gale`, `ice-shard`, `frost-wheel`; `fireball` cần gọi `hit()` đúng lúc chạm mục tiêu.
+- Phong cách: hoạt hình nét phẳng, màu đậm; trên nền cỏ sáng của game vẫn rõ. Vẻ đẹp thật và độ mượt phải xem trên máy có card đồ hoạ.
+
+### Bảng chọn sau khi xem ảnh (đề xuất)
+| Hệ | Đánh đơn | Diện rộng | Tuyệt kỹ | Cận chiến |
+|---|---|---|---|---|
+| Lửa | `flame-magic-bolt` | `rolling-fireburst` | `hellfire-pillar` (hạ cỡ) | `fire-explosion` nhỏ |
+| Băng | `ice-lance-study` | `frost-lance-rain` | `ground-freeze-study` | `ice-shatter` |
+| Gió | `energy-sword-wave` (hạ cỡ) | `wind-vortex` | `dust-devil` ×2 đổi màu xanh | `azure-sweep` |
+| Sét | `arc-ray` | `thunder-strike` ×6 | `thunder-strike` ×14 hoặc `electric-magic-arrow-strike` | `sustained-arc` ngắn |
