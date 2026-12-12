@@ -106,8 +106,8 @@ check(await ev(() => __eq.story.step === 'bridge'), 'Bridge quest starts');
 const sb = await ev(() => { const b = __eq.L.BRIDGES.find((x) => x.id === 'south'); return { x: b.x, z: b.z, open: b.open }; });
 check(!sb.open && await ev((b) => !__eq.L.walkable(b.x, b.z) && __eq.L.inWater(b.x, b.z), sb), 'South bridge is broken: its middle is water');
 check(await ev((b) => __eq.minimap.travelTo(b.x, b.z) === false, sb), 'Minimap refuses the gap in the broken bridge');
-await ev((b) => __eq.teleport(b.x - 7.5, b.z), sb); await wait(300);
-const detour = await ev((b) => { const ok = __eq.minimap.travelTo(b.x + 7.5, b.z), r = __eq.player.route || []; const crosses = r.some((p) => Math.abs(p.z - b.z) < 1.5 && Math.abs(p.x - b.x) < 5); __eq.player.route = null; __eq.minimap.clearRoute(); return { ok, len: r.length, crosses }; }, sb);
+await ev((b) => __eq.teleport(b.x - __eq.L.BRIDGE_LEN / 2 - 2.5, b.z), sb); await wait(300);      // (12/12) on the west bank whatever the length of the bridge (the river is twice as wide now)
+const detour = await ev((b) => { const ok = __eq.minimap.travelTo(b.x + __eq.L.BRIDGE_LEN / 2 + 2.5, b.z), r = __eq.player.route || []; const crosses = r.some((p) => Math.abs(p.z - b.z) < 1.5 && Math.abs(p.x - b.x) < 5); __eq.player.route = null; __eq.minimap.clearRoute(); return { ok, len: r.length, crosses }; }, sb);
 check(detour.ok && !detour.crosses && detour.len > 40, `Minimap goes round by the village bridge, never over the gap (${detour.len} steps)`);
 await page.keyboard.down('KeyD'); await wait(1600); await page.keyboard.up('KeyD');
 await view(sb.x - 9, sb.z + 6, -2.3, 0.35, 14); await wait(1500); await snap('04b_broken_bridge');
@@ -172,7 +172,7 @@ for (let c = 0; c < 3; c++) {      // software GL (~1 fps) cannot time a rhythm 
 check(await ev((g) => __eq.profile.stats.gold > g, gold0), 'Three real-E catches at the dock pay gold');
 await page.keyboard.press('Escape'); await wait(300);
 for (let k = 0; k < 3 && await page.isVisible('#dialog'); k++) { await page.keyboard.press('KeyE'); await wait(200); }
-await rich(); await ev(() => __eq.teleport(34, 6.6)); await wait(450); await page.keyboard.press('KeyE'); await wait(300);
+await rich(); await ev(async () => { const h = (await import('./src/game/minigames.js')).STARTS.find((x) => x.id === 'apple'); __eq.teleport(h.x + 0.5, h.z + 0.6); }); await wait(450); await page.keyboard.press('KeyE'); await wait(300);
 check(await page.isVisible('#dialog') && (await page.textContent('#dialog')).includes('Hana') && !(await ev(() => !!__eq.mini.active)), 'Hana talks first: the apples do not fall before her talk');
 for (let k = 0; k < 4 && await page.isVisible('#dialog') && !(await page.$('#dialog .opts')); k++) { await page.keyboard.press('KeyE'); await wait(300); }
 await answerGate(); await page.waitForFunction(() => __eq.mini.active, null, { timeout: 120000 });      // (24/11) the toll: gold and three questions after the talk
