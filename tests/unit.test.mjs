@@ -142,7 +142,7 @@ test('village: landmarks, spawn and the village bridge are walkable; forest gate
 test('village: the south bridge starts broken; minimap routes go round by the village bridge until it is fixed', () => {
   L.setRegion('village');
   try {
-    const s = L.BRIDGES.find((b) => b.id === 'south'), w = [s.x - 7.5, s.z], e = [s.x + 7.5, s.z];
+    const s = L.BRIDGES.find((b) => b.id === 'south'), w = [s.x - L.BRIDGE_LEN / 2 - 1.75, s.z], e = [s.x + L.BRIDGE_LEN / 2 + 1.75, s.z];      // (12/12) the bridges are 21 m long now
     const onSouth = (p) => Math.abs(p.z - s.z) < 1.5 && Math.abs(p.x - s.x) < L.BRIDGE_LEN / 2;
     assert.equal(s.open, false);
     assert.ok(!L.walkable(s.x, s.z) && L.inWater(s.x, s.z), 'broken middle is water');
@@ -153,7 +153,7 @@ test('village: the south bridge starts broken; minimap routes go round by the vi
     assert.ok(L.setBridgeOpen('village', 'south', true));
     assert.ok(L.walkable(s.x, s.z) && !L.inWater(s.x, s.z) && L.walkHeight(s.x, s.z) > L.WATER_LEVEL + 0.8);
     const straight = findPath(...w, ...e);
-    assert.ok(straight.length < 20 && straight.some(onSouth), 'fixed bridge is the short way');
+    assert.ok(straight.length < 30 && straight.some(onSouth), 'fixed bridge is the short way');      // (12/12) 24.5 m from end to end
     assert.equal(L.setBridgeOpen('village', 'south', true), false, 'no change, no rebuild');
   } finally { L.setBridgeOpen('village', 'south', false); L.setRegion('forest'); }
 });
@@ -269,9 +269,9 @@ test('village: no vocabulary for the unit -> Ben says so and the story is not bl
 
 // ---------------------------------------------------------------- mini games (rules and places)
 test('mini games: stars, race rings and start signs are on reachable ground', async () => {
-  const STARS = [[-36, 20], [-38, -34], [-12, -38], [30, -30], [48, -12], [52, 20], [44, 38], [10, 50], [-22, 50], [-35, 38], [-30, 14], [8, -36]];
+  const STARS = [[-36, 20], [-38, -34], [-12, -38], [39.2, -30], [57.2, -12], [61.2, 20], [53.2, 38], [10, 50], [-22, 50], [-35, 38], [-30, 14], [8, -36]];      // (12/12) the east ones moved with the bank
   const RACE = [[-20, 2], [-32, 4], [-42, 14], [-40, 28], [-34, 42], [-22, 47], [-6, 44], [-8, 30], [-20, 2]];
-  const STARTS = [[18.4, 19.2], [33.5, 6], [-25, -76], [-62, -60], [-61, 68], [-82, 32]];
+  const STARTS = [[18.4, 19.2], [42.7, 6], [-25, -76], [-62, -60], [-61, 68], [-82, 32]];
   const src = (await import('node:fs')).readFileSync(new URL('../src/game/minigames.js', import.meta.url), 'utf8');
   assert.ok(src.includes(JSON.stringify(STARS).replace(/,/g, ', ').replace(/\], \[/g, '], [')), 'test list matches the game list');
   L.setRegion('village');
@@ -286,7 +286,7 @@ test('combat: attack grows with level and weapon, armour never blocks everything
   assert.equal(playerAtk(p), 6, 'bare hands: 60% of the base'); bag(p).weapon = 'wood_sword'; assert.equal(playerAtk(p), 10); p.stats.level = 5; p.gear = { atk: 6, def: 4 };
   assert.equal(playerAtk(p), 24); assert.equal(hurt(11, p), 7); assert.equal(hurt(2, p), 1);
   assert.ok(inArc(0, 0, 0, 0, 2)); assert.ok(!inArc(0, 0, 0, 0, -2), 'behind'); assert.ok(!inArc(0, 0, 0, 0, 3), 'too far'); assert.ok(inArc(0, 0, Math.PI / 2, 2, 0));
-  assert.ok(Math.ceil(MONSTERS.bunny.hp / 6) >= 8 && Math.ceil(MONSTERS.bunny.hp / 10) <= 7, '(25/11) bare hands need 8+ hits on a level 1 monster, the wooden sword about half as many');
+  assert.ok(Math.ceil(MONSTERS.bunny.hp / 6) >= 14 && Math.ceil(MONSTERS.bunny.hp / 10) <= 11, '(12/12: a longer fight) bare hands need 14+ hits on a level 1 monster, the wooden sword clearly fewer');
   assert.equal(S.maxHp(S.newProfile('x', 6)), 100);
 });
 test('combat: every monster spawn is on reachable ground east of the river', () => {
@@ -415,17 +415,17 @@ test('monsters: one level per kind, stats follow the level, one hunting ground p
   }
   const lv = (k) => MONSTERS[k].level; assert.ok(lv('bunny') < lv('slime') && lv('crab') >= 5 && lv('bat') >= 10 && lv('orc') <= 20);
   for (const L of [1, 5, 10, 20, 40, 70]) {
-    const m = PR.mobStats(L), hits = m.hp / PR.heroAtkAt(L); assert.ok(hits >= 3 && hits <= 10.01, `level ${L}: ${hits.toFixed(1)} hits with the gear of the level`);
+    const m = PR.mobStats(L), hits = m.hp / PR.heroAtkAt(L); assert.ok(hits >= 5 && hits <= 16.01, `level ${L}: ${hits.toFixed(1)} hits with the gear of the level (12/12: it was 3-10)`);
     if (L >= 10 && L <= 20) { const old = PR.baseAtk(L) + PR.weaponAtk(L - 10); assert.ok(m.hp / old > hits * 1.15, `level ${L}: gear ten levels old needs clearly more hits`); }
     assert.ok(PR.mobStats(L, 'elite').exp > m.exp && PR.mobStats(L + 1).exp > m.exp && PR.mobStats(L + 1).hp > m.hp, 'EXP and hp grow with the level');
   }
   const kills = (L) => PR.expNeed(L) / PR.mobStats(L).exp; for (const L of [1, 2, 3, 4, 10, 30, 60]) assert.equal(kills(L), PR.killsPerLevel(L), `level ${L}: the bar is exactly the kills of its level`);
   // (25/11) Map 1 is a week of play: each level asks clearly more kills than the one before, 1,000+ kills in all for levels 1-4, and a monster a level up pays more
   for (let L = 1; L < 4; L++) assert.ok(PR.killsPerLevel(L + 1) >= PR.killsPerLevel(L) * 1.4, `level ${L + 1} asks clearly more kills than level ${L}`);
-  { const k1 = [1, 2, 3, 4].reduce((a, L) => a + PR.killsPerLevel(L), 0); assert.ok(k1 >= 400 && k1 <= 800, 'Map 1 (levels 1-4) takes 400-800 kills when nothing is learned (26/11: learning fills the bar too)'); }
+  { const k1 = [1, 2, 3, 4].reduce((a, L) => a + PR.killsPerLevel(L), 0); assert.ok(k1 >= 200 && k1 <= 350, 'Map 1 (levels 1-4) takes 200-350 kills when nothing is learned (12/12: it was 580, "đánh lượng quái nhiều quá")'); }
   assert.ok(PR.expFactor(1, 5) < 1 && PR.expFactor(1, 3) === 1 && Math.round(PR.mobExp(5) * PR.expFactor(1, 5)) === PR.mobExp(1 + PR.OVER), 'a monster far above the hero pays like one two levels above');
   assert.ok(PR.jarExp(1) / PR.expNeed(1) > PR.jarExp(4) / PR.expNeed(4) * 3 && PR.jarExp(4) < PR.mobExp(4) * 2, "Ben's jars: a modest EXP, a smaller share of the bar at every level");
-  assert.ok(PR.learnExp(3, PR.LEARN.chest) > PR.mobExp(3) && PR.WORD_EVERY >= 2, 'learning pays EXP');
+  assert.ok(PR.learnExp(3, PR.LEARN.chest) > PR.mobExp(3) && PR.WORD_DROPS === false, 'learning pays EXP (not in the hunting grounds since 12/12)');
   assert.ok(PR.mobStats(2).exp >= PR.mobStats(1).exp * 1.3, 'a monster one level up pays at least 30% more EXP');
   // weapons: made for a level, price from the monsters' gold, sold in the map of that level
   for (const [id, it] of Object.entries(ITEMS)) if (it.slot === 'weapon' && !it.rare) { assert.ok(it.atk >= Math.round(PR.weaponAtk(it.level) * 0.7) && it.atk <= PR.weaponAtk(it.level), `${id} gives the attack of level ${it.level}`); assert.ok(it.cost >= 40); }
@@ -450,7 +450,7 @@ test('the sea (Map 2) opens at level 5 with the Slime King beaten and the owl re
   p.gates = { 5: true }; assert.equal(map2Ready(p), true); p.flags.map2 = true; assert.equal(S.unitOf(p), 2);
   p.flags.forest_open = true; p.stats.level = 9; p.gates[10] = true; assert.equal(forestReady(p), false); p.stats.level = 10; assert.equal(forestReady(p), true);
   p.unitPick = 5; assert.equal(S.unitOf(p), 5);
-  assert.ok(S.expTo(5) > 9000 && S.expTo(20) > S.expTo(5) * 3, 'the bar grows level after level (25/11: a week for Map 1)'); assert.equal(PR.scaleExp(1, 180), Math.round(PR.expNeed(1) * PR.QUEST_SHARE), 'a reward of one old bar is QUEST_SHARE of one new bar');
+  assert.ok(S.expTo(5) > 4000 && S.expTo(20) > S.expTo(5) * 3, 'the bar grows level after level (25/11: a week for Map 1)'); assert.equal(PR.scaleExp(1, 180), Math.round(PR.expNeed(1) * PR.QUEST_SHARE), 'a reward of one old bar is QUEST_SHARE of one new bar');
 });
 test('grammar gate items: valid answers, English-only sentences with one blank, only written units', () => {
   for (const [id, list] of Object.entries(GRAMMAR)) for (const g of list) {
@@ -1029,7 +1029,7 @@ import * as PET2 from '../src/core/pet.js';
 import { KINDS as WK, baseOf, patOf, parse as wparse, priceOf as wprice } from '../src/core/wardrobe.js';
 test('safe places: no monster lives in one; the orchard, the mini games and the shops are safe; chase is slower, respawn later', () => {
   for (const [kind, x, z] of SP21) assert.ok(!inSafe('village', x, z, 1), `${kind} at ${x},${z} spawns outside the safe places`);
-  for (const [x, z] of [[40, 11], [36, 0], [45, 18], [-25, -76], [-62, -60], [-61, 68], [-82, 32], [0, 0], [-50, -5]]) assert.ok(inSafe('village', x, z), `${x},${z} is safe`);
+  for (const [x, z] of [[49.2, 11], [45.2, 0], [54.2, 18], [-25, -76], [-62, -60], [-61, 68], [-82, 32], [0, 0], [-50, -5]]) assert.ok(inSafe('village', x, z), `${x},${z} is safe`);
   assert.ok(inSafe('harbor', -12, 2) && !inSafe('harbor', 12, 45));
   assert.ok(CHASE < 0.8 && RESPAWN.normal >= 15 && RESPAWN.elite > RESPAWN.normal);
 });
@@ -1838,7 +1838,7 @@ test('review bug 11: the quest trail searches once, not twice a second; walking 
   for (let i = 0; i < 300; i++) { const w = isle.update(0.1, from, far, 'nowhere'); assert.equal(w.line.length, 2); }
   assert.ok(pathCalls() - n0 <= 1, 'thirty seconds with no way: one try at most');
   // the search keeps its work arrays: the same question gives the same answer every time
-  const a = findPath(0, 0, goal.x, goal.z), b = findPath(0, 0, goal.x, goal.z), c = findPath(30, -20, goal.x, goal.z), d = findPath(0, 0, goal.x, goal.z);
+  const a = findPath(0, 0, goal.x, goal.z), b = findPath(0, 0, goal.x, goal.z), c = findPath(45, -20, goal.x, goal.z), d = findPath(0, 0, goal.x, goal.z);
   assert.deepEqual(a, b); assert.deepEqual(a, d); assert.ok(c && c.length > 5);
   const t = srcOf('game/trail.js'); assert.ok(t.includes('this.plan.update(dt, from, goal, key)') && !t.includes('findPath('), 'the trail asks the plan, never the search itself');
 });
@@ -2045,18 +2045,36 @@ test('review bug 18 and 25: six lands have their own horizon; on arrival the cam
   assert.ok(srcOf('main.js').includes('cam.tYaw = cam.yaw = WORLD.arrivalYaw(name, x, z,'));
 });
 // The parent's three decisions of 02/12: fewer monsters in the lands, a word every 4-5 monsters in several forms, the time counter.
-test('review step 4.2: a level of the lands asks 260 monsters (it was 360), about 180 for a child who answers the words; the earlier maps are as they were', async () => {
-  const P = await import('../src/core/progress.js'), S = await import('../src/core/save.js');
-  assert.equal(P.LAND_FROM, 20); for (const L of [20, 24, 35, 69]) assert.equal(P.killsPerLevel(L), P.LAND_KILLS); assert.equal(P.killsPerLevel(19), 360); assert.equal(P.killsPerLevel(4), 260); assert.equal(P.killsPerLevel(12), 356);
-  const land = (from) => [0, 1, 2, 3, 4].reduce((a, k) => a + P.killsPerLevel(from + k), 0); assert.equal(land(20), 1300); assert.equal(land(50), 1300);
-  // with the words answered: every 4.5 monsters one answer worth WORD_PAY monsters
-  const withWords = Math.round(land(20) / (1 + P.WORD_PAY / P.WORD_EVERY)); assert.ok(withWords >= 850 && withWords <= 1000, `about 900-1000 monsters a land for a child who answers (${withWords})`);
-  assert.deepEqual(P.WORD_GAPS, [4, 5]); assert.equal(P.WORD_EVERY, 4.5); assert.equal(P.WORD_PAY, 2);
+test('12/12, "phải tư duy khi đặt cây, đá": the village has no wild tree, rock or chest where it should not; willows stand in a row on the banks', async () => {
+  const V = await import('../src/core/regions/village.js'), Z = await import('../src/core/zones.js'), CH = readFileSync(new URL('../src/game/chests.js', import.meta.url), 'utf8').replace(/\r/g, '');
+  L.setRegion('village');
+  assert.deepEqual(V.GROUNDS, Z.ZONES.village.map((z) => [z.x, z.z, z.r]), 'GROUNDS of the region file are the hunting grounds of zones.js');
+  const wild = L.TREES.filter((t) => !t.planted), planted = L.TREES.filter((t) => t.planted), willows = planted.filter((t) => t.look === 'willow');
+  for (const t of [...wild, ...V.NEW_TREES.map(([x, z]) => ({ x, z }))]) { assert.ok(!V.inYard(t.x, t.z), `a wild tree inside the village at ${t.x.toFixed(0)},${t.z.toFixed(0)}`); assert.ok(!V.inGround(t.x, t.z, 1.5), 'a tree in a hunting ground'); assert.ok(!L.inWater(t.x, t.z), 'a tree in the water'); }
+  assert.ok(planted.filter((t) => V.inYard(t.x, t.z) && t.look !== 'willow').length <= 6, 'a handful of trees planted on purpose inside the village, no more');
+  assert.ok(willows.length >= 10 && willows.every((t) => { const d = Math.abs(t.x - V.riverNow(t.z)) - V.RIVER_HALF; return d > 1.5 && d < 5; }), 'the willows stand 2-5 m from the water, nowhere else');
+  assert.ok(willows.some((t) => t.x < V.riverNow(t.z)) && willows.some((t) => t.x > V.riverNow(t.z)), 'on both banks');
+  for (const t of planted) { assert.ok(L.pathDistance(t.x, t.z) > 2, 'a planted tree is not on a road'); assert.ok(L.BRIDGES.every((b) => Math.hypot(t.x - b.x, t.z - b.z) > 9), 'nor at a bridge'); }
+  assert.equal(planted.filter((t) => t.mark).length, 2, 'two landmark trees');
+  for (const r of L.ROCKS) assert.ok(V.rockOk(r.x, r.z));
+  const spots = JSON.parse(/CHEST_SPOTS = (\[\[.*?\]\]);/.exec(CH)[1]); assert.equal(spots.length, 5);
+  for (const [x, z] of spots) { assert.ok(V.GROUNDS.every(([gx, gz, r]) => Math.hypot(x - gx, z - gz) > r + 8), `chest ${x},${z} is out of the hunting grounds`); assert.ok(L.walkable(x, z - 1.4, 0.5) && !L.inWater(x, z)); }
+});
+
+test('12/12, the parent after playing: a level asks about 40 % of the monsters it asked, each monster is a longer fight, they come back more slowly', async () => {
+  const P = await import('../src/core/progress.js'), S = await import('../src/core/save.js'), RU = await import('../src/core/rules.js');
+  assert.equal(P.LAND_FROM, 20); for (const L of [20, 24, 35, 69]) assert.equal(P.killsPerLevel(L), P.LAND_KILLS); assert.equal(P.LAND_KILLS, 110); assert.equal(P.killsPerLevel(19), 150); assert.equal(P.killsPerLevel(4), 115); assert.equal(P.killsPerLevel(12), 147);
+  const land = (from) => [0, 1, 2, 3, 4].reduce((a, k) => a + P.killsPerLevel(from + k), 0); assert.equal(land(20), 550); assert.equal(land(50), 550);
+  assert.equal(P.WORD_DROPS, false, 'no word drops from a monster any more');
+  // a longer fight, a little less from every bite; an hour of hunting buys about what it bought (fewer kills, more gold each, gear priced in fewer kills)
+  assert.ok(P.hitsToKill(1) >= 5 && P.hitsToKill(1) / (3 + 0.25) >= 1.5 && P.hitsToKill(40) === 16); assert.equal(P.MOB_BITES, 13);
+  for (const L of [1, 10, 30, 60]) { const was = Math.max(40, Math.round(Math.round(2 + L * 0.9) * 15 / 5) * 5), now = P.weaponCost(L); assert.ok(now >= was * 0.8 && now <= was * 1.25, `level ${L}: a weapon costs about what it cost (${was} -> ${now})`); assert.ok(P.mobGold(L) >= Math.round(2 + L * 0.9) * 1.5); }
+  assert.deepEqual(RU.RESPAWN, { normal: 32, elite: 60, boss: 300 });
   // a save from before: a bar that is fuller than the new, shorter bar becomes a level (nothing is lost, nothing breaks)
   const p = S.newProfile('An', 6); p.flags.map2 = true; p.flags.forest_open = true; for (const g of [5, 10, 15, 20]) (p.gates = p.gates || {})[g] = true; p.flags.met_desert = true; p.region = 'desert';
   p.stats.level = 22; p.stats.exp = 30000; assert.ok(p.stats.exp > P.expNeed(22)); const ups = S.addExp(p, 10); assert.ok(ups >= 0 && Number.isFinite(p.stats.exp) && p.stats.exp >= 0 && p.stats.level >= 22);
 });
-test('review step 3.3: a word drops after 4 monsters, then 5; five forms, never the form of the question before; wrong spellings are not real words', async () => {
+test('review step 3.3 (the rules stay in core/drops.js; since 12/12 no monster drops a word): five forms, never the form of the question before; wrong spellings are not real words', async () => {
   const D = await import('../src/core/drops.js');
   let since = 0, drops = 0; const at = []; for (let kill = 1; kill <= 27; kill++) { since += 1; if (D.dropDue(since, drops)) { at.push(kill); since = 0; drops += 1; } } assert.deepEqual(at, [4, 9, 13, 18, 22, 27]);
   assert.deepEqual(D.FORMS, ['mean', 'word', 'listen', 'spell', 'grammar', 'gap']);
@@ -2070,8 +2088,7 @@ test('review step 3.3: a word drops after 4 monsters, then 5; five forms, never 
     const m = D.misspell(w, rnd); assert.equal(m.length, 2); assert.equal(new Set([w, ...m]).size, 3, w + ': three different spellings'); for (const x of m) { assert.equal(x.length >= w.length - 1 && x.length <= w.length + 1, true); assert.equal(x[0], w[0], 'the first letter stays'); }
   }
   for (let k = 0; k < 60; k++) { const m = D.misspell('form', rnd, (x) => x === 'from'); if (m) assert.ok(!m.includes('from'), 'a wrong spelling that is a real word is never offered'); }
-  const m = srcOf('main.js'); assert.ok(m.includes('Drops.dropDue(wordKills, wordDrops)') && m.includes('m.def.exp * WORD_PAY') && m.includes("en: 'Which spelling is right?'") && m.includes('dropped a sentence'));
-  assert.ok(m.includes('(w) => known.has(w) || DICT.has(w)'), 'the game tells the rules which spellings are real words');
+  const m = srcOf('main.js'), c = srcOf('game/combat.js'); assert.ok(!m.includes('wordDrop') && !c.includes('wordDrop') && !m.includes('dropped a word'), '12/12: the hunting grounds ask no words');
 });
 test('review step 4.1: the time counter sorts every second into one activity, skips an empty chair, keeps 35 days, and the admin panel shows it', async () => {
   const T = await import('../src/core/playtime.js');
@@ -2206,7 +2223,7 @@ test('the gap form: an example sentence for the words of all twelve units of gra
   assert.ok(total >= 1020, `${total} sentences`); const { gapChoices } = await import('../src/core/examples.js');
   { const c = gapChoices('g6_u03:generous'); assert.ok(c.length >= 10 && !c.includes('generous') && !c.includes('kind') && c.includes('shy'), 'the wrong choices are words with a sentence of their own: "kind" (which would fit) is never one'); assert.deepEqual(gapChoices('g5_u01:hobby'), []); } assert.equal(exampleOf('g5_u01:hobby'), ''); assert.equal(exampleOf('g7_u01:hobby'), ''); assert.equal(exampleOf('nonsense'), '');
   for (let k = 0; k < 40; k++) assert.notEqual(D.pickForm({ word: 'go', voice: false, grammar: false, example: false }), 'gap', 'no sentence, no gap form');
-  const m = srcOf('main.js'); assert.ok(m.includes('example: !!sentence') && m.includes("form === 'gap' ? { who, en: sentence") && m.includes("sentence.replace('___', card.word)")); assert.ok(m.includes('gapChoices(card.id)') && m.includes("form === 'gap' ? gapOpts[i] === card.word")); assert.ok(m.includes('gramAll.find((g) => !recentGram.includes(g.q))') && m.includes('if (recentGram.length > 6) recentGram.shift();'), 'a grammar sentence is not asked again while six others have not been');
+  // (12/12) the game no longer asks the gap form after a monster; the sentences stay for the lessons to come
 });
 // Bugs 22 and 23 (01/12).
 test('review bug 22 and 23: what a region leaves on the graphics card is freed; the world behind a mini game board is drawn sparsely', () => {

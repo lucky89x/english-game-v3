@@ -12,7 +12,7 @@ import { cullable } from '../render/cull.js';
 import { mobIntent, tickAggro, homeHeal, tickStun, canShoot, asleep } from '../core/mobstep.js';
 
 // BOARD: on the Quest Square since 17/11 (was out at 29, -14), facing the fountain
-export const BOARD = { x: -6.2, z: 0.6 }, BOSS_AT = { x: 38, z: -52 }, BOSS2_AT = { x: 58, z: -44 };      // (26/11) beside the watchtower, not inside it      // (24/11) the Slime King in the meadow's far north, the Ancient Golem on the clearing in the north-east of the FOREST
+export const BOARD = { x: -6.2, z: 0.6 }, BOSS_AT = { x: 47.2, z: -52 }, BOSS2_AT = { x: 58, z: -44 };      // (26/11) beside the watchtower, not inside it      // (24/11) the Slime King in the meadow's far north, the Ancient Golem on the clearing in the north-east of the FOREST
 /** Map 2: the forest board by the entrance path, the Mushroom Queen's glade west of the old ruins (17/11). */
 export const FOREST_BOARD = { x: -33.5, z: 46 }, BOSS3_AT = { x: -46, z: -24 };
 /** Map 2 (Sunny Harbour, 18/11): the board beside the harbour square, Captain Octopus's cove next to the lighthouse. */
@@ -370,7 +370,6 @@ export class Wild {
     const cl = this.api.gainItems && lootCloth(p, m.boss ? m.def : { id: m.kind }, first, Math.random, (c) => this.api.owns && this.api.owns(c));      // (20/11) rare clothes and jewellery too
     if (cl) { this.api.sfx('fanfare'); this.api.gainItems([cl]); }
     this.api.save(); this.api.onChange();
-    if (!m.boss && this.api.wordDrop) this.api.wordDrop(m);      // (26/11) every few monsters leave a word behind: English inside the fight
   }
   /** E near the board, or near the shielded boss. */
   interact(pos) {

@@ -1,5 +1,6 @@
 // Region kit: turns a region config (river, paths, bridges, landmarks, hills) into the full map API:
 // height, water, walkability, seeded trees/rocks and a spatial grid of solids. Pure math, no three.js.
+import { ZONES } from './grounds.js';
 export const WATER_LEVEL = -0.35;
 export const BRIDGE_LEN = 11.5;
 export const BRIDGE_RISE = 0.95;
@@ -28,6 +29,7 @@ export function makeRegion(cfg) {
   const R = { ...cfg, WATER_LEVEL, BRIDGE_LEN, BRIDGE_RISE, NAME: cfg.name, TITLE: cfg.title, SIZE: cfg.size, PLAY_RADIUS: cfg.playRadius,
     RIVER_START: cfg.riverStart, RIVER_END: cfg.riverEnd ?? 1e9, WATERFALL: !!cfg.waterfall, ENTRANCE: cfg.entrance, SPAWN: cfg.spawn, EXITS: cfg.exits || [], LANDMARKS: cfg.landmarks };
   R.riverX = cfg.riverX; R.riverHalf = cfg.riverHalf;
+  R.BRIDGE_WIDE = 1;      // (12/12) a region may have longer, wider bridges (lateRiver below): R.BRIDGE_LEN, R.BRIDGE_RISE, R.BRIDGE_WIDE
   const hasRiver = (z) => z >= R.RIVER_START && z <= R.RIVER_END;
   R.riverDistance = (x, z) => (hasRiver(z) ? Math.abs(x - R.riverX(z)) : 99);
   R.BRIDGES = cfg.bridges.map((b) => ({ ...b, x: R.riverX(b.z), open: !b.closed }));
@@ -71,18 +73,18 @@ export function makeRegion(cfg) {
       const fade = smooth(R.RIVER_START - 3, R.RIVER_START + 1, z) * (1 - smooth(R.RIVER_END - 1, R.RIVER_END + 3, z));
       h = h * (1 - k * fade) + (-1.25) * k * fade;
     } else if (R.WATERFALL && z <= R.RIVER_START - 3 && z > R.RIVER_START - 20) {
-      const d = Math.abs(x - R.riverX(R.RIVER_START)), k = 1 - smooth(2.2, 4.2, d);
+      const d = Math.abs(x - R.riverX(R.RIVER_START)), fh = R.FALL_HALF || 2.2, k = 1 - smooth(fh, fh + 2, d);      // (12/12) FALL_HALF: a wider river has a wider fall
       h -= 0.9 * k;
     }
     return h;
   };
-  R.onBridge = (x, z) => openBridges().some((b) => Math.abs(z - b.z) < 1.45 && Math.abs(x - b.x) < BRIDGE_LEN / 2 + 0.9);
+  R.onBridge = (x, z) => openBridges().some((b) => Math.abs(z - b.z) < 1.45 * R.BRIDGE_WIDE && Math.abs(x - b.x) < R.BRIDGE_LEN / 2 + 0.9);
   R.walkHeight = (x, z) => {
     for (const b of openBridges()) {
       const dx = x - b.x;
-      if (Math.abs(z - b.z) < 1.45 && Math.abs(dx) < BRIDGE_LEN / 2 + 0.9) {
-        const base = (R.groundHeight(b.x - BRIDGE_LEN / 2 - 0.9, b.z) + R.groundHeight(b.x + BRIDGE_LEN / 2 + 0.9, b.z)) / 2;
-        const deck = base + BRIDGE_RISE * Math.cos(Math.PI * Math.max(-0.5, Math.min(0.5, dx / BRIDGE_LEN))) - 0.03;
+      if (Math.abs(z - b.z) < 1.45 * R.BRIDGE_WIDE && Math.abs(dx) < R.BRIDGE_LEN / 2 + 0.9) {
+        const base = (R.groundHeight(b.x - R.BRIDGE_LEN / 2 - 0.9, b.z) + R.groundHeight(b.x + R.BRIDGE_LEN / 2 + 0.9, b.z)) / 2;
+        const deck = base + R.BRIDGE_RISE * Math.cos(Math.PI * Math.max(-0.5, Math.min(0.5, dx / R.BRIDGE_LEN))) - 0.03;
         return Math.max(deck, R.groundHeight(x, z));
       }
     }
@@ -144,9 +146,17 @@ export function makeRegion(cfg) {
   // Later additions (latePaths, lateClear) are applied after the seeded trees and rocks, so adding a place to a map
   // only removes the trees standing on it and never reshuffles the rest of the forest.
   if (cfg.lateRiverHalf) R.riverHalf = cfg.lateRiverHalf;                    // wider river carved after the trees were placed
+  // (12/12, "cho dòng sông rộng gấp đôi") lateRiver: { x(z), half(z), bridgeLen, rise, wide, fallHalf, paths(R) }: the river gets a new
+  // course and width AFTER the seeded trees and rocks were placed (they keep their places; the ones now in the water or on a road go),
+  // the bridges move to the new middle and grow, and the first roads are replaced by paths(R) (they are widened like the old ones).
+  if (cfg.lateRiver) {
+    const q = cfg.lateRiver; R.riverX = q.x; R.riverHalf = q.half; R.BRIDGE_LEN = q.bridgeLen || BRIDGE_LEN; R.BRIDGE_RISE = q.rise || BRIDGE_RISE; R.BRIDGE_WIDE = q.wide || 1; R.FALL_HALF = q.fallHalf || 0;
+    for (const b of R.BRIDGES) b.x = R.riverX(b.z);
+    if (q.paths) R.PATHS = q.paths(R);
+  }
   if (cfg.pathWiden) for (const p of R.PATHS) p.w *= cfg.pathWiden;          // wider roads, trees on them are removed below
   if (cfg.latePaths) R.PATHS.push(...cfg.latePaths(R));
-  if (cfg.latePaths || cfg.lateClear || cfg.pathWiden || cfg.lateRiverHalf || cfg.thinTrees || cfg.lateMove) {
+  if (cfg.latePaths || cfg.lateClear || cfg.pathWiden || cfg.lateRiverHalf || cfg.lateRiver || cfg.thinTrees || cfg.lateMove) {
     // thinTrees: share removed inside the play area; thinOuter: share removed beyond it (the scenery ring)
     const thin = (x, z) => { const k = Math.abs(Math.sin(x * 91.7 + z * 47.3) * 43758.5) % 1; return Math.hypot(x, z) < SEED_R ? k < (cfg.thinTrees || 0) : k < (cfg.thinOuter || 0); };
     const gone = (x, z, pad) => (cfg.lateClear && cfg.lateClear(x, z)) || R.pathDistance(x, z) < pad || R.riverDistance(x, z) < R.riverHalf(z) + pad * 0.5;
@@ -158,6 +168,15 @@ export function makeRegion(cfg) {
     }
     if (cfg.lateSolids) { const add = cfg.lateSolids; R.TREES = R.TREES.filter((t) => add.every((s) => Math.hypot(t.x - s.x, t.z - s.z) > s.r + 2)); R.SOLIDS.push(...add); }
   }
+  // (12/12, the parent: "phải tư duy khi đặt cây, không thể đặt lung tung") treeKeep(x, z): a seeded tree stays only where the map wants
+  // trees at all (the woods at the edge, not the yards of the village); plant: trees placed on purpose ({ x, z, look, s, rot }: `look` is
+  // the model buildTrees draws, e.g. 'willow' on the river bank). Both after everything else, so nothing above removes a planted tree.
+  // (12/12, review of the twelve maps) a hunting ground is a clearing: in six maps trees stood inside the grounds, the camera sat in
+  // their crowns and the monsters could not be seen. No seeded tree within the ring of a ground (and 1.5 m round it) in any map.
+  { const gs = ZONES[cfg.name] || []; if (gs.length) { R.TREES = R.TREES.filter((t) => gs.every((g) => Math.hypot(t.x - g.x, t.z - g.z) > g.r + 1.5)); R.ROCKS = R.ROCKS.filter((k) => gs.every((g) => Math.hypot(k.x - g.x, k.z - g.z) > g.r + 0.8)); } }
+  if (cfg.treeKeep) R.TREES = R.TREES.filter((t) => cfg.treeKeep(t.x, t.z, t));
+  if (cfg.rockKeep) R.ROCKS = R.ROCKS.filter((r) => cfg.rockKeep(r.x, r.z, r));
+  if (cfg.plant) for (const t of (typeof cfg.plant === 'function' ? cfg.plant(R) : cfg.plant)) R.TREES.push({ kind: 'oak', s: 1, rot: 0, ...t, planted: true });
   R.TREE_SCALE = cfg.treeScale || 1;
   for (const t of R.TREES) R.SOLIDS.push({ x: t.x, z: t.z, r: (0.45 * t.s + 0.15) * Math.sqrt(R.TREE_SCALE) });
   for (const r of R.ROCKS) if (r.s > 0.75) R.SOLIDS.push({ x: r.x, z: r.z, r: 0.75 * r.s });
@@ -170,7 +189,7 @@ export function makeRegion(cfg) {
     if (R.inWater(x, z)) return false;
     // (29/11) "walking past the bridge railing drops you into the water": the railings hold. Over the river (away from the two ends)
     // a band beside the deck is blocked, so the hero stays on the planks and cannot step off sideways onto the low bank or the water.
-    for (const b of openBridges()) { const dz = Math.abs(z - b.z); if (dz > 1.0 && dz < 2.8 && Math.abs(x - b.x) < BRIDGE_LEN / 2 - 0.2) return false; }
+    for (const b of openBridges()) { const dz = Math.abs(z - b.z); if (dz > 1.0 * R.BRIDGE_WIDE && dz < 2.8 * R.BRIDGE_WIDE && Math.abs(x - b.x) < R.BRIDGE_LEN / 2 - 0.2) return false; }
     for (const s of R.solidsNear(x, z)) if (Math.hypot(x - s.x, z - s.z) < s.r + r) return false;
     return true;
   };

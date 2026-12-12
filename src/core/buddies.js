@@ -30,7 +30,7 @@ export const COUNTERS = {
   labels: (p) => Object.keys((p.home && p.home.labels) || {}).length,
   guests: (p) => sum(p.guests),
 };
-const TASK_VI = { kills: (n) => `Hạ ${n} con quái (ở vùng nào cũng được).`, hunts: (n) => `Làm xong ${n} việc ở bảng săn quái.`, words: (n) => `Học ${n} từ: trả lời đúng một từ (mới hoặc cũ) hay đọc to một bong bóng chữ đều được tính (rương, chữ rơi từ quái, hũ chữ…).`, lessons: (n) => `Học ${n} buổi với người giữ vùng (5 từ + trang ngữ pháp).`, labels: (n) => `Về nhà dán nhãn tiếng Anh cho ${n} món đồ (đứng cạnh món đồ bấm F).`, guests: (n) => `Tiếp ${n} vị khách tới thăm nhà (bấm F cạnh khách).` };
+const TASK_VI = { kills: (n) => `Hạ ${n} con quái (ở vùng nào cũng được).`, hunts: (n) => `Làm xong ${n} việc ở bảng săn quái.`, words: (n) => `Học ${n} từ: trả lời đúng một từ (mới hoặc cũ) hay đọc to một bong bóng chữ đều được tính (rương, hũ chữ, bài học của người giữ vùng…).`, lessons: (n) => `Học ${n} buổi với người giữ vùng (5 từ + trang ngữ pháp).`, labels: (n) => `Về nhà dán nhãn tiếng Anh cho ${n} món đồ (đứng cạnh món đồ bấm F).`, guests: (n) => `Tiếp ${n} vị khách tới thăm nhà (bấm F cạnh khách).` };
 
 /** Kit's twelve jobs: [kind, how many, what he says]. */
 const KIT = [

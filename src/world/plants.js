@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import * as L from '../core/layout.js';
 import { restyle } from './foliage.js';
 import { loadTreeModels, instanced, mergeStatic } from './common.js';
-import { NEW_TREES, ORCHARD_TREES, STALLS } from '../core/regions/village.js';
+import { NEW_TREES, ORCHARD_TREES, STALLS, EAST, inYard, inGround } from '../core/regions/village.js';
 
 const FILES = ['tree_birch', 'tree_apple', 'bush_red_berries', 'bush_white_flowers', 'grass_daisies', 'grass_buttercups', 'grass_lavender', 'grass_meadow', 'grass_dense', 'fern_lush', 'fern_upright', 'dandelion', 'wild_herb', 'clover_patch',
   'pumpkin', 'corn_plant_ripe', 'cabbage', 'apple_pile', 'apple_basket', 'apple_crate', 'corn_crate', 'orange_basket'];
@@ -33,11 +33,13 @@ export async function buildPlants(load, region = 'village') {
   const ok = (x, z, clear = 0.7) => R.walkable(x, z, 0.3) && !R.inWater(x, z) && R.pathDistance(x, z) > 1.3 && R.groundHeight(x, z) > 0.05 && R.riverDistance(x, z) > 5.6 && !solids.some((o) => Math.hypot(x - o.x, z - o.z) < o.r + clear);
   // trees (solid: NEW_TREES is also in the region's lateSolids)
   // (30/11) "the round trees look crude": these extra trees are now the owner's Tripo trees (green oak, willow, autumn oak, pink blossom); the pack's restyled round crowns only when those files are missing
-  if (V) { const tm = await loadTreeModels(load), kinds = ['oakg', 'willow', 'autumn', 'pink'].filter((k) => tm[k]), per = {};
-    NEW_TREES.forEach(([x, z], i) => { const ry = rnd() * 6.28; if (!kinds.length) { put(i % 2 ? 'tree_apple' : 'tree_birch', x, z, 1.55 + (i % 3) * 0.12, ry); return; } const k = kinds[i % kinds.length]; (per[k] || (per[k] = [])).push({ x, z, ry, s: 1.35 + (i % 3) * 0.13 }); });
+  if (V) { const tm = await loadTreeModels(load), kinds = ['oakg', 'autumn'].filter((k) => tm[k]), per = {};      // (12/12) no willow or blossom tree at random in the wood: willows stand on the river bank, blossom trees where they were planted; the south wood is the autumn one
+    NEW_TREES.forEach(([x, z], i) => { const ry = rnd() * 6.28; if (!kinds.length) { put(i % 2 ? 'tree_apple' : 'tree_birch', x, z, 1.55 + (i % 3) * 0.12, ry); return; } const want = z > 40 || (x > 30 && i % 3 === 0) ? 'autumn' : 'oakg', k = kinds.includes(want) ? want : kinds[i % kinds.length]; (per[k] || (per[k] = [])).push({ x, z, ry, s: 1.35 + (i % 3) * 0.13 }); });
+    for (let i = NEW_TREES.length; i < 69; i++) rnd();      // (12/12) 69 trees stood here: the seeded scatter below goes on from where it always did
     for (const [k, list] of Object.entries(per)) root.add(instanced(tm[k][2], tm[k][1], list, (t, p, e, s) => { p.set(t.x, R.groundHeight(t.x, t.z) - 0.08, t.z); e.set(0, t.ry, 0); s.setScalar(t.s); })); }
   // bushes
   let n = 0; for (let k = 0; k < 2400 && n < (V ? 110 : 90); k++) { const a = rnd() * 6.28, r = (V ? 12 : 8) + rnd() * 82, x = Math.sin(a) * r, z = Math.cos(a) * r; if (!ok(x, z, 1.4) || R.lateClear && R.lateClear(x, z)) continue; put(n % 2 ? 'bush_red_berries' : 'bush_white_flowers', x, z, 0.9 + rnd() * 0.45, rnd() * 6.28); n++; }
+  if (V) for (const k of ['bush_red_berries', 'bush_white_flowers']) if (lists[k]) lists[k] = lists[k].filter((t) => !inYard(t.x, t.z) && !inGround(t.x, t.z, 1));      // (12/12) a bush belongs to the wood and the wild bank, not to a lawn or a hunting ground (filtered after the seeded scatter, so the grass below stays where it was)
   // grass, ferns and wild flowers: many small ones, clustered
   const GROUND = [['grass_meadow', 1.5, 90], ['grass_dense', 1.4, 80], ['grass_daisies', 1.5, 60], ['grass_buttercups', 1.5, 60], ['grass_lavender', 1.5, 45], ['fern_lush', 1.3, 30], ['fern_upright', 1.4, 30], ['dandelion', 1.5, 35], ['wild_herb', 1.5, 30], ['clover_patch', 2.0, 40]];
   const KIND = { village: null, harbor: /meadow|daisies|buttercups|lavender|dandelion|clover/, forest: /dense|fern|herb|lavender|clover|meadow/ }[region];
@@ -49,7 +51,7 @@ export async function buildPlants(load, region = 'village') {
   for (const z of [26.5, 30.2, 33.9]) for (const dx of [-0.9, 0, 0.9]) put('corn_plant_ripe', -18.8 + dx + rnd() * 0.15, z + (rnd() - 0.5) * 0.3, 1.2 + rnd() * 0.2, rnd() * 6.28);      // (29/11) the corn grows in the soil of the east beds, not in a row on the grass
   // the orchard: windfall apples under the trees, a basket and a crate by the gate
   ORCHARD_TREES.forEach(([x, z], i) => { for (let k = 0; k < 2; k++) put('apple_pile', x + 1.3 * Math.cos(i * 2 + k * 3), z + 1.3 * Math.sin(i * 2 + k * 3), 1.5, rnd() * 6.28); });
-  put('apple_basket', 38.4, 14.4, 1.5, 0.6); put('apple_crate', 40.6, 14.8, 1.5, -0.4); put('apple_basket', 33.6, 8.2, 1.4, 1.2);
+  put('apple_basket', 38.4 + EAST, 14.4, 1.5, 0.6); put('apple_crate', 40.6 + EAST, 14.8, 1.5, -0.4); put('apple_basket', 33.6 + EAST, 8.2, 1.4, 1.2);
   // by the fruit and vegetable stall
   const sp = STALLS.produce; put('corn_crate', sp.x - 0.3, sp.z - 2.7, 1.5, 0.3); put('apple_crate', sp.x - 0.2, sp.z + 2.7, 1.5, -0.2); put('orange_basket', sp.x - 1.6, sp.z + 2.9, 1.4, 0.8);
   }

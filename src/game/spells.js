@@ -111,15 +111,15 @@ export class Spells {
       }
       // -------------------------------------------------------------- area
       case 'meteor': {
-        const c = tgt ? new THREE.Vector3(tgt.x, 0, tgt.z) : here.clone().addScaledVector(fwd, 6); [[0, 0], [1.7, 0.9], [-1.3, 1.5]].forEach(([dx, dz], k) => this.mark(c.clone().add(new THREE.Vector3(dx, 0, dz)), 'target', 'fire', 2.3, 0.95 + k * 0.35, { spin: 0.7, mid: 0xff8a3a, deep: 0xff2a1a, hold: 0.85 }));
-        [[0, 0], [1.7, 0.9], [-1.3, 1.5]].forEach(([dx, dz], k) => this.later(0.3 + k * 0.35, () => { const at = c.clone().add(new THREE.Vector3(dx, 0, dz)); this.meteor(at, () => { for (const m of near(at, 2.5)) hit(m, { k: 0.75, burn: 2 }); this.explode(at, el, 2.6); sfx('boom'); }); }));
+        const c = tgt ? new THREE.Vector3(tgt.x, 0, tgt.z) : here.clone().addScaledVector(fwd, 6); [[0, 0], [1.7, 0.9], [-1.3, 1.5]].forEach(([dx, dz], k) => this.mark(c.clone().add(new THREE.Vector3(dx, 0, dz)), 'target', 'fire', 2.3, 0.62 + k * 0.22, { spin: 0.7, mid: 0xff8a3a, deep: 0xff2a1a, hold: 0.85 }));
+        [[0, 0], [1.7, 0.9], [-1.3, 1.5]].forEach(([dx, dz], k) => this.later(0.1 + k * 0.22, () => { const at = c.clone().add(new THREE.Vector3(dx, 0, dz)); this.meteor(at, () => { for (const m of near(at, 2.5)) hit(m, { k: 0.75, burn: 2 }); this.explode(at, el, 2.6); sfx('boom'); }); }));
         break;
       }
       case 'blizzard': this.blizzard(here, 6, 4, () => { for (const m of near(player.pos, 6)) hit(m, { k: 0.3, slow: 1.5, mark: true }); }); break;
       case 'tornado': { const dir = tgt ? new THREE.Vector3(tgt.x - here.x, 0, tgt.z - here.z).normalize() : fwd; this.twister(here, dir, (at) => { for (const m of targets()) { const d = Math.hypot(m.x - at.x, m.z - at.z); if (d < 3.5 + m.def.size * 0.3) { if (!m.boss && d > 0.6) { const nx = m.x + (at.x - m.x) / d * 0.5, nz = m.z + (at.z - m.z) / d * 0.5; if (L.walkable(nx, nz, 0.45)) { m.x = nx; m.z = nz; } } hit(m, { k: 0.3 }); } } }); break; }
       case 'thunderstorm': {
-        this.cloud(here, 10, 2.6);
-        this.puffs(here, 8, 2.9, 'cloud'); rain(6, 0.3, 0.36, 10, { k: 0.6 });
+        this.cloud(here, 10, 1.9);
+        this.puffs(here, 8, 2.1, 'cloud'); rain(6, 0.2, 0.24, 10, { k: 0.6 });      // (12/12, "tốc độ skill hơi chậm") six bolts in 1.4 s (they took 2.1 s)
         break;
       }
       // -------------------------------------------------------------- ultimates (24/11): one per element, big, dear and slow to come back
@@ -146,9 +146,9 @@ export class Spells {
         break;
       }
       case 'judgement': {
-        this.cloud(here, 14, 4.4); this.runes(here, el, 10, 4.6, true);
-        this.later(4.3, () => { this.pillar(player.pos, el, 2.8, 16, 1.1); this.shock(player.pos, el, 12, 0.8); this.flash(new THREE.Vector3(player.pos.x, player.pos.y + 1.5, player.pos.z), el, 2.4); this.shake(0.7); });
-        this.sky(here, 9, 4.6); this.puffs(here, 13, 4.6, 'cloud'); rain(14, 0.3, 0.29, 14, { k: 0.45, stun: 0.5 });
+        this.cloud(here, 14, 3.3); this.runes(here, el, 10, 3.5, true);      // (12/12) the whole judgement in 3.3 s (it took 4.4 s): the same fourteen bolts, closer together
+        this.later(3.2, () => { this.pillar(player.pos, el, 2.8, 16, 1.1); this.shock(player.pos, el, 12, 0.8); this.flash(new THREE.Vector3(player.pos.x, player.pos.y + 1.5, player.pos.z), el, 2.4); this.shake(0.7); });
+        this.sky(here, 9, 3.5); this.puffs(here, 13, 3.5, 'cloud'); rain(14, 0.25, 0.21, 14, { k: 0.45, stun: 0.5 });
         break;
       }
     }
@@ -161,8 +161,23 @@ export class Spells {
   /** Plays an object built from the vfx materials for `life` seconds: their clocks run, step(k, f) shapes it (k = 0..1 of the life). */
   play(o, mats, life, step) {
     o.traverse((c) => { if (c.isMesh) { c.frustumCulled = false; if (!c.renderOrder) c.renderOrder = 9; } });
-    this.add(o, (f) => { for (const m of mats) if (m.uniforms && m.uniforms.uTime) m.uniforms.uTime.value = f.t; if (step) step(Math.min(1, f.t / life), f); return f.t / life < 1; });      // a step may end its effect at once by setting f.t past the life
+    this.add(o, (f) => { for (const m of mats) if (m.uniforms && m.uniforms.uTime) m.uniforms.uTime.value = f.t; if (step) step(Math.min(1, f.t / life), f); this.lay(o); return f.t / life < 1; });      // a step may end its effect at once by setting f.t past the life
+    this.lay(o);
     return o;
+  }
+  /** (12/12, the parent: "chiêu bị nền che mất nên không nhìn hết") Every flat mark on the ground (magic circles, shock rings, scorch,
+   *  the frost sign: vfx.js groundGeo) was one flat quad, and the ground is never flat: the hill cut half of a big circle off. Now the
+   *  quad is a grid and each corner of the grid sits on the ground under it (the water's surface over water, the deck on a bridge), at
+   *  the height over the ground the effect asked for. Done again only when the mark has moved or grown. */
+  lay(o) {
+    o.updateWorldMatrix(true, true);
+    o.traverse((c) => {
+      const g = c.geometry; if (!c.isMesh || !g || !g.userData.drape) return;
+      const e = c.matrixWorld.elements, key = `${e[12].toFixed(1)},${e[14].toFixed(1)},${e[0].toFixed(2)},${e[2].toFixed(2)}`; if (c.userData.laid === key) return; c.userData.laid = key;
+      const p = g.attributes.position, flat = g.userData.flat || (g.userData.flat = Float32Array.from(p.array)), sy = Math.hypot(e[4], e[5], e[6]) || 1, top = (x, z) => Math.max(L.walkHeight(x, z), L.inWater(x, z) ? L.waterSurface(x, z) : -1e9), h0 = top(e[12], e[14]);
+      for (let i = 0; i < p.count; i++) { const lx = flat[i * 3], lz = flat[i * 3 + 2], wx = e[0] * lx + e[8] * lz + e[12], wz = e[2] * lx + e[10] * lz + e[14]; p.array[i * 3 + 1] = (top(wx, wz) - h0) / sy; }
+      p.needsUpdate = true;
+    });
   }
   /** A burst of light where something big happens: a white-hot dot, a four-point star, and the scene lit for a moment. */
   flash(at, el, power = 1) {
@@ -210,7 +225,7 @@ export class Spells {
   /** The golden circle that opens in the sky over a judgement. */
   sky(at, r, life) {
     if (this.hidden()) return; 
-    const mat = V.groundMat({ core: 0xffffff, mid: 0xfff0b0, deep: 0xffc23a }, { kind: 'map', map: V.circleTex('thunder'), spin: 0.3, soft: 0.25, add: true, boost: 1.6 }), m = new THREE.Mesh(V.groundGeo(r), mat), pl = this.api.player;
+    const mat = V.groundMat({ core: 0xffffff, mid: 0xfff0b0, deep: 0xffc23a }, { kind: 'map', map: V.circleTex('thunder'), spin: 0.3, soft: 0.25, add: true, boost: 1.6 }), m = new THREE.Mesh(V.groundGeo(r), mat), pl = this.api.player; m.geometry.userData.drape = false;      // in the sky: it stays flat
     this.play(m, [mat], life, (k, f) => { m.position.set(pl.pos.x, pl.pos.y + 8.6, pl.pos.z); mat.uniforms.uReveal.value = Math.min(1, f.t * 1.6); mat.uniforms.uErode.value = Math.max(0, (k - 0.85) / 0.15) * 1.5; });
   }
   /** The magic circle of the element under the caster: drawn round in a blink, turning, then eaten away. */
@@ -218,7 +233,7 @@ export class Spells {
     const C = PAL[el], y = this.y(at.x, at.z) + 0.07;
     const glow = V.groundMat(C, { kind: 'disc', radius: 0.95, alpha: 0.12, spin: -0.12, tile: [2, 1.5], soft: 0.3, add: true, boost: 1 }), ring = V.groundMat({ core: 0xffffff, mid: C.core, deep: C.mid }, { kind: 'map', map: V.circleTex(el), spin: slow ? 0.35 : 0.9, soft: 0.25, add: true, boost: r > 5 ? 1.15 : 1.5 }), ga = 0.12 * Math.min(1, 2.5 / r);
     const g = new THREE.Group(), a = new THREE.Mesh(V.groundGeo(r * 1.12), glow), b = new THREE.Mesh(V.groundGeo(r), ring); b.position.y = 0.02; g.add(a, b); g.position.set(at.x, y, at.z);
-    this.play(g, [glow, ring], life, (k) => { const end = Math.max(0, (k - 0.6) / 0.4); ring.uniforms.uReveal.value = Math.min(1, k * (slow ? 2.2 : 5)); ring.uniforms.uErode.value = end * 1.5; glow.uniforms.uErode.value = 0.05 + end * 1.3; glow.uniforms.uAlpha.value = ga * Math.min(1, k * 6); g.scale.setScalar(0.6 + 0.4 * V.overshoot(k * 3.2)); });
+    this.play(g, [glow, ring], life, (k, f) => { const end = Math.max(0, (k - 0.6) / 0.4); ring.uniforms.uReveal.value = Math.min(1, f.t * (slow ? 3.2 : 8)); ring.uniforms.uErode.value = end * 1.5; glow.uniforms.uErode.value = 0.05 + end * 1.3; glow.uniforms.uAlpha.value = ga * Math.min(1, k * 6); g.scale.setScalar(0.6 + 0.4 * V.overshoot(k * 3.2)); });
     for (let i = 0; i < 16; i++) { const an = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * r * 0.9; this.parts.one({ x: at.x + Math.cos(an) * rr, y: y + 0.05, z: at.z + Math.sin(an) * rr, vy: rnd(1.4, 3.2), life: rnd(0.5, 0.9), size: rnd(0.14, 0.3), size1: 0.04, color: C.core, color1: C.mid, glow: true, cell: i % 3 ? 0 : 1, fadeIn: 0.1 }); }
   }
   /** A crescent swept in front of the hero: a band of the element with a white-hot leading edge, eaten away from its tail. */
@@ -396,7 +411,7 @@ export class Spells {
   cloud(at, r, life) {
     if (this.hidden()) return; 
     const pl = this.api.player, C = { core: 0x9a8ae0, mid: 0x4a3c86, deep: 0x1a1430 }, mat = V.groundMat(C, { kind: 'disc', radius: 0.98, alpha: 0.9, spin: 0.22, tile: [2, 2], soft: 0.3 }), lit = V.groundMat(PAL.thunder, { kind: 'disc', radius: 0.9, alpha: 0.35, spin: -0.35, tile: [3, 2], soft: 0.2, add: true, boost: 1 });
-    const g = new THREE.Group(), a = new THREE.Mesh(V.groundGeo(r * 1.25), mat), b = new THREE.Mesh(V.groundGeo(r * 1.1), lit); b.position.y = -0.2; g.add(a, b);
+    const g = new THREE.Group(), a = new THREE.Mesh(V.groundGeo(r * 1.25), mat), b = new THREE.Mesh(V.groundGeo(r * 1.1), lit); b.position.y = -0.2; g.add(a, b); a.geometry.userData.drape = b.geometry.userData.drape = false;      // clouds in the sky stay flat
     this.play(g, [mat, lit], life + 0.6, (k, f) => { const p = pl.pos; g.position.set(p.x, p.y + 10, p.z); const edge = Math.min(1, k * 6, (1 - k) * 5); mat.uniforms.uErode.value = 0.1 + (1 - edge) * 1.3; lit.uniforms.uErode.value = 0.75 + 0.2 * Math.sin(f.t * 23) + (1 - edge);
       for (let i = 0; i < 2; i++) { const an = Math.random() * 6.28, rr = Math.random() * r * 0.9; this.parts.one({ x: p.x + Math.cos(an) * rr, y: p.y + rnd(8.8, 9.8), z: p.z + Math.sin(an) * rr, vx: rnd(-0.3, 0.3), life: rnd(0.8, 1.3), size: rnd(3, 5), color: 0x2a2440, color1: 0x4a4070, alpha: 0.5, cell: 2, fadeIn: 0.3 }); } });
   }
@@ -410,13 +425,13 @@ export class Spells {
   meteor(at, land) {
     const y = this.y(at.x, at.z), C = PAL.fire, g = new THREE.Group();
     if (this.hidden()) { const s = new THREE.Vector3(at.x - 6, y + 17, at.z - 3.5), e = new THREE.Vector3(at.x, y + 0.4, at.z); g.position.copy(s); const hand = this.emit('meteor', g, s, e);      // (06/12, lượt 109) an empty rock that falls on time; the library draws it
-      this.play(g, [], 99, (k, f) => { const kk = Math.min(1, f.t / 0.55); g.position.lerpVectors(s, e, kk * kk); if (kk >= 1) { f.t = 1e9; if (hand && hand.end) hand.end(); land(); } }); return; }
+      this.play(g, [], 99, (k, f) => { const kk = Math.min(1, f.t / 0.4); g.position.lerpVectors(s, e, kk * kk); if (kk >= 1) { f.t = 1e9; if (hand && hand.end) hand.end(); land(); } }); return; }
     const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(0.6, 1), new THREE.MeshStandardMaterial({ color: 0x3a1a0e, emissive: 0xff5a14, emissiveIntensity: 1.6, roughness: 0.85, flatShading: true }));
     const shell = V.orbMat(C, { rim: 1.3, fill: 0.5, bulge: 0.35, tile: [2, 2], scroll: [0.3, 2.6] }), s2 = new THREE.Mesh(new THREE.SphereGeometry(1.05, 20, 14), shell); g.add(rock, s2);
     const s = new THREE.Vector3(at.x - 6, y + 17, at.z - 3.5), e = new THREE.Vector3(at.x, y + 0.4, at.z); g.position.copy(s);
     const tailMat = V.bandMat(C, { tile: [1.4, 1], scroll: [2.6, 0], edge: 0.5, sharp: 1.0, taper: [0.02, 0.85], soft: 0.25, boost: 1.12 }), tail = new V.Ribbon(tailMat, 2.3, 22), state = { done: false, end: 0 };
     this.play(tail.mesh, [tailMat], 99, (k, f) => { if (!state.done) { tail.push(g.position, this.api.camera); return; } state.end += f.dt; tailMat.uniforms.uErode.value = state.end / 0.4 * 1.5; if (state.end > 0.4) f.t = 1e9; });
-    this.play(g, [shell], 99, (k, f) => { const kk = Math.min(1, f.t / 0.55); g.position.lerpVectors(s, e, kk * kk); rock.rotation.x += f.dt * 12; rock.rotation.z += f.dt * 9;
+    this.play(g, [shell], 99, (k, f) => { const kk = Math.min(1, f.t / 0.4); g.position.lerpVectors(s, e, kk * kk); rock.rotation.x += f.dt * 12; rock.rotation.z += f.dt * 9;
       const P = g.position; for (let i = 0; i < 3; i++) this.parts.one({ x: P.x + rnd(-0.3, 0.3), y: P.y + rnd(-0.3, 0.3), z: P.z + rnd(-0.3, 0.3), vy: rnd(0, 1), life: rnd(0.5, 0.9), size: rnd(0.8, 1.3), size1: rnd(1.6, 2.2), color: C.mid, color1: C.smoke, alpha: 0.75, cell: 2, drag: 1 });
       if (kk >= 1) { state.done = true; f.t = 1e9; land(); for (let i = 0; i < 7; i++) this.debris(e, 0x3a2418); } });
   }

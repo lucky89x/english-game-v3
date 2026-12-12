@@ -18,7 +18,10 @@ export function makeRowboat() {
   // the wall: the outline with a hole (the inside), from below the waterline up to the rim
   const wall = outline(1); const hole = new THREE.Path(); { const inner = outline(0.9).getPoints(); hole.moveTo(inner[0].x, inner[0].y); for (const p of inner) hole.lineTo(p.x, p.y); } wall.holes.push(hole);
   shell(wall, 0.78, -0.3, blue);
-  shell(outline(0.9), 0.06, -0.22, floorM, 0);                                         // the floor boards
+  // (12/12, "cái thuyền câu cá không có đáy") the floor boards lay at -0.22, UNDER the waterline: the river's surface was drawn inside the
+  // boat and the boards were lost under it. Now the boards lie above the water, and a dark keel plate closes the hull below them.
+  shell(outline(0.9), 0.06, 0.08, floorM, 0);                                          // the floor boards
+  shell(outline(0.93), 0.05, -0.3, dark, 0);                                           // the bottom of the hull
   // the cream rim round the top, a thin ring
   const rim = outline(1.01); const rh = new THREE.Path(); { const inner = outline(0.9).getPoints(); rh.moveTo(inner[0].x, inner[0].y); for (const p of inner) rh.lineTo(p.x, p.y); } rim.holes.push(rh);
   shell(rim, 0.05, 0.47, cream, 0);

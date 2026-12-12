@@ -8,6 +8,8 @@ import { rollFish, rollRiver, FISH_MODEL, SWIMMERS, RARITY, RARITY_VI } from '..
 import { gameMusic, endMusic } from '../audio.js';
 import { makeRowboat } from '../world/rowboat.js';
 
+/** (12/12) The hero's feet in the boat: on the floor boards, which lie above the water now (they were 0.08 under it). */
+const SEAT_Y = 0.2;
 export const SPOTS = { village: [{ x: 18.4, z: 19.2, name: 'bến sông' }], harbor: [{ x: 34, z: 28, name: 'cầu tàu nhỏ' }] };
 const EMOJI = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
 
@@ -146,7 +148,7 @@ export class Fishing {
     if (b) {      // into the boat; the float goes 3.4 m further out
       const fx = b.x + Math.sin(w0.a) * 4.6, fz = b.z + Math.cos(w0.a) * 4.6; if (L.inWater(fx, fz)) w = { x: fx, z: fz, a: w0.a };
       this.back = { x: p.pos.x, z: p.pos.z }; const sy = L.waterSurface(b.x, b.z); this.boatAt = { x: b.x, z: b.z, y: sy, a: w0.a };
-      this.boat.position.set(b.x, sy + 0.18, b.z); this.boat.rotation.y = w0.a; this.boat.visible = true; p.seat = { x: b.x, y: sy - 0.08, z: b.z, yaw: w0.a };
+      this.boat.position.set(b.x, sy + 0.18, b.z); this.boat.rotation.y = w0.a; this.boat.visible = true; p.seat = { x: b.x, y: sy + SEAT_Y, z: b.z, yaw: w0.a };
       this.api.sfx('splash');
     }
     this.spot = spot; this.w = w; p.yaw = w.a; this.state = 'wait'; this.t = 0; this.biteAt = 3 + Math.random() * 4.5; this.api.sfx('tick');
@@ -170,7 +172,7 @@ export class Fishing {
     this.updateSwimmers(dt, t);
     if (!this.active) return;
     const at = this.back || p.pos; if (!this.spot || Math.hypot(at.x - this.spot.x, at.z - this.spot.z) > 4.5 || L.NAME === undefined) { this.stop(); return; }
-    if (this.boat.visible && this.boatAt) { this.boat.position.y = this.boatAt.y + (this.boatModel ? 0.04 : 0.18) + Math.sin(t * 1.6) * 0.04; this.boat.rotation.z = Math.sin(t * 1.2) * 0.04; if (p.seat) p.seat.y = this.boatAt.y - 0.08 + Math.sin(t * 1.6) * 0.04; }
+    if (this.boat.visible && this.boatAt) { this.boat.position.y = this.boatAt.y + (this.boatModel ? 0.04 : 0.18) + Math.sin(t * 1.6) * 0.04; this.boat.rotation.z = Math.sin(t * 1.2) * 0.04; if (p.seat) p.seat.y = this.boatAt.y + SEAT_Y + Math.sin(t * 1.6) * 0.04; }
     this.t += dt;
     const w = this.w, fw = this.float, fp = this.fpos || w; fw.position.x = fp.x; fw.position.z = fp.z;
     let bob = Math.sin(t * 2.2) * 0.025, ring = 0.5;

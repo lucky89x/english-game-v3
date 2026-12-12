@@ -26,15 +26,18 @@ export const HIGHEST_SKILL_LEVEL = Math.max(...Object.values(TREE).flat().map((n
 // (26/11, after the full review) [60, 180, 380, 640] made the first map 1.260 monsters with half of them on one ground of four, and the
 // later maps 650-880 a level (10 h and 27 h of nothing but hitting). Now the count is lower and LEARNING fills the bar as well (LEARN below):
 // about 580 monsters for map 1, ~1.500 for map 2, ~3.900 for map 3 if the child learned nothing; a child who reads needs clearly fewer.
-export const KILLS_TABLE = [40, 100, 180, 260];      // levels 1-4: kills needed if the hero took nothing from quests or learning
+// (12/12, the parent after playing: "lên cấp bằng săn quái phải đánh lượng quái nhiều quá, không khuyến khích trẻ; quái chết nhanh quá; bỏ chữ rơi")
+// Every monster is now a longer fight (hitsToKill below) and a level asks about 40 % of the monsters it asked: 25-115 on the first map,
+// up to KILLS_CAP in the forest, LAND_KILLS a level in the nine lands (it was 40-260 / 360 / 260). The word a monster used to leave is gone.
+export const KILLS_TABLE = [25, 50, 80, 115];      // levels 1-4: kills needed if the hero took nothing from quests or learning
 // (02/12, the parent's decision after the review of 30/11: "giảm số quái mỗi vùng 4-12, bù bằng EXP từ việc học") From level LAND_FROM on
 // (the nine lands of maps 4-12) a level asks LAND_KILLS monsters instead of 360 if the child learned nothing; with the word a monster
 // leaves every 4-5 (WORD_GAPS) paying two monsters (WORD_PAY), a child who answers needs about 180 a level: some 900 a land of five levels
 // (it was 1.800), and clearly fewer with the daily lesson, the letter and the reading jobs of the board.
-export const LAND_FROM = 20, LAND_KILLS = 260;
-export const killsPerLevel = (level) => (level >= LAND_FROM ? LAND_KILLS : level <= KILLS_TABLE.length ? KILLS_TABLE[level - 1] : Math.min(KILLS_CAP, KILLS_TABLE[KILLS_TABLE.length - 1] + 12 * (level - KILLS_TABLE.length)));
+export const LAND_FROM = 20, LAND_KILLS = 110;      // (12/12) was 260
+export const killsPerLevel = (level) => (level >= LAND_FROM ? LAND_KILLS : level <= KILLS_TABLE.length ? KILLS_TABLE[level - 1] : Math.min(KILLS_CAP, KILLS_TABLE[KILLS_TABLE.length - 1] + 4 * (level - KILLS_TABLE.length)));
 /** The count stops growing here (levels 13-19, the forest); the lands after it ask LAND_KILLS. */
-export const KILLS_CAP = 360;
+export const KILLS_CAP = 150;      // (12/12) was 360
 /** EXP of one normal monster of a level: a stronger monster pays clearly more, so fighting a level above you is worth the risk. */
 export const mobExp = (level) => 6 + 4 * level;
 export const expNeed = (level) => mobExp(level) * killsPerLevel(level);
@@ -52,9 +55,9 @@ export const scaleExp = (level, base) => Math.max(1, Math.round(base * expNeed(l
 // so a week of play still takes a week, but the child who reads grows faster than the child who only hits.
 export const LEARN = { bubbleNew: 0.012, bubbleOld: 0.006, chest: 0.02, gate: 0.02, lesson: 0.02 };      // (02/12) lesson: each right answer of the keeper's daily lesson (it paid bubbleNew): seven right answers are 14 % of a level
 export const learnExp = (level, share) => Math.max(1, Math.round(expNeed(level) * share));
-/** (02/12) A monster leaves a word behind after 4 beaten, then after 5, then 4 … (it was every third); the right answer pays the EXP
- *  of WORD_PAY monsters of that kind (it was one): fewer questions, each worth more. WORD_EVERY is the average, for the texts. */
-export const WORD_GAPS = [4, 5], WORD_PAY = 2, WORD_EVERY = 4.5;
+/** (12/12, the parent's decision: "bỏ chức năng đánh quái thì học từ hay kiểm tra từ, rất mất tập trung chơi") Monsters leave NO word
+ *  behind any more: the hunting grounds are for hunting (gold, EXP, gear). The numbers stay for core/drops.js, which nothing calls now. */
+export const WORD_DROPS = false, WORD_GAPS = [4, 5], WORD_PAY = 2, WORD_EVERY = 4.5;
 /** Ben's word jars (26/11, the parent's rule: "cho EXP vừa, càng lên cấp càng giảm"): a share of the bar that shrinks with the level,
  *  0.6% at level 1, 0.3% at 2, 0.15% at 4 … so the jars help a beginner and never replace the road ahead. */
 export const jarExp = (level) => Math.max(1, Math.round(expNeed(level) * 0.006 / Math.max(1, level)));
@@ -91,11 +94,11 @@ export const ROLES = {
 };
 /** Hits of a hero in the gear of the level needed to kill a normal monster of that level (3.25 at level 1, 10 at the top). */
 /** Bites of a normal monster of a level that take a hero in the gear of that level from full to nothing (25/11: was 14). */
-export const MOB_BITES = 10;
+export const MOB_BITES = 13;      // (12/12) was 10: a fight lasts longer now, each bite takes a little less
 /** Share of the hero's base attack without a weapon (25/11 "đánh tay không cũng giết quái dễ"). */
 export const UNARMED = 0.6;
-export const hitsToKill = (level) => Math.min(10, 3 + level * 0.25);      // (25/11 "quái hơi yếu") was 2 + 0.2·level, max 7
-export const mobGold = (level) => Math.round(2 + level * 0.9);
+export const hitsToKill = (level) => Math.min(16, 5 + level * 0.4);      // (12/12 "dame hơi mạnh so với máu quái nên quái chết nhanh") was 3 + 0.25·level, max 10
+export const mobGold = (level) => Math.round(3.4 + level * 1.5);      // (12/12) was 2 + 0.9·level: fewer monsters an hour, each pays more, so an hour of hunting buys what it bought
 export function mobStats(level, role = 'normal') {
   const r = ROLES[role] || ROLES.normal;
   return {
@@ -120,11 +123,11 @@ export function expFactor(heroLevel, monsterLevel) {
 export const OVER = 2;
 
 // ---------------------------------------------------------------- weapons and armour by level
-/** The tiers of gear, one set per map step: the weapon of a tier needs this level and adds `weaponAtk(level)`; the price is 15 kills' gold. */
+/** The tiers of gear, one set per map step: the weapon of a tier needs this level and adds `weaponAtk(level)`; the price is 9 kills' gold. */
 export const GEAR_LEVELS = [1, 3, 5, 7, 10, 13, 16, 20, 25, 30, 35, 40, 45, 50, 55, 60];
 export const tierGearLevel = (level) => GEAR_LEVELS.filter((l) => l <= level).pop() || 1;
-export const weaponCost = (level) => Math.max(40, Math.round(mobGold(level) * 15 / 5) * 5);
-export const armorCost = (level) => Math.max(45, Math.round(mobGold(level) * 19 / 5) * 5);
+export const weaponCost = (level) => Math.max(40, Math.round(mobGold(level) * 9 / 5) * 5);      // (12/12) 9 and 11 kills' gold (15 and 19 before the monsters paid more): the same price in gold
+export const armorCost = (level) => Math.max(45, Math.round(mobGold(level) * 11 / 5) * 5);
 
 // ---------------------------------------------------------------- mini games: a fee to play, no pay afterwards
 /** Gold to enter a mini game (the child answers questions too). It grows with the level like the gold of the monsters. */

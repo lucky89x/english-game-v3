@@ -14,8 +14,8 @@ const clearOf = (decor, more = []) => [...decor.filter((d) => d.r >= 2).map((d) 
 
 // ---------------------------------------------------------------- Map 4: the Golden Desert (Unit 4)
 const DESERT_DECOR = [
-  D('map3_oasis_pool_v01', 12, 20, 0.3, 4.4), D('map3_inn_oasis_v01', -15, 15, 0.35, 6.4, 1.15), D('desert_house_big_v01', -17, 33, 1.2, 5.7), D('desert_house_dome_v01', 17, 36, -0.8, 4.9, 1.15),
-  D('desert_house_tower_v01', 22, 8, 0, 3.4, 0.85), D('desert_stall_rugs_v01', 6.5, 31.5, 0, 2.4), D('desert_well_v01', -4, 20, 0, 1.2, 0.6), D('map3_house_home_v01', -30, 22, 0.9, 6.5, 1.3),
+  D('map3_oasis_pool_v01', 12, 20, 0.3, 4.4), { ...D('map3_inn_oasis_v01', -15, 15, 0.35, 6.4, 1.15), lighten: 0xe2bd84 }, D('desert_house_big_v01', -17, 33, 1.2, 5.7), D('desert_house_dome_v01', 17, 36, -0.8, 4.9, 1.15),
+  D('desert_house_tower_v01', 22, 8, 0, 3.4, 0.85), D('desert_stall_rugs_v01', 6.5, 31.5, 0, 2.4), D('desert_well_v01', -4, 20, 0, 1.2, 0.6), { ...D('map3_house_home_v01', -30, 22, 0.9, 6.5, 1.3), lighten: 0xe2bd84 },
   // (29/11) "bigger houses; a market quarter, and outside it the pyramids, the sphinx and the scorpions": more stalls along the market street
   D('desert_stall_spice_v01', -10, 30, Math.PI / 2, 2.4, 1.2), D('desert_stall_lamps_v01', 10, 40, -Math.PI / 2, 2.4, 1.3), D('desert_stall_spice_v01', -14, 40, Math.PI / 2, 2.4, 1.2), D('map3_crate_sack_v01', -12, 26, 0.8, 0.9), D('map3_carpet_v01', 12, 43, 1.1, 0),
   D('desert_palm_v01', 17, 15, 0, 0.5), D('desert_palm_v01', 8, 13, 1, 0.5, 0.9), D('desert_palm_v01', 16.5, 25.5, 2, 0.5, 1.1), D('desert_palm_v01', -9, 10, 3, 0.5, 0.95), D('desert_palm_v01', -22, 40, 1.4, 0.5),
@@ -293,7 +293,7 @@ const CRYSTAL_DECOR = [
 const MINE_CARTS = [[29, -4, 0.2], [-34, -4, -0.3], [20, 32, 0.8]];
 const crystal = makeRegion({
   name: 'crystal', title: 'Crystal Cave', land: true, size: 200, playRadius: 82, seed: 20261203, trees: 0, rocks: 110, roughness: 0.55, ...DRY, rolling: 1.6,
-  horizon: { peak: [0x24204a, 0x302c60], cap: 0x6a5cd8, hill: [0x2a2650, 0x38346a], height: 1.9, width: 1.3 }, palette: { a: 0x34304e, b: 0x4c4672, far: 0x2a2650, path: 0x8a84c0, dirt: 0x6a64a0, sand: 0x9a94cc, rock: 0x45416e, rockL: 0x6e6aa8 }, flora: 'none', hour: 21.5,
+  horizon: { peak: [0x24204a, 0x302c60], cap: 0x6a5cd8, hill: [0x2a2650, 0x38346a], height: 1.9, width: 1.3 }, palette: { a: 0x4c4776, b: 0x645e98, far: 0x2a2650, path: 0xa29cd8, dirt: 0x6a64a0, sand: 0x9a94cc, rock: 0x45416e, rockL: 0x6e6aa8 }, flora: 'none', hour: 21.5,
   landmarks: [
     { id: 'camp', en: 'miners\' camp', vi: 'trại thợ mỏ', label: 'Miners\' Camp', x: -12, z: 42, spot: [-7, 43] },
     { id: 'lake', en: 'glow lake', vi: 'hồ phát sáng', label: 'Glow Lake', x: 0, z: 4, spot: [0, 21] },
@@ -409,28 +409,30 @@ const dream = makeRegion({
 
 export { fairy, volcano, crystal, city, dream };
 
-/** What stands where in each land (people, board, boss, chests, word bubbles) and what the land is called. The road in: `from`. */
+/** What stands where in each land (people, board, boss, chests, word bubbles) and what the land is called. The road in: `from`.
+ *  (12/12, the parent: "bỏ mấy cái hộp ở các bãi quái") no word chest stands within 12 m of a hunting ground any more: the ones that did
+ *  moved to the nearest roadside (the same chest, the same number in the save). */
 // (01/12, review bug 18) `horizon` of a region: what stands far away round the land (world/common.js mountains): the colours of the
 // peaks (two), of their caps (null: none), of the foothills (two; null: none), how tall and how wide, and shape 'tower' for the
 // far towers of the city. A land without it gets the blue snowy mountains and green hills of the first maps.
 export const LAND = {
   desert: { no: 4, from: 'forest', vi: 'Sa mạc Cát Vàng', keeper: [-4, 36, 2.6], merchant: [6.5, 34.4, 0], shopAt: [6.5, 36.2], board: { x: -8, z: 44 }, boss: { x: 0, z: -60 }, arrive: [0, 56],
-    chests: [[10, 46], [28, 26], [-40, -14], [38, -8], [-6, -26]], spots: [[2, 50], [-2, 34], [14, 26], [-8, 24], [2, 14], [20, 4], [-20, 4], [-2, -8], [2, -24], [-26, -22]], safe: [[0, 56, 9], [0, 30, 15]] },
+    chests: [[10, 46], [22, 25], [-34, -9], [34, -8], [-6, -26]], spots: [[2, 50], [-2, 34], [14, 26], [-8, 24], [2, 14], [20, 4], [-20, 4], [-2, -8], [2, -24], [-26, -22]], safe: [[0, 56, 9], [0, 30, 15]] },
   mountain: { no: 5, from: 'desert', vi: 'Núi Tuyết', keeper: [-5, 34, 2.4], merchant: [9, 26.4, 0], shopAt: [9, 29], board: { x: 12, z: 50 }, boss: { x: 6, z: -60 }, arrive: [0, 56],
-    chests: [[-28, 42], [34, 36], [-18, 0], [42, -4], [-40, -26]], spots: [[0, 50], [6, 42], [10, 32], [14, 22], [8, 10], [0, -2], [-8, -12], [-12, -22], [-6, -32], [4, -40]], safe: [[0, 56, 9], [2, 30, 14]] },
+    chests: [[-16, 42], [20, 37], [-18, 0], [34, 4], [-40, -26]], spots: [[0, 50], [6, 42], [10, 32], [14, 22], [8, 10], [0, -2], [-8, -12], [-12, -22], [-6, -32], [4, -40]], safe: [[0, 56, 9], [2, 30, 14]] },
   ruins: { no: 6, from: 'mountain', vi: 'Di tích Cổ', keeper: [-5, 36, 2.6], merchant: [10, 30.4, 0], shopAt: [10, 33], board: { x: 9, z: 44 }, boss: { x: 0, z: -58 }, arrive: [0, 56],
-    chests: [[-34, 30], [34, 30], [-34, -30], [34, -30], [0, -24]], spots: [[0, 50], [0, 28], [-16, 16], [16, 16], [-34, 4], [34, 4], [-16, -8], [16, -8], [0, -18], [0, -34]], safe: [[0, 56, 9], [3, 34, 13]] },
+    chests: [[-29, 28], [31, 24], [-31, -11], [34, -30], [5, -24]], spots: [[0, 50], [0, 28], [-16, 16], [16, 16], [-34, 4], [34, 4], [-16, -8], [16, -8], [0, -18], [0, -34]], safe: [[0, 56, 9], [3, 34, 13]] },
   sky: { no: 7, from: 'ruins', vi: 'Vương quốc trên Trời', keeper: [-4, 42, 2.8], merchant: [10, 44.4, 0], shopAt: [10, 47], board: { x: -9, z: 54 }, boss: { x: 0, z: -58 }, arrive: [0, 56],
-    chests: [[34, 40], [-34, 40], [40, 14], [-40, 10], [26, -30]], spots: [[0, 46], [0, 24], [16, 34], [-16, 34], [34, 6], [-34, 6], [22, -22], [-22, -22], [0, -30], [0, -44]], safe: [[0, 56, 9], [0, 44, 11]] },
+    chests: [[26, 39], [-26, 39], [40, 14], [-40, 10], [26, -30]], spots: [[0, 46], [0, 24], [16, 34], [-16, 34], [34, 6], [-34, 6], [22, -22], [-22, -22], [0, -30], [0, -44]], safe: [[0, 56, 9], [0, 44, 11]] },
   // (26/11, turn 63) maps 8-12
   fairy: { no: 8, from: 'sky', vi: 'Đảo Thần Tiên', keeper: [-5, 40, 2.6], merchant: [9, 30.4, 0], shopAt: [9, 33], board: { x: 10, z: 52 }, boss: { x: 0, z: -58 }, arrive: [0, 56],
-    chests: [[-30, 42], [30, 42], [-46, -2], [41, 8], [0, -34]], spots: [[0, 50], [0, 34], [-12, 22], [12, 22], [0, 13], [-30, 4], [30, 4], [-22, -24], [22, -24], [0, -40]], safe: [[0, 56, 9], [0, 38, 13]] },
+    chests: [[-30, 46], [28, 46], [-46, -2], [41, 8], [0, -34]], spots: [[0, 50], [0, 34], [-12, 22], [12, 22], [0, 13], [-30, 4], [30, 4], [-22, -24], [22, -24], [0, -40]], safe: [[0, 56, 9], [0, 38, 13]] },
   volcano: { no: 9, from: 'fairy', vi: 'Thung lũng Núi Lửa', keeper: [-6, 42, 2.4], merchant: [10, 38.4, 0], shopAt: [10, 41], board: { x: 10, z: 54 }, boss: { x: 0, z: -58 }, arrive: [0, 56],
-    chests: [[34, 50], [-36, 50], [18, 20], [-39, -15], [44, -4]], spots: [[0, 50], [0, 40], [-5, 30], [0, 19], [-2, 5], [-1, -9], [5, -23], [0, -34], [-26, -10], [28, -4]], safe: [[0, 56, 9], [2, 44, 12]] },
+    chests: [[34, 50], [-35, 54], [18, 20], [-39, -15], [44, -4]], spots: [[0, 50], [0, 40], [-5, 30], [0, 19], [-2, 5], [-1, -9], [5, -23], [0, -34], [-26, -10], [28, -4]], safe: [[0, 56, 9], [2, 44, 12]] },
   crystal: { no: 10, from: 'volcano', vi: 'Hang Tinh Thể', keeper: [-5, 40, 2.6], merchant: [10, 38.4, 0], shopAt: [10, 41], board: { x: 9, z: 54 }, boss: { x: 0, z: -58 }, arrive: [0, 56],
-    chests: [[-32, 50], [32, 50], [40, 30], [-40, 32], [40, -18]], spots: [[0, 50], [0, 34], [0, 21], [15, 4], [-15, 4], [0, -11], [34, 4], [-34, 4], [0, -26], [0, -38]], safe: [[0, 56, 9], [2, 42, 12]] },
+    chests: [[-18, 45], [17, 47], [40, 30], [-40, 32], [40, -18]], spots: [[0, 50], [0, 34], [0, 21], [15, 4], [-15, 4], [0, -11], [34, 4], [-34, 4], [0, -26], [0, -38]], safe: [[0, 56, 9], [2, 42, 12]] },
   city: { no: 11, from: 'crystal', vi: 'Thành phố Tương Lai', keeper: [-5, 44, 2.6], merchant: [9, 46.4, 0], shopAt: [9, 49], board: { x: -10, z: 56 }, boss: { x: 0, z: -58 }, arrive: [0, 56],
-    chests: [[-46, 42], [46, 42], [-46, 10], [44, 10], [36, -40]], spots: [[0, 50], [0, 34], [0, 24], [-24, 14], [24, 14], [0, 1], [-36, -12], [36, -12], [0, -30], [0, -44]], safe: [[0, 56, 9], [0, 46, 12]] },
+    chests: [[-39, 33], [39, 33], [-46, 10], [44, 10], [40, -35]], spots: [[0, 50], [0, 34], [0, 24], [-24, 14], [24, 14], [0, 1], [-36, -12], [36, -12], [0, -30], [0, -44]], safe: [[0, 56, 9], [0, 46, 12]] },
   dream: { no: 12, from: 'city', vi: 'Vương quốc Mộng Mơ', keeper: [-5, 44, 2.6], merchant: [9, 46.4, 0], shopAt: [9, 49], board: { x: -10, z: 56 }, boss: { x: 0, z: -60 }, arrive: [0, 56],
     chests: [[S2[0], S2[1] + 4], [S3[0], S3[1] + 4], [S1[0] + 4, S1[1] + 1], [S4[0] - 4, S4[1] + 1], [0, -38]], spots: [[0, 48], [0, 30], [0, 16], [0, 7], [-14, 18], [14, 18], [-22, -7], [22, -7], [-9, -18], [9, -18]], safe: [[0, 56, 9], [0, 46, 12]] },
 };

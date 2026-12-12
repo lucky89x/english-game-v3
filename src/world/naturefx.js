@@ -50,6 +50,7 @@ export function markTrees() {
   // trees 4-14 m from a road (seen while walking, not in the way), nearest the arrival point first, at least 18 m apart
   const cand = L.TREES.filter((t) => { const d = L.pathDistance(t.x, t.z); return d > 4 && d < 14; }).sort((a, b) => Math.hypot(a.x - sp.x, a.z - sp.z) - Math.hypot(b.x - sp.x, b.z - sp.z));
   const out = [];
+  for (const t of L.TREES) if (t.mark && out.length < want) { t.fx = true; out.push(t); }      // (12/12) a tree planted to be the landmark (regionkit `plant`, mark) comes first
   for (const t of cand) { if (out.length >= want) break; if (out.some((o) => Math.hypot(o.x - t.x, o.z - t.z) < 18)) continue; if (Math.hypot(t.x - sp.x, t.z - sp.z) < 8) continue; t.fx = true; out.push(t); }
   return out;
 }

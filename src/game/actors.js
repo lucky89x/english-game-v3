@@ -5,6 +5,7 @@ import { cullable } from '../render/cull.js';
 
 const WALK = 6.4, RUN = 9.2, JUMP = 6.6, GRAVITY = 19;      // (21/11) "the hero walks slowly next to the monsters: twice as fast" (was 3.4 / 6.3)
 
+const SW_P = new THREE.Quaternion(), SW_I = new THREE.Quaternion();
 export class Player {
   constructor(gltf, faceTextures) {
     this.faceTextures = faceTextures; this.bindModel(gltf); this.blink = 2.5; this.faceHold = 0;
@@ -19,7 +20,7 @@ export class Player {
     for (const once of ['Jump', 'Land', 'Wave', 'Celebrate', 'Interact']) if (this.actions[once]) { this.actions[once].setLoop(THREE.LoopOnce); this.actions[once].clampWhenFinished = true; }
     this.root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material && o.material.name === 'NgocFace') this.face = o.material; } });
     this.faceMaps = { happy: this.face ? this.face.map : null, ...this.faceTextures };
-    this.bones = {}; this.root.traverse((o) => { if (o.isBone && ['upper_arm.R', 'forearm.R', 'chest', 'spine'].includes(o.name)) this.bones[o.name] = o; });
+    this.bones = {}; this.root.traverse((o) => { const n = o.isBone ? o.name.replace(/^(upper_arm|forearm)\.?R$/, '$1.R') : ''; if (['upper_arm.R', 'forearm.R', 'chest', 'spine'].includes(n)) this.bones[n] = o; });      // (12/12) the loader drops the dot from a bone's name (upper_armR): the sword arm was never found, so a swing only turned the chest
     this.mixer.addEventListener('finished', (e) => { if (['Land', 'Wave', 'Celebrate', 'Interact'].includes(e.action.getClip().name)) this.play('Idle'); });
   }
   /** Swaps the body for another model in place (same position and heading). */
@@ -44,8 +45,15 @@ export class Player {
     const up = k < 0.32 ? e(0, 1, k / 0.32) : k < 0.62 ? e(1, -0.35, (k - 0.32) / 0.3) : e(-0.35, 0, (k - 0.62) / 0.38);      // 1 = arm raised, -0.35 = struck through
     const turn = k < 0.32 ? e(0, 0.45, k / 0.32) : k < 0.62 ? e(0.45, -0.5, (k - 0.32) / 0.3) : e(-0.5, 0, (k - 0.62) / 0.38);
     const q = new THREE.Quaternion(), ax = new THREE.Vector3(), b = this.bones;
-    if (b['upper_arm.R']) { b['upper_arm.R'].quaternion.multiply(q.setFromAxisAngle(ax.set(1, 0, 0), -up * 1.9)); b['upper_arm.R'].quaternion.multiply(q.setFromAxisAngle(ax.set(0, 0, 1), up * 0.5 * this.swingDir)); }
-    if (b['forearm.R']) b['forearm.R'].quaternion.multiply(q.setFromAxisAngle(ax.set(1, 0, 0), -Math.max(0, up) * 0.6));
+    // (12/12) the arm is turned about the BODY's left-right axis, worked out in the world and brought into the bone's own frame: the old
+    // turn about the bone's local axes only tucked the hand 18 cm behind the hip (measured). Raised: the hand goes up in front, over the
+    // shoulder; struck through: down past the hip. The elbow bends as the arm goes up.
+    const arm = b['upper_arm.R'], fore = b['forearm.R'];
+    if (arm) {
+      const P = SW_P, PI = SW_I; arm.parent.updateWorldMatrix(true, false); arm.parent.getWorldQuaternion(P); PI.copy(P).invert(); ax.set(1, 0, 0).applyQuaternion(this.root.quaternion);
+      arm.quaternion.premultiply(PI.clone().multiply(q.setFromAxisAngle(ax, -up * 2.1)).multiply(P));
+      if (fore) { P.multiply(arm.quaternion); PI.copy(P).invert(); fore.quaternion.premultiply(PI.multiply(q.setFromAxisAngle(ax, -(Math.abs(up) * 0.25 + Math.max(0, up) * 0.75))).multiply(P)); }
+    }
     if (b.chest) b.chest.quaternion.multiply(q.setFromAxisAngle(ax.set(0, 1, 0), turn * this.swingDir));
   }
   emote(name) { this.play(name, 0.1); this.lock = name === 'Celebrate' ? 1.2 : 0.7; if (name === 'Celebrate') this.setFace('joy', 1.4); }
@@ -206,6 +214,7 @@ export class OrbitCamera {
     this.lift = (this.lift || 0) + (want - (this.lift || 0)) * (1 - Math.exp(-dt * 2.2));
     const dir = at(Math.min(1.3, this.pitch + this.lift));
     if (free >= this.dist - 0.01) free = this.clearDistance(dir, this.dist);
+    if (this.free) { free = this.dist; this.cur = this.dist; }      // (12/12) review shots from high above (tests/critic.mjs): nothing pulls the camera in
     this.cur += (free - this.cur) * (1 - Math.exp(-dt * (free < this.cur ? 3.5 : 1.6)));
     this.camera.position.copy(this.target).addScaledVector(dir, this.cur);
     this.camera.lookAt(this.target);

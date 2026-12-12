@@ -12,7 +12,7 @@ import { siteBuilding } from '../world/arcade_sites.js';
 /** (24/11) A mini game pays no gold and no EXP any more: the child pays to enter, EXP comes only from quests and monsters. */
 export const payNote = () => 'Trò chơi chỉ để luyện tập và giải trí. Muốn lên cấp thì đi làm nhiệm vụ và đánh quái nhé!';
 
-export const STARS = [[-36, 20], [-38, -34], [-12, -38], [30, -30], [48, -12], [52, 20], [44, 38], [10, 50], [-22, 50], [-35, 38], [-30, 14], [8, -36]];
+export const STARS = [[-36, 20], [-38, -34], [-12, -38], [39.2, -30], [57.2, -12], [61.2, 20], [53.2, 38], [10, 50], [-22, 50], [-35, 38], [-30, 14], [8, -36]];
 export const RACE = [[-20, 2], [-32, 4], [-42, 14], [-40, 28], [-34, 42], [-22, 47], [-6, 44], [-8, 30], [-20, 2]];
 // Each skill game has its own spot, well apart from the others, and a host who runs it (18/11: "one NPC for each mini
 // game"). host: villager model, tint, name, a short greeting shown when the game starts. The fishing spot is Sam's dock.
@@ -20,7 +20,7 @@ export const RACE = [[-20, 2], [-32, 4], [-42, 14], [-40, 28], [-34, 42], [-22, 
 export const STARTS = [
   { id: 'lantern_fair', x: 4, z: 27, text: 'E · Hội Đèn Làng — bốn thử thách', sign: '✦ Hội Đèn Làng', board: true },
   { id: 'fish', x: 18.4, z: 19.2, text: 'E · Câu cá (trò chơi)', sign: '🎣 Fishing' },
-  { id: 'apple', x: 33.5, z: 6, text: 'E · Hứng táo với cô Hana', sign: '🍎 Apple catch', host: { name: 'Hana', file: 'npc_hana_orchard_v01', tint: [1.15, 1.15, 1.15], hello: 'The apples are falling! Catch them!' } },
+  { id: 'apple', x: 42.7, z: 6, text: 'E · Hứng táo với cô Hana', sign: '🍎 Apple catch', host: { name: 'Hana', file: 'npc_hana_orchard_v01', tint: [1.15, 1.15, 1.15], hello: 'The apples are falling! Catch them!' } },
   { id: 'candy', x: -25, z: -76, text: 'E · Xếp kẹo với cô Mimi', sign: '🍬 Candy Match', board: true, host: { name: 'Mimi', file: 'npc_ben_merchant_v02', tint: [1.15, 0.88, 1.0], hello: 'Sweet! Let\'s match the candies!' } },
   { id: 'sling', x: -62, z: -60, text: 'E · Bắn ná với chú Rex', sign: '🎯 Slingshot', board: true, host: { name: 'Rex', file: 'npc_forge_blacksmith_v01', tint: [1.05, 0.95, 0.82], hello: 'Aim high and let go!' } },
   { id: 'race2', x: -61, z: 68, text: 'E · Đua xe bí ngô với anh Leo', sign: '🏎 Cart Race', board: true, host: { name: 'Leo', file: 'npc_sam_fisherman_v02', tint: [1.12, 0.95, 0.8], hello: 'Ready, steady, go!' } },

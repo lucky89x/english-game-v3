@@ -65,12 +65,9 @@ import { Arcade, candyGame, blocksGame, slingGame, spellGame, raceGame, withTier
 import { raceGame3d, loadRaceAssets } from './ui/race3d.js';
 import { DayNight } from './game/daynight.js';
 import { tierOf } from './core/tiers.js';
-import { gameFee, levelCap, LEARN, learnExp, WORD_PAY } from './core/progress.js';
-import * as Drops from './core/drops.js';
-import { exampleOf, gapChoices } from './core/examples.js';
+import { gameFee, levelCap, LEARN, learnExp } from './core/progress.js';
 import * as Playtime from './core/playtime.js';
 import * as Serial from './core/serial.js';
-import { DICT } from './core/explain.js';
 import { fireflies } from './ui/lantern/fireflies.js';
 import { vault } from './ui/lantern/vault.js';
 import { courier } from './ui/lantern/courier.js';
@@ -455,7 +452,7 @@ function questMarks(list) {
   });
 }
 /** (21/11) Sam's spot on the bank: the old one (river x − 5.6) stood in the shallow water once the river grew. Kept over 4 m from the fishing spot (E). */
-const SAM_HOME = [L.REGIONS.village.riverX(18) - 7.2, 14.5];
+const SAM_HOME = [L.REGIONS.village.riverX(18) - L.REGIONS.village.riverHalf(18) - 2.6, 14.5];      // (12/12) from the west bank (the river's middle moved east)
 /** Sam waits at the broken bridge during "Fix the Bridge"; Pip joins him to read the plan. */
 function placeVillageHelpers() {
   const st = story.step, atBridge = st === 'bridge' || st === 'gather' || st === 'plan';
@@ -640,58 +637,7 @@ function learning(p, units) {
 }
 /** Teach before testing (feedback 17/11): words the child has never met are shown first as big "new word" cards,
  *  read aloud with their meaning, then the question or game starts. Shown once per word. */
-/** English inside the fight. (02/12, review step 3.3, the parent's choice) A monster leaves a word behind after 4 beaten, then 5, then 4 …
- *  (core/drops.js dropDue); the question takes one of five FORMS (meaning, word, listening, spelling, a grammar sentence of the unit) and
- *  never the form of the question before it. The monsters wait while it is open. Right = the EXP of WORD_PAY monsters of that kind and a
- *  little health; wrong = the answer is shown, nothing is lost. Words due for review come first (all units learned). */
-let wordKills = 0, wordDrops = 0, lastForm = ''; const formOfCard = new Map(), recentGram = [];
-function wordDrop(m) {
-  if (!profile || !m || !m.def || (navigator.webdriver && !/[?&]worddrop=1/.test(location.search))) return;      // the old tests kill monsters by the dozen: they ask for it with ?worddrop=1
-  wordKills += 1; if (!Drops.dropDue(wordKills, wordDrops)) return;
-  wordKills = 0; wordDrops += 1;
-  setTimeout(() => {
-    if (!started || switching || ui.busy || room || (arcade && arcade.open) || (shopWin && shopWin.open)) return;
-    const unit = Save.unitOf(profile), older = []; for (let n = 1; n < unit; n++) older.push(...cardsOfUnit(n));
-    const all = [...unitCards, ...older].filter((c) => c.word.length <= 18), pool = unitCards.filter((c) => c.word.length <= 18); if (pool.length < 4) return;
-    const due = Review.dueIds(profile.words).map((id) => all.find((c) => c.id === id)).filter(Boolean), fresh = pool.filter((c) => !profile.words[c.id]);
-    const from = due.length && Math.random() < 0.6 ? due.slice(0, 8) : fresh.length ? fresh : pool, card = from[Math.floor(Math.random() * from.length)];
-    // a grammar sentence that was not among the last six asked (the same one came four times in fourteen questions)
-    const gramAll = grammarFor(profile.grade, unit, 20), gram = gramAll.find((g) => !recentGram.includes(g.q)) || gramAll[0] || null, who = `✨ ${m.def.name} dropped a word`, t0 = Date.now();
-    const sentence = exampleOf(card.id), kind = Drops.pickForm({ word: card.word, last: lastForm, lastOfCard: formOfCard.get(card.id) || '', voice: voiceOn(), grammar: !!gram, example: !!sentence }); lastForm = kind;
-    const pay = (ok, text) => {
-      sfx(ok ? 'correct' : 'wrong'); if (!ok) return;
-      const exp = Save.killExp(profile, m.def.exp * WORD_PAY, m.def.level), hp = Math.round(Save.maxHp(profile) * 0.12); Save.addExp(profile, exp); profile.stats.hp = Math.min(Save.maxHp(profile), (profile.stats.hp || 0) + hp);
-      ui.toast(`✔ ${text}${exp ? `   +${exp} EXP` : ''}   +${hp} máu`);
-    };
-    if (kind === 'grammar') {      // a sentence of the unit with a gap: no word card before it
-      recentGram.push(gram.q); if (recentGram.length > 6) recentGram.shift();
-      const order = gram.options.map((_, k) => k).sort(() => Math.random() - 0.5), right = gram.options[gram.a];
-      ui.choose({ who: `✨ ${m.def.name} dropped a sentence`, en: gram.q, vi: 'Chọn dạng đúng điền vào chỗ trống (phím 1-2-3).' }, order.map((k) => gram.options[k]), (i) => {
-        const ok = order[i] === gram.a; Save.recordSkill(profile, 'grammar', ok, 0); pay(ok, gram.q.replace('___', right));
-        if (!ok) ui.dialogue([{ who: '✨', en: gram.q.replace('___', right), vi: gram.why }]);
-        save(); refresh();
-      });
-      return;
-    }
-    formOfCard.set(card.id, kind);
-    const others = all.filter((c) => c.id !== card.id && c.vi !== card.vi && c.word !== card.word).sort(() => Math.random() - 0.5).slice(0, 2), opts = [card, ...others].sort(() => Math.random() - 0.5);
-    const known = new Set(all.map((c) => c.word.toLowerCase())), wrong = kind === 'spell' ? Drops.misspell(card.word, Math.random, (w) => known.has(w) || DICT.has(w)) : null;
-    // a gap question offers only words that have a sentence themselves (core/examples.js): no near-synonym can stand beside the right word
-    const gapWords = kind === 'gap' ? gapChoices(card.id).sort(() => Math.random() - 0.5).slice(0, 2) : [], gapOpts = gapWords.length === 2 ? [card.word, ...gapWords].sort(() => Math.random() - 0.5) : null;
-    const form = (kind === 'spell' && !wrong) || (kind === 'gap' && !gapOpts) ? 'word' : kind, spellings = wrong ? [card.word, ...wrong].sort(() => Math.random() - 0.5) : null;
-    const page = form === 'mean' ? { who, en: `What does "${card.word}" mean?`, vi: 'Chọn nghĩa đúng (phím 1-2-3).' } : form === 'word' ? { who, en: `Which word means "${card.vi}"?`, vi: 'Chọn từ tiếng Anh đúng (phím 1-2-3).' }
-      : form === 'spell' ? { who, en: 'Which spelling is right?', vi: `Chọn cách VIẾT ĐÚNG của từ có nghĩa "${card.vi}" (phím 1-2-3).` } : form === 'gap' ? { who, en: sentence, vi: 'Chọn TỪ điền vào chỗ trống cho đúng nghĩa của câu (phím 1-2-3).' } : { who, en: '🔊 Listen! Which word did you hear?', vi: 'Nghe rồi chọn từ vừa đọc (phím 1-2-3).' };
-    teach([card], () => {
-      if (form === 'listen') speak(card.word, true, 0.8);
-      ui.choose(page, form === 'spell' ? spellings : form === 'gap' ? gapOpts : opts.map((o) => (form === 'mean' ? o.vi : o.word)), (i) => {
-        const ok = form === 'spell' ? spellings[i] === card.word : form === 'gap' ? gapOpts[i] === card.word : opts[i].id === card.id; Review.record(profile.words, card.id, { correct: ok, hints: 0, ms: Date.now() - t0 }); Save.recordSkill(profile, form === 'listen' ? 'listening' : 'vocabulary', ok, 0);
-        pay(ok, `${card.word} = ${card.vi}`);
-        if (!ok) ui.dialogue([{ who: '✨', en: form === 'spell' ? `The right spelling is "${card.word}".` : form === 'gap' ? sentence.replace('___', card.word) : `"${card.word}" means "${card.vi}".`, vi: `${card.word} = ${card.vi}. Lần sau con sẽ nhớ!` }]);
-        save(); refresh();
-      });
-    });
-  }, 600);
-}
+// (12/12, the parent's decision) The word a monster left behind every 4-5 kills is gone: "bãi quái là để săn quái kiếm vàng, EXP, trang bị".
 /** (26/11) Maps 4-7. The keeper of a land tells what the Dark Wind took (grades 6-7 get the short lines, 8-9 the long ones), and
  *  once a day gives a WORD LESSON: five words of the land's unit shown and read, then asked back (meaning, word, listening).
  *  Every right answer pays a little EXP; three lessons finish the land's lesson quest. */
@@ -865,7 +811,7 @@ function showOuter(name) { if (outerRing) for (const [k, g] of Object.entries(ou
 const HALL_DOOR = { x: 0, z: -16.4 }, LILY_DOOR = { x: -17.4, z: -4 };
 /** Inside a house: the room is drawn instead of the world, the window docks on the right (body.inroom). */
 /** Where the boat lands in the village (the dock), and leaves for the harbour. */
-const VILLAGE_DOCK = [L.REGIONS.village.riverX(18) - 6.8, 18.6];      // (20/11) was -5.2: that spot is in the river (not walkable), so arriving from the harbor left the hero sinking and stuck
+const VILLAGE_DOCK = [L.REGIONS.village.riverX(18) - L.REGIONS.village.riverHalf(18) - 2.2, 18.6];      // (20/11) was -5.2: that spot is in the river (not walkable), so arriving from the harbor left the hero sinking and stuck
 const homesItems = (p) => (p.home && p.home.items) || [];
 // ---------------------------------------------------------------- the sea extras (19/11): fishing, Sea Dex, fish market
 let fishing = null, packUI = null, dexPanel = null, wardPanel = null, creator = null, tailor = null, spells = null, skillUI = null, floaters = null, petPanel = null, petObj = null, trPanel = null, toolbar = null;
@@ -2072,7 +2018,7 @@ async function boot() {
       teach([card], () => arcade.start(g));
     } });
   floaters = new Floaters(scene);
-  wild = new Wild({ scene, player, ui, sfx, profile: () => profile, save, gainItems, owns: (c) => WR.wardrobe(profile).owned.includes(WR.itemId(c.kind, c.color)), onChange: refresh, floater: (x, z, t, c, k) => floaters.add(x, z, t, c, k), hitStop: fxStop, fx: () => spells, goldMul: petGoldMul, wordDrop, onKill: (m) => { track('kill'); if (m && m.region === 'harbor') track('sea_kill'); if (m && m.region === 'harbor') seaFound(m.kind); }, onJob: (region) => { if (region === 'harbor') track('sea_job'); },
+  wild = new Wild({ scene, player, ui, sfx, profile: () => profile, save, gainItems, owns: (c) => WR.wardrobe(profile).owned.includes(WR.itemId(c.kind, c.color)), onChange: refresh, floater: (x, z, t, c, k) => floaters.add(x, z, t, c, k), hitStop: fxStop, fx: () => spells, goldMul: petGoldMul, onKill: (m) => { track('kill'); if (m && m.region === 'harbor') track('sea_kill'); if (m && m.region === 'harbor') seaFound(m.kind); }, onJob: (region) => { if (region === 'harbor') track('sea_job'); },
     quiz: (bossName, done) => {       // word shield: pick the English word for the Vietnamese meaning (unit vocabulary, due words first)
       // (26/11, turn 63) maps 4-12: every second shield of a land's guard is a GRAMMAR shield, a sentence of the land's unit to complete
       // (the guard holds the kind of words the land lost); units without grammar keep word shields only

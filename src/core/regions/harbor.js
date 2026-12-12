@@ -29,7 +29,7 @@ export const HARBOR = {
  *  lighthouse, six word chests and ten word bubbles. */
 export const PLAY = {
   board: { x: -3.2, z: -1.6 }, boss: { x: -18, z: -46 },      // (29/11) out on open ground: by the lighthouse it hid behind the tower
-  chests: [[4, 44], [-2, -30], [-40, -26], [16, 36], [-34, 20], [22, -38]],
+  chests: [[2, 31], [-3, -20], [-40, -26], [16, 36], [-34, 20], [22, -38]],      // (12/12) the first two stood by the crab and pirate grounds
   spots: [[-16, 6], [-20, -9], [-20, 12], [-12, -14], [3, 13], [22, 2], [12, 36], [26, 28], [1, -26], [28, -34]],
 };
 const onPier = (x, z) => PIERS.some((p) => Math.abs(z - p.z) < p.half && x > p.x0 - 2 && x < p.x1 + 1);

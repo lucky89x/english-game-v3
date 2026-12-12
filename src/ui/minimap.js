@@ -53,7 +53,8 @@ export class Minimap {
   draw(player, yaw, markers) {
     const { ctx, cv } = this; this.px = player.x; this.pz = player.z; this.cx = player.x; this.cz = player.z;
     const s = BASE * this.zoom / 2, w = cv.width, h = cv.height;
-    ctx.fillStyle = L.isSea() ? '#48b2e2' : '#46965a'; ctx.fillRect(0, 0, w, h);
+    const far = (L.REGIONS[L.NAME].palette || {}).far;      // (12/12) beyond the edge of the map: the land's own far colour (it was the village's green in the desert, the cave, the sky…)
+    ctx.fillStyle = L.isSea() ? '#48b2e2' : far != null ? '#' + far.toString(16).padStart(6, '0') : '#46965a'; ctx.fillRect(0, 0, w, h);
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.bg, w / 2 - (player.x + L.SIZE / 2) * s, h / 2 - (player.z + L.SIZE / 2) * s, L.SIZE * s, L.SIZE * s);
     if (this.route) { ctx.strokeStyle = '#ff5a3c'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]); ctx.beginPath(); this.route.forEach((p, i) => { const [mx, my] = this.toMap(p.x, p.z); if (i) ctx.lineTo(mx, my); else ctx.moveTo(mx, my); }); ctx.stroke(); ctx.setLineDash([]); }

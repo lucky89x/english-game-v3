@@ -94,7 +94,7 @@ export function groundMat(C, o = {}) {
     void main() { vec2 p = vUv * 2.0 - 1.0; float r = length(p), ang = atan(p.y, p.x); vec2 pol = vec2(ang / 6.2832 + 0.5 + uSpin * uTime, r);
       float n = noise2(${kind === 'map' ? 'vUv' : 'pol * vec2(4.0, 1.0)'}); float body, heat, shape = 1.0;
       ${kind === 'ring' ? 'float d = abs(r - uRadius) / uWidth; body = clamp(1.0 - d, 0.0, 1.0) * (0.5 + n); body *= smoothstep(1.0, 0.92, r); heat = body * 1.2;'
-      : kind === 'map' ? 'float c = cos(uSpin * uTime), s = sin(uSpin * uTime); vec2 q = vec2(c * p.x - s * p.y, s * p.x + c * p.y) * 0.5 + 0.5; float m = texture2D(uMap, q).a * step(r, 1.0); float wipe = step(fract(ang / 6.2832 + 0.75), uReveal); shape = m * wipe; body = 0.3 + 0.9 * n; heat = m * (0.55 + 0.6 * n);'
+      : kind === 'map' ? 'float c = cos(uSpin * uTime), s = sin(uSpin * uTime); vec2 q = vec2(c * p.x - s * p.y, s * p.x + c * p.y) * 0.5 + 0.5; float m = texture2D(uMap, q).a * step(r, 1.0); float wipe = 1.0 - smoothstep(uReveal * 1.1 - 0.1, uReveal * 1.1, fract(ang / 6.2832 + 0.75)); shape = m * wipe; body = 0.3 + 0.9 * n; heat = m * (0.55 + 0.6 * n);'
       : 'body = smoothstep(uRadius, uRadius * 0.25, r) * (0.35 + 1.0 * n); heat = body;'}
       float a = eaten(body) * shape * uAlpha; if (a < 0.004) discard; gl_FragColor = vec4(ramp(heat * uHeat) * uBoost, a); }` });      // a drawn mark keeps the softness of its lines (shape): the noise only eats it away
 }
@@ -121,7 +121,7 @@ export function wallGeo(r0, r1, h, seg = 40, turns = 1) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
 }
 /** A ground quad lying flat (for groundMat). */
-export const groundGeo = (r) => { const g = new THREE.PlaneGeometry(r * 2, r * 2); g.rotateX(-Math.PI / 2); return g; };
+export const groundGeo = (r) => { const n = Math.max(2, Math.min(22, Math.round(r * 2.4))), g = new THREE.PlaneGeometry(r * 2, r * 2, n, n); g.rotateX(-Math.PI / 2); g.userData.drape = true; return g; };      // (12/12) cut into a grid so that spells.js `lay` can drape it over the ground (a flat quad was cut off by every slope)
 /** A crystal: a six-sided prism with a point (and a short point below), standing on its base. */
 export function crystalGeo(r = 0.2, h = 1) {
   const g = new THREE.CylinderGeometry(r * 0.55, r, h * 0.62, 6, 1), tip = new THREE.ConeGeometry(r * 0.55, h * 0.38, 6); g.translate(0, h * 0.31, 0); tip.translate(0, h * 0.81, 0);

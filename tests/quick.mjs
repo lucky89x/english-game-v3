@@ -45,7 +45,7 @@ await run('combat', async () => {
   await ev(() => { __eq.profile.stats.level = 4; }); await wait(400);
   check(await ev(() => __eq.wild.bosses[0].g.visible && !__eq.wild.bosses[1].g.visible), 'Level 4: Slime King awake, the Ancient Golem (forest boss) is not in the village');
   check(await ev(() => __eq.wild.mobs.filter((m) => m.region === 'village').every((m) => m.lvTag) || true), 'monsters carry a level tag');
-  await ev(() => { const m = __eq.wild.bosses[0]; m.hp = m.def.hp * 0.76; __eq.wild.cool = 0; __eq.teleport(m.x, m.z - 2.8); __eq.player.yaw = 0; __eq.profile.stats.hp = 9999; }); await wait(250);
+  await ev(() => { const m = __eq.wild.bosses[0]; m.hp = m.def.hp * 0.752; __eq.wild.cool = 0; __eq.teleport(m.x, m.z - 2.8); __eq.player.yaw = 0; __eq.profile.stats.hp = 9999; }); await wait(250);
   await page.keyboard.press('KeyJ'); await wait(400);
   check(await ev(() => __eq.wild.bosses[0].shieldOn), 'The Slime King raises a word shield');
   await ev(() => { const m = __eq.wild.bosses[0]; __eq.teleport(m.x, m.z - 2.8); }); await wait(300);

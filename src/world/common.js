@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as L from '../core/layout.js';
+import { inGround } from '../core/regions/village.js';
 
 export const TIME = { value: 0 };
 export const C = (hex) => new THREE.Color(hex);
@@ -320,6 +321,8 @@ export function waterMaterial(fall) {
       }`,
   });
 }
+/** (12/12) How much wider than the first waterfall (4.4 m of channel) this region's fall is: the village's river is twice as wide now. */
+const fallWide = () => (L.REGIONS[L.NAME].FALL_HALF || 2.2) / 2.2;
 export function buildWater() {
   const g = new THREE.Group();
   const pos = [], uv = [], idx = [];
@@ -334,15 +337,15 @@ export function buildWater() {
   river.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); river.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); river.setIndex(idx);
   g.add(new THREE.Mesh(river, waterMaterial(false)));
   if (!L.WATERFALL) return g;
-  const fx = L.riverX(L.RIVER_START), top = L.groundHeight(fx, -60) + 0.45;
-  const upper = new THREE.PlaneGeometry(7, 26); upper.rotateX(-Math.PI / 2);
+  const fx = L.riverX(L.RIVER_START), top = L.groundHeight(fx, -60) + 0.45, F = fallWide();
+  const upper = new THREE.PlaneGeometry(7 * F, 26); upper.rotateX(-Math.PI / 2);
   const um = new THREE.Mesh(upper, waterMaterial(false)); um.position.set(fx, top, -66.5); g.add(um);
-  const fall = new THREE.Mesh(new THREE.PlaneGeometry(6.4, top - L.WATER_LEVEL + 0.4, 1, 1), waterMaterial(true));
+  const fall = new THREE.Mesh(new THREE.PlaneGeometry(6.4 * F, top - L.WATER_LEVEL + 0.4, 1, 1), waterMaterial(true));
   fall.position.set(fx, (top + L.WATER_LEVEL) / 2, -53.6); g.add(fall);
-  const lip = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.6), waterMaterial(true)); lip.rotation.x = -Math.PI / 2.6; lip.position.set(fx, top - 0.2, -54.2); g.add(lip);
+  const lip = new THREE.Mesh(new THREE.PlaneGeometry(6.4 * F, 1.6), waterMaterial(true)); lip.rotation.x = -Math.PI / 2.6; lip.position.set(fx, top - 0.2, -54.2); g.add(lip);
   // mist at the foot of the fall
-  const n = 90, mp = new Float32Array(n * 3), ph = new Float32Array(n);
-  for (let i = 0; i < n; i++) { mp.set([fx + R(-3.4, 3.4), L.WATER_LEVEL + R(0, 0.4), -52.6 + R(-0.4, 1.8)], i * 3); ph[i] = rnd() * 6.28; }
+  const n = Math.round(90 * F), mp = new Float32Array(n * 3), ph = new Float32Array(n);
+  for (let i = 0; i < n; i++) { mp.set([fx + R(-3.4, 3.4) * F, L.WATER_LEVEL + R(0, 0.4), -52.6 + R(-0.4, 1.8)], i * 3); ph[i] = rnd() * 6.28; }
   const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(mp, 3)); mg.setAttribute('phase', new THREE.BufferAttribute(ph, 1));
   const mist = new THREE.Points(mg, new THREE.ShaderMaterial({ uniforms: { uTime: TIME }, transparent: true, depthWrite: false,
     vertexShader: `uniform float uTime; attribute float phase; varying float vA; void main(){ vec3 p = position; float t = fract(uTime * 0.5 + phase); p.y += t * 1.6; p.z += t * 0.8; vA = (1.0 - t) * 0.55; vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = (60.0 + 80.0 * t) / -mv.z; gl_Position = projectionMatrix * mv; }`,
@@ -411,12 +414,14 @@ export function buildTrees(models = {}) {
   const look0 = (t) => { if (t.kind !== 'oak') return t.kind; const k = Math.abs(Math.sin(t.x * 12.9898 + t.z * 78.233) * 43758.5453) % 1; return k < 0.14 ? 'gold' : k < 0.24 ? 'blossom' : k < 0.31 ? 'maple' : 'oak'; };
   const fairy = L.NAME === 'fairy', hills = L.NAME === 'mountain';
   const look = (t) => {
+    if (t.look && (models[t.look] || kinds[t.look])) return t.look;      // (12/12) a tree planted on purpose says what it is (regionkit `plant`)
     const k = look0(t), h = Math.abs(Math.sin(t.x * 39.346 + t.z * 11.135) * 24634.6345) % 1;
     if (fairy && models.crystal && (k === 'oak' || k === 'birch')) return 'crystal';
     if (k === 'pine') return hills && models.fir && h < 0.35 ? 'fir' : models.pine2 ? 'pine2' : 'pine';
     if ((k === 'maple' || k === 'gold') && models.autumn) return 'autumn';
     if (k === 'blossom' && models.pink) return 'pink';
-    if (k === 'oak' || k === 'birch') { if (models.willow && (L.riverDistance(t.x, t.z) < 16 || h < (k === 'birch' ? 0.5 : 0.18))) return 'willow'; if (models.oakg) return 'oakg'; }
+    if (k === 'oak' || k === 'birch') { if (models.willow && L.riverDistance(t.x, t.z) < L.riverHalf(t.z) + 8) return 'willow';      // (12/12, "cây liễu để sát bờ sông thôi") only on a river bank (it was within 16 m of the middle, or on any low ground)
+       if (models.oakg) return 'oakg'; }
     return k;
   };
   const place = (t, p, e, s) => { p.set(t.x, L.groundHeight(t.x, t.z) - 0.08, t.z); e.set(0, t.rot, 0); s.setScalar(t.s * 1.3 * Math.min(1.3, L.treeScale())); };      // the files are already a tree's real height (5-6 m); the village's taller trees (treeScale 1.85) stop at 1.3 here, or these wide crowns fill the screen
@@ -564,7 +569,7 @@ export function critters() {
 
 /** Mossy boulders stacked beside the waterfall and at its foot, so the cliff reads as rock, not a grey wall. */
 export function fallRocks() {
-  const fx = L.riverX(L.RIVER_START), top = L.groundHeight(fx, -60) + 0.45, parts = [];
+  const fx = L.riverX(L.RIVER_START), top = L.groundHeight(fx, -60) + 0.45, parts = [], F = fallWide();
   const rock = (x, y, z, r, seed) => {
     let g = lumpy(new THREE.IcosahedronGeometry(r, 1), 0.2, seed, false); g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv');
     const n = g.attributes.position.count, col = new Float32Array(n * 3), a = C(seed % 2 ? 0x9d9aa8 : 0xb4b0bf), moss = C(0x74b84a), t = new THREE.Color();
@@ -572,10 +577,10 @@ export function fallRocks() {
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.scale(1, 0.8, 0.9); g.translate(x, y, z); g.computeVertexNormals(); parts.push(g);
   };
   for (const side of [-1, 1]) for (let i = 0; i < 9; i++) {
-    const f = i / 8, x = fx + side * (3.9 + (i % 3) * 1.5 + f * 1.2), z = -53.4 + (i % 2) * 1.3 + f * 0.6;
+    const f = i / 8, x = fx + side * (3.9 * F + (i % 3) * 1.5 + f * 1.2), z = -53.4 + (i % 2) * 1.3 + f * 0.6;
     rock(x, L.WATER_LEVEL + f * (top - L.WATER_LEVEL) * 0.95, z, 1.5 - f * 0.5 + (i % 2) * 0.3, i * 3 + (side > 0 ? 1 : 0));
   }
-  for (let i = 0; i < 6; i++) rock(fx + (i - 2.5) * 1.5 + ((i * 7) % 3) * 0.3, L.WATER_LEVEL - 0.25, -51.3 + (i % 2) * 0.8, 0.75 + (i % 3) * 0.2, 40 + i);
+  for (let i = 0; i < 6; i++) rock(fx + (i - 2.5) * 1.5 * F + ((i * 7) % 3) * 0.3, L.WATER_LEVEL - 0.25, -51.3 + (i % 2) * 0.8, 0.75 + (i % 3) * 0.2, 40 + i);
   const m = new THREE.Mesh(mergeGeometries(parts), std({ flatShading: true })); m.castShadow = true; m.receiveShadow = true;
   return m;
 }
@@ -608,7 +613,7 @@ export function riverside() {
 export function bushes() {
   const g = new THREE.Group();
   const list = scatterGround(L.NAME === 'village' ? 150 : L.isSea() ? 60 : 190, (x, z) => L.pathDistance(x, z) > 1.3 && L.pathDistance(x, z) < 9 && L.walkable(x, z, 1.2) && Math.hypot(x, z) < L.PLAY_RADIUS && !(L.NAME === 'village' && x < -12 && x > -36 && z > 22 && z < 40) && Math.hypot(x + 6.4, z - 19.5) > 6 && Math.hypot(x, z - 4) > 7);
-  { const half = list.filter((t, i) => i % 2 === 0); list.length = 0; list.push(...half); for (const t of list) t.s *= 0.78; }      // (30/11) "round blobs look crude": half as many of these round bushes, and smaller (the same seeded places, so nothing else moves)
+  { const half = list.filter((t, i) => i % 2 === 0 && !(L.NAME === 'village' && inGround(t.x, t.z, 1))); list.length = 0; list.push(...half); for (const t of list) t.s *= 0.78; }      // (30/11) "round blobs look crude": half as many of these round bushes, and smaller (the same seeded places, so nothing else moves)
   const parts = [];
   for (let i = 0; i < 5; i++) { const a = i * 1.257; parts.push(lumpy(new THREE.IcosahedronGeometry(i ? 0.34 : 0.46, 1), 0.14, i + 2).translate(i ? Math.cos(a) * 0.34 : 0, i ? 0.28 : 0.42, i ? Math.sin(a) * 0.34 : 0)); }
   const geo = mergeGeometries(parts);

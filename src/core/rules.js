@@ -89,7 +89,7 @@ export const MONSTERS = {
 export const SPAWNS = spawnsOf('village'), FOREST_SPAWNS = spawnsOf('forest'), HARBOR_SPAWNS = spawnsOf('harbor');
 export { SAFE, inSafe } from './safe.js';
 /** (21/11) Monsters walk towards the hero at this share of their speed ("they rush in too fast"); they come back to life after RESPAWN seconds. */
-export const CHASE = 0.62, RESPAWN = { normal: 20, elite: 45, boss: 300 };      // (26/11) was 35 / 70: a third of the hunting time was standing and waiting
+export const CHASE = 0.62, RESPAWN = { normal: 32, elite: 60, boss: 300 };      // (12/12 "tốc độ ra quái vẫn hơi nhanh") was 20 / 45 since 26/11, 35 / 70 before that
 /** The hero's attack: grows with the level, weapon adds on top. */
 export const playerAtk = (profile) => Math.round((10 + (profile.stats.level - 1) * 2) * (bag(profile).weapon ? 1 : UNARMED)) + ((profile.gear && profile.gear.atk) || 0) + rankAtk(profile) + buddyAtk(profile) + powers(profile).atk;      // + skill points (Fire Heart)      // + the Word Keeper rank (saga.js)
 /** Damage a monster deals after armour (never below 1). */

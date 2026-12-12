@@ -34,6 +34,7 @@ export async function buildWorld(scene, loadModel, loadAnimated) {
     const m = shadowed(await loadModel('prop_bridge_curved_v02'));
     const base = (L.groundHeight(b.x - L.BRIDGE_LEN / 2 - 0.9, b.z) + L.groundHeight(b.x + L.BRIDGE_LEN / 2 + 0.9, b.z)) / 2;
     m.position.set(b.x, base, b.z); m.rotation.y = Math.PI / 2; add(m);
+    m.scale.set(L.BRIDGE_WIDE, L.BRIDGE_RISE / 0.95, L.BRIDGE_LEN / 11.5);      // (12/12) the file is an 11.5 m bridge: a wider river stretches it (its length lies along the model's z)
     bridges[b.id] = { model: m, bridge: b, broken: add(brokenBits(b, base)) };
   }
   // A closed bridge: its middle is clipped away (own material copies, so the other bridge is untouched),

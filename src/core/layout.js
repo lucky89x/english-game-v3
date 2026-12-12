@@ -5,10 +5,11 @@ import harbor from './regions/harbor.js';
 import isle from './regions/isle.js';
 import village from './regions/village.js';
 import { desert, mountain, ruins, sky, fairy, volcano, crystal, city, dream } from './regions/lands.js';
-export { mulberry32, WATER_LEVEL, BRIDGE_LEN, BRIDGE_RISE } from './regionkit.js';
+export { mulberry32, WATER_LEVEL } from './regionkit.js';
 export const REGIONS = { forest, village, harbor, isle, desert, mountain, ruins, sky, fairy, volcano, crystal, city, dream };      // (26/11) maps 4-7: core/regions/lands.js
 let cur = forest;
 export let NAME, TITLE, SIZE, PLAY_RADIUS, RIVER_START, RIVER_END, WATERFALL, BRIDGES, STONES_Z, STONES, LANDMARKS, ENTRANCE, SPAWN, EXITS, PATHS, SOLIDS, TREES, ROCKS;
+export let BRIDGE_LEN, BRIDGE_RISE, BRIDGE_WIDE;      // (12/12) of the region now: the village's bridges are longer and wider than the forest's
 const listeners = [];
 export function onRegionChange(f) { listeners.push(f); }
 /** Opens or closes a bridge of any region; listeners (nav grid, minimap) refresh when the active map changed. */
@@ -19,7 +20,7 @@ export function setBridgeOpen(region, id, open) {
 }
 export function setRegion(name) {
   cur = REGIONS[name] || forest;
-  ({ NAME, TITLE, SIZE, PLAY_RADIUS, RIVER_START, RIVER_END, WATERFALL, BRIDGES, STONES_Z, STONES, LANDMARKS, ENTRANCE, SPAWN, EXITS, PATHS, SOLIDS, TREES, ROCKS } = cur);
+  ({ NAME, TITLE, SIZE, PLAY_RADIUS, RIVER_START, RIVER_END, WATERFALL, BRIDGES, STONES_Z, STONES, LANDMARKS, ENTRANCE, SPAWN, EXITS, PATHS, SOLIDS, TREES, ROCKS, BRIDGE_LEN, BRIDGE_RISE, BRIDGE_WIDE } = cur);
   for (const f of listeners) f(name);
 }
 setRegion('forest');

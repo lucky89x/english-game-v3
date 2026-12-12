@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as L from '../core/layout.js';
-import { ORCHARD_TREES, ORCHARD_H, ORCHARD_R, GATE, SOUTH, FIRE_SCALE, TENT_SCALE, BEN_MARKET } from '../core/regions/village.js';
+import { ORCHARD_TREES, ORCHARD_H, ORCHARD_R, GATE, SOUTH, FIRE_SCALE, TENT_SCALE, BEN_MARKET, EAST } from '../core/regions/village.js';
 import { at, std, windy, label, bake, leafyGeo, lampPost, prop, bunting, smoke, signs, lantern, loadTreeModels } from './common.js';
 
 // ------------------------------------------------------------------ village landmarks
@@ -41,11 +41,11 @@ export function jarRow() {
 }
 export function dock(bare = false) {
   const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0xa8743f, roughness: 0.9 }), dark = new THREE.MeshStandardMaterial({ color: 0x6b4024, roughness: 0.9 });
-  const x0 = L.riverX(18) - 3.4;
+  const x0 = L.riverX(18) - L.riverHalf(18) + 1.2;      // (12/12) from the west bank, wherever the middle of the river is (it was riverX - 3.4 with a 4.6 m half)
   const deck = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.16, 2.6), wood); deck.position.set(x0 - 0.2, 0.12, 18); deck.receiveShadow = true; deck.castShadow = true; g.add(deck);
   for (const [dx, dz] of [[-2, -1.1], [-2, 1.1], [1.9, -1.1], [1.9, 1.1]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.5, 7), dark); p.position.set(x0 - 0.2 + dx, -0.2, 18 + dz); g.add(p); }
-  const hull = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8, 0, 6.283, Math.PI / 2, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9a5a30, roughness: 0.8, side: THREE.DoubleSide })); hull.scale.set(0.7, 0.5, 1.7); hull.position.set(x0 + 3.2, L.WATER_LEVEL + 0.32, 20.2); hull.castShadow = true; if (!bare) g.add(hull);
-  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.07, 0.3), wood); seat.position.set(x0 + 3.2, L.WATER_LEVEL + 0.2, 20.2); g.add(seat);
+  const hull = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8, 0, 6.283, Math.PI / 2, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9a5a30, roughness: 0.8, side: THREE.DoubleSide })); hull.scale.set(0.7, 0.5, 1.7); hull.position.set(x0 + 1.6, L.WATER_LEVEL + 0.32, 15.2); hull.castShadow = true; if (!bare) g.add(hull);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.07, 0.3), wood); seat.position.set(x0 + 1.6, L.WATER_LEVEL + 0.2, 15.2); if (!bare) g.add(seat);
   for (const [dx, dz] of [[-1.4, 2.0], [-0.8, 2.3]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.32, 0.9, 10), dark); b.position.set(x0 + dx, L.groundHeight(x0 + dx, 18 + dz) + 0.45, 18 + dz); b.castShadow = true; g.add(b); }
   return g;
 }
@@ -107,7 +107,7 @@ export function orchard(list, fruitModels = null, tree = null) {      // tree: [
   return g;
 }
 /** (20/11) The orchard is its own place: a low white fence round it with a gate on the west side where Hana waits (decoration, nothing to walk round). */
-export const ORCHARD_BOX = { x0: 30, x1: 53, z0: -5, z1: 25, gate: [4, 9] };
+export const ORCHARD_BOX = { x0: 30 + EAST, x1: 53 + EAST, z0: -5, z1: 25, gate: [4, 9] };      // (12/12) moved east with the bank
 function orchardFence() {
   const g = new THREE.Group(), post = new THREE.MeshStandardMaterial({ color: 0xf6efe0, roughness: 0.8 }), rail = new THREE.MeshStandardMaterial({ color: 0xe9dcc0, roughness: 0.85 });
   const B = ORCHARD_BOX, pts = [];
@@ -190,7 +190,7 @@ export async function villageExtras(add, loadModel, shadowed) {
   const [gardenM, fountainM, fireM, boatM, appleM, orangeM] = await Promise.all(['prop_vegetable_garden_v01', 'prop_plaza_fountain_v01', 'prop_campfire_v01', 'prop_boat_v01', 'prop_apple_v01', 'prop_orange_v01'].map(tryModel));
   const still = new THREE.Group(); for (const g of [marketStall(), dock(!!boatM), farm(!!gardenM)]) still.add(g);      // the well in the square was removed (17/11): it blocked the main road
   add(jarRow()); const treeM = await loadTreeModels(loadModel); add(orchard(ORCHARD_TREES, appleM && orangeM ? { Apple: appleM, Orange: orangeM } : null, treeM.oakg ? [treeM.oakg[0], treeM.oakg[1]] : null));
-  if (boatM) { const bg = new THREE.Group(); const x0 = L.riverX(18) - 3.4; bg.add(setup(boatM, x0 + 3.2, 20.2, 0.25, 0.9, 0)); bg.children[0].position.y = L.WATER_LEVEL - 0.3; add(bake(bg)); }
+  if (boatM) { const bg = new THREE.Group(); const x0 = L.riverX(18) - L.riverHalf(18) + 1.2; bg.add(setup(boatM, x0 + 1.6, 15.2, 0.25, 0.9, 0)); bg.children[0].position.y = L.WATER_LEVEL - 0.3; add(bake(bg)); }      // (12/12) the little moored boat lies north of the dock now: at z 20.2 the fishing rowboat came to rest on top of it
   if (gardenM) {      // nine raised vegetable beds on the farm, three rows of three
     const gg = new THREE.Group();
     for (const [x, z] of FARM_BEDS) gg.add(setup(gardenM.clone(true), x, z, 0, 1.25, -0.02));
@@ -202,8 +202,8 @@ export async function villageExtras(add, loadModel, shadowed) {
   const stallName = label("Ben's Word Jars", { size: 28, scale: 0.8 }); stallName.position.set(BEN_MARKET.stall[0] + 0.6, L.groundHeight(BEN_MARKET.stall[0], BEN_MARKET.stall[1]) + 3.5, BEN_MARKET.stall[1]);
   add(stallName);      // (24/11) the sign over his own stall (26/11: this call had been swallowed by the comment, the sign never showed)
   let lampModel = null; try { lampModel = await loadModel('prop_lamp_old_v01'); } catch { /* the code lamp */ }      // (30/11) the owner's old street lamp
-  for (const [x, z] of [[3.6, -12], [-3.6, -2], [3.8, 10], [-4, 16], [2.6, 27], [6, 8.2], [-8, 1.5], [-20, -10], [-26, -26], [32, 9], [42.6, 22], [8, 38]]) { const lp = lampPost(x, z, lampModel); if (lampModel) add(lp); else still.add(lp); }
-  signs(add, [[2.9, 14.5, '← Market\nFarm ↓'], [30.5, 9.5, 'Orchard']]);
+  for (const [x, z] of [[3.6, -12], [-3.6, -2], [3.8, 10], [-4, 16], [2.6, 27], [6, 8.2], [-8, 1.5], [-20, -10], [-26, -26], [32 + EAST, 9], [42.6 + EAST, 22], [8, 38]]) { const lp = lampPost(x, z, lampModel); if (lampModel) add(lp); else still.add(lp); }
+  signs(add, [[2.9, 14.5, '← Market\nFarm ↓'], [30.5 + EAST, 9.5, 'Orchard']]);
   // Quest Square: fountain in the middle, a signpost where each road leaves (17/11)
   if (fountainM) { setup(fountainM, 0, 4, 0, 1); const sh = glow(fountainM, ['water', 'water_spray'], 0.25, 0.7, 2.2); add(bake(fountainM)); add(sh); } else add(fountain(0, 4));
   // (06/12, turn 111) Tripo L9: pink flower bushes on the four corners of Quest Square (between the roads that leave it)
