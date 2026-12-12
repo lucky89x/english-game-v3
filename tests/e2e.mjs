@@ -110,8 +110,8 @@ await ev((b) => __eq.teleport(b.x - __eq.L.BRIDGE_LEN / 2 - 2.5, b.z), sb); awai
 const detour = await ev((b) => { const ok = __eq.minimap.travelTo(b.x + __eq.L.BRIDGE_LEN / 2 + 2.5, b.z), r = __eq.player.route || []; const crosses = r.some((p) => Math.abs(p.z - b.z) < 1.5 && Math.abs(p.x - b.x) < 5); __eq.player.route = null; __eq.minimap.clearRoute(); return { ok, len: r.length, crosses }; }, sb);
 check(detour.ok && !detour.crosses && detour.len > 40, `Minimap goes round by the village bridge, never over the gap (${detour.len} steps)`);
 await page.keyboard.down('KeyD'); await wait(1600); await page.keyboard.up('KeyD');
-await view(sb.x - 9, sb.z + 6, -2.3, 0.35, 14); await wait(1500); await snap('04b_broken_bridge');
-check(await ev(() => !__eq.L.inWater(__eq.player.pos.x, __eq.player.pos.z)), 'Walking at the broken bridge never puts Ngọc in the water');
+check(await ev(() => __eq.player.pos.x < __eq.L.riverX(__eq.player.pos.z)), 'Walking at the broken bridge: Ngọc may wade in but never reaches the far bank');      // (12/12) the old check ran after the camera move below had teleported her, so it never looked at the walk
+await view(sb.x - (await ev(() => __eq.L.BRIDGE_LEN)) / 2 - 3.2, sb.z + 6, -2.3, 0.35, 14); await wait(1500); await snap('04b_broken_bridge');
 const SP = await ev(() => __eq.BRIDGE_SPOTS);
 await ev((p) => __eq.teleport(p[0] - 1.2, p[1] + 0.8), SP.sam); await wait(450); await page.keyboard.press('KeyE'); await wait(250);
 check((await page.textContent('#dialog')).includes('storm'), 'Sam at the bridge explains in English');
@@ -153,7 +153,7 @@ check(across, 'Minimap now routes straight over the fixed bridge');
 let topB = 0, arrivedB = false;
 for (let i = 0; i < 60 && !arrivedB; i++) { await wait(250); const s = await ev(() => ({ x: __eq.player.pos.x, y: __eq.player.pos.y, r: !!__eq.player.route })); topB = Math.max(topB, s.y); arrivedB = !s.r && s.x > sb.x + 5; }
 check(arrivedB, 'Ngọc walks across the fixed south bridge');
-await view(sb.x - 9, sb.z + 6, -2.3, 0.35, 14); await wait(1500); await snap('04d_fixed_bridge');
+await view(sb.x - (await ev(() => __eq.L.BRIDGE_LEN)) / 2 - 3.2, sb.z + 6, -2.3, 0.35, 14); await wait(1500); await snap('04d_fixed_bridge');
 await ev(() => __eq.teleport(1.6, 9.2)); await wait(400); await page.keyboard.press('KeyE'); await wait(220); for (let k = 0; k < 8 && await page.isVisible('#dialog'); k++) { await page.keyboard.press('KeyE'); await wait(220); }      // Tom's badge talk has 5 pages (19/11)
 check(await ev(() => __eq.story.step === 'done' && __eq.profile.flags.forest_open === true), 'Tom opens the forest gate');
 // ---------------------------------------------------------------- mini games (no English in them)
