@@ -6,6 +6,7 @@ import { ZONES } from '../core/zones.js';
 import { MONSTERS } from '../core/rules.js';
 
 const BASE = 2;                     // px per metre in the pre-rendered map image
+const GOALS = new Set(['★', '!', '?', '♛', '✉', '🏁', '🦉']);      // (13/12) marks that say "go here": kept at the edge of the map when they are far; every other mark is drawn only when it is on the map
 export class Minimap {
   constructor(canvas, onTravel) {
     this.cv = canvas; this.ctx = canvas.getContext('2d'); this.zoom = 1.6; this.route = null; this.onTravel = onTravel; this.markers = [];
@@ -60,15 +61,30 @@ export class Minimap {
     if (this.route) { ctx.strokeStyle = '#ff5a3c'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]); ctx.beginPath(); this.route.forEach((p, i) => { const [mx, my] = this.toMap(p.x, p.z); if (i) ctx.lineTo(mx, my); else ctx.moveTo(mx, my); }); ctx.stroke(); ctx.setLineDash([]); }
     ctx.font = '700 10px sans-serif'; ctx.textAlign = 'center';
     // (26/11) the hunting grounds: a ring, the icon and the level, the ground of the hero's level in gold ("where do I go to fight?")
+    // (13/12, turn 115, "bản đồ nhỏ dày biểu tượng") every name used to be written, one over the other. Now a name is written only where
+    // it does not cover a name already written: the ground of the hero's level first, then the grounds near her level, the landmarks from
+    // the nearest outwards, then the other grounds (which keep their ring). Far chests and other small marks are no longer pushed to the
+    // edge of the map: only the marks that say "go here" (quest, lesson, boss, letter) are.
+    const labels = [];
     for (const z of ZONES[L.NAME] || []) { const [mx, my] = this.toMap(z.x, z.z), r = z.r * s, lv = (MONSTERS[z.kind] || {}).level || 1, mine = this.level && lv === this.level; if (mx < -r || my < -r || mx > w + r || my > h + r) continue;
-      ctx.lineWidth = mine ? 2.5 : 1.5; ctx.strokeStyle = mine ? '#ffc21a' : 'rgba(200,40,40,.75)'; ctx.fillStyle = mine ? 'rgba(255,200,40,.18)' : 'rgba(220,60,60,.10)'; ctx.beginPath(); ctx.arc(mx, my, Math.max(5, r), 0, 7); ctx.fill(); ctx.stroke();
-      ctx.font = '700 10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(`${z.icon} Lv ${lv}`, mx, my + 3); ctx.fillStyle = '#7a1a1a'; ctx.fillText(`${z.icon} Lv ${lv}`, mx, my + 3); }
-    for (const l of L.LANDMARKS) { const [mx, my] = this.toMap(l.x, l.z); if (mx < -30 || my < -10 || mx > w + 30 || my > h + 10) continue; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(l.label, mx, my + 3); ctx.fillStyle = '#3a2410'; ctx.fillText(l.label, mx, my + 3); }
+      const near = !this.level || Math.abs(lv - this.level) <= 2;
+      ctx.lineWidth = mine ? 2.5 : near ? 1.5 : 1; ctx.strokeStyle = mine ? '#ffc21a' : near ? 'rgba(200,40,40,.75)' : 'rgba(200,40,40,.4)'; ctx.fillStyle = mine ? 'rgba(255,200,40,.18)' : near ? 'rgba(220,60,60,.10)' : 'rgba(220,60,60,.05)'; ctx.beginPath(); ctx.arc(mx, my, Math.max(5, r), 0, 7); ctx.fill(); ctx.stroke();
+      labels.push({ x: mx, y: my + 3, text: `${z.icon} Lv ${lv}`, color: '#7a1a1a', rank: mine ? 0 : near ? 1 : 3, d: Math.hypot(z.x - player.x, z.z - player.z) }); }
+    for (const l of L.LANDMARKS) { const [mx, my] = this.toMap(l.x, l.z); if (mx < -30 || my < -10 || mx > w + 30 || my > h + 10) continue; labels.push({ x: mx, y: my + 3, text: l.label, color: '#3a2410', rank: 2, d: Math.hypot(l.x - player.x, l.z - player.z) }); }
+    ctx.font = '700 10px system-ui, sans-serif'; ctx.textAlign = 'center'; const boxes = [];
+    for (const lb of labels.sort((a, c) => a.rank - c.rank || a.d - c.d)) {
+      const half = ctx.measureText(lb.text).width / 2 + 2, box = [lb.x - half, lb.y - 10, lb.x + half, lb.y + 3];
+      if (lb.rank && boxes.some((o) => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1])) continue;
+      boxes.push(box); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(lb.text, lb.x, lb.y); ctx.fillStyle = lb.color; ctx.fillText(lb.text, lb.x, lb.y);
+    }
     for (const m of markers) {
       if (m.small) { const [sx, sy] = this.toMap(m.x, m.z); if (sx < 0 || sy < 0 || sx > w || sy > h) continue; ctx.fillStyle = m.color; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx, sy, 3.2, 0, 7); ctx.fill(); ctx.stroke(); continue; }
-      let [mx, my] = this.toMap(m.x, m.z); mx = Math.min(w - 9, Math.max(9, mx)); my = Math.min(h - 9, Math.max(9, my));
-      ctx.fillStyle = m.color || '#ffd23c'; ctx.strokeStyle = '#4a2a10'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(mx, my, 7.5, 0, 7); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#4a2a10'; ctx.font = '800 11px sans-serif'; ctx.fillText(m.text, mx, my + 4);
+      let [mx, my] = this.toMap(m.x, m.z); const goal = GOALS.has(m.text) || m.goal, out = mx < 6 || my < 6 || mx > w - 6 || my > h - 6;
+      if (out && !goal) continue;
+      if (m.text === '•') { ctx.fillStyle = m.color || '#7fd0ff'; ctx.strokeStyle = 'rgba(40,60,90,.8)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(mx, my, 3, 0, 7); ctx.fill(); ctx.stroke(); continue; }      // a word bubble: a small dot (there are fifteen of them in the village)
+      mx = Math.min(w - 9, Math.max(9, mx)); my = Math.min(h - 9, Math.max(9, my)); const rad = goal ? 7.5 : 6;
+      ctx.fillStyle = m.color || '#ffd23c'; ctx.strokeStyle = '#4a2a10'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(mx, my, rad, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#4a2a10'; ctx.font = goal ? '800 11px sans-serif' : '800 9px sans-serif'; ctx.fillText(m.text, mx, my + (goal ? 4 : 3));
     }
     const dx = Math.sin(yaw), dz = Math.cos(yaw);         // facing direction on the map (north up)
     ctx.fillStyle = '#e8302a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath();

@@ -181,6 +181,72 @@ Dốc và vách cho Núi Tuyết, cồn cát cho Sa mạc, dòng dung nham nối
 3. Mô hình Đợt 3: anh làm Tripo trên máy như đợt 2, hay em viết câu lệnh vào `YEU_CAU_MO_HINH_TRIPO.md` trước?
 4. Bé làm hết việc học trong ngày thì: dừng ở đó (hiện nay), hay có bài học thêm trả một nửa?
 
+## 11. Anh quyết ngày 13/12, và danh sách đề xuất sửa
+
+### Bốn câu của mục 10: anh đã trả lời
+1. **Không** thêm dòng "Unit đang học ở trường". Game học tuần tự: Map N = Unit N. Mục 3.3 đóng lại.
+2. Làm **Đợt 1** trước. Đã làm ở lượt 115, xem bảng dưới.
+3. Tripo: em viết câu lệnh, anh chạy trên máy PowerShell. Đã viết: `docs/YEU_CAU_MO_HINH_TRIPO_DOT3.md` (36 mô hình: 24 địa danh, 12 quái).
+4. Hết việc học trong ngày thì **dừng ở đó**. Không thêm bài học trả một nửa.
+
+### Đợt 1 đã làm (lượt 115)
+
+| Vấn đề của bản phê bình | Đã sửa thế nào |
+|---|---|
+| 3.1 Mọi câu hỏi là chọn 1 trong 4 | Bài học hằng ngày có một từ bé phải **gõ lại** (hai lần thử, lần hai có gợi ý chữ đầu) và một câu ngữ pháp bé phải **xếp các mảnh thành câu** |
+| 3.2 Thẻ từ nghèo, 1.028 câu ví dụ không ai dùng | Từ mới hiện kèm câu ví dụ; bài học có dạng **điền từ vào câu**; rương chữ hiện câu có chỗ trống; bài thi mở map có tối đa 2 câu điền từ |
+| 3.7 Phụ huynh chưa có trang để nhìn | Bảng Quản trị có mục **"Tuần này của con"**: phút chơi, phút tiếng Anh, số câu, tỉ lệ đúng, từ mới, từ vững, 10 từ sai nhiều nhất, lời khuyên |
+| 7 Tám ô chiêu "trống" | Chỉ hiện ô đã có chiêu và một ô kế tiếp; thanh mana chỉ hiện khi bé đã học chiêu |
+| 7 Bản đồ nhỏ dày đặc | Tên địa danh không đè nhau (ưu tiên bãi quái vừa cấp và địa danh gần); chỉ dấu của việc đang làm mới bám mép bản đồ; bong bóng chữ thành chấm nhỏ |
+
+### Việc còn lại: em đề xuất sửa theo bốn gói
+
+Em xếp theo **chỗ hai bé đang chơi**: ba vùng đầu trước, vùng 4–6 kế, vùng 10–12 sau cùng. Anh chỉ cần trả lời bằng mã, ví dụ "làm gói 1" hoặc "làm A2, D3, bỏ C5".
+
+**Gói 1. Thấy ngay ở ba vùng đầu (em tự làm, một lượt)**
+
+| Mã | Vấn đề | Đề xuất sửa |
+|---|---|---|
+| A2 | 3.5 Nghe mới chỉ là nghe một từ | Dạng "nghe cả câu": máy đọc câu ví dụ, bé chọn từ vừa nghe trong câu. Dùng 1.028 câu sẵn có, không phải viết thêm |
+| A3 | 3.4 Ngữ pháp dễ thuộc đáp án | Cổng Cú Mèo và khiên trùm thêm dạng xếp câu (đang chỉ có chọn đáp án); lớp 6 Unit 1 và 12 thêm 10 câu cho đủ 20 |
+| D3 | 6.5 Mái nhà Làng chói | Hạ độ rực của mái đỏ, mái xanh 15–20 % |
+| D4 | 6.4 Máy quay chui vào tán cây, mái hiên | Sửa ở ba chỗ đã thấy: cây cổ thụ và bãi nấm của Rừng, chợ Làng |
+| C5 | Bảng mục 5: Làng, Cảng | Làng: Đồng Hoang và bãi cỏ tây, nam thêm vài cụm (bụi, đá, hàng rào cũ) có chủ ý. Cảng: xoay nhà thành hai dãy phố nhìn ra đường |
+| E1 | 7 Nhãn cấp quái, biển bãi quái nhỏ | Tăng cỡ chữ khoảng 30 % |
+
+**Gói 2. Khi anh gửi mô hình Tripo đợt 3**
+
+| Mã | Vấn đề | Đề xuất sửa |
+|---|---|---|
+| D5 | 6.1 Ba kiểu mỹ thuật; 5(b) địa danh tên to hơn hình | Thay 24 địa danh khối trơn bằng mô hình Tripo (nhóm M) |
+| C6 | 5(b) Địa danh thiếu nền | Lúc đặt mỗi mô hình: thêm sân lát hoặc bậc, một vật phụ, một lý do tới |
+| B2 | 4 Tên quái không khớp hình | Thay hình 12 quái đang mượn (nhóm N); con nào chưa có hình thì giữ tên, không đổi (bảng săn và bản lưu dùng tên) |
+
+**Gói 3. Chín vùng sau, làm theo cụm ba vùng (4–6, rồi 7–9, rồi 10–12); mỗi cụm một đến hai lượt**
+
+| Mã | Vấn đề | Đề xuất sửa |
+|---|---|---|
+| B1 | 1.3, 1.4, 5(a) Cùng một kịch bản; NPC dồn ở cổng | Mỗi vùng thêm 2 cư dân đứng ở địa danh xa, mỗi người một nhiệm vụ riêng gắn với địa danh và dùng từ của Unit (cả game: 18 người, 18 nhiệm vụ; mô hình người dùng lại) |
+| B3 | 5(c) Rương nằm trơ | Giấu rương sau đá, cuối lối cụt; bong bóng chữ làm vệt dẫn tới |
+| C1 | 5(d) Đá, cây rải đều | Gom thành cụm 3–5; thêm vào luật (av): "ngoài đồng thì thành cụm" |
+| C2 | 5(e) Bộ cây lẫn vùng | Mỗi vùng 2–3 loại cây riêng (Di tích bỏ cây của Làng, Đảo Tiên bỏ thông) |
+| C3 | 5(f) Mây thấp che cảnh | Bớt mây ở Trời, Đảo Tiên, Mộng Mơ; đẩy mây còn lại ra rìa |
+| C4 | Bảng mục 5: bốn vùng trống nhất | Thành phố, Mộng Mơ, Trời, Sa mạc: mỗi vùng thêm 2–3 điểm dừng nhỏ (trại, vườn, quầy, sân chơi) |
+| D1 | 6.3 Ánh sáng | Làm sáng Mộng Mơ và Hang Tinh Thể; tăng tương phản vùng Trời |
+| D2 | 6.2 Mặt đất một màu | Mảng đất khác màu quanh địa danh, viền đường |
+
+**Gói 4. Việc lớn, làm sau cùng**
+
+| Mã | Vấn đề | Đề xuất sửa |
+|---|---|---|
+| A1 | 3.5 Đọc còn ngắn | Mỗi vùng một đoạn đọc 6–8 câu tự viết theo Unit, 3 câu hỏi (dạng đề kiểm tra ở trường); lớp 6 và 8 trước: 24 đoạn |
+| D6 | 1.5, 5(g) Chín vùng phẳng | Dốc và vách cho Núi Tuyết, cồn cát cho Sa mạc, dòng dung nham nối các hồ, vách và trần cho Hang |
+| A5 | 3.6 Từ lớp 7, 9 chưa đối chiếu | Làm trước năm học tới; cần sách hoặc giáo viên xem bảng đối chiếu |
+
+**Không đề xuất sửa lúc này**: mini game (đủ nhiều); máu quái và tốc độ ra quái (giữ như 12/12); 5(g) khuôn "tâm + nan hoa" (đổi hình đường là xáo cả vùng, để cùng gói 4 nếu anh muốn).
+
+**Cần anh và hai bé, không phải việc của em**: số F3 trên máy; sau một tuần mở "Tuần này của con" xem tỉ lệ đúng và phút tiếng Anh; Bão tuyết 3,6 m có hụt không; gõ từ khi máy đang bật bộ gõ tiếng Việt (em không thử được ở đây, đã thêm bàn phím trên màn hình để dự phòng).
+
 ## Phụ lục. Việc đã đổi trong mã ở lượt này
 - Thu chiêu diện rộng (`src/game/spells.js`, `vfxlib.js`, `core/skills.js`).
 - Đảo cân bằng EXP về phía học và nhiệm vụ (`core/progress.js`, `quests.js`, `rules.js`, `ui/journal.js`); chú Sam dạy bài học hằng ngày ở vùng 1–3 (`main.js samLetter`); lời Tom và hai nhiệm vụ lên cấp nói đúng cách lên cấp mới.

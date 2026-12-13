@@ -1,5 +1,7 @@
 // Local, versioned saves with several child profiles. Nothing leaves the browser.
 // Layout: { version, last, profiles: [{ id, name, grade, unit, created, quests, flags, words, skills, stats }] }
+import * as Weekly from './weekly.js';
+import { dayKey } from './playtime.js';
 import { rankHp, buddyHp } from './saga.js';
 import { powers } from './skills.js';
 import { expNeed, expTo, levelCap, expFactor, capGoldFactor, scaleExp, MAX_LEVEL } from './progress.js';
@@ -116,6 +118,7 @@ export function restoreProfile(store, text, id) {
 export const hooks = { skill: null };
 export function recordSkill(profile, skill, correct, hints) {
   if (hooks.skill) hooks.skill(profile, correct);
+  Weekly.note(profile, { asked: 1, right: correct ? 1 : 0 }, dayKey());      // (13/12, turn 115) the parent's page "Tuần này của con"
   const row = profile.skills[skill] || (profile.skills[skill] = { attempts: 0, correct: 0, firstTry: 0, hints: 0 });
   row.attempts += 1; row.hints += hints || 0;
   if (correct) { row.correct += 1; if (!hints) row.firstTry += 1; }

@@ -268,11 +268,17 @@ export function slingGame(rnd = Math.random, tier = 1) {
 }
 
 /** Letter lock: the Vietnamese meaning is shown; click the letter tiles in order to spell the English word. */
+/** Breaks a line of text into lines no wider than `max` pixels in the given font. */
+function wrapLines(c, text, font, max) {
+  c.font = font; const out = []; let line = '';
+  for (const w of String(text).split(/\s+/)) { const tryLine = line ? line + ' ' + w : w; if (line && c.measureText(tryLine).width > max) { out.push(line); line = w; } else line = tryLine; }
+  if (line) out.push(line); return out;
+}
 export function spellGame(card, rnd = Math.random) {
   const tl = SP.tiles(card.word, rnd), st = { word: card.word, typed: '', wrong: 0 };
   const cols = Math.min(7, tl.length), rows = Math.ceil(tl.length / cols), size = Math.min(70, Math.floor(500 / cols) - 8);
   const tileAt = (i) => { const r = Math.floor(i / cols), k = i % cols, n = Math.min(cols, tl.length - r * cols); return [280 - (n * (size + 8)) / 2 + k * (size + 8) + 4, 330 + r * (size + 10)]; };
-  const g = { title: '🔒 Word Chest', help: 'Ghép chữ tiếng Anh theo nghĩa tiếng Việt: bấm các chữ cái theo đúng thứ tự. Bấm sai không sao, chỉ ít vàng hơn.', shake: 0, endT: 0, hint: false, card };
+  const g = { title: '🔒 Word Chest', help: card.example ? 'Đọc câu tiếng Anh, tìm từ còn thiếu (nghĩa ở dưới câu) rồi bấm các chữ cái theo đúng thứ tự. Bấm sai không sao, chỉ ít vàng hơn.' : 'Ghép chữ tiếng Anh theo nghĩa tiếng Việt: bấm các chữ cái theo đúng thứ tự. Bấm sai không sao, chỉ ít vàng hơn.', shake: 0, endT: 0, hint: false, card };
   g.info = () => `Sai ${st.wrong} lần`;
   g.click = (x, y) => {
     if (st.typed.length === SP.letters(card.word).length) return;
@@ -282,12 +288,18 @@ export function spellGame(card, rnd = Math.random) {
   g.update = (dt) => { g.shake = Math.max(0, g.shake - dt); if (st.typed.length === SP.letters(card.word).length) g.endT += dt; };
   g.done = () => (g.endT > 0.9 ? { id: 'chest', card, wrong: st.wrong, ...SP.chestReward(st.wrong), text: `The chest is open: "${card.word}"!` } : null);
   g.state = st; g.tiles = tl; g.tileAt = tileAt; g.size = size;
+  const done0 = () => g.endT > 0;
   g.draw = (c, w, h, t) => {
     const grd = c.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, '#5a3a20'); grd.addColorStop(1, '#3a2414'); c.fillStyle = grd; c.fillRect(0, 0, w, h);
-    c.fillStyle = '#9a5a2c'; c.fillRect(150, 40, 260, 120); c.fillStyle = '#e2b04a'; c.fillRect(150, 92, 260, 14); c.fillRect(268, 40, 24, 120);
+    // (13/12, turn 115) with an example sentence the chest is drawn smaller and the sentence (its gap filled once the lock opens) stands
+    // between the chest and the meaning: the child reads the word in its place, not only its translation
+    const ex = card.example ? wrapLines(c, done0() ? card.example.replace('___', card.word) : card.example, '600 18px sans-serif', 510).slice(0, 3) : [], up = ex.length ? 22 : 0, tall = ex.length ? 84 : 120;
+    c.fillStyle = '#9a5a2c'; c.fillRect(150, 40 - up, 260, tall); c.fillStyle = '#e2b04a'; c.fillRect(150, 40 - up + tall * 0.43, 260, 14); c.fillRect(268, 40 - up, 24, tall);
     const sx = Math.sin(t * 60) * g.shake * 14, done = g.endT > 0;
-    c.fillStyle = done ? '#7fd86a' : '#ffd23c'; c.beginPath(); c.roundRect(258 + sx, 112, 44, 40, 8); c.fill();
-    c.fillStyle = '#fff4dc'; c.font = '700 24px sans-serif'; c.textAlign = 'center'; c.fillText(card.vi, 280, 205);
+    c.fillStyle = done ? '#7fd86a' : '#ffd23c'; c.beginPath(); c.roundRect(258 + sx, 40 - up + tall - 48, 44, 40, 8); c.fill();
+    c.textAlign = 'center';
+    if (ex.length) { c.font = '600 18px sans-serif'; c.fillStyle = '#ffe9b8'; ex.forEach((ln, i) => c.fillText(ln, 280, 132 + (3 - ex.length) * 11 + i * 22)); }
+    c.fillStyle = '#fff4dc'; c.font = ex.length ? '700 20px sans-serif' : '700 24px sans-serif'; c.fillText(card.vi, 280, ex.length ? 214 : 205);
     c.font = '800 38px monospace'; c.fillStyle = done ? '#9be45a' : '#ffffff'; c.fillText(SP.shown(st).split('').join(' '), 280 + sx, 262);
     if (g.hint && !done) { c.font = '600 17px sans-serif'; c.fillStyle = '#ffd88a'; c.fillText('Gợi ý: chữ cái tiếp theo đang sáng', 280, 300); }
     const need = SP.letters(card.word)[st.typed.length];

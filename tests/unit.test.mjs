@@ -2069,7 +2069,7 @@ test('12/12, the parent after playing: hunting alone is a long road (quests and 
   { const Q = await import('../src/core/quests.js'), bar = (L, e) => e / P.expNeed(L), land = Q.MAIN.filter((q) => q.id.startsWith('desert_')).reduce((a, q) => a + bar(22, P.questExp(22, q)), 0);
     assert.ok(land >= 1.2 && land <= 1.6, `the main quests of a land are 1.2-1.6 levels (${land.toFixed(2)})`);
     const first = ['letter', 'jars', 'bridge', 'gate', 'village_read'].reduce((a, id) => a + bar(2, P.questExp(2, Q.MAIN.find((q) => q.id === id))), 0); assert.ok(first >= 1 && first <= 1.6, `the main quests of the village are more than a level (${first.toFixed(2)})`);
-    const day = 7 * P.LEARN.lesson + 5 * P.LEARN.chest + 6 * P.LEARN.bubbleNew + 3 * P.DAILY_SHARE; assert.ok(day >= 0.55 && day <= 0.75, `a day's lesson, five chests, six new words and the three daily jobs: over half a level (${day.toFixed(2)})`);
+    const day = P.LESSON_ANSWERS * P.LEARN.lesson + 5 * P.LEARN.chest + 6 * P.LEARN.bubbleNew + 3 * P.DAILY_SHARE; assert.ok(day >= 0.55 && day <= 0.75, `a day's lesson, five chests, six new words and the three daily jobs: over half a level (${day.toFixed(2)})`);
     assert.ok(day > 150 / P.LAND_KILLS, 'that day is worth more than 150 monsters'); assert.equal(P.QUEST_SHARE, 1);
     for (const list of Object.values(RU.LAND_HUNTS)) { const jobs = list.reduce((a, h) => a + h.exp / P.expNeed(RU.MONSTERS[h.kind].level), 0); assert.ok(jobs >= 0.2 && jobs <= 0.6, `the board of a land is a fifth to a half of a level (${jobs.toFixed(2)})`); }
     const read = Object.values(RU.LAND_HUNTS).flat().filter((h) => h.type), plain = Object.values(RU.LAND_HUNTS).flat().filter((h) => !h.type); assert.ok(read.length >= 18 && read.every((h) => h.exp / RU.MONSTERS[h.kind].exp > Math.max(...plain.filter((q) => q.kind === h.kind).map((q) => q.exp / RU.MONSTERS[q.kind].exp), 0)), 'a job that has to be READ pays more than a plain hunt of the same monster'); }
@@ -2245,3 +2245,86 @@ test('review bug 22 and 23: what a region leaves on the graphics card is freed; 
   assert.ok(m.includes('const still = !room && !!(arcade && arcade.open); boardT = still ? boardT - raw : 0; const drawWorld = !still || boardT <= 0; if (drawWorld) { boardT = 0.25; renderer.info.reset(); }'));
   assert.ok(m.includes('else if (drawWorld) { post.setSun(camera, sunDir); post.render(scene, camera); }'));
 });
+
+test('13/12, "Đợt 1: học cho ra học": the sentence with a gap, the typed word, the sentence put in order, the plan of the daily lesson', async () => {
+  const fs = await import('node:fs'), T = await import('../src/core/tasks.js'), { EXAMPLES } = await import('../src/core/examples.js'), G = await import('../src/core/grammar.js'), P = await import('../src/core/progress.js');
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  let gaps = 0, typed = 0;
+  for (const unit of Object.keys(EXAMPLES)) {
+    const data = JSON.parse(fs.readFileSync(new URL(`../data/learning/${unit}.json`, import.meta.url), 'utf8')), pool = data.vocabulary.filter((w) => w.word.length <= 18).map((w) => ({ id: `${unit}:${w.word.toLowerCase()}`, word: w.word, vi: w.vi }));
+    for (const c of pool) {
+      const q = T.gapQuestion(c, pool, rnd); if (!q) { assert.equal(T.hasGap(c, pool), false); continue; }
+      gaps += 1; assert.equal(q.options.length, 3); assert.equal(q.options[q.a], c.word); assert.equal(new Set(q.options.map((o) => o.toLowerCase())).size, 3, `${c.id}: three different words`);
+      assert.ok(q.en.includes('___') && !q.full.includes('___') && q.full.includes(c.word), c.id);
+      for (const o of q.options) if (o !== c.word) assert.ok(EXAMPLES[unit][o.toLowerCase()] || EXAMPLES[unit][o], `${c.id}: the wrong word "${o}" has a sentence of its own (so it was written not to fit this one)`);
+      const four = T.gapQuestion(c, pool, rnd, 3); if (four) assert.equal(four.options.length, 4);
+    }
+    typed += pool.filter((c) => T.typeable(c.word)).length;
+    // the plan of a lesson of this unit: five cards, at least one sentence with a gap, and one typed word at the end
+    const five = T.lessonCards(pool, {}, [], rnd), plan = T.lessonPlan(five, { pool, voice: false });
+    assert.equal(five.length, 5); assert.equal(new Set(five.map((c) => c.id)).size, 5); assert.ok(plan.length === 5 || plan.length === 6, unit);
+    if (five.some((c) => T.hasGap(c, pool))) assert.ok(plan.some((x) => x.form === 'gap'), `${unit}: the lesson asks one sentence with a gap`);
+    if (five.some((c) => T.typeable(c.word))) { assert.equal(plan[plan.length - 1].form, 'type'); assert.ok(five.includes(plan[plan.length - 1].card)); }
+    assert.ok(plan.slice(0, 5).every((x) => ['mean', 'word', 'gap'].includes(x.form)), `${unit}: with the voice off nothing is asked by ear`);
+    assert.ok(T.lessonPlan(five, { pool, voice: true }).slice(0, 5).some((x) => x.form === 'listen' || x.form === 'gap'));
+  }
+  assert.ok(gaps >= 950, `${gaps} cards can be asked as a sentence with a gap`); assert.ok(typed >= 900, `${typed} cards can be typed`);
+  // a lesson reviews: with words met before, no more than three of the five are new, and the due ones come in
+  const pool = Array.from({ length: 12 }, (_, i) => ({ id: 'u:w' + i, word: 'word' + 'abcdefghijkl'[i], vi: 'nghĩa ' + i })), words = { 'u:w0': { box: 1, due: 0, right: 2 }, 'u:w1': { box: 0, due: 0, right: 0 }, 'u:w2': { box: 4, due: 99, right: 5 } };
+  const five = T.lessonCards(pool, words, ['u:w1', 'u:w0'], rnd); assert.equal(five.filter((c) => !words[c.id]).length, 3); assert.ok(five.some((c) => c.id === 'u:w0') && five.some((c) => c.id === 'u:w1'));
+  const plan = T.lessonPlan(five, { pool, known: (c) => c.id === 'u:w0' }); assert.equal(plan[plan.length - 1].card.id, 'u:w0', 'the typed word is one the child knew before');
+  // typing: capitals, spaces and hyphens do not count; one letter off is "near", not right
+  assert.equal(T.typeCheck('school bag', 'School Bag'), 'ok'); assert.equal(T.typeCheck('school bag', 'schoolbag'), 'ok'); assert.equal(T.typeCheck('well-paid', 'well paid'), 'ok');
+  assert.equal(T.typeCheck('compass', 'compas'), 'near'); assert.equal(T.typeCheck('friend', 'freind'), 'near'); assert.equal(T.typeCheck('compass', 'ruler'), 'wrong'); assert.equal(T.typeCheck('compass', '  '), 'empty');
+  assert.equal(T.typeHint('school bag'), '______ ___'); assert.equal(T.typeHint('school bag', 1), 's_____ b__'); assert.equal(T.typeHint('well-paid', 1), 'w___-p___');
+  assert.equal(T.typeShown('school bag', 'schoo'), 'schoo_ ___'); assert.equal(T.typeShown('school bag', 'schoolba'), 'school ba_'); assert.equal(T.typeLength('school bag'), 9);
+  assert.ok(T.typeable('pencil case') && T.typeable("don't") && T.typeable('hands-on')); assert.ok(!T.typeable('TV') && !T.typeable('road sign/ Traffic sign') && !T.typeable('(the) Netherlands') && !T.typeable('extraordinarily long'));
+  // building: every grammar sentence of every unit can be put in order, the mixed pieces are never the answer, long sentences come in groups
+  let built = 0;
+  for (const gr of [6, 7, 8, 9]) for (let u = 1; u <= 12; u++) for (const g of G.grammarFor(gr, u, 99)) {
+    const full = g.q.replace('___', g.options[g.a]), b = T.buildTiles(full, rnd); assert.ok(b, full); built += 1;
+    assert.ok(b.answer.length >= 4 && b.answer.length <= 8, `${full}: four to eight pieces`); assert.equal(b.answer.join(' '), full.trim().split(/\s+/).join(' '));
+    assert.deepEqual([...b.tiles].sort(), [...b.answer].sort()); assert.ok(!T.buildRight(b.answer, b.tiles), `${full}: the pieces are shown mixed`); assert.ok(T.buildRight(b.answer, [...b.answer]));
+  }
+  assert.ok(built >= 900, `${built} sentences`);
+  assert.equal(T.buildTiles('Go home now.'), null); assert.equal(T.buildTiles('She ___ to school every day.'), null);
+  assert.ok(T.buildRight(['the', 'cat', 'saw', 'the', 'dog.'], ['the', 'cat', 'saw', 'the', 'dog.'])); assert.equal(T.buildLead(['I', 'am', 'here', 'now.'], ['I', 'am', 'now.', 'here']), 2);
+  // the lesson still pays about a fifth of a level for nine right answers
+  const pay = P.LESSON_ANSWERS * P.LEARN.lesson; assert.ok(pay >= 0.19 && pay <= 0.24, `nine right answers: ${pay.toFixed(3)} of a level`);
+  // the exam: with a gap function two of the vocabulary questions are sentences; without one the paper is as before
+  const E = await import('../src/core/exam.js'), data = JSON.parse(fs.readFileSync(new URL('../data/learning/g6_u02.json', import.meta.url), 'utf8')), cards = data.vocabulary.map((w) => ({ id: `g6_u02:${w.word.toLowerCase()}`, word: w.word, vi: w.vi }));
+  let gapsAsked = 0;
+  for (let n = 0; n < 20; n++) {
+    const paper = E.buildExam({ cards, grammar: G.grammarFor(6, 2, 20), rnd, gap: (c, r) => T.gapQuestion(c, cards, r, 3) }), kinds = paper.questions.map((q) => q.kind);
+    assert.equal(paper.questions.length, E.EXAM_TOTAL); const ng = kinds.filter((k) => k === 'gap').length; assert.ok(ng <= E.GAP_MAX); gapsAsked += ng; assert.equal(kinds.filter((k) => k === 'vocab' || k === 'gap').length, 4);
+    for (const q of paper.questions.filter((x) => x.kind === 'gap')) { assert.equal(q.options.length, 4); assert.equal(q.options[q.a], q.card.word); assert.ok(q.en.includes('___') && q.explain.en.includes(q.card.word)); }
+    assert.ok(E.buildExam({ cards, grammar: G.grammarFor(6, 2, 20), rnd }).questions.every((q) => q.kind !== 'gap'));
+  }
+  assert.ok(gapsAsked >= 24, `twenty papers ask ${gapsAsked} sentences with a gap (two each when the words drawn have a sentence)`);
+});
+
+test('13/12, the parent\'s page "Tuần này của con": the counts of a day, the week, the words missed most, what to do', async () => {
+  const W = await import('../src/core/weekly.js'), PT = await import('../src/core/playtime.js');
+  const p = { words: {}, skills: {}, stats: { level: 3 } }, today = '2026-12-13', num = 20800;
+  assert.deepEqual(W.weekReport(p, today, num).advice, ['Tuần này bé chưa chơi ngày nào.']);
+  // answers are counted where every answer of the game is recorded (Save.recordSkill), under the day of the machine
+  S.recordSkill(p, 'vocabulary', true, 0); S.recordSkill(p, 'grammar', false, 0); const key = PT.dayKey();
+  assert.deepEqual(p.week.d[key].slice(0, 2), [2, 1]);
+  const q = { words: {}, week: { d: {} } };
+  for (const [day, asked, right, min] of [['2026-12-11', 20, 9, 30], ['2026-12-12', 12, 6, 25], ['2026-12-13', 10, 5, 20], ['2026-12-01', 50, 50, 10]]) { W.note(q, { asked, right }, day); PT.tick(q, 'walk', 1, day); q.time.d[day] = [min * 12, min * 6, 0, 0, 0, min * 42]; }
+  W.note(q, { lessons: 1, typed: 4, typedRight: 1, built: 1, builtRight: 1 }, '2026-12-13'); W.note(q, { nonsense: 5 }, '2026-12-13');
+  for (let i = 0; i < 14; i++) q.words['g6_u01:word' + i] = { box: i % 5, due: num - 1 + (i % 3), seen: 6, right: 3, wrong: i, last: num - i, first: i < 4 ? num - i : undefined };
+  const r = W.weekReport(q, today, num);
+  assert.equal(r.days.length, 7); assert.equal(r.days[6].day, today); assert.equal(r.days[6].label, 'CN 13/12'); assert.equal(r.days[5].label, 'T7 12/12');
+  assert.equal(r.total.asked, 42); assert.equal(r.total.right, 20); assert.equal(r.total.pct, 48); assert.equal(r.total.played, 3); assert.equal(r.total.minutes, 75); assert.equal(r.total.english, 23); assert.equal(r.total.lessons, 1);
+  assert.equal(r.count.met, 14); assert.equal(r.count.fresh, 4); assert.equal(r.count.firm, q.words && Object.values(q.words).filter((x) => x.box >= 3).length);
+  assert.ok(r.hard.length <= 10 && r.hard.length >= 5); assert.ok(r.hard.every((h, i) => i === 0 || r.hard[i - 1].wrong >= h.wrong)); assert.ok(r.hard.every((h) => h.box < 4 && h.wrong > 0)); assert.equal(r.hard[0].word, 'word13');
+  assert.ok(r.advice.length >= 1 && r.advice.length <= 3); assert.ok(r.advice.some((a) => a.includes('bài học hằng ngày'))); assert.ok(r.advice.some((a) => a.includes('48 %')));
+  // 35 days are kept, like the time counter; an old save without the field reads as an empty week
+  for (let d = 1; d <= 40; d++) W.note(q, { asked: 1 }, `2027-01-${String(d).padStart(2, '0')}`); assert.ok(Object.keys(q.week.d).length <= PT.KEEP_DAYS);
+  assert.equal(W.weekReport({ words: {} }, today, num).total.asked, 0);
+  // a new word remembers the day it was met; a row of an older save (no `first`) still works
+  const words = {}; R.record(words, 'a:b', { correct: true, hints: 0, ms: 5 }, 100); assert.equal(words['a:b'].first, 100); R.record(words, 'a:b', { correct: true, hints: 0, ms: 5 }, 103); assert.equal(words['a:b'].first, 100);
+  const old = { 'a:c': { box: 1, due: 90, seen: 2, right: 1, wrong: 1, firstTry: 1, hints: 0, ms: 3, last: 90 } }; R.record(old, 'a:c', { correct: true, hints: 0, ms: 5 }, 100); assert.equal(old['a:c'].first, undefined); assert.equal(old['a:c'].box, 2);
+});
+

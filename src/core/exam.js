@@ -9,6 +9,7 @@ export const EXAM_OLD = [10, 20];        // (24/11) 10 ends the sea (opens the f
 /** The unit each map exam asks about: the map just finished (Map 1 = Unit 1, Map 2 = Unit 2), not the unit of the map it opens (19/11). */
 export const EXAM_UNIT = { 10: 2, 20: 3, 25: 4, 30: 5, 35: 6, 45: 7, 50: 8, 55: 9, 60: 10, 65: 11, 70: 12 };
 export const EXAM_TOTAL = 10, EXAM_PASS = 8;
+export const GAP_MAX = 2;      // (13/12) how many of the vocabulary questions may be a sentence with a gap
 const shuffle = (a, rnd) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
 /** Puts a correct answer among wrong ones and says where it ended up. */
@@ -22,15 +23,19 @@ function mix(right, wrong, rnd) {
  * Returns { questions, ids } or null when there are too few words to ask anything sensible.
  * A question: { id, kind: 'vocab'|'grammar'|'sentence', en, vi?, options, a, card?, explain: { en, vi } }.
  */
-export function buildExam({ cards, grammar = [], rnd = Math.random, avoid = [] }) {
+export function buildExam({ cards, grammar = [], rnd = Math.random, avoid = [], gap = null }) {
   const pool = cards.filter((c) => c && c.word && c.vi && c.word.length <= 22);
   if (pool.length < 4) return null;
   const skip = new Set(avoid), prefer = (list, key) => { const fresh = list.filter((x) => !skip.has(key(x))), old = list.filter((x) => skip.has(key(x))); return [...shuffle(fresh, rnd), ...shuffle(old, rnd)]; };
   const gItems = prefer(grammar.map((g, i) => ({ ...g, id: 'g:' + g.q })), (x) => x.id);
   const nSentence = Math.min(3, Math.max(0, gItems.length - 3)), nGrammar = Math.min(3, gItems.length - nSentence);
   const nVocab = EXAM_TOTAL - nGrammar - nSentence, qs = [];
-  const picked = prefer(pool, (c) => c.id).slice(0, nVocab);
+  const picked = prefer(pool, (c) => c.id).slice(0, nVocab); let gaps = 0;
   picked.forEach((c, i) => {
+    // (13/12, turn 115) up to GAP_MAX of the vocabulary questions are a SENTENCE with the word taken out (gap(card, rnd), core/tasks.js):
+    // the child reads English to answer, where the other vocabulary questions only match a word and its meaning
+    const g = gap && gaps < GAP_MAX ? gap(c, rnd) : null;
+    if (g) { gaps += 1; qs.push({ id: c.id, kind: 'gap', en: g.en, vi: 'Đọc câu rồi chọn từ điền vào chỗ trống.', options: g.options, a: g.a, card: c, explain: { en: g.full, vi: `${c.word} = ${c.vi}` } }); return; }
     const toEn = i % 2 === 0, others = shuffle(pool.filter((x) => x.id !== c.id && x.vi !== c.vi && x.word !== c.word), rnd).slice(0, 3);
     const right = toEn ? c.word : c.vi, { options, a } = mix(right, others.map((o) => (toEn ? o.word : o.vi)), rnd);
     qs.push({ id: c.id, kind: 'vocab', en: toEn ? 'Which English word is it?' : `What does "${c.word}" mean?`, vi: toEn ? c.vi : undefined, options, a, card: c, explain: { en: c.word, vi: c.vi } });

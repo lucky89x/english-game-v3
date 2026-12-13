@@ -76,12 +76,18 @@ export class SkillUI {
     const now = performance.now(); if (this.sig && this.sigP === p && now - (this.sigAt || 0) < 100) return; this.sigAt = now; this.sigP = p;
     const m = SK.magic(p), mp = SK.mpOf(p), max = SK.powers(p).mpMax, free = SK.free(p), sp = this.api.spells;
     const q = quick(p), cons = consumables(p), qn = q.map((id) => (id ? (cons.find((c) => c.id === id) || { n: 0 }).n : -1));
-    const key = JSON.stringify([m.bar, Math.floor(mp), max, free, m.bar.map((id) => (id ? Math.ceil(sp.wait(id) * 4) : 0)), q, qn]); if (key === this.sig) return; this.sig = key;
-    const slot = (id, i) => { if (!id) return `<button class="sl empty" data-slot="${i}" title="Ô trống"><span class="k">${i + 1}</span><span class="ic">＋</span><span class="nm">trống</span></button>`;
+    const key = JSON.stringify([m.bar, m.el, Object.keys(m.ranks).length, cons.length, Math.floor(mp), max, free, m.bar.map((id) => (id ? Math.ceil(sp.wait(id) * 4) : 0)), q, qn]); if (key === this.sig) return; this.sig = key;
+    // (13/12, turn 115, "8 ô trống ngay từ đầu") a slot is shown when something stands in it or when there is something to put in it: a spell
+    // learnt and not on the bar, a potion in the bag and not on a quick slot. A new child sees only the skill book button, not eight empty boxes.
+    const learnt = m.el ? SK.spellsOf(m.el).filter((n) => (m.ranks[n.id] || 0) > 0).length : 0, placed = m.bar.filter(Boolean).length, spare = learnt > placed, firstEmpty = m.bar.findIndex((id) => !id);
+    const lastUsed = m.bar.reduce((k, id, i) => (id ? i : k), -1), showSlot = (id, i) => !!id || i < lastUsed || (spare && i === firstEmpty);
+    const spareP = cons.some((c) => !q.includes(c.id)), firstEmptyP = q.findIndex((id) => !id), lastP = q.reduce((k, id, i) => (id ? i : k), -1), showPot = (id, i) => !!id || i < lastP || (spareP && i === firstEmptyP);
+    const slot = (id, i) => { if (!showSlot(id, i)) return ''; if (!id) return `<button class="sl empty" data-slot="${i}" title="Ô trống"><span class="k">${i + 1}</span><span class="ic">＋</span><span class="nm">trống</span></button>`;
       const n = SK.NODES[id], w = sp.wait(id), cd = w > 0 ? Math.min(100, w / SK.spellCool(p, id) * 100) : 0;
       return `<button class="sl ${mp < SK.spellCost(id) ? 'low' : ''}" data-slot="${i}" title="${n.en} · ${n.vi} (${SK.spellCost(id)} mana)" style="border-color:${SK.ELEMENTS[n.el].color}"><span class="k">${i + 1}</span><span class="ic">${spellIcon(id, n.el, 30)}</span><span class="nm">${n.en}</span>${cd ? `<span class="cd" style="height:${cd}%"></span>` : ''}</button>`; };
-    const pot = (id, i) => `<button class="sl pt ${id && qn[i] <= 0 ? 'low' : ''} ${id ? '' : 'empty'}" data-q="${i}" title="${id ? ITEMS[id].en + ' (phím ' + (i + 5) + ')' : 'Ô nhanh ' + (i + 5) + ': mở túi (V) để đặt bình máu/mana'}"><span class="k">${i + 5}</span><span class="ic">${id ? itemIcon(id) : '＋'}</span>${id ? `<span class="n">${Math.max(0, qn[i])}</span>` : '<span class="nm">trống</span>'}</button>`;
-    this.bar.innerHTML = `<div class="mp" title="Mana ${Math.floor(mp)}/${max}"><u style="width:${Math.round(mp / max * 100)}%"></u><b>MANA ${Math.floor(mp)}/${max}</b></div><div class="slots">${m.bar.map(slot).join('')}<span class="sep"></span>${q.map(pot).join('')}<button class="book" data-a="book" title="Kỹ năng (phím T)">✨<br>T${free > 0 ? `<span class="dot">${free}</span>` : ''}</button></div>`;
+    const pot = (id, i) => !showPot(id, i) ? '' : `<button class="sl pt ${id && qn[i] <= 0 ? 'low' : ''} ${id ? '' : 'empty'}" data-q="${i}" title="${id ? ITEMS[id].en + ' (phím ' + (i + 5) + ')' : 'Ô nhanh ' + (i + 5) + ': mở túi (V) để đặt bình máu/mana'}"><span class="k">${i + 5}</span><span class="ic">${id ? itemIcon(id) : '＋'}</span>${id ? `<span class="n">${Math.max(0, qn[i])}</span>` : '<span class="nm">trống</span>'}</button>`;
+    const slots = m.bar.map(slot).join(''), pots = q.map(pot).join('');
+    this.bar.innerHTML = `${learnt ? `<div class="mp" title="Mana ${Math.floor(mp)}/${max}"><u style="width:${Math.round(mp / max * 100)}%"></u><b>MANA ${Math.floor(mp)}/${max}</b></div>` : ''}<div class="slots">${slots}${slots && pots ? '<span class="sep"></span>' : ''}${pots}<button class="book" data-a="book" title="Kỹ năng (phím T)">✨<br>T${free > 0 ? `<span class="dot">${free}</span>` : ''}</button></div>`;
   }
   draw() {
     const p = this.api.profile(); if (!p) return;

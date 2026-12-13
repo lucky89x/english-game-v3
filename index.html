@@ -58,7 +58,16 @@
   #dialog .gl { margin-top:4px; display:inline-block; background:#fff3d6; border:2px solid #e0b060; border-radius:8px; padding:2px 10px; font-size:16px; }
   #dialog .card-w { display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin:6px 0; } #dialog .card-w .big { font-size:40px; font-weight:900; color:#2a5a9a; } #dialog .card-w .mean { font-size:24px; font-weight:800; color:#7a3e00; }
   #dialog .hidden { display:none; }
+  #dialog .ex { font-size:17px; color:#3a4a5a; margin:2px 0 4px; } #dialog .ex b { color:#2a5a9a; border-bottom:3px solid #9cc4ff; }
   #dialog .opts { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  #dialog .slots { display:flex; flex-wrap:wrap; gap:4px; margin:10px 0 6px; justify-content:center; } #dialog .slots i { font:800 26px ui-monospace, Menlo, Consolas, monospace; font-style:normal; min-width:26px; height:36px; line-height:34px; text-align:center; border-bottom:4px solid #c9a76a; color:#2a5a9a; }
+  #dialog .slots i.on { border-color:#2a5a9a; } #dialog .slots i.hint { color:#b9a37c; } #dialog .slots i.gap { border:none; min-width:14px; color:#7a5a30; }
+  #dialog .kb { display:flex; flex-direction:column; gap:4px; align-items:center; margin-top:4px; } #dialog .kr { display:flex; gap:4px; justify-content:center; } #dialog .kr.end { justify-content:flex-end; margin-top:8px; }
+  #dialog .kr button { min-width:34px; padding:5px 0; border-width:2px; border-radius:8px; font-size:16px; text-transform:uppercase; } #dialog .kr button.wide { padding:5px 12px; text-transform:none; } #dialog .kr button.go { background:#cfeec0; border-color:#5aa046; } #dialog .kr button:disabled { opacity:.45; cursor:default; }
+  #dialog .ime { font-size:13px; color:#a03a1a; background:#fff0e6; border:2px solid #e8a27a; border-radius:8px; padding:3px 8px; margin:2px 0 4px; }
+  #dialog .line { display:flex; flex-wrap:wrap; gap:6px; min-height:46px; margin:10px 0 6px; padding:6px; border:2px dashed #c9a76a; border-radius:10px; background:#fffaf0; align-items:center; } #dialog .line .ph { font-size:13px; color:#9a8060; }
+  #dialog .line button { background:#dff0ff; border-color:#7aa6d8; padding:5px 10px; font-size:17px; } #dialog .pile { display:flex; flex-wrap:wrap; gap:6px; }
+  #dialog .pile button { padding:5px 10px; font-size:17px; } #dialog .pile button small { font-size:11px; opacity:.6; } #dialog .pile button.used { visibility:hidden; }
   button { font:inherit; font-weight:800; color:var(--ink); background:#ffe9b0; border:3px solid var(--line); border-radius:12px; padding:8px 14px; cursor:pointer; }
   button:hover, button:focus-visible { background:#ffd97a; outline:none; } button.on { background:var(--gold); color:#fff; }
   #menu { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(20,50,40,.55); }

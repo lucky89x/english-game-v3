@@ -67,6 +67,9 @@ import { DayNight } from './game/daynight.js';
 import { tierOf } from './core/tiers.js';
 import { gameFee, levelCap, LEARN, learnExp } from './core/progress.js';
 import * as Playtime from './core/playtime.js';
+import * as Tasks from './core/tasks.js';
+import * as Weekly from './core/weekly.js';
+import { exampleOf } from './core/examples.js';
 import * as Serial from './core/serial.js';
 import { fireflies } from './ui/lantern/fireflies.js';
 import { vault } from './ui/lantern/vault.js';
@@ -654,7 +657,7 @@ function keeperTalk(land) {
     if (ready) { opts.push('Yes, please! · Học luôn'); acts.push(() => wordLesson(land, who)); }
     if (unread) { opts.push('Read the letter · Đọc lá thư'); acts.push(() => readLetter(land, who)); }
     opts.push('Not now · Để sau'); acts.push(() => {});
-    const page = ready ? { who, en: 'Shall we learn five words of this land, and one page of grammar?', vi: 'Bài học hôm nay: 5 từ + 1 trang ngữ pháp của Unit (2 câu), mỗi câu đúng được EXP.' + (unread ? ' Hoặc đọc giúp một lá thư tiếng Anh (nhiệm vụ đọc hiểu của vùng).' : '') }
+    const page = ready ? { who, en: 'Shall we learn five words of this land, and one page of grammar?', vi: 'Bài học hôm nay: 5 từ (có câu điền từ, một từ phải gõ lại) + 1 trang ngữ pháp của Unit (2 câu chọn, 1 câu xếp), mỗi câu đúng được EXP.' + (unread ? ' Hoặc đọc giúp một lá thư tiếng Anh (nhiệm vụ đọc hiểu của vùng).' : '') }
       : { who, en: 'We had our lesson today. But I have a letter here. Will you read it with me?', vi: 'Hôm nay học rồi. Còn một lá thư tiếng Anh: con đọc rồi trả lời 3 câu hỏi nhé (nhiệm vụ đọc hiểu của vùng).' };
     ui.choose(page, opts, (k) => acts[k]());
   };
@@ -674,8 +677,8 @@ function samLetter(land, talk) {
   if (unread) { opts.push('Read the letter · Đọc lá thư'); acts.push(() => readLetter(land, 'Sam')); }
   if (ready) { opts.push("Today's lesson · Bài học hôm nay"); acts.push(() => wordLesson(land, 'Sam')); }
   opts.push('Not now · Để sau'); acts.push(talk);
-  const page = unread ? { who: 'Sam', en: 'Hello! I have a letter here, but my eyes are tired. Will you read it with me?', vi: 'Chú Sam có một lá thư tiếng Anh: con đọc rồi trả lời 3 câu hỏi nhé (nhiệm vụ đọc hiểu của vùng).' + (ready ? ' Hoặc học bài hôm nay: 5 từ + 1 trang ngữ pháp, mỗi câu đúng được EXP.' : '') }
-    : { who: 'Sam', en: 'Hello! Shall we learn five words today, and one page of grammar?', vi: 'Bài học hôm nay với chú Sam: 5 từ + 1 trang ngữ pháp của Unit (2 câu), mỗi câu đúng được EXP. Mỗi ngày một bài.' };
+  const page = unread ? { who: 'Sam', en: 'Hello! I have a letter here, but my eyes are tired. Will you read it with me?', vi: 'Chú Sam có một lá thư tiếng Anh: con đọc rồi trả lời 3 câu hỏi nhé (nhiệm vụ đọc hiểu của vùng).' + (ready ? ' Hoặc học bài hôm nay: 5 từ + 1 trang ngữ pháp (có gõ từ và xếp câu), mỗi câu đúng được EXP.' : '') }
+    : { who: 'Sam', en: 'Hello! Shall we learn five words today, and one page of grammar?', vi: 'Bài học hôm nay với chú Sam: 5 từ (có câu điền từ, một từ phải gõ lại) + 1 trang ngữ pháp của Unit (2 câu chọn, 1 câu xếp), mỗi câu đúng được EXP. Mỗi ngày một bài.' };
   ui.choose(page, opts, (k) => acts[k]());
 }
 function readLetter(land, who) {
@@ -698,41 +701,73 @@ function readLetter(land, who) {
 }
 function wordLesson(land, who) {
   const pool = unitCards.filter((c) => c.word.length <= 18); if (pool.length < 4) { ui.dialogue([{ who, en: 'I have no words to teach yet…', vi: `Từ vựng Unit ${Save.unitOf(profile)} lớp ${profile.grade} chưa được soạn.` }]); return; }
-  const mix = (a) => [...a].sort(() => Math.random() - 0.5), fresh = mix(pool.filter((c) => !profile.words[c.id])), due = Review.dueIds(profile.words).map((id) => pool.find((c) => c.id === id)).filter(Boolean), rest = mix(pool);
-  const five = [...new Set([...fresh, ...due, ...rest])].slice(0, 5); let right = 0, gained = 0;
+  // (13/12, turn 115, "Đợt 1: học cho ra học") up to three NEW words and words that are due again; the forms now make the child read a
+  // sentence (gap), type one word of the lesson, and put a sentence in order (core/tasks.js). Nine answers instead of seven.
+  const mix = (a) => [...a].sort(() => Math.random() - 0.5), known = (c) => !!(profile.words[c.id] && profile.words[c.id].right > 0);
+  const five = Tasks.lessonCards(pool, profile.words, Review.dueIds(profile.words)), plan = Tasks.lessonPlan(five, { known, voice: voiceOn(), pool }); let right = 0, gained = 0;
   // (26/11, turn 63) the lesson ends with the GRAMMAR of the land's unit: the page the Dark Wind blew out of the keeper's book
-  // (one card: the rule in Vietnamese and two examples), then two sentences to complete. Units without grammar skip this part.
+  // (one card: the rule in Vietnamese and two examples), then two sentences to complete and one to put in order. Units without grammar skip this part.
   let gRight = 0, gAsked = 0;
   const finish = () => {
     // (30/11, review bug 15) the EXP of the right answers is paid HERE, together with the stamp of the day: paid answer by answer, a lesson
     // left before its last question could be taken again for the same EXP
     gained = right + gRight > 0 && !Save.atCap(profile) ? learnExp(profile.stats.level, LEARN.lesson * (right + gRight) * fair()) : 0; Save.addExp(profile, gained);
-    (profile.lessonDay || (profile.lessonDay = {}))[land] = Review.today(); (profile.lessons || (profile.lessons = {}))[land] = ((profile.lessons[land]) || 0) + 1; save(); refresh(); sfx('fanfare');
-    const all = right === five.length && gRight === gAsked;
-    ui.dialogue([{ who, en: all ? 'Perfect! You are a real Word Keeper.' : `Well done! ${right + gRight} of ${five.length + gAsked}.`, vi: `Bài học hôm nay: từ vựng đúng ${right}/${five.length}${gAsked ? `, ngữ pháp đúng ${gRight}/${gAsked}` : ''}${gained ? `, +${gained} EXP` : ''}. Đã học ${profile.lessons[land]} buổi ở vùng này.` }]);
+    (profile.lessonDay || (profile.lessonDay = {}))[land] = Review.today(); (profile.lessons || (profile.lessons = {}))[land] = ((profile.lessons[land]) || 0) + 1; Weekly.note(profile, { lessons: 1 }, Playtime.dayKey()); save(); refresh(); sfx('fanfare');
+    const all = right === plan.length && gRight === gAsked;
+    ui.dialogue([{ who, en: all ? 'Perfect! You are a real Word Keeper.' : `Well done! ${right + gRight} of ${plan.length + gAsked}.`, vi: `Bài học hôm nay: từ vựng đúng ${right}/${plan.length}${gAsked ? `, ngữ pháp đúng ${gRight}/${gAsked}` : ''}${gained ? `, +${gained} EXP` : ''}. Đã học ${profile.lessons[land]} buổi ở vùng này.` }]);
   };
   const grammarPart = () => {
-    const unit = Save.unitOf(profile), note = noteFor(profile.grade, unit), items = grammarFor(profile.grade, unit, 2); gAsked = items.length;
+    const unit = Save.unitOf(profile), note = noteFor(profile.grade, unit), got = grammarFor(profile.grade, unit, 3), full = (g) => g.q.replace('___', g.options[g.a]);
+    const built = got.length >= 3 ? Tasks.buildTiles(full(got[2])) : null, items = got.slice(0, 2); gAsked = items.length + (built ? 1 : 0);
     if (!items.length) { finish(); return; }
+    const build = () => {
+      if (!built) { finish(); return; }
+      const g = got[2];
+      ui.build({ who: `${who} · sentence`, en: 'Put the words in order to make a sentence.', vi: 'Xếp các mảnh thành một câu đúng: bấm từng mảnh theo thứ tự (hoặc phím số). Bấm một mảnh đã xếp để bỏ ra. Xong thì bấm Enter.' }, built.tiles, (picked) => {
+        const ok = Tasks.buildRight(built.answer, picked); Save.recordSkill(profile, 'grammar', ok, 0); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); sfx(ok ? 'correct' : 'wrong');
+        if (ok) { gRight += 1; speakThen(full(g), finish); }
+        else ui.dialogue([{ who, en: full(g), vi: `Câu đúng là câu trên. Con xếp: "${picked.join(' ')}". ${g.why}` }], finish);
+      }, built.answer);
+    };
     const askG = (k) => {
-      if (k >= items.length) { finish(); return; }
-      const g = items[k], order = mix([0, 1, 2]), full = g.q.replace('___', g.options[g.a]);
+      if (k >= items.length) { build(); return; }
+      const g = items[k], order = mix([0, 1, 2]);
       ui.choose({ who: `${who} · grammar ${k + 1}/${items.length}`, en: g.q, vi: 'Chọn dạng đúng điền vào chỗ trống.' }, order.map((i) => g.options[i]), (i) => {
         const ok = order[i] === g.a; Save.recordSkill(profile, 'grammar', ok, 0); sfx(ok ? 'correct' : 'wrong');
-        if (ok) { gRight += 1; speakThen(full, () => askG(k + 1)); }      // (29/11) the whole sentence is read before the next question
-        else ui.dialogue([{ who, en: full, vi: g.why }], () => askG(k + 1));
+        if (ok) { gRight += 1; speakThen(full(g), () => askG(k + 1)); }      // (29/11) the whole sentence is read before the next question
+        else ui.dialogue([{ who, en: full(g), vi: g.why }], () => askG(k + 1));
       });
     };
-    if (note) ui.dialogue([{ who, en: `The Dark Wind blew this page out of my book: ${note.name}. ${note.ex[0][0]}`, vi: `📖 ${note.name}: ${note.vi} Ví dụ: ${note.ex[0][1]}` }, { who, en: note.ex[1][0], vi: `${note.ex[1][1]} · Giờ con điền giúp 2 câu để trang sách hiện lại nhé.` }], () => askG(0)); else askG(0);
+    if (note) ui.dialogue([{ who, en: `The Dark Wind blew this page out of my book: ${note.name}. ${note.ex[0][0]}`, vi: `📖 ${note.name}: ${note.vi} Ví dụ: ${note.ex[0][1]}` }, { who, en: note.ex[1][0], vi: `${note.ex[1][1]} · Giờ con điền giúp 2 câu${built ? ' và xếp lại 1 câu' : ''} để trang sách hiện lại nhé.` }], () => askG(0)); else askG(0);
   };
   const ask = (n) => {
-    if (n >= five.length) { grammarPart(); return; }
-    const c = five[n], kind = ['mean', 'word', voiceOn() ? 'listen' : 'word'][n % 3], opts = mix([c, ...mix(pool.filter((x) => x.id !== c.id && x.vi !== c.vi && x.word !== c.word)).slice(0, 2)]), t0 = Date.now(), head = `${who} · ${n + 1}/${five.length}`;
+    if (n >= plan.length) { grammarPart(); return; }
+    const c = plan[n].card, kind = plan[n].form, t0 = Date.now(), head = `${who} · ${n + 1}/${plan.length}`, next = () => ask(n + 1);
+    const mark = (ok, skill, hints = 0) => { Review.record(profile.words, c.id, { correct: ok, hints, ms: Date.now() - t0 }); Save.recordSkill(profile, skill, ok, hints); sfx(ok ? 'correct' : 'wrong'); };
+    if (kind === 'gap') {      // the sentence the word fits: read it, pick the word
+      const q = Tasks.gapQuestion(c, pool);
+      ui.choose({ who: head, en: q.en, vi: 'Đọc câu rồi chọn từ điền vào chỗ trống.' }, q.options, (i) => {
+        const ok = i === q.a; mark(ok, 'vocabulary');
+        if (ok) { right += 1; speakThen(q.full, next); } else ui.dialogue([{ who, en: q.full, vi: `Từ đúng: ${c.word} = ${c.vi}` }], next);
+      });
+      return;
+    }
+    if (kind === 'type') {      // one word of the lesson written by the child: by ear when the voice is on, from its meaning otherwise; a second try gives the first letters
+      const heard = voiceOn(), attempt = (open) => ui.type({ who: head, en: heard ? '🔊 Listen and type the word.' : `Type the English word for "${c.vi}".`, vi: open ? `Chưa đúng. Gợi ý: nghĩa là "${c.vi}", chữ đầu đã cho sẵn. Gõ lại rồi bấm Enter.` : heard ? 'Nghe rồi gõ lại từ vừa đọc (bấm 🔊 để nghe lại), xong bấm Enter. Đúng ngay lần đầu mới được EXP.' : 'Gõ từ tiếng Anh rồi bấm Enter. Đúng ngay lần đầu mới được EXP.' }, { word: c.word, open, say: heard ? c.word : '' }, (typed) => {
+        const ok = Tasks.typeCheck(c.word, typed) === 'ok';
+        if (!ok && !open) { sfx('wrong'); attempt(1); return; }
+        mark(ok, heard ? 'listening' : 'spelling', open ? 1 : 0); Weekly.note(profile, { typed: 1, typedRight: ok && !open ? 1 : 0 }, Playtime.dayKey());
+        if (ok && !open) right += 1;
+        if (ok) speakThen(c.word, next); else ui.dialogue([{ who, en: `It is "${c.word}".`, vi: `${c.word} = ${c.vi}. Con gõ: "${typed}".` }], next);
+      });
+      attempt(0); return;
+    }
+    const opts = mix([c, ...mix(pool.filter((x) => x.id !== c.id && x.vi !== c.vi && x.word !== c.word)).slice(0, 2)]);
     if (kind === 'listen') speak(c.word, true, 0.8);
     ui.choose(kind === 'mean' ? { who: head, en: `What does "${c.word}" mean?` } : kind === 'word' ? { who: head, en: `Which word means "${c.vi}"?` } : { who: head, en: '🔊 Listen! Which word did you hear?', vi: 'Nghe rồi chọn từ vừa đọc.' }, opts.map((o) => (kind === 'mean' ? o.vi : o.word)), (i) => {
-      const ok = opts[i].id === c.id; Review.record(profile.words, c.id, { correct: ok, hints: 0, ms: Date.now() - t0 }); Save.recordSkill(profile, kind === 'listen' ? 'listening' : 'vocabulary', ok, 0); sfx(ok ? 'correct' : 'wrong');
-      if (ok) { right += 1; ask(n + 1); }
-      else ui.dialogue([{ who, en: `"${c.word}" means "${c.vi}".`, vi: `${c.word} = ${c.vi}` }], () => ask(n + 1));
+      const ok = opts[i].id === c.id; mark(ok, kind === 'listen' ? 'listening' : 'vocabulary');
+      if (ok) { right += 1; next(); }
+      else ui.dialogue([{ who, en: `"${c.word}" means "${c.vi}".`, vi: `${c.word} = ${c.vi}` }], next);
     });
   };
   teach(five, () => ask(0));
@@ -741,7 +776,7 @@ function teach(list, then, most = 5) {
   const seen = profile.seen || (profile.seen = {}), fresh = list.filter((c) => c && !seen[c.id] && !profile.words[c.id]).slice(0, most);
   if (!fresh.length) { if (then) then(); return; }
   for (const c of fresh) seen[c.id] = Review.today(); save();
-  ui.dialogue(fresh.map((c, i) => ({ who: `Từ mới ${i + 1}/${fresh.length}`, card: c })), then);
+  ui.dialogue(fresh.map((c, i) => ({ who: `Từ mới ${i + 1}/${fresh.length}`, card: { ...c, example: exampleOf(c.id) } })), then);      // (13/12) with the sentence the word lives in
 }
 // ---------------------------------------------------------------- click to walk (18/11)
 // A short click (no drag) on the ground plans a route there, the same way the minimap does; a drag still turns the
@@ -1657,7 +1692,7 @@ function gainItems(list) {
 let gradeUnits = [];
 const cardsOfUnit = (n) => { const un = gradeUnits[n - 1], uid = `g${profile.grade}_u${String(n).padStart(2, '0')}`; return ((un && un.vocabulary) || []).filter((w) => w.word.length <= 22 && w.vi.length <= 34).map((w) => ({ id: `${uid}:${w.word.toLowerCase()}`, word: w.word, vi: w.vi })); };
 function mapExam(L0, pool, unit = Save.unitOf(profile)) {
-  const st = Exam.examState(profile), paper = Exam.buildExam({ cards: pool, grammar: grammarFor(profile.grade, unit, 20), avoid: st.last });
+  const st = Exam.examState(profile), paper = Exam.buildExam({ cards: pool, grammar: grammarFor(profile.grade, unit, 20), avoid: st.last, gap: (c, rnd) => Tasks.gapQuestion(c, pool, rnd, 3) });
   if (!paper) { Save.passGate(profile, L0); save(); refresh(); return; }
   const qs = paper.questions, total = qs.length, answers = [], who = 'Cú Mèo';
   const redo = (list, k) => {          // study again: every missed question until it is right
@@ -1683,7 +1718,7 @@ function mapExam(L0, pool, unit = Save.unitOf(profile)) {
     ui.choose({ who: `${who} · Bài kiểm tra ${n + 1}/${total}`, en: q.en, vi: q.vi }, q.options, (i) => {
       answers[n] = i; const ok = i === q.a;
       if (q.card) Review.record(profile.words, q.card.id, { correct: ok, hints: 0, ms: Date.now() - t0 });
-      Save.recordSkill(profile, q.kind === 'vocab' ? 'vocabulary' : 'grammar', ok, 0); sfx(ok ? 'correct' : 'wrong'); ask(n + 1);
+      Save.recordSkill(profile, q.kind === 'vocab' || q.kind === 'gap' ? 'vocabulary' : 'grammar', ok, 0); sfx(ok ? 'correct' : 'wrong'); ask(n + 1);
     });
   };
   const tries = st.tries ? ` Lần thử thứ ${st.tries + 1}.` : '';
@@ -1858,6 +1893,7 @@ function interactTarget() {
 function onKey(e) {
   if (!started) return;
   if (e.code === 'F1') { if (notesUI && profile && profile.admin) notesUI.toggle(); else if (profile) ui.toast('Sổ góp ý (F1) chỉ mở trong tài khoản Quản trị'); e.preventDefault(); return; }      // (27/11, turn 72) the admin's review notes
+  if (ui.input) { ui.key(e); e.preventDefault(); return; }      // (13/12, turn 115) typing a word or building a sentence takes every key (O, U, P, V… open panels otherwise)
   if (player && player.swim && !e.repeat && !ui.modal) {      // (20/11) in deep water a tap on a move key is a stroke too
     const ix = e.code === 'KeyA' || e.code === 'ArrowLeft' ? -1 : e.code === 'KeyD' || e.code === 'ArrowRight' ? 1 : 0, iz = e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'Space' ? 1 : e.code === 'KeyS' || e.code === 'ArrowDown' ? -1 : 0;
     if (ix || iz) { player.keyStroke(ix, iz, cam.yaw); e.preventDefault(); return; }
@@ -1916,6 +1952,7 @@ addEventListener('keydown', (e) => {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;      // typing a room code or a review note is not playing
   const code = keyCode(e); if (!code) return;
   if (code === e.code) { if (!e.repeat) onKey(e); keys.add(code); return; }
+  if (ui.input) onKey({ code, repeat: false, soft: true, target: e.target, preventDefault: () => e.preventDefault() }); else
   if (!softKeys.has(code)) onKey({ code, repeat: false, target: e.target, preventDefault: () => e.preventDefault() });
   softKeys.set(code, performance.now() + 560); keys.add(code);
   if (!imeTold && started) { imeTold = true; ui.toast('Bộ gõ tiếng Việt đang bật: nên tắt khi chơi (Ctrl+Shift hoặc Alt+Z)'); }
@@ -2018,7 +2055,7 @@ async function boot() {
   chests = new Chests({ scene, profile: () => profile, cards: () => unitCards, dueIds: () => Review.dueIds(profile.words),
     open: (c, card) => {
       if (!card) { ui.dialogue([{ who: 'Ngọc', en: 'This lock has no letters…', vi: `Từ vựng Unit ${Save.unitOf(profile)} lớp ${profile.grade} chưa có, rương tự mở.` }], () => { chests.opened(c); save(); }); return; }
-      const g = spellGame(card); const started = Date.now();
+      const g = spellGame({ ...card, example: exampleOf(card.id) }); const started = Date.now();      // (13/12, turn 115) the lock shows the sentence the word fits
       g.onResult = (res) => {
         Review.record(profile.words, card.id, { correct: res.wrong === 0, hints: res.wrong ? 1 : 0, ms: Date.now() - started }); Save.recordSkill(profile, 'spelling', res.wrong === 0, res.wrong ? 1 : 0);
         chests.opened(c); track('chest'); if (L.NAME === 'harbor') track('sea_chest'); profile.stats.gold += res.gold; const cx = Save.atCap(profile) ? 0 : learnExp(profile.stats.level, LEARN.chest * (res.wrong ? 0.5 : 1) * fair()); Save.addExp(profile, cx); sfx('fanfare'); save(); refresh();      // (26/11) spelling the word pays EXP (half with mistakes)
@@ -2071,7 +2108,7 @@ async function boot() {
     spells: () => SK.SPELLS.map((n) => ({ id: n.id, en: n.en || n.id, vi: n.vi || '', el: n.el })), demo: (id) => (room ? 'place' : spells.demo(id)), slow: (k) => { spells.slow = k; },
     meta: () => ({ build: (document.querySelector('meta[name="eq-build"]') || {}).content || '', quality, screen: `${innerWidth}x${innerHeight}`, gpu: (() => { try { const gl = renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; } catch { return ''; } })() }),
     saveFile: (name, text) => { try { if (globalThis.eqDesktop && globalThis.eqDesktop.saveNotes) return globalThis.eqDesktop.saveNotes(name, text) || ''; } catch { /* fall back to a download */ } const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); return ''; } });      // (27/11, turn 72) the admin's review notes on F1
-  admin = new AdminPanel({ online: { get: onlineSet, set: (o) => { try { if (o.off != null) localStorage.setItem('eq-online-off', o.off ? '1' : '0'); if (o.own != null) localStorage.setItem('eq-online-server', o.own); } catch { /* no storage */ } if (online && online.code && !onlineServer()) online.leave(); if (toolbar) toolbar.sync(profile); } }, profile: () => profile, profiles: () => store.profiles, backups: adminBackups, backupRead: adminBackupRead, restore: adminRestore, visitHome: (o) => goHome(o, true, false, true), deleteProfile: adminDelete, places: adminPlaces, go: adminGo, unlockAll: adminUnlock, setStep: adminStep,
+  admin = new AdminPanel({ wordVi: (id, o) => { const c = o && o.grade === profile.grade && cardOfFn ? cardOfFn(id) : null; return c ? c.vi : ''; }, online: { get: onlineSet, set: (o) => { try { if (o.off != null) localStorage.setItem('eq-online-off', o.off ? '1' : '0'); if (o.own != null) localStorage.setItem('eq-online-server', o.own); } catch { /* no storage */ } if (online && online.code && !onlineServer()) online.leave(); if (toolbar) toolbar.sync(profile); } }, profile: () => profile, profiles: () => store.profiles, backups: adminBackups, backupRead: adminBackupRead, restore: adminRestore, visitHome: (o) => goHome(o, true, false, true), deleteProfile: adminDelete, places: adminPlaces, go: adminGo, unlockAll: adminUnlock, setStep: adminStep,
     resetForest: () => { delete profile.quests.forest; if (L.NAME === 'forest') enterRegion('forest'); }, setGrade: (g) => { profile.grade = g; save(); chooseProfile(profile); },
     setLevel: adminLevel, addGold: (n) => { profile.stats.gold += n; }, changed: () => { save(); refresh(); setSword(); setWear(); }, toast: (t) => ui.toast(t) });
   minimap = new Minimap($('minimap'), (path) => { player.route = path.slice(1); });

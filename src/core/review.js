@@ -9,7 +9,7 @@ export const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset
 /** result: {correct, hints, ms}. Returns the updated row. */
 export function record(words, id, result, day = today()) {
   const was = words[id] ? { due: words[id].due } : null; let keep = false;
-  const row = words[id] || { box: 0, due: day, seen: 0, right: 0, wrong: 0, firstTry: 0, hints: 0, ms: 0, last: day };
+  const row = words[id] || { box: 0, due: day, seen: 0, right: 0, wrong: 0, firstTry: 0, hints: 0, ms: 0, last: day, first: day };      // first (13/12): the day the word was met, for the parent's weekly page
   row.seen += 1; row.last = day; row.hints += result.hints || 0; row.ms = Math.round(result.ms || 0);
   if (!result.correct) { row.wrong += 1; row.box = 0; }
   else {

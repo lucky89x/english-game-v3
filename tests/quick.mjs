@@ -123,7 +123,7 @@ await run('exam', async () => {        // map exam at level 10 (the sea, Unit 2)
   const right = () => ev(async () => {          // index of the right option for the question on screen
     const en = document.querySelector('#dialog .en').textContent, vi = ((document.querySelector('#dialog .vi') || {}).textContent || '').trim(), opts = __eq.ui.options;
     const cards = [...__eq.cardsOfUnit(2), ...__eq.chests.api.cards(), ...Object.keys(__eq.profile.words).map(__eq.cardOf).filter(Boolean)], G = await import('./src/core/grammar.js'), list = G.GRAMMAR['g' + __eq.profile.grade + '_u02'] || [];      // the level 10 exam asks Unit 2 (the sea, the map just finished)
-    if (en.includes('___')) { const g = list.find((x) => x.q === en); return { i: opts.indexOf(g.options[g.a]), n: opts.length }; }
+    if (en.includes('___')) { const g = list.find((x) => x.q === en); if (g) return { i: opts.indexOf(g.options[g.a]), n: opts.length }; const X = await import('./src/core/examples.js'), c = cards.find((x) => X.exampleOf(x.id) === en && opts.includes(x.word)); return { i: opts.indexOf(c.word), n: opts.length, gap: 1 }; }      // (13/12) up to two vocabulary questions are a sentence with the word taken out
     if (en.startsWith('Which sentence')) { const g = list.find((x) => opts.includes(x.q.replace('___', x.options[x.a]))); if (!g) throw new Error('no grammar item matches the sentence options: ' + JSON.stringify({ opts, unit: __eq.profile.unitPick, map2: __eq.profile.flags.map2, grade: __eq.profile.grade, n: list.length })); return { i: opts.indexOf(g.q.replace('___', g.options[g.a])), n: opts.length }; }
     const m = /What does "(.+)" mean/.exec(en);
     if (m) return { i: opts.indexOf(cards.find((x) => x.word === m[1]).vi), n: opts.length };
@@ -368,6 +368,13 @@ await run('admin', async () => {        // admin account (password 321) and clic
   check(await tp.isVisible('#adminbtn'), 'Admin: the 🛠 button appears');
   await tp.click('#adminbtn'); await tp.waitForTimeout(400);
   check(await tp.isVisible('#admin') && (await tp.textContent('#admin')).includes('Nữ hoàng Nấm'), 'Admin panel lists places in every map');
+  // (13/12, turn 115) "Tuần này của con": one button a child; the page shows the seven days, the words and what to do
+  // the second page has a store of its own with no child in it: one is put in (a copy of the admin's own profile with a few missed words), then the panel is drawn again
+  await tp.evaluate(() => { const kid = JSON.parse(JSON.stringify(__eq.profile)); kid.id = 'kid_week'; kid.name = 'Bé Thử'; kid.admin = false; kid.words = {}; ['a', 'b', 'c'].forEach((w, i) => { kid.words['g6_u01:' + w] = { box: 0, due: 0, seen: 3, right: 1, wrong: 3 - i, firstTry: 0, hints: 0, ms: 9, last: 0 }; }); __eq.admin.api.profiles().push(kid); __eq.admin.render(); }); await tp.waitForTimeout(300);
+  { const kids = await tp.evaluate(() => [...document.querySelectorAll('#admin [data-a="week"]')].map((b) => b.textContent)); check(kids.length >= 1 && !(await tp.isVisible('#admin .adweek')), `Admin: the weekly page has a button for each child, closed at first [${kids.join(' | ')}]`);
+    if (kids.length) { await tp.click('#admin [data-a="week"]'); await tp.waitForTimeout(400); const t = (await tp.isVisible('#admin .adweek')) ? await tp.textContent('#admin .adweek') : '';
+      check(t.includes('Từng ngày') && t.includes('Nên làm') && t.includes('Từ sai nhiều nhất') && (t.match(/(CN|T[2-7]) \d\d\/\d\d/g) || []).length === 7, `Admin: a child's week opens with its seven days, the missed words and the advice [${t.slice(0, 90).replace(/\s+/g, ' ')}…]`);
+      await tp.click('#admin [data-a="week"]'); await tp.waitForTimeout(300); check(!(await tp.isVisible('#admin .adweek')), 'Admin: the same button closes the week'); } }
   await tp.click('#admin [data-a="unlock"]'); await tp.waitForTimeout(600);
   check(await tp.evaluate(() => __eq.profile.flags.map2 && __eq.profile.flags.forest_open && __eq.profile.flags.bridge_fixed), 'Admin: unlock everything');
   await tp.click('#admin [data-a="go"]:has-text("Nữ hoàng Nấm")'); await tp.waitForFunction(() => __eq.region === 'forest' && __eq.started, null, { timeout: 480000 }); await tp.waitForTimeout(600);
@@ -420,20 +427,28 @@ const prompt = async (re) => { await page.waitForFunction((src) => new RegExp(sr
 const solve = () => ev(async () => {          // the right option of the question on screen; -1 when it is not a question this test knows
   if (!document.querySelector('#dialog .opts')) return -1;
   const en = document.querySelector('#dialog .en').textContent, opts = __eq.ui.options || [], cards = [...__eq.chests.api.cards(), ...Object.keys(__eq.profile.words).map(__eq.cardOf).filter(Boolean)];
-  if (en.includes('___')) { const G = await import('./src/core/grammar.js'), g = Object.values(G.GRAMMAR).flat().find((x) => x.q === en); return g ? opts.indexOf(g.options[g.a]) : -1; }
+  if (en.includes('___')) { const G = await import('./src/core/grammar.js'), g = Object.values(G.GRAMMAR).flat().find((x) => x.q === en); if (g) return opts.indexOf(g.options[g.a]);
+    const X = await import('./src/core/examples.js'), c = cards.find((x) => X.exampleOf(x.id) === en && opts.includes(x.word)); return c ? opts.indexOf(c.word) : -1; }      // (13/12) a word's example sentence with the word taken out
   const mean = /What does "(.+)" mean/.exec(en); if (mean) { const c = cards.find((x) => x.word === mean[1] && opts.includes(x.vi)); return c ? opts.indexOf(c.vi) : -1; }
   const word = /Which word means "(.+)"\?/.exec(en); if (word) { const c = cards.find((x) => x.vi === word[1] && opts.includes(x.word)); return c ? opts.indexOf(c.word) : -1; }
   return -1;
 });
 const talkThrough = async (max = 70) => {      // pages with E, questions with their right answer, any other choice with its first option, until the talk closes
-  let asked = 0, unknown = 0;
+  let asked = 0, unknown = 0; const forms = {};
   for (let k = 0; k < max && await page.isVisible('#dialog'); k++) {
     const before = await ev(() => { const e = document.querySelector('#dialog .en'); return e ? e.textContent : ''; }), choice = await page.isVisible('#dialog .opts'), i = choice ? await solve() : -1;
+    const form = await ev(() => (__eq.ui.input ? __eq.ui.input.kind : ''));      // (13/12, turn 115) a word to type, a sentence to put in order
+    if (form) {
+      if (form === 'type') { const word = await ev(() => __eq.ui.input.word); for (const ch of word.toLowerCase().replace(/[^a-z]/g, '')) await page.keyboard.press('Key' + ch.toUpperCase()); }
+      else for (let n = 0; n < 12; n++) { const d = await ev(() => { const inp = __eq.ui.input; if (!inp || inp.kind !== 'build' || inp.picked.length >= inp.tiles.length) return -1; const want = inp.answer[inp.picked.length], left = inp.tiles.map((t, j) => (t.used ? -1 : j)).filter((j) => j >= 0); return left.findIndex((j) => inp.tiles[j].t === want); }); if (d < 0) break; await page.keyboard.press('Digit' + (d + 1)); }
+      await wait(200); asked += 1; forms[form] = (forms[form] || 0) + 1; await page.keyboard.press('Enter');
+      await page.waitForFunction((b) => { const d = document.querySelector('#dialog'), e = document.querySelector('#dialog .en'); return !d || d.classList.contains('hidden') || !e || e.textContent !== b || !__eq.ui.input; }, before, { timeout: 15000 }).catch(() => {}); await wait(150); continue;
+    }
     if (choice && i >= 0) asked += 1; else if (choice && !/Shall we learn/.test(before)) unknown += 1;
     await page.keyboard.press(choice ? 'Digit' + (Math.max(0, i) + 1) : 'KeyE');
     await page.waitForFunction((b) => { const d = document.querySelector('#dialog'), e = document.querySelector('#dialog .en'); return !d || d.classList.contains('hidden') || !e || e.textContent !== b; }, before, { timeout: 15000 }).catch(() => {}); await wait(150);
   }
-  return { asked, unknown, open: await page.isVisible('#dialog') };
+  return { asked, unknown, forms, open: await page.isVisible('#dialog') };
 };
 await run('lands', async () => {         // (27/11) the nine lands of maps 4-12, one after the other (about 25 minutes without a GPU): each loads, shows only its own monsters, and its keeper (with the daily lesson), owl, shop, hunt board, game masters, chest, word bubble, portal and guard are there and answer
   const { LAND, LAND_GAMES } = await import(new URL('../src/core/regions/lands.js', import.meta.url)), W = await import(new URL('../src/core/world.js', import.meta.url));
@@ -454,13 +469,13 @@ await run('lands', async () => {         // (27/11) the nine lands of maps 4-12,
     check(st.cards >= 8 && st.unit.startsWith(`g${st.grade}_u${pad(d.no)}:`), `${land}: the words are Unit ${d.no} of the child's grade (${st.cards} cards, ${st.unit})`);
     check(st.boss.length === 1 && st.boss[0].shown, `${land}: its guard is there at the top level (${st.boss.map((b) => b.name + (b.shown ? '' : ' HIDDEN')).join(', ') || 'none'})`);
     check(st.buddies === 2 && st.crowd && st.portals >= 1, `${land}: Kit and Mai, the other explorers and a portal arch are there (${st.buddies} friends, crowd ${st.crowd}, ${st.portals} arch)`);
-    // the keeper and the daily lesson: five words and two sentences of the unit's grammar
+    // the keeper and the daily lesson: five words (one of them typed again), two sentences of the unit's grammar and one sentence put in order (13/12, turn 115)
     const who = await ev((l) => { const f = __eq.friends.find((x) => x.region === l && x.role === 'keeper'); if (!f) return ''; __eq.teleport(f.npc.x + 0.9, f.npc.z + 0.9); return f.who; }, land);
     { const t = await prompt(/Nói chuyện với/); check(!!who && t.includes(who), `${land}: the keeper answers E [${t}]`); }
     const exp0 = await ev(() => __eq.profile.skills && __eq.profile.skills.grammar ? __eq.profile.skills.grammar.attempts : 0);
     await page.keyboard.press('KeyE'); await wait(500); const talk = await talkThrough();
     const les = await ev((l) => ({ n: (__eq.profile.lessons || {})[l] || 0, day: !!(__eq.profile.lessonDay || {})[l], gram: (__eq.profile.skills && __eq.profile.skills.grammar ? __eq.profile.skills.grammar.attempts : 0) }), land);
-    check(les.n >= 1 && les.day && talk.asked === 7 && talk.unknown === 0 && !talk.open && les.gram - exp0 === 2, `${land}: ${who}'s lesson runs to its end: 5 words and 2 grammar sentences (${talk.asked} answered, ${talk.unknown} not understood, grammar counted ${les.gram - exp0})`);
+    check(les.n >= 1 && les.day && talk.asked === 9 && talk.unknown === 0 && !talk.open && les.gram - exp0 === 3 && talk.forms.type === 1 && talk.forms.build === 1, `${land}: ${who}'s lesson runs to its end: 5 words, 1 word typed, 2 grammar sentences, 1 sentence put in order (${talk.asked} answered, ${talk.unknown} not understood, grammar counted ${les.gram - exp0}, forms ${JSON.stringify(talk.forms)})`);
     await closeDialogs();
     // the owl, the shop, the hunt board
     const owl = await ev((l) => { const f = __eq.friends.find((x) => x.region === l && x.role === 'owl'); if (!f) return false; __eq.teleport(f.npc.x + 0.9, f.npc.z + 0.9); return true; }, land);
@@ -498,12 +513,30 @@ await run('sam', async () => {           // (13/12, "học tập qua làm nhiệ
   await page.keyboard.press('Digit' + (offer.findIndex((o) => o.startsWith("Today's lesson")) + 1)); await wait(400);
   const talk = await talkThrough();
   const after = await ev(() => ({ exp: __eq.profile.stats.exp, lv: __eq.profile.stats.level, n: (__eq.profile.lessons || {}).harbor || 0, day: !!(__eq.profile.lessonDay || {}).harbor }));
-  check(talk.asked >= 5 && talk.unknown === 0 && !talk.open && after.n === before.n + 1 && after.day, `Sam's lesson runs to its end (${talk.asked} answered, ${talk.unknown} not understood) and is stamped for the day`);
+  check(talk.asked === 9 && talk.unknown === 0 && !talk.open && after.n === before.n + 1 && after.day && talk.forms.type === 1 && talk.forms.build === 1, `Sam's lesson runs to its end: nine answers, one word typed and one sentence put in order (${talk.asked} answered, ${talk.unknown} not understood, forms ${JSON.stringify(talk.forms)}) and is stamped for the day`);
+  { const wk = await ev(async () => { const PT = await import('./src/core/playtime.js'), row = ((__eq.profile.week || {}).d || {})[PT.dayKey()] || []; return { asked: row[0] || 0, typed: row[2] || 0, built: row[4] || 0, lessons: row[6] || 0 }; });
+    check(wk.lessons >= 1 && wk.typed >= 1 && wk.built >= 1 && wk.asked >= 9, `The parent's weekly page counts the lesson (${JSON.stringify(wk)})`); }
   check(after.lv > before.lv || after.exp > before.exp, `The lesson pays EXP (level ${before.lv}, ${before.exp} -> level ${after.lv}, ${after.exp})`);
   await closeDialogs(); await toSam(); await page.keyboard.press('KeyE'); await page.waitForFunction(() => !document.querySelector('#dialog').classList.contains('hidden'), null, { timeout: 30000 }).catch(() => {}); await wait(300);
   const again = await ev(() => (document.querySelector('#dialog .opts') ? (__eq.ui.options || []).slice() : []));
   check(!again.some((o) => o.startsWith("Today's lesson")), `The same day Sam does not offer the lesson again [${again.join(' | ') || 'his usual words'}]`);
   if (again.length) { await page.keyboard.press('Digit' + again.length); await wait(400); } await closeDialogs();
+  // (13/12, turn 115) the typing form on its own: letters that open panels elsewhere (O map, U wardrobe, P pets, V bag) are letters here; a wrong word gets a second try with the first letters given
+  await ev(() => { window.__typed = null; __eq.ui.type({ who: 'Test', en: 'Type the English word.', vi: '' }, { word: 'school bag', open: 0 }, (t) => { window.__typed = t; }); }); await wait(300);
+  for (const k of ['KeyO', 'KeyU', 'KeyP', 'KeyV']) { await page.keyboard.press(k); await wait(120); }
+  check(await ev(() => !!__eq.ui.input && __eq.ui.input.typed === 'oupv' && ['#worldwin', '#packwin'].every((q) => { const e = document.querySelector(q); return !e || e.classList.contains('hidden'); })), 'Typing: O, U, P and V are letters; the world map and the bag stay shut');
+  for (let n = 0; n < 4; n++) { await page.keyboard.press('Backspace'); await wait(160); }
+  await page.waitForFunction(() => __eq.ui.input && __eq.ui.input.typed === '', null, { timeout: 20000 }).catch(() => {});
+  check(await ev(() => __eq.ui.input.typed === ''), 'Typing: Backspace takes the letters back');
+  for (const ch of 'schoolbag') await page.keyboard.press('Key' + ch.toUpperCase()); await wait(200);
+  check(await ev(() => [...document.querySelectorAll('#dialog .slots i')].map((e) => e.textContent.replace(/ /g, ' ')).join('') === 'school bag'), 'Typing: the letters fill the pattern, the space is put in for the child');
+  await page.keyboard.press('Enter'); await wait(300);
+  check(await ev(() => window.__typed === 'schoolbag' && document.querySelector('#dialog').classList.contains('hidden') && !__eq.ui.input), 'Typing: Enter hands the word over and closes the form');
+  await ev(() => { window.__built = null; __eq.ui.build({ who: 'Test', en: 'Put the words in order.', vi: '' }, ['home', 'I', 'go'], (t) => { window.__built = t; }, ['I', 'go', 'home']); }); await wait(300);
+  await page.keyboard.press('Enter'); await wait(150); check(await ev(() => !!__eq.ui.input && window.__built === null), 'Building: Enter does nothing until every piece is placed');
+  await page.click('#dialog .pile [data-t="1"]'); await page.keyboard.press('Digit1'); await page.keyboard.press('Backspace'); await page.keyboard.press('Digit2'); await page.keyboard.press('Digit1'); await wait(200);
+  check(await ev(() => [...document.querySelectorAll('#dialog .line button')].map((b) => b.textContent).join(' ') === 'I go home'), 'Building: a click or a number key places a piece, Backspace takes the last one back');
+  await page.keyboard.press('Enter'); await wait(300); check(await ev(() => JSON.stringify(window.__built) === '["I","go","home"]' && !__eq.ui.input), 'Building: Enter hands the sentence over');
 });
 await run('friends', async () => {       // (27/11) Kit standing near the owl took E from the owl: a friend who only stands near answers last, one who has walked up to the hero answers first
   await ev(() => { const p = __eq.profile; p.stats.level = 12; p.gates = { 5: true, 10: true }; __eq.enterRegion('village'); }); await page.waitForFunction(() => __eq.region === 'village' && __eq.started, null, { timeout: 480000 }); await wait(800); await closeDialogs();

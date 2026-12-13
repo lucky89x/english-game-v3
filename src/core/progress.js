@@ -66,7 +66,8 @@ export const HUNT_PAY = 4;
 // Until now only monsters and quests filled the bar, so the fastest way to grow was to stop reading. Now every act of LEARNING pays a
 // share of the bar of the hero's level; each has its own natural limit a day (ten bubbles and five chests a map, one bonus a game),
 // so a week of play still takes a week, but the child who reads grows faster than the child who only hits.
-export const LEARN = { bubbleNew: 0.018, bubbleOld: 0.009, chest: 0.03, gate: 0.03, lesson: 0.03 };      // (12/12) half as much again; lesson: each right answer of the keeper's daily lesson: seven right answers are 21 % of a level
+export const LEARN = { bubbleNew: 0.018, bubbleOld: 0.009, chest: 0.03, gate: 0.03, lesson: 0.024 };      // (12/12) half as much again; lesson: each right answer of the daily lesson. (13/12, turn 115) the lesson has NINE answers now (five words, one word typed, two grammar sentences, one sentence put in order): 0.024 each keeps a whole lesson at about 21 % of a level
+export const LESSON_ANSWERS = 9;
 export const learnExp = (level, share) => Math.max(1, Math.round(expNeed(level) * share));
 /** (12/12, the parent's decision: "bỏ chức năng đánh quái thì học từ hay kiểm tra từ, rất mất tập trung chơi") Monsters leave NO word
  *  behind any more: the hunting grounds are for hunting (gold, EXP, gear). The numbers stay for core/drops.js, which nothing calls now. */

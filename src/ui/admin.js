@@ -6,6 +6,8 @@
 import * as SK from '../core/skills.js';
 import * as Save from '../core/save.js';
 import * as Playtime from '../core/playtime.js';
+import * as Weekly from '../core/weekly.js';
+import { today as dayNumber } from '../core/review.js';
 import { ITEMS, bag, giveLoot } from '../core/rules.js';
 export const ADMIN_PASS = '321';
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -48,6 +50,7 @@ export class AdminPanel {
       <div class="row">Lớp: ${[6, 7, 8, 9].map((g) => `<button data-a="grade" data-v="${g}">${g === p.grade ? '✔ ' : ''}Lớp ${g}</button>`).join('')}</div>
       <h4>🏠 Vào nhà từng người chơi (toàn quyền: sơn, mua, nâng cấp, gỡ đồ, bày trí, không tốn vàng của bé)</h4><div class="row">${(this.api.profiles ? this.api.profiles() : []).filter((o) => !o.admin).map((o) => `<button data-a="visit" data-v="${o.id}">🏠 ${o.name} (lớp ${o.grade}, ${o.stats.gold} vàng)</button>`).join('') || 'Chưa có người chơi nào.'}</div>
       <h4>🗑 Xoá người chơi (xoá luôn nhà, đồ và tiến độ của bé đó)</h4><div class="row">${(this.api.profiles ? this.api.profiles() : []).filter((o) => !o.admin).map((o) => `<button data-a="del" data-v="${o.id}" style="${this.armedDel === o.id ? 'background:#8a2a22' : ''}">${this.armedDel === o.id ? 'Chắc chắn xoá ' : 'Xoá '}${o.name}</button>`).join('') || '<small>Chưa có bé nào.</small>'}</div>
+      ${this.weekRows()}
       ${this.timeRows()}
       ${this.backupRows()}
       ${this.onlineRows()}
@@ -57,6 +60,26 @@ export class AdminPanel {
       <div class="row"><button data-a="forest">Làm lại nhiệm vụ pha lê Rừng Ký Ức</button><button data-a="hunts">Làm lại 3 bảng săn quái</button></div>
       ${Object.entries(by).map(([r, list]) => `<h4>Đi tới · ${r === 'village' ? 'Làng Khởi Đầu (Map 1)' : r === 'forest' ? 'Rừng Ký Ức' : r === 'harbor' ? 'Cảng Mặt Trời (Map 2)' : r}</h4><div class="row">${list.map((pl, i) => `<button data-a="go" data-v="${r}|${i}">${pl.name}</button>`).join('')}</div>`).join('')}`;
     this.list = by;
+  }
+  /** (13/12, turn 115) "Tuần này của con": one child's last seven days for the parent (core/weekly.js): minutes, answers, words, the ten
+   *  words missed most, and what to do. One button a child; the panel is narrow, so everything is short lines. */
+  weekRows() {
+    const kids = (this.api.profiles ? this.api.profiles() : []).filter((o) => !o.admin), head = '<h4>📅 Tuần này của con (7 ngày gần nhất)</h4>';
+    if (!kids.length) return head + '<div class="row"><small>Chưa có bé nào.</small></div>';
+    let out = head + `<div class="row">${kids.map((o) => `<button data-a="week" data-v="${esc(o.id)}" style="${this.weekOpen === o.id ? 'background:#2a5a8a' : ''}">📅 ${esc(o.name)}</button>`).join('')}</div>`;
+    const o = kids.find((k) => k.id === this.weekOpen); if (!o) return out + '<div class="row" style="color:#9cc4ff">Bấm tên một bé để xem tuần của bé đó.</div>';
+    const r = Weekly.weekReport(o, Playtime.dayKey(), dayNumber()), t = r.total, vi = (id) => (this.api.wordVi ? this.api.wordVi(id, o) : '');
+    const day = (d) => `<div>${d.label}: ${d.minutes || d.asked ? `<b>${d.minutes} phút</b>${d.asked ? ` · ${d.asked} câu, đúng ${d.right}` : ''}${d.lessons ? ' · 📘 có học bài' : ''}` : '<span style="opacity:.55">không chơi</span>'}</div>`;
+    out += `<div class="adweek" style="margin:4px 0 8px;padding:6px 8px;border:1px solid #6a8ab0;border-radius:8px;background:#253445">
+      <div><b>${esc(o.name)}</b> <small>(lớp ${o.grade} · cấp ${o.stats.level} · đang học Unit ${Save.unitOf(o)})</small></div>
+      <div>Chơi <b>${t.played}/7 ngày</b>, ${t.minutes} phút; với tiếng Anh ${t.english} phút${t.minutes ? ` (${t.share} %)` : ''} · bài học hằng ngày: <b>${t.lessons}</b></div>
+      <div>Trả lời <b>${t.asked}</b> câu, đúng ${t.right}${t.asked ? ` (<b>${t.pct} %</b>)` : ''}${t.typed ? ` · gõ từ đúng ngay ${t.typedRight}/${t.typed}` : ''}${t.built ? ` · xếp câu đúng ${t.builtRight}/${t.built}` : ''}</div>
+      <div>Từ vựng: đã gặp ${r.count.met} · mới trong tuần ${r.count.fresh} · đã vững <b>${r.count.firm}</b> · tới hạn ôn ${r.count.due}</div>
+      <div style="margin-top:4px;color:#9cc4ff">Từng ngày</div>${r.days.map(day).join('')}
+      <div style="margin-top:4px;color:#9cc4ff">Từ sai nhiều nhất (còn chưa vững)</div><div>${r.hard.length ? r.hard.map((h) => `<b>${esc(h.word)}</b>${vi(h.id) ? ` (${esc(vi(h.id))})` : ''} sai ${h.wrong}`).join(' · ') : 'Chưa có từ nào sai.'}</div>
+      <div style="margin-top:4px;color:#9cc4ff">Nên làm</div>${r.advice.map((a) => `<div>• ${esc(a)}</div>`).join('')}
+      <small>Số câu, gõ từ, xếp câu và "mới trong tuần" đếm từ bản cập nhật ngày 13/12; phút chơi đếm từ 02/12.</small></div>`;
+    return out;
   }
   /** (02/12, review step 4.1) How each child's time was really spent, today and over the last seven days (core/playtime.js). */
   timeRows() {
@@ -93,6 +116,7 @@ export class AdminPanel {
   act(a, v) {
     if (a === 'net-off' && this.api.online) { const o = this.api.online.get(); this.api.online.set({ off: !o.off }); this.api.toast(o.off ? 'Chơi chung: bật' : 'Chơi chung: tắt trên máy này'); this.render(); return; }
     if (a === 'net-save' && this.api.online) { const t = String(this.el.querySelector('#adsrv').value || '').trim(); if (t && !/^(https?|wss?):\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(t)) { this.api.toast('Địa chỉ phải có dạng https://tên.workers.dev'); return; } this.api.online.set({ own: t }); this.api.toast(t ? 'Đã lưu địa chỉ máy chủ phòng' : 'Dùng địa chỉ có sẵn trong game'); this.render(); return; }
+    if (a === 'week') { this.weekOpen = this.weekOpen === v ? null : v; this.render(); return; }
     if (a === 'bk-open') { this.bkOpen = this.bkOpen === v ? null : v; this.armedBk = null; this.render(); return; }
     if (a === 'bk-restore' && this.api.restore) {
       const k = (Save.backupInfo(this.api.backupRead(this.bkOpen)) || []).find((x) => x.id === v); if (!k) return;
