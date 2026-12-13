@@ -485,24 +485,25 @@ await run('lands', async () => {         // (27/11) the nine lands of maps 4-12,
   }
 });
 
-await run('sam', async () => {           // (13/12, "học tập qua làm nhiệm vụ để kiếm EXP lên cấp") maps 1-3 have a daily lesson too: Sam gives it (in the village once the bridge is mended)
+await run('sam', async () => {           // (13/12, "học tập qua làm nhiệm vụ để kiếm EXP lên cấp") maps 1-3 have a daily lesson too: Sam gives it. Tried in the harbour (in the village Sam's talk belongs to the bridge story until the bridge is mended)
   await closeDialogs();
-  await ev(async () => { (await import('./src/ui/speech.js')).setVoice(false); const p = __eq.profile; p.god = true; __eq.friendsStay = true; p.flags.bridge_fixed = true; if (p.lessonDay) delete p.lessonDay.village; if (__eq.region !== 'village') __eq.enterRegion('village'); });
-  await page.waitForFunction(() => __eq.region === 'village' && __eq.started, null, { timeout: 480000 }); await wait(800);
-  const before = await ev(() => ({ exp: __eq.profile.stats.exp, lv: __eq.profile.stats.level, n: (__eq.profile.lessons || {}).village || 0, unread: !__eq.profile.flags.forest_open }));
-  await page.waitForFunction(() => { const s = __eq.sam; __eq.teleport(s.x + 0.9, s.z + 0.9); const e = document.querySelector('#prompt'); return !e.classList.contains('hidden') && /Sam/.test(e.textContent); }, null, { timeout: 60000, polling: 700 }).catch(() => {});
-  check(/Nói chuyện với Sam/.test(await page.textContent('#prompt')), 'Sam answers E in the village');
+  await ev(async () => { (await import('./src/ui/speech.js')).setVoice(false); const p = __eq.profile; p.god = true; __eq.friendsStay = true; p.flags.map2 = true; p.stats.level = 6; p.stats.exp = 0; p.stats.hp = 9999; if (p.lessonDay) delete p.lessonDay.harbor; if (__eq.region !== 'harbor') __eq.enterRegion('harbor'); });
+  await page.waitForFunction(() => __eq.region === 'harbor' && __eq.started, null, { timeout: 480000 }); await wait(800); await closeDialogs();
+  const before = await ev(() => ({ exp: __eq.profile.stats.exp, lv: __eq.profile.stats.level, n: (__eq.profile.lessons || {}).harbor || 0 }));
+  const toSam = () => page.waitForFunction(() => { const s = __eq.sam; __eq.teleport(s.x + 0.9, s.z + 0.9); const e = document.querySelector('#prompt'); return !e.classList.contains('hidden') && /Sam/.test(e.textContent); }, null, { timeout: 60000, polling: 700 }).catch(() => {});
+  await toSam(); check(/Nói chuyện với Sam/.test(await page.textContent('#prompt')), 'Sam answers E in the harbour');
   await page.keyboard.press('KeyE'); await page.waitForFunction(() => !!document.querySelector('#dialog .opts'), null, { timeout: 30000 }).catch(() => {});
-  const offer = await ev(() => ({ opts: (__eq.ui.options || []).slice(), en: (document.querySelector('#dialog .en') || {}).textContent || '' }));
-  check(offer.opts.some((o) => o.startsWith("Today's lesson")) && offer.opts[offer.opts.length - 1].startsWith('Not now'), `Sam offers today's lesson [${offer.opts.join(' | ')}]`);
-  await page.keyboard.press('Digit' + (offer.opts.findIndex((o) => o.startsWith("Today's lesson")) + 1)); await wait(400);
+  const offer = await ev(() => (__eq.ui.options || []).slice());
+  check(offer.some((o) => o.startsWith("Today's lesson")) && offer.length && offer[offer.length - 1].startsWith('Not now'), `Sam offers today's lesson [${offer.join(' | ')}]`);
+  await page.keyboard.press('Digit' + (offer.findIndex((o) => o.startsWith("Today's lesson")) + 1)); await wait(400);
   const talk = await talkThrough();
-  const after = await ev(() => ({ exp: __eq.profile.stats.exp, lv: __eq.profile.stats.level, n: (__eq.profile.lessons || {}).village || 0, day: !!(__eq.profile.lessonDay || {}).village }));
+  const after = await ev(() => ({ exp: __eq.profile.stats.exp, lv: __eq.profile.stats.level, n: (__eq.profile.lessons || {}).harbor || 0, day: !!(__eq.profile.lessonDay || {}).harbor }));
   check(talk.asked >= 5 && talk.unknown === 0 && !talk.open && after.n === before.n + 1 && after.day, `Sam's lesson runs to its end (${talk.asked} answered, ${talk.unknown} not understood) and is stamped for the day`);
-  check(after.lv > before.lv || after.exp > before.exp, `The lesson pays EXP (${before.lv}:${before.exp} -> ${after.lv}:${after.exp})`);
-  await closeDialogs(); await ev(() => { const s = __eq.sam; __eq.teleport(s.x + 0.9, s.z + 0.9); }); await wait(900); await page.keyboard.press('KeyE'); await wait(900);
-  const again = await ev(() => (__eq.ui.options || []).some((o) => o.startsWith("Today's lesson")) && !!document.querySelector('#dialog .opts') && !document.querySelector('#dialog').classList.contains('hidden'));
-  check(!again, 'The same day Sam does not offer the lesson again'); await closeDialogs();
+  check(after.lv > before.lv || after.exp > before.exp, `The lesson pays EXP (level ${before.lv}, ${before.exp} -> level ${after.lv}, ${after.exp})`);
+  await closeDialogs(); await toSam(); await page.keyboard.press('KeyE'); await page.waitForFunction(() => !document.querySelector('#dialog').classList.contains('hidden'), null, { timeout: 30000 }).catch(() => {}); await wait(300);
+  const again = await ev(() => (document.querySelector('#dialog .opts') ? (__eq.ui.options || []).slice() : []));
+  check(!again.some((o) => o.startsWith("Today's lesson")), `The same day Sam does not offer the lesson again [${again.join(' | ') || 'his usual words'}]`);
+  if (again.length) { await page.keyboard.press('Digit' + again.length); await wait(400); } await closeDialogs();
 });
 await run('friends', async () => {       // (27/11) Kit standing near the owl took E from the owl: a friend who only stands near answers last, one who has walked up to the hero answers first
   await ev(() => { const p = __eq.profile; p.stats.level = 12; p.gates = { 5: true, 10: true }; __eq.enterRegion('village'); }); await page.waitForFunction(() => __eq.region === 'village' && __eq.started, null, { timeout: 480000 }); await wait(800); await closeDialogs();
