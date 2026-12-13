@@ -55,7 +55,7 @@ import { TreasurePanel } from './ui/treasure.js';
 import * as TR from './core/treasure.js';
 import { MARKS as ISLE_MARKS } from './core/regions/isle.js';
 import { buildRoom } from './world/interior.js';
-import { label } from './world/common.js';
+import { label, soften } from './world/common.js';
 import { GuideTrail } from './game/trail.js';
 import * as Snap from './core/nav.js';
 import * as Q from './core/quests.js';
@@ -186,15 +186,17 @@ const loader = new GLTFLoader(manager), texLoader = new THREE.TextureLoader(mana
 // Characters from tools/chibi05 (v04+): pieces marked eq_hidden (spare hair styles, clothes) start hidden, and *_tint
 // materials sample a grey palette whose 0.8 base tone stands for the colour in material extras eq_base (0.6038 = 0.8 sRGB in linear).
 const MAX_ANISO = Math.min(16, renderer.capabilities.getMaxAnisotropy());
-function prepModel(g) {
+function prepModel(g, name = '') {
+  const soft = name.startsWith('bld_');      // (13/12, turn 116, D3) the Blender houses: their pure red and blue roofs are toned down (world/common.js soften)
   g.scene.traverse((o) => {
+    if (soft && o.isMesh) for (const m of [].concat(o.material)) if (!/Glow$/.test(m.name || '')) soften(m);
     if (o.userData && o.userData.eq_hidden) o.visible = false;
     for (const m of o.isMesh ? [].concat(o.material) : []) if (m.map && m.map.anisotropy < MAX_ANISO) m.map.anisotropy = MAX_ANISO;      // (24/11) "Ngọc looks soft": sharp textures at a slant and at a distance
     for (const m of o.isMesh ? [].concat(o.material) : []) if (m.userData.eq_base && !m.userData.eqTinted) { m.color.set(m.userData.eq_base).multiplyScalar(1 / 0.6038); m.userData.eqTinted = true; }
   });
   return g;
 }
-const gltf = (name) => { if (!modelCache.has(name)) modelCache.set(name, loader.loadAsync(`./assets/models/${name}.glb`).then(prepModel).then((g) => { const k = sizeOf(name); if (k !== 1) g.scene.scale.multiplyScalar(k); return g; }).catch((e) => { modelCache.delete(name); throw e; })); return modelCache.get(name); };      // (26/11) a failed load is not remembered: the next try loads again
+const gltf = (name) => { if (!modelCache.has(name)) modelCache.set(name, loader.loadAsync(`./assets/models/${name}.glb`).then((g) => prepModel(g, name)).then((g) => { const k = sizeOf(name); if (k !== 1) g.scene.scale.multiplyScalar(k); return g; }).catch((e) => { modelCache.delete(name); throw e; })); return modelCache.get(name); };      // (26/11) a failed load is not remembered: the next try loads again
 /** Map 2 monsters (crab, jellyfish, pirate, Captain Octopus): fetched when the hero first sails to the harbor. */
 const SEA_FILES = { crab: 'harbor_mob_crab_v01', jelly: 'harbor_mob_jellyfish_v01', pirate: 'harbor_mob_pirate_v01', octopus: 'harbor_boss_octopus_v02', gull: 'mob_gull_storm_v01' };
 const seaModel = (k) => gltf(SEA_FILES[k]).catch(() => null);
@@ -744,6 +746,14 @@ function wordLesson(land, who) {
     if (n >= plan.length) { grammarPart(); return; }
     const c = plan[n].card, kind = plan[n].form, t0 = Date.now(), head = `${who} · ${n + 1}/${plan.length}`, next = () => ask(n + 1);
     const mark = (ok, skill, hints = 0) => { Review.record(profile.words, c.id, { correct: ok, hints, ms: Date.now() - t0 }); Save.recordSkill(profile, skill, ok, hints); sfx(ok ? 'correct' : 'wrong'); };
+    if (kind === 'hear') {      // (13/12, turn 116, A2) the whole sentence is read aloud (not shown); the child picks the word she heard in it
+      const q = Tasks.gapQuestion(c, pool);
+      ui.choose({ who: head, en: '🔊 Listen to the sentence. Which word did you hear?', vi: 'Nghe cả câu (bấm 🔊 để nghe lại) rồi chọn từ có trong câu.', say: q.full }, q.options, (i) => {
+        const ok = i === q.a; mark(ok, 'listening');
+        if (ok) { right += 1; next(); } else ui.dialogue([{ who, en: q.full, vi: `Từ trong câu: ${c.word} = ${c.vi}` }], next);
+      });
+      return;
+    }
     if (kind === 'gap') {      // the sentence the word fits: read it, pick the word
       const q = Tasks.gapQuestion(c, pool);
       ui.choose({ who: head, en: q.en, vi: 'Đọc câu rồi chọn từ điền vào chỗ trống.' }, q.options, (i) => {
@@ -763,8 +773,7 @@ function wordLesson(land, who) {
       attempt(0); return;
     }
     const opts = mix([c, ...mix(pool.filter((x) => x.id !== c.id && x.vi !== c.vi && x.word !== c.word)).slice(0, 2)]);
-    if (kind === 'listen') speak(c.word, true, 0.8);
-    ui.choose(kind === 'mean' ? { who: head, en: `What does "${c.word}" mean?` } : kind === 'word' ? { who: head, en: `Which word means "${c.vi}"?` } : { who: head, en: '🔊 Listen! Which word did you hear?', vi: 'Nghe rồi chọn từ vừa đọc.' }, opts.map((o) => (kind === 'mean' ? o.vi : o.word)), (i) => {
+    ui.choose(kind === 'mean' ? { who: head, en: `What does "${c.word}" mean?` } : kind === 'word' ? { who: head, en: `Which word means "${c.vi}"?` } : { who: head, en: '🔊 Listen! Which word did you hear?', vi: 'Nghe rồi chọn từ vừa đọc (bấm 🔊 để nghe lại).', say: c.word }, opts.map((o) => (kind === 'mean' ? o.vi : o.word)), (i) => {
       const ok = opts[i].id === c.id; mark(ok, kind === 'listen' ? 'listening' : 'vocabulary');
       if (ok) { right += 1; next(); }
       else ui.dialogue([{ who, en: `"${c.word}" means "${c.vi}".`, vi: `${c.word} = ${c.vi}` }], next);
@@ -1018,8 +1027,7 @@ function homeWord(id) {
   const it = ITEMS[id];
   if (!homeMine || HomePlay.isLabelled(profile, id)) { speak(it.en, true); ui.toast(`🏷 ${it.en} · ${it.vi}`); return; }
   const others = Object.keys(ITEMS).filter((x) => ITEMS[x].slot === 'home' && x !== id && ITEMS[x].en !== it.en).sort(() => Math.random() - 0.5).slice(0, 2), opts = [id, ...others].sort(() => Math.random() - 0.5);
-  speak(it.en, true, 0.8);
-  ui.choose({ who: '🏷 Word label', en: '🔊 Listen! Which word is the name of this thing?', vi: `Dán nhãn tiếng Anh cho: ${it.vi}` }, opts.map((x) => ITEMS[x].en), (i) => {
+  ui.choose({ who: '🏷 Word label', en: '🔊 Listen! Which word is the name of this thing?', vi: `Dán nhãn tiếng Anh cho: ${it.vi}`, say: it.en }, opts.map((x) => ITEMS[x].en), (i) => {
     const ok = opts[i] === id; Save.recordSkill(profile, 'vocabulary', ok, 0); sfx(ok ? 'correct' : 'wrong');
     if (!ok) { speak(it.en, true); ui.dialogue([{ who: 'Pip', en: `This is the ${it.en.toLowerCase()}. Listen again and try once more!`, vi: `${it.en} = ${it.vi}. Bấm F để thử lại.` }]); return; }
     HomePlay.addLabel(profile, id); const e = learnPay(LEARN.bubbleNew).e; save(); refresh();
@@ -1745,6 +1753,15 @@ function owlReview() {
     }
     if (n >= order.length) {          // grammar: choose the right form (N5)
       const g = gram[n - order.length], idx = g.options.map((_, i) => i).sort(() => Math.random() - 0.5);
+      // (13/12, turn 116, A3) the LAST grammar question of a gate is a sentence to put in order (when the gate has two and the sentence is long enough)
+      const fullG = g.q.replace('___', g.options[g.a]), bt = n === total - 1 && gram.length >= 2 ? Tasks.buildTiles(fullG) : null;
+      if (bt) {
+        ui.build({ who: `Owl · ${n + 1}/${total}`, en: 'Put the words in order to make a sentence.', vi: 'Xếp các mảnh thành một câu đúng (bấm từng mảnh hoặc phím số; bấm mảnh đã xếp để bỏ ra), xong bấm Enter.' }, bt.tiles, (picked) => {
+          const ok = Tasks.buildRight(bt.answer, picked); if (ok) right += 1; Save.recordSkill(profile, 'grammar', ok, 0); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); sfx(ok ? 'correct' : 'wrong');
+          if (ok) speakThen(fullG, () => ask(n + 1)); else ui.dialogue([{ who: 'Owl', en: fullG, vi: `Câu đúng là câu trên. Con xếp: "${picked.join(' ')}". ${g.why}` }], () => ask(n + 1));
+        }, bt.answer);
+        return;
+      }
       ui.choose({ who: `Owl · ${n + 1}/${total}`, en: g.q, vi: 'Chọn dạng đúng điền vào chỗ trống.' }, idx.map((i) => g.options[i]), (k) => {
         const ok = idx[k] === g.a; if (ok) right += 1; Save.recordSkill(profile, 'grammar', ok, 0); sfx(ok ? 'correct' : 'wrong');
         if (ok) ask(n + 1); else ui.dialogue([{ who: 'Owl', en: g.q.replace('___', g.options[g.a]), vi: g.why }], () => ask(n + 1));
@@ -2069,6 +2086,17 @@ async function boot() {
       // (26/11, turn 63) maps 4-12: every second shield of a land's guard is a GRAMMAR shield, a sentence of the land's unit to complete
       // (the guard holds the kind of words the land lost); units without grammar keep word shields only
       quizN += 1; const gi = isLand(L.NAME) && quizN % 2 === 0 ? grammarFor(profile.grade, Save.unitOf(profile), 1)[0] : null;
+      // (13/12, turn 116, A3) every second grammar shield is a sentence to put in order
+      const gb = gi && quizN % 4 === 0 ? Tasks.buildTiles(gi.q.replace('___', gi.options[gi.a])) : null;
+      if (gb) {
+        const full = gi.q.replace('___', gi.options[gi.a]);
+        ui.build({ who: bossName, en: 'Put my words in order to break my shield!', vi: 'Khiên câu: xếp các mảnh thành câu đúng (bấm từng mảnh hoặc phím số), xong bấm Enter.' }, gb.tiles, (picked) => {
+          const ok = Tasks.buildRight(gb.answer, picked); Save.recordSkill(profile, 'grammar', ok, 0); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); save();
+          if (ok) speak(full, true); else ui.dialogue([{ who: bossName, en: 'Ha ha! That is not my sentence!', vi: `${full} · ${gi.why} Đánh tiếp rồi thử lại nhé.` }]);
+          done(ok);
+        }, gb.answer);
+        return;
+      }
       if (gi) {
         const order = [0, 1, 2].sort(() => Math.random() - 0.5), full = gi.q.replace('___', gi.options[gi.a]);
         ui.choose({ who: bossName, en: gi.q, vi: 'Khiên ngữ pháp: chọn dạng đúng để phá khiên!' }, order.map((i) => gi.options[i]), (i) => {

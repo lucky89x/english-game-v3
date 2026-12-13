@@ -461,17 +461,17 @@ test('grammar gate items: valid answers, English-only sentences with one blank, 
   assert.equal(grammarFor(6, 1).length, 2); assert.equal(grammarFor(9, 1).length, 2); assert.equal(grammarFor(7, 2).length, 2, 'Unit 2 has grammar since 19/11'); assert.equal(grammarFor(8, 2, 6).length, 6); assert.deepEqual(grammarFor(5, 3), [], 'a grade without grammar has none');
   for (const g of [6, 7, 8, 9]) for (let u = 1; u <= 12; u++) { assert.equal(grammarFor(g, u, 10).length, 10, `(26/11; grades 7 and 9 since 05/12) grade ${g} Unit ${u} has ten sentences`); const n = noteFor(g, u); assert.ok(n && n.name && n.vi.length <= 200 && n.ex.length === 2 && !/[àáảãạăâđêôơư]/i.test(n.ex[0][0] + n.ex[1][0]), `grade ${g} Unit ${u} has a grammar card`); }
 });
-test('review step 3.4: twenty grammar sentences a unit (grade 6 Units 2-11, grade 8 Units 1-12), none twice; the exam sentence question is the same sentence with a wrong form', async () => {
+test('review step 3.4: twenty grammar sentences a unit (grade 6 and grade 8, Units 1-12), none twice; the exam sentence question is the same sentence with a wrong form', async () => {
   const { GRAMMAR_EXTRA } = await import('../src/core/grammar_extra.js'), EX = await import('../src/core/exam.js');
-  const units = [...Array.from({ length: 10 }, (_, i) => `g6_u${String(i + 2).padStart(2, '0')}`), ...Array.from({ length: 12 }, (_, i) => `g8_u${String(i + 1).padStart(2, '0')}`)];
-  assert.deepEqual(Object.keys(GRAMMAR_EXTRA).sort(), [...units].sort(), 'grade 6 Units 1 and 12 wait for a teacher');
+  const units = [...Array.from({ length: 12 }, (_, i) => `g6_u${String(i + 1).padStart(2, '0')}`), ...Array.from({ length: 12 }, (_, i) => `g8_u${String(i + 1).padStart(2, '0')}`)];
+  assert.deepEqual(Object.keys(GRAMMAR_EXTRA).sort(), [...units].sort(), '(13/12, turn 116) grade 6 Units 1 and 12 have their ten more too (the frame of these two units still waits for a teacher to look at)');
   for (const id of units) {
     const list = GRAMMAR[id]; assert.equal(list.length, 20, id); assert.equal(GRAMMAR_EXTRA[id].length, 10, id);
     assert.equal(new Set(list.map((g) => g.q)).size, 20, id + ': no sentence twice'); assert.equal(new Set(list.map((g) => g.q.replace('___', g.options[g.a]))).size, 20, id + ': no finished sentence twice');
     for (const g of GRAMMAR_EXTRA[id]) { assert.equal(g.options.length, 3, g.q); assert.ok(/[.?!]$/.test(g.q), g.q); }
     const spread = [0, 1, 2].map((k) => GRAMMAR_EXTRA[id].filter((g) => g.a === k).length); assert.ok(Math.min(...spread) >= 3, id + ': the right answer is not always the first one');
   }
-  assert.equal(grammarFor(6, 5, 20).length, 20); assert.equal(grammarFor(6, 1, 20).length, 10);
+  assert.equal(grammarFor(6, 5, 20).length, 20); assert.equal(grammarFor(6, 1, 20).length, 20);
   const cards = Array.from({ length: 20 }, (_, i) => ({ id: 'w' + i, word: 'word' + i, vi: 'nghia' + i })), all = Object.values(GRAMMAR).flat();
   for (const [g, u] of [[6, 4], [8, 12], [8, 5]]) {
     const paper = EX.buildExam({ cards, grammar: grammarFor(g, u, 20) }), sent = paper.questions.filter((q) => q.kind === 'sentence'); assert.equal(sent.length, 3);
@@ -2249,7 +2249,7 @@ test('review bug 22 and 23: what a region leaves on the graphics card is freed; 
 test('13/12, "Đợt 1: học cho ra học": the sentence with a gap, the typed word, the sentence put in order, the plan of the daily lesson', async () => {
   const fs = await import('node:fs'), T = await import('../src/core/tasks.js'), { EXAMPLES } = await import('../src/core/examples.js'), G = await import('../src/core/grammar.js'), P = await import('../src/core/progress.js');
   let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-  let gaps = 0, typed = 0;
+  let gaps = 0, typed = 0, hears = 0;
   for (const unit of Object.keys(EXAMPLES)) {
     const data = JSON.parse(fs.readFileSync(new URL(`../data/learning/${unit}.json`, import.meta.url), 'utf8')), pool = data.vocabulary.filter((w) => w.word.length <= 18).map((w) => ({ id: `${unit}:${w.word.toLowerCase()}`, word: w.word, vi: w.vi }));
     for (const c of pool) {
@@ -2266,8 +2266,12 @@ test('13/12, "Đợt 1: học cho ra học": the sentence with a gap, the typed 
     if (five.some((c) => T.hasGap(c, pool))) assert.ok(plan.some((x) => x.form === 'gap'), `${unit}: the lesson asks one sentence with a gap`);
     if (five.some((c) => T.typeable(c.word))) { assert.equal(plan[plan.length - 1].form, 'type'); assert.ok(five.includes(plan[plan.length - 1].card)); }
     assert.ok(plan.slice(0, 5).every((x) => ['mean', 'word', 'gap'].includes(x.form)), `${unit}: with the voice off nothing is asked by ear`);
-    assert.ok(T.lessonPlan(five, { pool, voice: true }).slice(0, 5).some((x) => x.form === 'listen' || x.form === 'gap'));
+    const loud = T.lessonPlan(five, { pool, voice: true }); assert.ok(loud.slice(0, 5).some((x) => x.form === 'listen' || x.form === 'gap' || x.form === 'hear'));
+    // (13/12, turn 116, A2) with the voice on, the third word is heard in its whole sentence when it has one; a sentence with a gap is still asked
+    if (T.hasGap(five[2], pool)) { assert.equal(loud[2].form, 'hear', `${unit}: the third word is heard in a sentence`); hears += 1; }
+    if (five.filter((c) => T.hasGap(c, pool)).length >= 2) assert.ok(loud.some((x) => x.form === 'gap'), `${unit}: a sentence to read too`);
   }
+  assert.ok(hears >= 30, `${hears} of 48 units hear a whole sentence`);
   assert.ok(gaps >= 950, `${gaps} cards can be asked as a sentence with a gap`); assert.ok(typed >= 900, `${typed} cards can be typed`);
   // a lesson reviews: with words met before, no more than three of the five are new, and the due ones come in
   const pool = Array.from({ length: 12 }, (_, i) => ({ id: 'u:w' + i, word: 'word' + 'abcdefghijkl'[i], vi: 'nghĩa ' + i })), words = { 'u:w0': { box: 1, due: 0, right: 2 }, 'u:w1': { box: 0, due: 0, right: 0 }, 'u:w2': { box: 4, due: 99, right: 5 } };
@@ -2328,3 +2332,29 @@ test('13/12, the parent\'s page "Tuần này của con": the counts of a day, th
   const old = { 'a:c': { box: 1, due: 90, seen: 2, right: 1, wrong: 1, firstTry: 1, hints: 0, ms: 3, last: 90 } }; R.record(old, 'a:c', { correct: true, hints: 0, ms: 5 }, 100); assert.equal(old['a:c'].first, undefined); assert.equal(old['a:c'].box, 2);
 });
 
+
+test('13/12, turn 116 (Gói 1): thickets on the open grass of the village; harbour houses face their road; grade 6 Units 1 and 12 have twenty grammar sentences', async () => {
+  const V = await import('../src/core/regions/village.js'), O = await import('../src/core/regions/outer.js'), G = await import('../src/core/grammar.js'), T = await import('../src/core/tasks.js');
+  const RV = L.REGIONS.village;
+  // C5: each thicket stands on walkable grass, off the paths, the yards and the hunting grounds, apart from the others, and is a solid
+  assert.ok(V.THICKETS.length >= 8);
+  for (const [x, z, kind] of V.THICKETS) {
+    assert.ok(['rock', 'log'].includes(kind)); assert.ok(!RV.inWater(x, z) && RV.groundHeight(x, z) > 0.05 && [0, 1.57, 3.14, 4.71].filter((a) => RV.walkable(x + Math.sin(a) * 2.6, z + Math.cos(a) * 2.6, 0.3)).length >= 3, `${x},${z} on dry land, walkable round its middle stone`);
+    assert.ok(RV.pathDistance(x, z) > 4 && !V.inGround(x, z, 4) && !V.inYard(x, z), `${x},${z}: not on a path, a yard or a hunting ground`);
+    assert.ok(RV.lateSolids.some((s) => s.x === x && s.z === z && s.r >= 1), `${x},${z} is a solid`);
+    for (const [x2, z2] of V.THICKETS) if (x2 !== x || z2 !== z) assert.ok(Math.hypot(x - x2, z - z2) > 15, 'thickets are apart');
+  }
+  assert.ok(V.THICKETS.filter(([x]) => x > V.EAST + 20).length >= 4, 'most of them on the Wild Meadow side of the river');
+  // C5: a harbour house near a road turns its front (yaw 0 = +z) to that road; the ring houses no longer tilt at random
+  const RH = L.REGIONS.harbor; let faced = 0;
+  for (const b of O.housesOf('harbor')) {
+    const y = O.roadYaw(b, RH.pathDistance), door = y - (O.FRONT[b.file] || 0), fx = Math.sin(door), fz = Math.cos(door);      // the door, whatever way the model was made
+    if (RH.pathDistance(b.x, b.z) > 14 + b.r) { assert.equal(y, b.yaw); continue; }
+    faced += 1; const ahead = RH.pathDistance(b.x + fx * (b.r + 3), b.z + fz * (b.r + 3)), behind = RH.pathDistance(b.x - fx * (b.r + 3), b.z - fz * (b.r + 3));
+    assert.ok(ahead < behind, `${b.file} at ${b.x},${b.z} looks at the road, not away from it`);
+  }
+  assert.ok(faced >= 12, `${faced} harbour houses stand by a road`);
+  for (const b of O.OUTER.harbor) assert.ok(Math.abs(b.yaw - Math.atan2(-b.x, -b.z)) < 1e-9, 'ring houses face the centre, no random tilt');
+  // A3: grade 6 Units 1 and 12 have twenty sentences, and every gate's last grammar sentence can be put in order
+  for (const id of ['g6_u01', 'g6_u12']) { assert.equal(G.GRAMMAR[id].length, 20); assert.ok(G.GRAMMAR[id].filter((g) => T.buildable(g.q.replace('___', g.options[g.a]))).length >= 18, id); }
+});

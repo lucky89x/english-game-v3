@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import * as L from '../core/layout.js';
 import { restyle } from './foliage.js';
 import { loadTreeModels, instanced, mergeStatic } from './common.js';
-import { NEW_TREES, ORCHARD_TREES, STALLS, EAST, inYard, inGround } from '../core/regions/village.js';
+import { NEW_TREES, ORCHARD_TREES, STALLS, EAST, inYard, inGround, THICKETS } from '../core/regions/village.js';
 
 const FILES = ['tree_birch', 'tree_apple', 'bush_red_berries', 'bush_white_flowers', 'grass_daisies', 'grass_buttercups', 'grass_lavender', 'grass_meadow', 'grass_dense', 'fern_lush', 'fern_upright', 'dandelion', 'wild_herb', 'clover_patch',
   'pumpkin', 'corn_plant_ripe', 'cabbage', 'apple_pile', 'apple_basket', 'apple_crate', 'corn_crate', 'orange_basket'];
@@ -51,6 +51,19 @@ export async function buildPlants(load, region = 'village') {
   for (const z of [26.5, 30.2, 33.9]) for (const dx of [-0.9, 0, 0.9]) put('corn_plant_ripe', -18.8 + dx + rnd() * 0.15, z + (rnd() - 0.5) * 0.3, 1.2 + rnd() * 0.2, rnd() * 6.28);      // (29/11) the corn grows in the soil of the east beds, not in a row on the grass
   // the orchard: windfall apples under the trees, a basket and a crate by the gate
   ORCHARD_TREES.forEach(([x, z], i) => { for (let k = 0; k < 2; k++) put('apple_pile', x + 1.3 * Math.cos(i * 2 + k * 3), z + 1.3 * Math.sin(i * 2 + k * 3), 1.5, rnd() * 6.28); });
+  // (13/12, turn 116, C5) the thickets on the open grass: bushes in a loose ring round the middle stone or log, ferns and flowers at their feet.
+  // A random source of their own, so every plant placed above keeps its spot
+  { const r2 = mulberry32(131216), fine = (x, z) => R.walkable(x, z, 0.3) && !R.inWater(x, z) && R.pathDistance(x, z) > 1.3 && !inGround(x, z, 1) && !inYard(x, z);
+    for (const [cx, cz] of THICKETS) {
+      const a0 = r2() * 6.28, nb = 4 + Math.floor(r2() * 2);
+      for (let i = 0; i < nb; i++) { const a = a0 + i * (5.2 / nb) + r2() * 0.4, d = 2.0 + r2() * 1.1, x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d; if (fine(x, z)) put(i % 3 === 2 ? 'bush_white_flowers' : 'bush_red_berries', x, z, 1.2 + r2() * 0.5, r2() * 6.28); }
+      for (let i = 0; i < 7; i++) { const a = r2() * 6.28, d = 1.4 + r2() * 3.4, x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d; if (fine(x, z)) put(['fern_lush', 'fern_upright', 'grass_lavender', 'wild_herb', 'grass_daisies'][i % 5], x, z, 1.3 + r2() * 0.4, r2() * 6.28); }
+    }
+    // the middle of each thicket: a low cluster of stones or a fallen log (its solid is in the region's lateSolids, r 1.1)
+    const mids = {}; for (const f of ['nat_rock_cluster_v01', 'nat_log_v01']) { try { mids[f] = await load(f); } catch (e) { /* missing: bushes only */ } }
+    const mg = new THREE.Group(); mg.name = 'thickets';
+    for (const [x, z, kind] of THICKETS) { const f = kind === 'log' ? 'nat_log_v01' : 'nat_rock_cluster_v01'; if (!mids[f]) continue; const m = mids[f].clone(true); m.position.set(x, R.groundHeight(x, z) - 0.08, z); m.rotation.y = r2() * 6.28; m.scale.setScalar(kind === 'log' ? 1.05 : 0.8); m.traverse((c) => { if (c.isMesh) c.castShadow = c.receiveShadow = true; }); mg.add(m); }
+    root.add(mg); }
   put('apple_basket', 38.4 + EAST, 14.4, 1.5, 0.6); put('apple_crate', 40.6 + EAST, 14.8, 1.5, -0.4); put('apple_basket', 33.6 + EAST, 8.2, 1.4, 1.2);
   // by the fruit and vegetable stall
   const sp = STALLS.produce; put('corn_crate', sp.x - 0.3, sp.z - 2.7, 1.5, 0.3); put('apple_crate', sp.x - 0.2, sp.z + 2.7, 1.5, -0.2); put('orange_basket', sp.x - 1.6, sp.z + 2.9, 1.4, 0.8);

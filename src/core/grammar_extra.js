@@ -3,6 +3,30 @@
 // Same shape and same rules as grammar.js and grammar_units.js: original sentences, one ___, three options, a = index of the
 // right one, why = one Vietnamese line. About half of each unit speaks of the unit's topic and half of its land.
 export const GRAMMAR_EXTRA = {
+  g6_u01: [            // (13/12, lượt 116) present simple / present continuous, adverbs of frequency (My New School · Village): Unit 1 had 10, now 20
+    { q: 'Nam ___ his new uniform today because it is the first day of school.', options: ['wears', 'is wearing', 'wear'], a: 1, why: 'today, việc đang diễn ra hôm nay → am/is/are + V-ing.' },
+    { q: 'Our school ___ at seven o\'clock every morning.', options: ['starts', 'is starting', 'start'], a: 0, why: 'every morning → hiện tại đơn; school (it) thêm -s.' },
+    { q: 'What ___ you doing now? I am reading a book.', options: ['do', 'are', 'does'], a: 1, why: 'now + doing → hiện tại tiếp diễn: What are you doing?' },
+    { q: 'Mai and Lan ___ their bikes to school on sunny days.', options: ['are riding', 'rides', 'ride'], a: 2, why: 'on sunny days (thói quen) → hiện tại đơn; Mai and Lan (they) không thêm -s.' },
+    { q: 'Look! Our teacher ___ a new lesson on the board.', options: ['writes', 'write', 'is writing'], a: 2, why: 'Look! → việc đang xảy ra: is + V-ing.' },
+    { q: 'My best friend ___ late for class: she always comes early.', options: ['is never', 'never is', 'are never'], a: 0, why: 'trạng từ tần suất đứng SAU động từ to be: is never.' },
+    { q: '___ your school have a big library?', options: ['Do', 'Does', 'Is'], a: 1, why: 'câu hỏi hiện tại đơn với school (it) → Does + V nguyên mẫu.' },
+    { q: 'Shh! The students ___ a test in the next room.', options: ['are doing', 'do', 'does'], a: 0, why: 'Shh! → việc đang diễn ra: are + V-ing.' },
+    { q: 'I always ___ my school bag the night before.', options: ['am packing', 'packs', 'pack'], a: 2, why: 'always (trạng từ tần suất) → hiện tại đơn; I + V nguyên mẫu.' },
+    { q: 'Right now, Phong ___ lunch in the school canteen.', options: ['has', 'is having', 'have'], a: 1, why: 'right now → hiện tại tiếp diễn: is having.' },
+  ],
+  g6_u12: [            // (13/12, lượt 116) could / can, superlative adjectives (Robots · Dream Kingdom): Unit 12 had 10, now 20
+    { q: 'My grandfather ___ swim very well when he was ten.', options: ['could', 'can', 'cans'], a: 0, why: 'when he was ten (quá khứ) → could + V: đã có thể làm.' },
+    { q: 'Today some robots ___ talk to people, but in the past they couldn\'t.', options: ['could', 'can', 'can to'], a: 1, why: 'today → can + V nguyên mẫu (không có to).' },
+    { q: 'This is the ___ robot in the show: it is only ten centimetres tall.', options: ['smallest', 'smaller', 'most small'], a: 0, why: 'so sánh nhất của tính từ ngắn: the + small + est.' },
+    { q: '___ the first robots walk up the stairs? No, they couldn\'t.', options: ['Can', 'Did', 'Could'], a: 2, why: 'câu trả lời couldn\'t → hỏi về quá khứ: Could + chủ ngữ + V?' },
+    { q: 'Of all the robots in the factory, Robo works the ___.', options: ['harder', 'most hard', 'hardest'], a: 2, why: 'of all (so với tất cả) → so sánh nhất: the hardest.' },
+    { q: 'Last year my little sister ___ ride a bike, but now she can.', options: ['can\'t', 'couldn\'t', 'doesn\'t'], a: 1, why: 'last year → quá khứ: couldn\'t + V (không thể làm).' },
+    { q: 'That was the ___ day of my life: I met a real robot!', options: ['most exciting', 'excitingest', 'more exciting'], a: 0, why: 'tính từ dài (exciting) → the most + tính từ.' },
+    { q: 'Our robot ___ understand English and Vietnamese now.', options: ['could', 'cans', 'can'], a: 2, why: 'now → can; can không thêm -s.' },
+    { q: 'Mount Everest is the ___ mountain in the world.', options: ['higher', 'most high', 'highest'], a: 2, why: 'in the world → so sánh nhất: the highest.' },
+    { q: 'Which robot is the ___ of the three for our kitchen?', options: ['better', 'best', 'goodest'], a: 1, why: 'of the three → so sánh nhất; good → the best (bất quy tắc).' },
+  ],
   g6_u02: [            // there is / there are, prepositions of place, possessive 's (My House · Sunny Harbour)
     { q: 'There ___ two pillows on my bed.', options: ['are', 'is', 'be'], a: 0, why: 'two pillows (số nhiều) → there are.' },
     { q: "There ___ a big wardrobe in my parents' room.", options: ['are', 'is', 'am'], a: 1, why: 'a wardrobe (số ít) → there is.' },

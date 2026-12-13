@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as L from '../core/layout.js';
 import { ORCHARD_TREES, ORCHARD_H, ORCHARD_R, GATE, SOUTH, FIRE_SCALE, TENT_SCALE, BEN_MARKET, EAST } from '../core/regions/village.js';
-import { at, std, windy, label, bake, leafyGeo, lampPost, prop, bunting, smoke, signs, lantern, loadTreeModels } from './common.js';
+import { at, std, windy, label, bake, leafyGeo, lampPost, prop, bunting, smoke, signs, lantern, loadTreeModels, peekAll } from './common.js';
 
 // ------------------------------------------------------------------ village landmarks
 export const MARKET_JARS = BEN_MARKET.jars;      // (24/11) at the campfire in the south
@@ -188,7 +188,7 @@ export async function villageExtras(add, loadModel, shadowed) {
     const o = new THREE.Group(); o.userData.update = (t) => { for (const [i, x] of mats.entries()) x.emissiveIntensity = lo + (hi - lo) * (0.5 + 0.5 * Math.sin(t * speed + i * 1.7)); }; return o;
   };
   const [gardenM, fountainM, fireM, boatM, appleM, orangeM] = await Promise.all(['prop_vegetable_garden_v01', 'prop_plaza_fountain_v01', 'prop_campfire_v01', 'prop_boat_v01', 'prop_apple_v01', 'prop_orange_v01'].map(tryModel));
-  const still = new THREE.Group(); for (const g of [marketStall(), dock(!!boatM), farm(!!gardenM)]) still.add(g);      // the well in the square was removed (17/11): it blocked the main road
+  const still = new THREE.Group(); for (const g of [peekAll(marketStall()), dock(!!boatM), farm(!!gardenM)]) still.add(g);      // (13/12, turn 116, D4) the camera no longer looks out from under the market awning      // the well in the square was removed (17/11): it blocked the main road
   add(jarRow()); const treeM = await loadTreeModels(loadModel); add(orchard(ORCHARD_TREES, appleM && orangeM ? { Apple: appleM, Orange: orangeM } : null, treeM.oakg ? [treeM.oakg[0], treeM.oakg[1]] : null));
   if (boatM) { const bg = new THREE.Group(); const x0 = L.riverX(18) - L.riverHalf(18) + 1.2; bg.add(setup(boatM, x0 + 1.6, 15.2, 0.25, 0.9, 0)); bg.children[0].position.y = L.WATER_LEVEL - 0.3; add(bake(bg)); }      // (12/12) the little moored boat lies north of the dock now: at z 20.2 the fishing rowboat came to rest on top of it
   if (gardenM) {      // nine raised vegetable beds on the farm, three rows of three

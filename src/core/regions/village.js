@@ -71,6 +71,10 @@ export const MARKET_ROW = [
 /** (24/11) the new birch and apple trees from the user's plant pack, scattered round the outside of the village (x, z); each is solid (lateSolids). */
 const NEW_TREES_0 = [[55.5, -7],  [-22.5, -40],  [56, 4],  [46, 0],  [13.5, -48],  [-5.5, -47],  [33, 17.5],  [-14, 36.5],  [47, -23],  [32, 32],  [-32, -2.5],  [-14.5, -54],  [4, -55.5],  [11, -25.5],  [27.5, -22],  [-25.5, -53.5],  [-2, 57],  [-5.5, -58],  [39.5, -44],  [38.5, -7.5],  [57, -16],  [51, 12],  [22.5, -54.5],  [-18.5, -24.5],  [69.5, -29.5],  [-28.5, 68.5],  [-79.5, -19.5],  [-16.5, 79],  [-85, 3.5],  [27, -64.5],  [44, -56],  [44.5, -76.5],  [79.5, 34],  [-72, -10.5],  [35.5, -70],  [-2.5, -69],  [7, 65],  [-56.5, -47],  [-86, 18.5],  [71, 56.5],  [64.5, -62.5],  [-25, -86],  [5, -89],  [17, -79],  [-15.5, 70],  [45, 54],  [65, 43.5],  [68.5, 8],  [11, 77],  [-31.5, 56.5],  [46, 65.5],  [64, 19],  [0.5, 86.5],  [69.5, -17.5],  [-2, 66.5],  [68, -53.5],  [76.5, 12.5],  [13, -62.5],  [57.5, -54],  [86, -19],  [27.5, -83.5],  [-80, -34.5],  [-88.5, -17],  [-81, -7.5],  [-63.5, -0.5],  [-67.5, -43.5],  [58, 62],  [48.5, 76],  [-43, -69.5]];
 /** (12/12) only the ones that stand where a wood belongs (treeOk): 69 were scattered over the whole map, some now in the wider river. */
+/** (13/12, turn 116, C5 "Đồng Hoang và bãi cỏ phía tây, nam rộng mà phẳng lì") Thickets on the open grass: a rock or a fallen log in the middle,
+ *  bushes, ferns and wild flowers round it (world/plants.js). The spots are the emptiest grass of the map (no tree within 9 m), off the paths,
+ *  the yards and the hunting grounds: five on the Wild Meadow side of the river, four in the west and south. [x, z, kind of middle]. */
+export const THICKETS = [[82, 10, 'rock'], [58, 1, 'log'], [52, -41, 'rock'], [31, -56, 'rock'], [25, -80, 'log'], [-74, 19, 'rock'], [-65, 37, 'log'], [-38, 76, 'rock'], [-68, -32, 'rock']];
 export const NEW_TREES = NEW_TREES_0.filter(([x, z]) => treeOk(x, z) && !(x > 37 && x < 64 && z > -6 && z < 28) && !(Math.abs(x - 44) < 5 && z > -26 && z < 8));      // nor in the orchard, nor on the meadow path
 /** (12/12) trees planted on purpose inside the village: x, z, model, size, landmark tree (drawn by world/naturefx.js when its file loads). */
 export const PLANTED = [[8, 25, 'oakg', 1.15, 1], [-27, 50.5, 'autumn', 1.1, 1], [-5.5, 14, 'pink', 0.8], [5.5, 14, 'pink', 0.8], [-32.5, 22, 'oakg', 0.95]];
@@ -161,7 +165,7 @@ export default makeRegion({
     ...HOMES.map((h) => P(1.8, h.door, [-40, h.z])),                           // garden paths to the four front doors
     P(2.2, [-40, -14], [-30, -14], [-24, -16], [-24, -22], [-26.1, -26]),       // on to the furniture shop
   ],
-  lateSolids: [{ x: 0, z: 4, r: 3.8 }, ...NEW_TREES.map(([x, z]) => ({ x, z, r: 0.9 })), ...TOWN.map((b) => ({ x: b.x, z: b.z, r: b.r })), ...MARKET_ROW.map((b) => ({ x: b.x, z: b.z, r: b.r })), ...MINI_BUILDINGS.map((b) => ({ x: b.x, z: b.z, r: b.r })),                                      // the plaza fountain (model r 3.7)
+  lateSolids: [{ x: 0, z: 4, r: 3.8 }, ...THICKETS.map(([x, z]) => ({ x, z, r: 1.1 })), ...NEW_TREES.map(([x, z]) => ({ x, z, r: 0.9 })), ...TOWN.map((b) => ({ x: b.x, z: b.z, r: b.r })), ...MARKET_ROW.map((b) => ({ x: b.x, z: b.z, r: b.r })), ...MINI_BUILDINGS.map((b) => ({ x: b.x, z: b.z, r: b.r })),                                      // the plaza fountain (model r 3.7)
     ...HOMES.map((h) => ({ x: h.x, z: h.z, r: 4.4 })), { x: FURNITURE.x, z: FURNITURE.z, r: 4.6 }, ...Object.values(STALLS).map((t) => ({ x: t.x, z: t.z, r: 1.7 })), { x: STALLS.tailor.x - 2.6, z: STALLS.tailor.z - 0.6, r: 0.6 }, { x: STALLS.tailor.x + 2.6, z: STALLS.tailor.z - 0.6, r: 0.6 }],      // homes and the furniture shop (18/11)
   // 18/11 ("the houses are too close together"): Lily's and Anna's houses move further west, each with a garden path
   lateMove: [{ from: [-14.5, -8], to: [-22, -4] }, { from: [-15, 9], to: [-22.5, 12.5] }],

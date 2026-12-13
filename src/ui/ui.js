@@ -17,7 +17,7 @@ export class UI {
     this.gloss = new Map();      // lower-case word or phrase -> Vietnamese (the grade's vocabulary), set by main
     $('dialog').addEventListener('click', (e) => {
       const w = e.target.closest('.w'); if (w) { this.showGloss(w.dataset.w); return; }
-      if (e.target.closest('[data-act="say"]')) { const p = this.pages && this.pages[0]; if (this.input && this.input.say) speak(this.input.say, true, 0.75); else if (p) speak(p.card ? p.card.word : p.en, true); return; }
+      if (e.target.closest('[data-act="say"]')) { const p = this.pages && this.pages[0]; if (this.input && this.input.say) speak(this.input.say, true, 0.75); else if (p) speak(p.say || (p.card ? p.card.word : p.en), true, p.say ? 0.8 : 0.85); return; }
       if (this.input) { this.inputClick(e); return; }
       if (e.target.closest('[data-act="skip"]')) { this.skip(); return; }
       if (e.target.closest('[data-act="why"]')) { this.why(); return; }
@@ -130,7 +130,7 @@ export class UI {
     } else {
       el.innerHTML = `<div class="who">${esc(p.who === 'Ngọc' && this.hero ? this.hero : p.who)}</div>${tools}<div class="en">${this.onPick ? esc(p.en) : this.marked(p.en)}</div>${p.vi ? `<div class="vi">${esc(p.vi)}</div>` : ''}<div class="gl hidden"></div>` +
         (this.onPick ? `<div class="opts">${this.options.map((o, i) => `<button data-i="${i}">${i + 1}. ${esc(o)}</button>`).join('')}</div>` : this.askBar(p));
-      speak(p.en);
+      if (p.say) speak(p.say, true, 0.8); else speak(p.en);      // (13/12, turn 116) a listening question reads its word or sentence, not the question (which used to cut the word off)
     }
     el.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => this.pick(Number(b.dataset.i))));
   }

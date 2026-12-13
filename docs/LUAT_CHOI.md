@@ -113,3 +113,14 @@
 (bc) **(13/12) thanh chiêu và bản đồ nhỏ gọn lại**: ô chiêu chỉ hiện khi đã có chiêu, hoặc đứng trước ô có chiêu, hoặc là MỘT ô trống kế tiếp khi bé có chiêu chưa gắn; ô bình thuốc cũng vậy; thanh mana chỉ hiện khi bé đã học một chiêu. Bản đồ nhỏ: tên không đè nhau (ưu tiên bãi quái đúng cấp của bé, rồi bãi lệch 2 cấp, rồi địa danh gần); chỉ dấu của VIỆC ĐANG LÀM (★ ! ? ♛ ✉ 🏁 🦉) mới bám mép khi ở ngoài tầm; bong bóng chữ là chấm nhỏ.
 
 (bd) **(13/12, anh chốt) hai điều KHÔNG làm**: không thêm dòng "Unit đang học ở trường" (học tuần tự theo map và Unit: Map N = Unit N); hết việc học trong ngày thì dừng ở đó, không có bài học thêm trả một nửa.
+
+(be) **(13/12, lượt 116, Gói 1 mục A2) nghe cả câu**: khi bật giọng đọc, từ thứ ba của bài học hằng ngày (nếu có câu ví dụ) được hỏi bằng tai: máy đọc CẢ CÂU (không hiện chữ), bé chọn từ có trong câu (3 lựa chọn); bấm 🔊 để nghe lại câu. Tắt giọng đọc thì không có dạng này. Câu hỏi nghe (nghe từ, nghe cả câu, nhãn đồ trong nhà) đọc đúng thứ cần nghe chứ không đọc câu hỏi: trang có trường `say` (`ui/ui.js`), trước đây câu hỏi được đọc đè lên từ nên bé không nghe được từ.
+
+(bf) **(13/12, Gói 1 mục A3) xếp câu ở cổng Cú Mèo và khiên trùm**: câu ngữ pháp CUỐI của một cổng Cú Mèo có từ hai câu ngữ pháp trở lên là câu xếp mảnh (đúng thì tính như câu chọn); ở vùng 4–12, cứ hai khiên ngữ pháp của trùm thì có một khiên xếp câu. Lớp 6 Unit 1 và Unit 12 nay có 20 câu ngữ pháp như các Unit khác (thêm 10 câu mỗi Unit trong `core/grammar_extra.js`; khung ngữ pháp hai Unit này vẫn chờ giáo viên xem).
+
+(bg) **(13/12, Gói 1 mục D3, E1) màu mái nhà và nhãn quái**: mọi nhà dựng bằng Blender (`bld_*.glb`) dịu màu: điểm ảnh rực (mái đỏ, mái xanh) mất khoảng 20 % độ rực và một chút độ sáng, tường nhạt, gỗ, đá giữ nguyên (`world/common.js soften`); đo trong ảnh: mái Hội trường từ độ rực 0,68 xuống 0,57. Nhãn cấp trên đầu quái và biển tên bãi quái to hơn khoảng 30 %.
+
+(bh) **(13/12, Gói 1 mục D4) tán cây nhường máy quay rộng hơn**: lá và cành nằm trong 70 % quãng đường từ máy quay tới bé không được vẽ (trước đây chỉ 3,2 m quanh máy quay); áp cho cây thường, cây cổ thụ và nấm khổng lồ ở Rừng, cây hoa anh đào hồng ở Rừng, sạp chợ ở Làng. Máy quay vẫn KHÔNG né tán cây (anh góp ý 17/11: né cây làm chóng mặt).
+
+(bi) **(13/12, Gói 1 mục C5) mở rộng luật (av): ngoài đồng thì thành cụm**: Làng có 9 lùm cây trên các khoảng cỏ trống nhất (5 lùm ở phía Đồng Hoang bên kia sông, 4 lùm ở phía tây, nam), mỗi lùm một cụm đá thấp hoặc một khúc gỗ đổ ở giữa (vật cản), 4–5 bụi cây quanh và dương xỉ, hoa dại dưới chân (`core/regions/village.js THICKETS`, `world/plants.js`); không lùm nào trên lối đi, sân nhà, bãi quái. Nhà ở Cảng và Rừng đứng cách đường dưới 14 m thì quay mặt ra con đường gần nhất (`core/regions/outer.js roadYaw`); nhà vành ngoài không còn lệch ngẫu nhiên ±10°.
+

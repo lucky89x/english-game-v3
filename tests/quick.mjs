@@ -21,6 +21,7 @@ const answerGate = async () => {          // the three words asked before Candy 
 const passCards = async () => { for (let k = 0; k < 8 && await page.isVisible('#dialog .card-w'); k++) { await page.keyboard.press('KeyE'); await wait(220); } };   // "new word" cards come before a question
 const closeDialogs = async () => { for (let k = 0; k < 14 && await page.isVisible('#dialog'); k++) { await page.keyboard.press('KeyE'); await wait(180); } };
 const run = async (name, fn) => { if (only && !only.includes(name)) return; const t = Date.now(); await fn(); console.log(`  [${name}] ${((Date.now() - t) / 1000).toFixed(0)} s`); };
+const buildNow = async () => { for (let n = 0; n < 12; n++) { const d = await ev(() => { const inp = __eq.ui.input; if (!inp || inp.kind !== 'build' || inp.picked.length >= inp.tiles.length) return -1; const want = inp.answer[inp.picked.length], left = inp.tiles.map((t, j) => (t.used ? -1 : j)).filter((j) => j >= 0); return left.findIndex((j) => inp.tiles[j].t === want); }); if (d < 0) break; await page.keyboard.press('Digit' + (d + 1)); } };      // (13/12, turn 116) puts the pieces of the sentence on screen in their right order (Digit keys)
 
 await page.click('#mnew'); await page.fill('#mname', 'Quick'); await page.click('[data-g="8"]'); await page.click('#mgo');
 await page.waitForFunction(() => __eq.started, null, { timeout: 90000 }); await page.evaluate(() => { __eq.voiceDisable(true); __eq.friendsStay = true; });      // headless Chromium has no speech service: the reading check is tested in its own group
@@ -100,8 +101,13 @@ await run('owl', async () => {
   { const t = await page.textContent('#dialog'), okG = t.includes('ngữ pháp'); check(okG, 'Gate 15 announces grammar questions'); if (!okG) console.log('  owl said:', JSON.stringify(t.slice(0, 200)), JSON.stringify(await ev(() => ({ grade: __eq.profile.grade, name: __eq.profile.name, region: __eq.profile.region, land: __eq.region, level: __eq.profile.stats.level, gates: __eq.profile.gates, card: (__eq.chests.api.cards()[0] || {}).id, pos: [__eq.player.pos.x, __eq.player.pos.z] })))); }
   await page.keyboard.press('KeyE'); await wait(300);
   let grammar = 0; const seenQ = [];
+  let built = 0;
   for (let n = 0; n < 7; n++) {
     await passCards();
+    if (await ev(() => !!(__eq.ui.input && __eq.ui.input.kind === 'build'))) {      // (13/12, turn 116, A3) the last grammar question of the gate is a sentence to put in order
+      const b0 = await ev(() => document.querySelector('#dialog .en').textContent); await buildNow(); await wait(200); await page.keyboard.press('Enter'); grammar += 1; built += 1; seenQ.push('build: ' + b0);
+      await page.waitForFunction(() => !__eq.ui.input, null, { timeout: 20000 }).catch(() => {}); await wait(300); continue;
+    }
     const pick = await ev(async () => {
       const en = document.querySelector('#dialog .en').textContent, vi = ((document.querySelector('#dialog .vi') || {}).textContent || '').trim(), cards = [...__eq.chests.api.cards(), ...Object.keys(__eq.profile.words).map(__eq.cardOf).filter(Boolean)], m = /"(.+)" mean/.exec(en);
       if (en.includes('___')) { const G = await import('./src/core/grammar.js'); const g = G.GRAMMAR.g8_u01.find((x) => x.q === en); return { i: __eq.ui.options.indexOf(g.options[g.a]), g: 1, en }; }
@@ -112,7 +118,7 @@ await run('owl', async () => {
     grammar += pick.g; seenQ.push(pick.en); await page.keyboard.press('Digit' + (pick.i + 1));
     await page.waitForFunction((b) => { const e = document.querySelector('#dialog .en'); return !e || e.textContent !== b; }, before, { timeout: 20000 }).catch(() => {}); await wait(200);      // the next question must be on screen before it is read (a slow machine could read the old one: one full run of two failed here)
   }
-  check(grammar === 2, 'Two grammar questions (Unit 1 grade 8: verb + V-ing)'); if (grammar !== 2) console.log('  owl asked:', JSON.stringify(seenQ), '| now:', JSON.stringify((await page.textContent('#dialog')).slice(0, 160)));
+  check(grammar === 2 && built === 1, 'Two grammar questions (Unit 1 grade 8: verb + V-ing), the second one a sentence put in order'); if (grammar !== 2) console.log('  owl asked:', JSON.stringify(seenQ), '| now:', JSON.stringify((await page.textContent('#dialog')).slice(0, 160)));
   check(await ev(() => __eq.profile.gates[15] && __eq.profile.stats.level >= 15 && __eq.profile.skills.grammar.attempts === 2) && (await page.textContent('#dialog')).includes('Wonderful'), '7 of 7: gate 15 passes, grammar counted');
   await closeDialogs();
 });
@@ -431,6 +437,9 @@ const solve = () => ev(async () => {          // the right option of the questio
     const X = await import('./src/core/examples.js'), c = cards.find((x) => X.exampleOf(x.id) === en && opts.includes(x.word)); return c ? opts.indexOf(c.word) : -1; }      // (13/12) a word's example sentence with the word taken out
   const mean = /What does "(.+)" mean/.exec(en); if (mean) { const c = cards.find((x) => x.word === mean[1] && opts.includes(x.vi)); return c ? opts.indexOf(c.vi) : -1; }
   const word = /Which word means "(.+)"\?/.exec(en); if (word) { const c = cards.find((x) => x.vi === word[1] && opts.includes(x.word)); return c ? opts.indexOf(c.word) : -1; }
+  const say = (__eq.ui.pages && __eq.ui.pages[0] && __eq.ui.pages[0].say) || '';      // (13/12, turn 116) listening questions: what is read aloud is on the page as `say`
+  if (/Listen to the sentence/.test(en)) return opts.findIndex((o) => new RegExp(`\\b${o.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(say));
+  if (/Listen! Which word did you hear/.test(en)) return opts.indexOf(say);
   return -1;
 });
 const talkThrough = async (max = 70) => {      // pages with E, questions with their right answer, any other choice with its first option, until the talk closes
@@ -444,6 +453,7 @@ const talkThrough = async (max = 70) => {      // pages with E, questions with t
       await wait(200); asked += 1; forms[form] = (forms[form] || 0) + 1; await page.keyboard.press('Enter');
       await page.waitForFunction((b) => { const d = document.querySelector('#dialog'), e = document.querySelector('#dialog .en'); return !d || d.classList.contains('hidden') || !e || e.textContent !== b || !__eq.ui.input; }, before, { timeout: 15000 }).catch(() => {}); await wait(150); continue;
     }
+    if (choice && /🔊 Listen/.test(before)) { const k = /sentence/.test(before) ? 'hear' : 'listen'; forms[k] = (forms[k] || 0) + 1; forms.said = (forms.said || []).concat([await ev(async () => { const S = await import('./src/ui/speech.js'); return [S.lastSaid(), S.clean((__eq.ui.pages[0] || {}).say || '')]; })]); }
     if (choice && i >= 0) asked += 1; else if (choice && !/Shall we learn/.test(before)) unknown += 1;
     await page.keyboard.press(choice ? 'Digit' + (Math.max(0, i) + 1) : 'KeyE');
     await page.waitForFunction((b) => { const d = document.querySelector('#dialog'), e = document.querySelector('#dialog .en'); return !d || d.classList.contains('hidden') || !e || e.textContent !== b; }, before, { timeout: 15000 }).catch(() => {}); await wait(150);
@@ -521,6 +531,15 @@ await run('sam', async () => {           // (13/12, "học tập qua làm nhiệ
   const again = await ev(() => (document.querySelector('#dialog .opts') ? (__eq.ui.options || []).slice() : []));
   check(!again.some((o) => o.startsWith("Today's lesson")), `The same day Sam does not offer the lesson again [${again.join(' | ') || 'his usual words'}]`);
   if (again.length) { await page.keyboard.press('Digit' + again.length); await wait(400); } await closeDialogs();
+  // (13/12, turn 116, A2) the lesson again with the voice ON: one word is heard in its whole sentence, and what is read aloud is the word or the
+  // sentence itself (the question used to be read over it). The tests are silent (no speechSynthesis under webdriver): ui/speech.js lastSaid() tells what would be read.
+  { await ev(async () => { (await import('./src/ui/speech.js')).setVoice(true); delete __eq.profile.lessonDay.harbor; });
+    await toSam(); await page.keyboard.press('KeyE'); await page.waitForFunction(() => !!document.querySelector('#dialog .opts'), null, { timeout: 30000 }).catch(() => {});
+    const o2 = await ev(() => (__eq.ui.options || []).slice()); await page.keyboard.press('Digit' + (o2.findIndex((o) => o.startsWith("Today's lesson")) + 1)); await wait(400);
+    const t2 = await talkThrough(); await ev(async () => { (await import('./src/ui/speech.js')).setVoice(false); });
+    const said = t2.forms.said || [], heardRight = said.length > 0 && said.every(([last, want]) => want && last === want);
+    check(t2.asked === 9 && t2.unknown === 0 && !t2.open && (t2.forms.hear || 0) + (t2.forms.listen || 0) >= 1 && heardRight, `With the voice on, the lesson asks by ear and reads the word or the sentence itself, not the question (${t2.asked} answered, forms ${JSON.stringify({ hear: t2.forms.hear || 0, listen: t2.forms.listen || 0, type: t2.forms.type || 0 })}, read aloud ${JSON.stringify(said).slice(0, 160)})`);
+    await closeDialogs(); }
   // (13/12, turn 115) the typing form on its own: letters that open panels elsewhere (O map, U wardrobe, P pets, V bag) are letters here; a wrong word gets a second try with the first letters given
   await ev(() => { window.__typed = null; __eq.ui.type({ who: 'Test', en: 'Type the English word.', vi: '' }, { word: 'school bag', open: 0 }, (t) => { window.__typed = t; }); }); await wait(300);
   for (const k of ['KeyO', 'KeyU', 'KeyP', 'KeyV']) { await page.keyboard.press(k); await wait(120); }

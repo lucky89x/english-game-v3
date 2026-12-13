@@ -90,7 +90,7 @@ export class Wild {
     // (24/11) a floating sign over the middle of every hunting ground: its name, its level, one kind of monster only
     this.signs = [];
     for (const [region, list] of Object.entries(ZONES)) for (const z of list) {
-      const def = MONSTERS[z.kind], sp = label(`${z.icon} ${z.vi}\nLv ${def.level}${def.elite ? ' · tinh anh' : ''}`, { size: 30, scale: 1.1 }); sp.position.set(z.x, L.REGIONS[region].groundHeight(z.x, z.z) + 4.6, z.z); sp.renderOrder = 7; sp.userData.region = region; sp.visible = false; this.root.add(sp); this.signs.push(sp);
+      const def = MONSTERS[z.kind], sp = label(`${z.icon} ${z.vi}\nLv ${def.level}${def.elite ? ' · tinh anh' : ''}`, { size: 30, scale: 1.43 }); sp.position.set(z.x, L.REGIONS[region].groundHeight(z.x, z.z) + 4.9, z.z); sp.renderOrder = 7; sp.userData.region = region; sp.visible = false; this.root.add(sp); this.signs.push(sp);
     }
     // sword slash arc shown for a moment in front of Ngọc
     this.slash = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.09, 6, 20, Math.PI * 0.9), new THREE.MeshBasicMaterial({ color: 0xfff2a0, transparent: true, opacity: 0.9, depthWrite: false })); this.slash.rotation.x = Math.PI / 2; this.slash.visible = false; api.scene.add(this.slash);
@@ -178,7 +178,8 @@ export class Wild {
   /** (24/11) the level of a monster over its health bar (cached textures: one per level). */
   tagLevel(m) {
     const lv = m.boss ? m.def.level + 1 : m.def.level; LVTEX[lv] = LVTEX[lv] || label(`Lv ${lv}`, { size: 34, color: '#fff6dc', bg: 'rgba(58,36,16,0.85)', scale: 1 }).material.map;
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: LVTEX[lv], depthTest: false, transparent: true })); sp.scale.set(0.44, 0.24, 1); sp.position.set(0, m.bar.position.y + 0.26, 0); sp.renderOrder = 7; m.g.add(sp); m.lvTag = sp;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: LVTEX[lv], depthTest: false, transparent: true })); sp.scale.set(0.57, 0.31, 1); sp.position.set(0, m.bar.position.y + 0.3, 0);      // (13/12, turn 116, E1) a third bigger: too small to read on a laptop screen
+    sp.renderOrder = 7; m.g.add(sp); m.lvTag = sp;
   }
   /** The region's fighting content is on: always in the village; the forest after the crystal quest (last chapter of Map 1); the harbor once Map 2 is open. */
   on(region, p) { return region === 'village' || region === 'forest' || isLand(region) || !!(p && p.flags.map2); }      // (24/11) the forest is only reached at level 10, so its monsters are always awake

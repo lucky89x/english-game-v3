@@ -25,7 +25,11 @@ export function stop() { const s = synth(); if (s) s.cancel(); }
 export const clean = (text) => String(text).replace(/_+/g, ', ').replace(/[★✉●▸…]/g, ' ').replace(/\s*,\s*,/g, ',').replace(/\s+/g, ' ').trim();
 /** (29/11) Reads a line and calls next() when it has been read (or at once when reading aloud is off), so the next question does not
  *  cut the line off half way ("the sentence is read again too fast"). A timer stands in when the browser never says it has finished. */
+/** (13/12, turn 116) The last line the game asked to read aloud (also when the browser stays silent, as in the automatic tests). */
+let said = '';
+export const lastSaid = () => said;
 export function speakThen(text, next, force = true) {
+  if ((on || force) && text) said = clean(text);
   const s = synth(); if (!s || (!on && !force) || !text) { next(); return; }
   let done = false; const go = () => { if (done) return; done = true; clearTimeout(timer); next(); };
   const timer = setTimeout(go, Math.min(7000, 900 + clean(text).length * 85 / paceOf().k));
@@ -35,6 +39,7 @@ export function speakThen(text, next, force = true) {
 }
 /** Reads English text aloud. force: read even when reading aloud is off (the 🔊 buttons). */
 export function speak(text, force = false, rate = 0.85) {
+  if ((on || force) && text) said = clean(text);
   const s = synth(); if (!s || (!on && !force) || !text) return;
   s.cancel(); voice = voice || pickVoice();
   const u = new SpeechSynthesisUtterance(clean(text)); u.lang = 'en-US'; u.rate = Math.max(0.5, rate * paceOf().k); if (voice) u.voice = voice;

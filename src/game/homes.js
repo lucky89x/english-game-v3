@@ -8,7 +8,7 @@ import { HOMES, FURNITURE, STALLS, TOWN, MARKET_ROW } from '../core/regions/vill
 import { home, owners } from '../core/rules.js';
 import { house, gardenOf, bedOffset, flowerOffset, PLOT } from '../core/house.js';
 import { farm, stageOf, eggsReady, pigSize, pigGrown } from '../core/farm.js';
-import { label, bake } from '../world/common.js';
+import { label, bake, peekAll } from '../world/common.js';
 import { buildPlants } from '../world/plants.js';
 import { hangSign } from '../world/village.js';
 import { campStall } from '../world/stall.js';
@@ -208,7 +208,7 @@ export class Homes {
     await place('bld_shop_orange_v02', FURNITURE.x, FURNITURE.z, Math.PI / 2, 1.3, [0.92, 1.05, 1.12]);
     still.add(hangSign('FURNITURE', 'Beds · Tables · Garden', FURNITURE.door[0] - 0.3, gh(FURNITURE.door[0], FURNITURE.door[1]) + 4.9, FURNITURE.door[1], Math.PI / 2));
     for (const b of [...TOWN, ...MARKET_ROW]) {      // (24/11) the user's new buildings and stalls
-      try { await place(b.file, b.x, b.z, b.yaw, b.scale);
+      try { const bm = await place(b.file, b.x, b.z, b.yaw, b.scale); if (b.file.startsWith('stall')) peekAll(bm);      // (13/12, turn 116, D4) market stalls: their awnings clear around the camera
         if (b.name) { const n = label(b.name, { size: 28, scale: 0.8 }); n.position.set(b.x, gh(b.x, b.z) + (b.file.startsWith('stall') ? 4.3 : b.file === 'bld_quest_tower' ? 9.0 : 7.4) * (b.scale > 1.25 ? 1 : 0.95), b.z); this.root.add(n); }
       } catch (e) { /* the file is missing: the village goes on without it */ }
     }

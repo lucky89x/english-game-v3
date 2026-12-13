@@ -91,14 +91,16 @@ export function lessonCards(pool, words, due, rnd = Math.random, n = LESSON_WORD
 /** The form of each question of the lesson, and one more at the end: a word of the five that the child TYPES.
  *  New words are met in the easy forms first (meaning, the sentence it fits); a word the child already knows is asked in the sentence form
  *  or by ear. opts: { known(card) -> bool, voice: bool, pool: the unit's cards }.
- *  Returns [{ card, form }] with form: 'mean' | 'word' | 'listen' | 'gap' | 'type'. */
+ *  (13/12, turn 116, A2) with the voice on, the third word is heard in its whole SENTENCE ('hear'): the sentence is read, the child picks the word.
+ *  Returns [{ card, form }] with form: 'mean' | 'word' | 'listen' | 'hear' | 'gap' | 'type'. */
 export function lessonPlan(five, { known = () => false, voice = false, pool = five } = {}) {
   const plan = five.map((card, n) => {
     const gap = hasGap(card, pool);
+    if (gap && voice && n === 2) return { card, form: 'hear' };
     if (gap && (known(card) || n % 2 === 1)) return { card, form: 'gap' };
     return { card, form: n % 4 === 0 ? 'mean' : voice ? 'listen' : 'word' };
   });
-  if (!plan.some((p) => p.form === 'gap')) { const k = five.findIndex((c) => hasGap(c, pool)); if (k >= 0) plan[k] = { card: five[k], form: 'gap' }; }
+  if (!plan.some((p) => p.form === 'gap')) { const k = five.findIndex((c, i) => plan[i].form !== 'hear' && hasGap(c, pool)); if (k >= 0) plan[k] = { card: five[k], form: 'gap' }; }      // the heard sentence stays heard; another word is read in its sentence
   const can = five.filter((c) => typeable(c.word)), last = can.find(known) || can[0];      // the typed word: one the child knew before, else the first of the lesson
   if (last) plan.push({ card: last, form: 'type' });
   return plan;

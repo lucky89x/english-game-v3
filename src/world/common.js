@@ -67,15 +67,45 @@ export function paint(mat, mode = 'wall') {
   mat.customProgramCacheKey = () => key() + '|paint:' + mode + (PAINT.on ? 1 : 0);
   return mat;
 }
+/** (13/12, turn 116, D3 "mái nhà Làng chói") The houses built in Blender (bld_*.glb) were painted in pure primaries: a bright red roof
+ *  next to a bright blue one. Strongly saturated texels lose about a fifth of their colour and a little brightness; pale walls, wood
+ *  and stone (low saturation) are left as they are. Applied once per material when the model is loaded (main.js prepModel). */
+const SOFT = new WeakSet();
+export function soften(mat, amount = 0.2) {
+  if (!mat || SOFT.has(mat)) return mat; SOFT.add(mat);
+  // many places clone a house's material to tint it (game/homes.js, world/harbor.js, world/lands.js…): three.js does not copy onBeforeCompile,
+  // so the clone is softened too, here, instead of at each of those places
+  mat.clone = function () { const c = Object.getPrototypeOf(this).clone.call(this); delete c.clone; return soften(c, amount); };
+  const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
+  mat.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { float sMx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), sMn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+        float sK = smoothstep(0.55, 0.9, sMx > 0.001 ? (sMx - sMn) / sMx : 0.0) * ${amount.toFixed(3)};
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), sK) * (1.0 - sK * 0.3); }
+`);
+  };
+  mat.customProgramCacheKey = () => key() + '|soft' + amount;
+  return mat;
+}
 export const std = (o = {}) => paint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, ...o }));
 /**
  * (01/12, review bug 19) Leaves must not hide the hero. PEEK is the hero's chest in VIEW space (main.js sets it every frame; a zero
  * vector switches the effect off). A tree material that went through `peek` drops the fragments that lie between the camera and the
  * hero: inside a cone that is as wide as the hero's surroundings at the hero and narrows towards the camera, and everything nearer
  * than a few steps to the camera (the camera inside a crown). The edge is dithered. The shadow pass is untouched: the tree keeps its shadow.
+ * (13/12, turn 116, D4) "a few steps" is now the nearer 70 % of the way to the hero (it was 3.2 m): the camera stood inside crowns 4-8 m away.
  */
 export const PEEK = { value: new THREE.Vector3() };
+const PEEKED = new WeakSet();
+/** (13/12, turn 116, D4) peek() on every lit material of a model or group that is not a tree from buildTrees: the big landmarks the camera
+ *  sits inside (the ancient tree and the giant mushrooms of the forest, the market awnings of the village). */
+export function peekAll(obj) {
+  obj.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial)) peek(m); });
+  return obj;
+}
 export function peek(mat) {
+  if (PEEKED.has(mat)) return mat; PEEKED.add(mat);
   const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
   mat.customProgramCacheKey = () => key() + '|peek';
   mat.onBeforeCompile = (sh, r) => {
@@ -90,7 +120,7 @@ void main() {
     if (peekAlong > 0.0 && peekAlong < peekLen - 1.2) {
       float peekOff = length(peekAt - peekDir * peekAlong);
       if (peekOff < (1.9 + 0.5 * peekNoise) * peekAlong / peekLen) discard;
-      if (length(peekAt) < min(3.2, peekLen - 1.2) * (0.8 + 0.2 * peekNoise)) discard;
+      if (length(peekAt) < max(min(peekLen * 0.7, peekLen - 2.5), min(3.2, peekLen - 1.2)) * (0.8 + 0.2 * peekNoise)) discard;
     }
   }
 `);
