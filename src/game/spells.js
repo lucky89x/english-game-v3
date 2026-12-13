@@ -82,7 +82,7 @@ export class Spells {
     const hit = (m, o = {}) => { if (o.burn) this.flameOn(m, o.burn); return wild.damage(m, dmg * (o.k || 1), el, { spell: true, ...o }); };
     const near = (at, r) => targets().filter((m) => Math.hypot(m.x - at.x, m.z - at.z) < r + m.def.size * 0.3);
     this.scope = { id, ctx: { here, yaw, fwd, tgt, el, player, y: (x, z) => this.y(x, z) } }; if (this.hidden()) this.emit('cast');      // (06/12, lượt 109) the library's picture of this spell
-    this.runes(here, el, n.type === 'ultimate' ? 4.5 : n.type === 'aoe' ? 2.6 : 1.7);
+    this.runes(here, el, n.type === 'ultimate' ? 2.8 : n.type === 'aoe' ? 1.8 : 1.7);      // (12/12, "độ rộng của skill aoe bé lại đi, to quá") the area spells and the ultimates are about 0.6 of their width: the circle, the reach and the pictures
     // (30/11) bolts of a storm: a ring marks the monster a moment before its bolt lands (the bolt and its damage come when they always did)
     const rain = (count, t0, gap, r, o) => { for (let k = 0; k < count; k++) { let pick = null, spot = null; const live = () => targets().filter((m) => Math.hypot(m.x - player.pos.x, m.z - player.pos.z) < r), any = () => { const list = live(); return list[Math.floor(Math.random() * list.length)] || null; };
       this.later(Math.max(0, t0 + k * gap - 0.32), () => { pick = any(); spot = pick ? null : player.pos.clone().add(new THREE.Vector3(rnd(-r * 0.6, r * 0.6), 0, rnd(-r * 0.6, r * 0.6))); this.mark(pick || spot, 'target', 'thunder', 1.5, 0.55, { spin: 2 }); });
@@ -111,44 +111,44 @@ export class Spells {
       }
       // -------------------------------------------------------------- area
       case 'meteor': {
-        const c = tgt ? new THREE.Vector3(tgt.x, 0, tgt.z) : here.clone().addScaledVector(fwd, 6); [[0, 0], [1.7, 0.9], [-1.3, 1.5]].forEach(([dx, dz], k) => this.mark(c.clone().add(new THREE.Vector3(dx, 0, dz)), 'target', 'fire', 2.3, 0.62 + k * 0.22, { spin: 0.7, mid: 0xff8a3a, deep: 0xff2a1a, hold: 0.85 }));
-        [[0, 0], [1.7, 0.9], [-1.3, 1.5]].forEach(([dx, dz], k) => this.later(0.1 + k * 0.22, () => { const at = c.clone().add(new THREE.Vector3(dx, 0, dz)); this.meteor(at, () => { for (const m of near(at, 2.5)) hit(m, { k: 0.75, burn: 2 }); this.explode(at, el, 2.6); sfx('boom'); }); }));
+        const c = tgt ? new THREE.Vector3(tgt.x, 0, tgt.z) : here.clone().addScaledVector(fwd, 6); [[0, 0], [1.3, 0.7], [-1.0, 1.2]].forEach(([dx, dz], k) => this.mark(c.clone().add(new THREE.Vector3(dx, 0, dz)), 'target', 'fire', 1.8, 0.62 + k * 0.22, { spin: 0.7, mid: 0xff8a3a, deep: 0xff2a1a, hold: 0.85 }));
+        [[0, 0], [1.3, 0.7], [-1.0, 1.2]].forEach(([dx, dz], k) => this.later(0.1 + k * 0.22, () => { const at = c.clone().add(new THREE.Vector3(dx, 0, dz)); this.meteor(at, () => { for (const m of near(at, 2.0)) hit(m, { k: 0.75, burn: 2 }); this.explode(at, el, 2.0); sfx('boom'); }); }));
         break;
       }
-      case 'blizzard': this.blizzard(here, 6, 4, () => { for (const m of near(player.pos, 6)) hit(m, { k: 0.3, slow: 1.5, mark: true }); }); break;
-      case 'tornado': { const dir = tgt ? new THREE.Vector3(tgt.x - here.x, 0, tgt.z - here.z).normalize() : fwd; this.twister(here, dir, (at) => { for (const m of targets()) { const d = Math.hypot(m.x - at.x, m.z - at.z); if (d < 3.5 + m.def.size * 0.3) { if (!m.boss && d > 0.6) { const nx = m.x + (at.x - m.x) / d * 0.5, nz = m.z + (at.z - m.z) / d * 0.5; if (L.walkable(nx, nz, 0.45)) { m.x = nx; m.z = nz; } } hit(m, { k: 0.3 }); } } }); break; }
+      case 'blizzard': this.blizzard(here, 3.6, 4, () => { for (const m of near(player.pos, 3.6)) hit(m, { k: 0.3, slow: 1.5, mark: true }); }); break;
+      case 'tornado': { const dir = tgt ? new THREE.Vector3(tgt.x - here.x, 0, tgt.z - here.z).normalize() : fwd; this.twister(here, dir, (at) => { for (const m of targets()) { const d = Math.hypot(m.x - at.x, m.z - at.z); if (d < 2.6 + m.def.size * 0.3) { if (!m.boss && d > 0.6) { const nx = m.x + (at.x - m.x) / d * 0.5, nz = m.z + (at.z - m.z) / d * 0.5; if (L.walkable(nx, nz, 0.45)) { m.x = nx; m.z = nz; } } hit(m, { k: 0.3 }); } } }, 0.8); break; }
       case 'thunderstorm': {
-        this.cloud(here, 10, 1.9);
-        this.puffs(here, 8, 2.1, 'cloud'); rain(6, 0.2, 0.24, 10, { k: 0.6 });      // (12/12, "tốc độ skill hơi chậm") six bolts in 1.4 s (they took 2.1 s)
+        this.cloud(here, 6, 1.9);
+        this.puffs(here, 4.8, 2.1, 'cloud'); rain(6, 0.2, 0.24, 6, { k: 0.6 });      // (12/12, "tốc độ skill hơi chậm") six bolts in 1.4 s (they took 2.1 s)
         break;
       }
       // -------------------------------------------------------------- ultimates (24/11): one per element, big, dear and slow to come back
       case 'inferno': {
-        this.warn(here, el, 9, 0.9); this.wall(here, el, 8.6, 3.2, 1.5, { turn: 0.5, scroll: [0.4, -2.2], tile: [5, 0.7], edge: 0.18, sharp: 0.8, hold: 0.7, rise: 1.6, turns: 6, base: 0.4 }); this.wall(here, el, 4.2, 1.8, 1.3, { turn: -0.8, scroll: [-0.5, -2.6], tile: [4, 0.7], edge: 0.2, sharp: 0.9, hold: 0.7, rise: 1.4, turns: 4, alpha: 0.8, base: 0.42 });
-        for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, fx0 = here.x + Math.cos(a) * 8.4, fz0 = here.z + Math.sin(a) * 8.4; this.later(rnd(0.05, 0.4), () => this.sprite('flame', new THREE.Vector3(fx0, this.y(fx0, fz0), fz0), rnd(1.7, 2.5), 1.4, { base: true, flick: true })); }
+        this.warn(here, el, 5.5, 0.9); this.wall(here, el, 5.2, 2.4, 1.5, { turn: 0.5, scroll: [0.4, -2.2], tile: [5, 0.7], edge: 0.18, sharp: 0.8, hold: 0.7, rise: 1.6, turns: 6, base: 0.4 }); this.wall(here, el, 2.6, 1.4, 1.3, { turn: -0.8, scroll: [-0.5, -2.6], tile: [4, 0.7], edge: 0.2, sharp: 0.9, hold: 0.7, rise: 1.4, turns: 4, alpha: 0.8, base: 0.42 });
+        for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, fx0 = here.x + Math.cos(a) * 5.1, fz0 = here.z + Math.sin(a) * 5.1; this.later(rnd(0.05, 0.4), () => this.sprite('flame', new THREE.Vector3(fx0, this.y(fx0, fz0), fz0), rnd(1.4, 2.0), 1.4, { base: true, flick: true })); }
         // (04/12, step 6.1) the cracks at the end are lava, painted red-orange over dark ones (added light on grass had turned them lemon, like lightning)
-        this.later(0.9, () => { for (const m of near(here, 9)) { hit(m, { burn: 5, knock: 2.5 }); this.impact(m, el, 1.3); this.burst(m, el); } this.explode(here, el, 9); this.mark(here, 'starcrack', 'fire', 9.4, 3.8, { spin: 0, hold: 0.65, paint: true, core: 0x3a1c10, mid: 0x26120a, deep: 0x140805, boost: 1 }); this.mark(here, 'starcrack', 'fire', 9, 3.4, { spin: 0, hold: 0.6, paint: true, core: 0xffc04a, mid: 0xff6a1a, deep: 0xa8220a, boost: 1.12 }); for (let w = 1; w < 3; w++) this.later(w * 0.16, () => this.shock(here, el, 9 * (0.5 + w * 0.25), 0.6)); this.pillar(here, el, 2.6, 11, 1.2); this.later(0.1, () => this.pillar(here, el, 1.3, 14, 0.9)); sfx('boom'); });
+        this.later(0.9, () => { for (const m of near(here, 5.5)) { hit(m, { burn: 5, knock: 2.5 }); this.impact(m, el, 1.3); this.burst(m, el); } this.explode(here, el, 5.5); this.mark(here, 'starcrack', 'fire', 5.8, 3.8, { spin: 0, hold: 0.65, paint: true, core: 0x3a1c10, mid: 0x26120a, deep: 0x140805, boost: 1 }); this.mark(here, 'starcrack', 'fire', 5.5, 3.4, { spin: 0, hold: 0.6, paint: true, core: 0xffc04a, mid: 0xff6a1a, deep: 0xa8220a, boost: 1.12 }); for (let w = 1; w < 3; w++) this.later(w * 0.16, () => this.shock(here, el, 5.5 * (0.5 + w * 0.25), 0.6)); this.pillar(here, el, 2.0, 11, 1.2); this.later(0.1, () => this.pillar(here, el, 1.0, 14, 0.9)); sfx('boom'); });
         // (30/11) with "Giảm chớp và rung" on, only every other one of the six small blasts is DRAWN (three bursts in a second, not six); all six still hit
-        for (let k = 0; k < 6; k++) this.later(0.95 + k * 0.18, () => { const at = here.clone().add(new THREE.Vector3(rnd(-6, 6), 0, rnd(-6, 6))); for (const m of near(at, 2.6)) hit(m, { k: 0.3, burn: 2 }); if (!this.gate.calm || k % 2 === 0) this.explode(at, el, 3); });
+        for (let k = 0; k < 6; k++) this.later(0.95 + k * 0.18, () => { const at = here.clone().add(new THREE.Vector3(rnd(-3.6, 3.6), 0, rnd(-3.6, 3.6))); for (const m of near(at, 2.1)) hit(m, { k: 0.3, burn: 2 }); if (!this.gate.calm || k % 2 === 0) this.explode(at, el, 2.4); });
         break;
       }
       case 'absolute_zero': {      // (30/11) after the reference sheet: a big snowflake circle, frost racing out, every monster in a clear ice block (the block itself is drawn by status()), no white dome
-        this.mark(here, 'frost', 'ice', 9, 2.4, { spin: 0.15, hold: 0.7 }); this.shock(here, el, 10, 0.7);
-        for (let k = 0; k < 40; k++) { const a = rnd(0, 6.28), r0 = rnd(6, 10); this.parts.one({ x: here.x + Math.cos(a) * r0, y: here.y + rnd(0.3, 2.5), z: here.z + Math.sin(a) * r0, vx: -Math.cos(a) * r0 * 2, vz: -Math.sin(a) * r0 * 2, life: 0.45, size: rnd(0.2, 0.4), size1: 0.05, color: C.core, color1: C.mid, glow: true, cell: k % 2 ? 0 : 3 }); }
-        this.later(0.45, () => { for (const m of near(here, 9)) { hit(m, { stun: 2.5, slow: 4, mark: true }); this.impact(m, el, 1.2); this.mark(m, 'frost', 'ice', 1.6, 2.6, { spin: 0.3 }); for (let q = 0; q < 3; q++) { const a = rnd(0, 6.28); this.spike(m.x + Math.cos(a) * 1.1, m.z + Math.sin(a) * 1.1, rnd(0.45, 0.75)); } }
-          this.shock(here, el, 9.5, 0.9); this.flash(new THREE.Vector3(here.x, here.y + 1.2, here.z), el, 1.2); this.shake(0.4); for (let q = 0; q < 10; q++) { const a = rnd(0, 6.28), d = rnd(2, 8); this.sprite('snow', new THREE.Vector3(here.x + Math.cos(a) * d, here.y + rnd(0.8, 2.6), here.z + Math.sin(a) * d), rnd(0.5, 0.9), rnd(0.9, 1.5), { rise: -0.4, turn: 2, rot: 0.01 }); } sfx('boom'); });
+        this.mark(here, 'frost', 'ice', 5.5, 2.4, { spin: 0.15, hold: 0.7 }); this.shock(here, el, 6.1, 0.7);
+        for (let k = 0; k < 40; k++) { const a = rnd(0, 6.28), r0 = rnd(3.6, 6.1); this.parts.one({ x: here.x + Math.cos(a) * r0, y: here.y + rnd(0.3, 2.5), z: here.z + Math.sin(a) * r0, vx: -Math.cos(a) * r0 * 2, vz: -Math.sin(a) * r0 * 2, life: 0.45, size: rnd(0.2, 0.4), size1: 0.05, color: C.core, color1: C.mid, glow: true, cell: k % 2 ? 0 : 3 }); }
+        this.later(0.45, () => { for (const m of near(here, 5.5)) { hit(m, { stun: 2.5, slow: 4, mark: true }); this.impact(m, el, 1.2); this.mark(m, 'frost', 'ice', 1.6, 2.6, { spin: 0.3 }); for (let q = 0; q < 3; q++) { const a = rnd(0, 6.28); this.spike(m.x + Math.cos(a) * 1.1, m.z + Math.sin(a) * 1.1, rnd(0.45, 0.75)); } }
+          this.shock(here, el, 5.8, 0.9); this.flash(new THREE.Vector3(here.x, here.y + 1.2, here.z), el, 1.2); this.shake(0.4); for (let q = 0; q < 10; q++) { const a = rnd(0, 6.28), d = rnd(1.3, 4.9); this.sprite('snow', new THREE.Vector3(here.x + Math.cos(a) * d, here.y + rnd(0.8, 2.6), here.z + Math.sin(a) * d), rnd(0.5, 0.9), rnd(0.9, 1.5), { rise: -0.4, turn: 2, rot: 0.01 }); } sfx('boom'); });
         break;
       }
       case 'storm_eye': {
-        const pull = (at) => { for (const m of near(at, 8)) { const d = Math.hypot(m.x - at.x, m.z - at.z); if (!m.boss && d > 0.8) { const nx = m.x + (at.x - m.x) / d * 0.7, nz = m.z + (at.z - m.z) / d * 0.7; if (L.walkable(nx, nz, 0.45)) { m.x = nx; m.z = nz; } } hit(m, { k: 0.22 }); } };
-        const still = new THREE.Vector3(0, 0, 0), a = here.clone().add(new THREE.Vector3(-4.4, 0, -1.2)), b = here.clone().add(new THREE.Vector3(4.4, 0, 1.2));
-        this.runes(here, el, 8, 4, true); this.mark(here, 'swirl', 'wind', 8, 4, { spin: -1.7, hold: 0.85 }); this.twister(a, still, () => pull(here), 1.25); this.twister(b, still, () => {}, 1.25); this.puffs(here, 9, 4, 'cloud_wind'); this.shock(here, el, 8, 0.6); for (let w = 0; w < 3; w++) this.later(w * 1.25, () => this.cyclone(here, 7, 1.35)); this.shake(0.3);
+        const pull = (at) => { for (const m of near(at, 5)) { const d = Math.hypot(m.x - at.x, m.z - at.z); if (!m.boss && d > 0.8) { const nx = m.x + (at.x - m.x) / d * 0.7, nz = m.z + (at.z - m.z) / d * 0.7; if (L.walkable(nx, nz, 0.45)) { m.x = nx; m.z = nz; } } hit(m, { k: 0.22 }); } };
+        const still = new THREE.Vector3(0, 0, 0), a = here.clone().add(new THREE.Vector3(-2.8, 0, -0.8)), b = here.clone().add(new THREE.Vector3(2.8, 0, 0.8));
+        this.runes(here, el, 5, 4, true); this.mark(here, 'swirl', 'wind', 5, 4, { spin: -1.7, hold: 0.85 }); this.twister(a, still, () => pull(here), 0.9); this.twister(b, still, () => {}, 0.9); this.puffs(here, 5.7, 4, 'cloud_wind'); this.shock(here, el, 5, 0.6); for (let w = 0; w < 3; w++) this.later(w * 1.25, () => this.cyclone(here, 4.4, 1.35)); this.shake(0.3);
         break;
       }
       case 'judgement': {
-        this.cloud(here, 14, 3.3); this.runes(here, el, 10, 3.5, true);      // (12/12) the whole judgement in 3.3 s (it took 4.4 s): the same fourteen bolts, closer together
-        this.later(3.2, () => { this.pillar(player.pos, el, 2.8, 16, 1.1); this.shock(player.pos, el, 12, 0.8); this.flash(new THREE.Vector3(player.pos.x, player.pos.y + 1.5, player.pos.z), el, 2.4); this.shake(0.7); });
-        this.sky(here, 9, 3.5); this.puffs(here, 13, 3.5, 'cloud'); rain(14, 0.25, 0.21, 14, { k: 0.45, stun: 0.5 });
+        this.cloud(here, 8.5, 3.3); this.runes(here, el, 6, 3.5, true);      // (12/12) the whole judgement in 3.3 s (it took 4.4 s): the same fourteen bolts, closer together
+        this.later(3.2, () => { this.pillar(player.pos, el, 2.0, 16, 1.1); this.shock(player.pos, el, 7.3, 0.8); this.flash(new THREE.Vector3(player.pos.x, player.pos.y + 1.5, player.pos.z), el, 2.4); this.shake(0.7); });
+        this.sky(here, 5.5, 3.5); this.puffs(here, 8, 3.5, 'cloud'); rain(14, 0.25, 0.21, 8.5, { k: 0.45, stun: 0.5 });
         break;
       }
     }

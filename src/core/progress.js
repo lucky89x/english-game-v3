@@ -29,31 +29,44 @@ export const HIGHEST_SKILL_LEVEL = Math.max(...Object.values(TREE).flat().map((n
 // (12/12, the parent after playing: "lên cấp bằng săn quái phải đánh lượng quái nhiều quá, không khuyến khích trẻ; quái chết nhanh quá; bỏ chữ rơi")
 // Every monster is now a longer fight (hitsToKill below) and a level asks about 40 % of the monsters it asked: 25-115 on the first map,
 // up to KILLS_CAP in the forest, LAND_KILLS a level in the nine lands (it was 40-260 / 360 / 260). The word a monster used to leave is gone.
-export const KILLS_TABLE = [25, 50, 80, 115];      // levels 1-4: kills needed if the hero took nothing from quests or learning
+// (12/12, later the same day: the parent read the first change the wrong way round) "Muốn các cháu học tập qua làm nhiệm vụ để kiếm EXP lên
+// cấp chứ không phải đánh quái lên cấp là chính: tăng lượng quái phải giết, giảm EXP của quái hơn nữa." So a monster fills a much
+// smaller part of the bar (60-320 kills a level on the first map, up to KILLS_CAP in the forest, LAND_KILLS in the lands: about 3.6
+// times the morning's numbers and 1.5 times those before 12/12), while quests and learning fill most of it (QUEST_SHARE, `share` of a
+// quest, LEARN and the daily jobs below). An hour of hunting is about a fifth of a level in the lands; a day's learning about four fifths.
+export const KILLS_TABLE = [60, 130, 220, 320];      // levels 1-4: kills needed if the hero took nothing from quests or learning
 // (02/12, the parent's decision after the review of 30/11: "giảm số quái mỗi vùng 4-12, bù bằng EXP từ việc học") From level LAND_FROM on
 // (the nine lands of maps 4-12) a level asks LAND_KILLS monsters instead of 360 if the child learned nothing; with the word a monster
 // leaves every 4-5 (WORD_GAPS) paying two monsters (WORD_PAY), a child who answers needs about 180 a level: some 900 a land of five levels
 // (it was 1.800), and clearly fewer with the daily lesson, the letter and the reading jobs of the board.
-export const LAND_FROM = 20, LAND_KILLS = 110;      // (12/12) was 260
-export const killsPerLevel = (level) => (level >= LAND_FROM ? LAND_KILLS : level <= KILLS_TABLE.length ? KILLS_TABLE[level - 1] : Math.min(KILLS_CAP, KILLS_TABLE[KILLS_TABLE.length - 1] + 4 * (level - KILLS_TABLE.length)));
+export const LAND_FROM = 20, LAND_KILLS = 400;      // (12/12) was 260, 110 for a few hours
+export const killsPerLevel = (level) => (level >= LAND_FROM ? LAND_KILLS : level <= KILLS_TABLE.length ? KILLS_TABLE[level - 1] : Math.min(KILLS_CAP, KILLS_TABLE[KILLS_TABLE.length - 1] + 14 * (level - KILLS_TABLE.length)));
 /** The count stops growing here (levels 13-19, the forest); the lands after it ask LAND_KILLS. */
-export const KILLS_CAP = 150;      // (12/12) was 360
+export const KILLS_CAP = 460;      // (12/12) was 360, 150 for a few hours
 /** EXP of one normal monster of a level: a stronger monster pays clearly more, so fighting a level above you is worth the risk. */
 export const mobExp = (level) => 6 + 4 * level;
 export const expNeed = (level) => mobExp(level) * killsPerLevel(level);
 export const expTo = (level) => { let t = 0; for (let l = 1; l < level; l++) t += expNeed(l); return t; };
 /** The bar before 25/11 (180 + 90 per level): quest rewards in the code were written against it, so they are scaled by `scaleExp`. */
 const oldNeed = (level) => 180 + (level - 1) * 90;
-/** (25/11 "giảm thưởng EXP của nhiệm vụ") quests are a small bonus beside hunting: they pay this share of what they paid, measured in bars. */
-export const QUEST_SHARE = 0.25;
+/** (25/11 "giảm thưởng EXP của nhiệm vụ": 0.25) (12/12 "học tập qua làm nhiệm vụ để kiếm EXP lên cấp": 1) Quests pay the whole share of
+ *  the bar they were written for: on the first maps a main quest is a fifth to a half of a level. */
+export const QUEST_SHARE = 1;
 /** A reward written in the old units (quests, story, daily jobs) as a share of the bar of the hero's level now (QUEST_SHARE of the old share). */
 export const scaleExp = (level, base) => Math.max(1, Math.round(base * expNeed(level) / oldNeed(level) * QUEST_SHARE));
+/** EXP of a main quest for a hero of a level: `share` of the bar when the quest names one (the lands: the old numbers shrank to a fiftieth
+ *  of a level up there), else its old-unit `exp` scaled. */
+export const questExp = (level, q) => (q.share ? Math.max(1, Math.round(expNeed(level) * q.share)) : q.exp ? scaleExp(level, q.exp) : 0);
+/** Each of the three daily jobs: this share of the bar (26/11: 3 %; 12/12: 5 %). */
+export const DAILY_SHARE = 0.05;
+/** A job of a hunting board pays its monsters' EXP times this (12/12: was 1.3, when a level was a third of the monsters). */
+export const HUNT_PAY = 4;
 
 // ---------------------------------------------------------------- learning pays too (26/11, "tỉ lệ học phải đạt 30%")
 // Until now only monsters and quests filled the bar, so the fastest way to grow was to stop reading. Now every act of LEARNING pays a
 // share of the bar of the hero's level; each has its own natural limit a day (ten bubbles and five chests a map, one bonus a game),
 // so a week of play still takes a week, but the child who reads grows faster than the child who only hits.
-export const LEARN = { bubbleNew: 0.012, bubbleOld: 0.006, chest: 0.02, gate: 0.02, lesson: 0.02 };      // (02/12) lesson: each right answer of the keeper's daily lesson (it paid bubbleNew): seven right answers are 14 % of a level
+export const LEARN = { bubbleNew: 0.018, bubbleOld: 0.009, chest: 0.03, gate: 0.03, lesson: 0.03 };      // (12/12) half as much again; lesson: each right answer of the keeper's daily lesson: seven right answers are 21 % of a level
 export const learnExp = (level, share) => Math.max(1, Math.round(expNeed(level) * share));
 /** (12/12, the parent's decision: "bỏ chức năng đánh quái thì học từ hay kiểm tra từ, rất mất tập trung chơi") Monsters leave NO word
  *  behind any more: the hunting grounds are for hunting (gold, EXP, gear). The numbers stay for core/drops.js, which nothing calls now. */

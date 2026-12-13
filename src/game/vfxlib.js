@@ -42,12 +42,12 @@ export const RECIPES = {
     missile: (L, c, g) => { const h = L.spawn('fireball', { follow: g, dir: c.fwd, size: 0.9, color: TINT.fire, max: 6 }); return { end: (at) => { L.end(h); L.spawn('fire-explosion', { at: L.ground(at, c), size: 0.7, color: TINT.fire, max: 1.6 }); } }; },
   },
   meteor: {
-    meteor: (L, c, g, s, e) => { const h = L.spawn('fireball', { follow: g, dir: e.clone().sub(s), size: 2.2, color: TINT.fire, max: 3 }); return { end: () => L.end(h) }; },
-    explode: (L, c, at, r) => { L.spawn('fire-explosion', { at: L.ground(at, c), size: 0.66, color: TINT.fire, max: 1.5, speed: 1.4 }); L.spawn('magma-fissure', { at: L.ground(at, c), size: 1.0, color: TINT.fire, speed: 1.3 }); },
+    meteor: (L, c, g, s, e) => { const h = L.spawn('fireball', { follow: g, dir: e.clone().sub(s), size: 1.8, color: TINT.fire, max: 3 }); return { end: () => L.end(h) }; },
+    explode: (L, c, at, r) => { L.spawn('fire-explosion', { at: L.ground(at, c), size: 0.55, color: TINT.fire, max: 1.5, speed: 1.4 }); L.spawn('magma-fissure', { at: L.ground(at, c), size: 0.8, color: TINT.fire, speed: 1.3 }); },
   },
   inferno: {
-    cast: (L, c) => { L.spawn('fire-vortex', { at: L.ground(c.here, c), size: 1.2, color: TINT.fire, stopAt: 1.6 }); L.spawn('burning-ground', { at: L.ground(c.here, c), size: 2.6, color: TINT.fire, stopAt: 3.2 }); },
-    explode: (L, c, at, r) => { const big = r >= 6; if (!big && L.calm() && L.skip()) return; L.spawn('fire-explosion', { at: L.ground(at, c), size: big ? 1.1 : 0.6, color: TINT.fire, max: 1.8 }); if (big) L.spawn('magma-fissure', { at: L.ground(at, c), size: 1.5, color: TINT.fire }); },
+    cast: (L, c) => { L.spawn('fire-vortex', { at: L.ground(c.here, c), size: 0.8, color: TINT.fire, stopAt: 1.6 }); L.spawn('burning-ground', { at: L.ground(c.here, c), size: 1.6, color: TINT.fire, stopAt: 3.2 }); },
+    explode: (L, c, at, r) => { const big = r >= 5; if (!big && L.calm() && L.skip()) return; L.spawn('fire-explosion', { at: L.ground(at, c), size: big ? 0.7 : 0.5, color: TINT.fire, max: 1.8 }); if (big) L.spawn('magma-fissure', { at: L.ground(at, c), size: 0.95, color: TINT.fire }); },
   },
   // ---------------------------------------------------------------- ice
   frost_strike: { cast: (L, c) => { const at = c.here.clone().addScaledVector(c.fwd, 1.8); L.spawn('ice-shatter', { at: L.ground(at, c), yaw: c.yaw, size: 1.0, color: TINT.ice }); } },
@@ -55,10 +55,10 @@ export const RECIPES = {
     missile: (L, c, g) => { const h = L.spawn('ice-shard', { follow: g, dir: c.fwd, size: 1.4, color: TINT.ice, max: 6 }); return { end: (at) => { L.end(h); L.spawn('ice-shatter', { at: L.ground(at, c), size: 0.7, color: TINT.ice }); } }; },
   },
   blizzard: {
-    blizzard: (L, c, r, life) => { const p = c.player; L.spawn('frost-field', { follow: { position: p.pos }, size: 3.0, color: TINT.ice, stopAt: life - 0.6, ground: true }); for (let k = 0; k < 3; k++) L.after(k * 1.3, () => { for (let j = 0; j < 3; j++) { const a = k * 0.9 + j * 2.094, d = r * 0.58; L.spawn('frost-lance-rain', { at: L.ground(V3(p.pos.x + Math.sin(a) * d, p.pos.y, p.pos.z + Math.cos(a) * d), c), size: 1.5, color: TINT.ice, speed: 1.7 }); } }); },      // three showers round the hero, turning with each wave (one shower in the middle fell on the hero's own head and left the rest of the circle empty)
+    blizzard: (L, c, r, life) => { const p = c.player; L.spawn('frost-field', { follow: { position: p.pos }, size: 1.8, color: TINT.ice, stopAt: life - 0.6, ground: true }); for (let k = 0; k < 3; k++) L.after(k * 1.3, () => { for (let j = 0; j < 3; j++) { const a = k * 0.9 + j * 2.094, d = r * 0.58; L.spawn('frost-lance-rain', { at: L.ground(V3(p.pos.x + Math.sin(a) * d, p.pos.y, p.pos.z + Math.cos(a) * d), c), size: 1.0, color: TINT.ice, speed: 1.7 }); } }); },      // three showers round the hero, turning with each wave (one shower in the middle fell on the hero's own head and left the rest of the circle empty)
   },
   absolute_zero: {
-    cast: (L, c) => { L.spawn('frost-field', { at: L.ground(c.here, c), size: 4.6, color: TINT.ice, stopAt: 2.4 }); L.spawn('frost-lance-rain', { at: L.ground(c.here, c), size: 3.6, color: TINT.ice, speed: 1.7 }); },
+    cast: (L, c) => { L.spawn('frost-field', { at: L.ground(c.here, c), size: 2.8, color: TINT.ice, stopAt: 2.4 }); L.spawn('frost-lance-rain', { at: L.ground(c.here, c), size: 2.2, color: TINT.ice, speed: 1.7 }); },
     spike: (L, c, x, z) => { if (!L.apart(x, z, 1.6)) return; L.spawn('ice-shatter', { at: V3(x, c.y(x, z), z), size: 0.75, color: TINT.ice }); },
   },
   // ---------------------------------------------------------------- wind
@@ -68,7 +68,7 @@ export const RECIPES = {
   },
   tornado: { twister: (L, c, g, size) => { L.spawn('wind-vortex', { follow: g, size: 1.1 * size, color: TINT.wind, stopAt: 3.5, ground: true }); } },
   storm_eye: {
-    cast: (L, c) => { L.spawn('energy-vortex', { at: L.ground(c.here, c), size: 0.9, color: TINT.wind, stopAt: 3.2 }); },
+    cast: (L, c) => { L.spawn('energy-vortex', { at: L.ground(c.here, c), size: 0.6, color: TINT.wind, stopAt: 3.2 }); },
     twister: (L, c, g, size) => { L.spawn('dust-devil', { follow: g, size: 0.8 * size, color: '#8fe8a8', stopAt: 3.5, ground: true }); },
   },
   // ---------------------------------------------------------------- thunder
@@ -79,10 +79,10 @@ export const RECIPES = {
     cast: (L, c) => { const t = c.tgt; if (!t) return; L.spawn('thunder-strike', { at: V3(t.x, c.y(t.x, t.z), t.z), size: 1.15, color: TINT.thunder, speed: 1.3 }); },
     bolt: (L, c, a, b, o) => { if (!o || !o.chain) return; const A = V3(a.x, c.y(a.x, a.z) + 1.0, a.z), B = V3(b.x, c.y(b.x, b.z) + 0.8, b.z); L.spawn('arc-ray', { from: A, to: B, size: 0.9, color: TINT.thunder, stopAt: 0.4 }); },
   },
-  thunderstorm: { strike: (L, c, at) => { if (L.calm() && L.skip()) return; L.spawn('thunder-strike', { at: L.ground(at, c), size: 1.1, color: TINT.thunder, speed: 1.3 }); } },
+  thunderstorm: { strike: (L, c, at) => { if (L.calm() && L.skip()) return; L.spawn('thunder-strike', { at: L.ground(at, c), size: 0.95, color: TINT.thunder, speed: 1.3 }); } },
   judgement: {
-    strike: (L, c, at) => { if (L.calm() && L.skip()) return; L.spawn('thunder-strike', { at: L.ground(at, c), size: 1.3, color: TINT.thunder, speed: 1.3 }); },
-    pillar: (L, c, at) => { L.spawn('energy-burst', { at: L.ground(at, c), size: 2.8, color: TINT.thunder }); },      // no 'shockwave' here: its dust ring is drawn opaque, and in the thunder's yellow it lies on the grass as a patch of mud
+    strike: (L, c, at) => { if (L.calm() && L.skip()) return; L.spawn('thunder-strike', { at: L.ground(at, c), size: 1.05, color: TINT.thunder, speed: 1.3 }); },
+    pillar: (L, c, at) => { L.spawn('energy-burst', { at: L.ground(at, c), size: 1.8, color: TINT.thunder }); },      // no 'shockwave' here: its dust ring is drawn opaque, and in the thunder's yellow it lies on the grass as a patch of mud
   },
 };
 

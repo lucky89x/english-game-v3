@@ -1,4 +1,4 @@
-# Cấp độ, bãi quái, trang bị (12/12)
+# Cấp độ, bãi quái, trang bị (13/12)
 
 Sinh từ code (`src/core/progress.js`, `zones.js`, `rules.js`): sửa số ở code rồi chạy lại lệnh sinh bảng này.
 
@@ -11,16 +11,18 @@ Sinh từ code (`src/core/progress.js`, `zones.js`, `rules.js`): sửa số ở 
 | 1 | Làng Khởi Đầu | 1–5 |
 | 2 | Biển cả · Cảng Mặt Trời | 5–10 |
 | 3 | Rừng xanh · Rừng Ký Ức | 10–20 |
-| 4 | Sa mạc cát vàng (chưa xây) | 15–25 |
-| 5 | Núi non (chưa xây) | 20–30 |
-| 6 | Vương quốc trên trời (chưa xây) | 35–45 |
-| 7 | Khu di tích cổ (chưa xây) | 25–35 |
-| 8 | Đảo thần tiên (chưa xây) | 30–40 |
-| 9 | Thung lũng núi lửa (chưa xây) | 40–55 |
-| 10 | Hang tinh thể (chưa xây) | 50–70 |
+| 4 | Sa mạc cát vàng | 15–25 |
+| 5 | Núi tuyết | 20–30 |
+| 6 | Khu di tích cổ | 25–35 |
+| 7 | Vương quốc trên trời | 35–45 |
+| 8 | Đảo thần tiên | 45–50 |
+| 9 | Thung lũng núi lửa | 50–55 |
+| 10 | Hang tinh thể | 55–60 |
+| 11 | Thành phố tương lai | 60–65 |
+| 12 | Vương quốc mộng mơ | 65–70 |
 
 ## Bãi quái (mỗi loại một bãi)
-Công thức (`progress.js`): máu = công của bé trong đồ cùng cấp × `hitsToKill` (3 + 0,25·cấp, tối đa 10); công = máu bé / `MOB_BITES` (13); EXP = EXP cấp / `killsPerLevel` (15 + 0,35·cấp); đánh tay không = 60% công cơ bản (`UNARMED`).
+Công thức (`progress.js`): máu = công của bé trong đồ cùng cấp × `hitsToKill` (cấp 1: 5.4 đòn, cấp 20: 13, cấp 40 trở lên: 16); công = máu bé / `MOB_BITES` (13); EXP một con = EXP của cấp / `killsPerLevel` (cấp 1–4: 60, 130, 220, 320 con; cấp 10: 404; vùng 4–12: 400 con một cấp; phần lớn thanh EXP đến từ nhiệm vụ và việc học, luật (ax)); đánh tay không = 60% công cơ bản (`UNARMED`).
 | Map | Bãi | Quái | Cấp | Loại | Máu | Công | EXP | Vàng | Số con |
 |---|---|---|---|---|---|---|---|---|---|
 | village | Bãi Hoa Ăn Thịt | Snap Flower | 1 | normal | 97 | 8 | 10 | 5 | 7 |
@@ -87,19 +89,19 @@ Công thức (`progress.js`): máu = công của bé trong đồ cùng cấp × 
 ## Trùm
 | Trùm | Map | Thức dậy ở cấp | Máu | Công | EXP lần đầu |
 |---|---|---|---|---|---|
-| Slime King | village | 4 | 1126 | 22 | 464 |
-| Captain Octopus | harbor | 9 | 2080 | 34 | 959 |
-| Mushroom Queen | forest | 17 | 4095 | 52 | 1755 |
-| Ancient Golem | forest | 19 | 4678 | 56 | 1419 |
-| Sand Dragon | desert | 24 | 6323 | 67 | 1749 |
-| Ice Dragon | mountain | 29 | 7808 | 79 | 2079 |
-| Stone Giant | ruins | 34 | 8960 | 90 | 2409 |
-| Sun Dragon | sky | 44 | 11264 | 112 | 3069 |
-| Thorn Queen | fairy | 49 | 12416 | 124 | 3399 |
-| Magma Titan | volcano | 54 | 13568 | 135 | 3729 |
-| Crystal Dragon | crystal | 59 | 14720 | 146 | 4059 |
-| Iron Warden | city | 64 | 15872 | 157 | 4389 |
-| Lord Hush | dream | 69 | 17024 | 169 | 4719 |
+| Slime King | village | 4 | 1126 | 22 | 1303 |
+| Captain Octopus | harbor | 9 | 2080 | 34 | 2788 |
+| Mushroom Queen | forest | 17 | 4095 | 52 | 5382 |
+| Ancient Golem | forest | 19 | 4678 | 56 | 5160 |
+| Sand Dragon | desert | 24 | 6323 | 67 | 6360 |
+| Ice Dragon | mountain | 29 | 7808 | 79 | 7560 |
+| Stone Giant | ruins | 34 | 8960 | 90 | 8760 |
+| Sun Dragon | sky | 44 | 11264 | 112 | 11160 |
+| Thorn Queen | fairy | 49 | 12416 | 124 | 12360 |
+| Magma Titan | volcano | 54 | 13568 | 135 | 13560 |
+| Crystal Dragon | crystal | 59 | 14720 | 146 | 14760 |
+| Iron Warden | city | 64 | 15872 | 157 | 15960 |
+| Lord Hush | dream | 69 | 17024 | 169 | 17160 |
 
 ## Vũ khí (công thức: 80% công cơ bản của cấp đó)
 | Cấp | Nơi bán | Món | Công | Giá |

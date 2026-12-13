@@ -664,10 +664,19 @@ function keeperTalk(land) {
  *  every word), then asks three questions about it. All three right: the land's reading job is done (the reward is in the quest book). */
 /** (04/12) Maps 1-3 have no keeper: Sam (who is in the village, the harbour and the forest) has their letters (core/letters.js). While the
  *  map's letter is unread he offers it before his usual words; in the village only once the village story is over (it uses Sam). */
+/** (12/12, "học tập qua làm nhiệm vụ để kiếm EXP lên cấp") Sam also gives the DAILY LESSON of maps 1-3 (five words and the grammar page of
+ *  the unit, the same lesson the keepers of maps 4-12 give): in the village once the bridge is mended (until then the story needs him). */
 function samLetter(land, talk) {
-  if (!Letters.LETTERS[land] || Letters.letterRead(profile, land) || (land === 'village' && !profile.flags.forest_open)) { talk(); return; }
-  ui.choose({ who: 'Sam', en: 'Hello! I have a letter here, but my eyes are tired. Will you read it with me?', vi: 'Chú Sam có một lá thư tiếng Anh: con đọc rồi trả lời 3 câu hỏi nhé (nhiệm vụ đọc hiểu của vùng).' },
-    ['Read the letter · Đọc lá thư', 'Not now · Để sau'], (k) => (k === 0 ? readLetter(land, 'Sam') : talk()));
+  const unread = !!Letters.LETTERS[land] && !Letters.letterRead(profile, land) && !(land === 'village' && !profile.flags.forest_open);
+  const ready = lessonReady(land) && !(land === 'village' && !profile.flags.bridge_fixed);
+  if (!unread && !ready) { talk(); return; }
+  const opts = [], acts = [];
+  if (unread) { opts.push('Read the letter · Đọc lá thư'); acts.push(() => readLetter(land, 'Sam')); }
+  if (ready) { opts.push("Today's lesson · Bài học hôm nay"); acts.push(() => wordLesson(land, 'Sam')); }
+  opts.push('Not now · Để sau'); acts.push(talk);
+  const page = unread ? { who: 'Sam', en: 'Hello! I have a letter here, but my eyes are tired. Will you read it with me?', vi: 'Chú Sam có một lá thư tiếng Anh: con đọc rồi trả lời 3 câu hỏi nhé (nhiệm vụ đọc hiểu của vùng).' + (ready ? ' Hoặc học bài hôm nay: 5 từ + 1 trang ngữ pháp, mỗi câu đúng được EXP.' : '') }
+    : { who: 'Sam', en: 'Hello! Shall we learn five words today, and one page of grammar?', vi: 'Bài học hôm nay với chú Sam: 5 từ + 1 trang ngữ pháp của Unit (2 câu), mỗi câu đúng được EXP. Mỗi ngày một bài.' };
+  ui.choose(page, opts, (k) => acts[k]());
 }
 function readLetter(land, who) {
   const L = Letters.LETTERS[land], lines = Letters.letterLines(land, profile.grade), tip = 'Đọc kỹ nhé: sau lá thư có 3 câu hỏi. Chưa hiểu từ nào thì bấm H.';

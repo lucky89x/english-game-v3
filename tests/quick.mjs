@@ -1,4 +1,4 @@
-// Quick browser checks (3–5 min) for small changes: node tests/quick.mjs [--only boot,combat,unit,owl,exam,arcade,map2,harbor,extras,forest,bag,shop,intro,admin,voice,world,lands,friends,touch,review1] [--lands desert,sky]
+// Quick browser checks (3–5 min) for small changes: node tests/quick.mjs [--only boot,combat,unit,owl,exam,arcade,map2,harbor,extras,forest,bag,shop,intro,admin,voice,world,lands,sam,friends,touch,review1] [--lands desert,sky]
 // Each group sets up the state it needs through the debug API, so groups run on their own. The full story
 // (Chapter I, bridge, forest quest, reload) stays in tests/e2e.mjs, run once per batch of changes.
 import { serve, open } from './shot.mjs';
@@ -415,28 +415,29 @@ await run('world', async () => {         // (24/11) portals at the map edges, th
   await page.click('#worldwin .x'); await wait(200);
   check(!(await page.isVisible('#worldwin')) && await ev(() => __eq.errors.length === 0), 'The map closes, no script errors ' + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
 });
+// (13/12) helpers of the talks that ask questions (hoisted from the `lands` group: the `sam` group uses them too)
+const prompt = async (re) => { await page.waitForFunction((src) => new RegExp(src).test(document.querySelector('#prompt').textContent), re.source, { timeout: 45000 }).catch(() => {}); return page.textContent('#prompt'); };
+const solve = () => ev(async () => {          // the right option of the question on screen; -1 when it is not a question this test knows
+  if (!document.querySelector('#dialog .opts')) return -1;
+  const en = document.querySelector('#dialog .en').textContent, opts = __eq.ui.options || [], cards = [...__eq.chests.api.cards(), ...Object.keys(__eq.profile.words).map(__eq.cardOf).filter(Boolean)];
+  if (en.includes('___')) { const G = await import('./src/core/grammar.js'), g = Object.values(G.GRAMMAR).flat().find((x) => x.q === en); return g ? opts.indexOf(g.options[g.a]) : -1; }
+  const mean = /What does "(.+)" mean/.exec(en); if (mean) { const c = cards.find((x) => x.word === mean[1] && opts.includes(x.vi)); return c ? opts.indexOf(c.vi) : -1; }
+  const word = /Which word means "(.+)"\?/.exec(en); if (word) { const c = cards.find((x) => x.vi === word[1] && opts.includes(x.word)); return c ? opts.indexOf(c.word) : -1; }
+  return -1;
+});
+const talkThrough = async (max = 70) => {      // pages with E, questions with their right answer, any other choice with its first option, until the talk closes
+  let asked = 0, unknown = 0;
+  for (let k = 0; k < max && await page.isVisible('#dialog'); k++) {
+    const before = await ev(() => { const e = document.querySelector('#dialog .en'); return e ? e.textContent : ''; }), choice = await page.isVisible('#dialog .opts'), i = choice ? await solve() : -1;
+    if (choice && i >= 0) asked += 1; else if (choice && !/Shall we learn/.test(before)) unknown += 1;
+    await page.keyboard.press(choice ? 'Digit' + (Math.max(0, i) + 1) : 'KeyE');
+    await page.waitForFunction((b) => { const d = document.querySelector('#dialog'), e = document.querySelector('#dialog .en'); return !d || d.classList.contains('hidden') || !e || e.textContent !== b; }, before, { timeout: 15000 }).catch(() => {}); await wait(150);
+  }
+  return { asked, unknown, open: await page.isVisible('#dialog') };
+};
 await run('lands', async () => {         // (27/11) the nine lands of maps 4-12, one after the other (about 25 minutes without a GPU): each loads, shows only its own monsters, and its keeper (with the daily lesson), owl, shop, hunt board, game masters, chest, word bubble, portal and guard are there and answer
   const { LAND, LAND_GAMES } = await import(new URL('../src/core/regions/lands.js', import.meta.url)), W = await import(new URL('../src/core/world.js', import.meta.url));
   const only = process.argv.includes('--lands') ? process.argv[process.argv.indexOf('--lands') + 1].split(',') : null;      // --lands desert,sky: only these
-  const prompt = async (re) => { await page.waitForFunction((src) => new RegExp(src).test(document.querySelector('#prompt').textContent), re.source, { timeout: 45000 }).catch(() => {}); return page.textContent('#prompt'); };
-  const solve = () => ev(async () => {          // the right option of the question on screen; -1 when it is not a question this test knows
-    if (!document.querySelector('#dialog .opts')) return -1;
-    const en = document.querySelector('#dialog .en').textContent, opts = __eq.ui.options || [], cards = [...__eq.chests.api.cards(), ...Object.keys(__eq.profile.words).map(__eq.cardOf).filter(Boolean)];
-    if (en.includes('___')) { const G = await import('./src/core/grammar.js'), g = Object.values(G.GRAMMAR).flat().find((x) => x.q === en); return g ? opts.indexOf(g.options[g.a]) : -1; }
-    const mean = /What does "(.+)" mean/.exec(en); if (mean) { const c = cards.find((x) => x.word === mean[1] && opts.includes(x.vi)); return c ? opts.indexOf(c.vi) : -1; }
-    const word = /Which word means "(.+)"\?/.exec(en); if (word) { const c = cards.find((x) => x.vi === word[1] && opts.includes(x.word)); return c ? opts.indexOf(c.word) : -1; }
-    return -1;
-  });
-  const talkThrough = async (max = 70) => {      // pages with E, questions with their right answer, any other choice with its first option, until the talk closes
-    let asked = 0, unknown = 0;
-    for (let k = 0; k < max && await page.isVisible('#dialog'); k++) {
-      const before = await ev(() => { const e = document.querySelector('#dialog .en'); return e ? e.textContent : ''; }), choice = await page.isVisible('#dialog .opts'), i = choice ? await solve() : -1;
-      if (choice && i >= 0) asked += 1; else if (choice && !/Shall we learn/.test(before)) unknown += 1;
-      await page.keyboard.press(choice ? 'Digit' + (Math.max(0, i) + 1) : 'KeyE');
-      await page.waitForFunction((b) => { const d = document.querySelector('#dialog'), e = document.querySelector('#dialog .en'); return !d || d.classList.contains('hidden') || !e || e.textContent !== b; }, before, { timeout: 15000 }).catch(() => {}); await wait(150);
-    }
-    return { asked, unknown, open: await page.isVisible('#dialog') };
-  };
   const pad = (n) => String(n).padStart(2, '0');
   await ev(async () => { (await import('./src/ui/speech.js')).setVoice(false); });      // no "listen and choose" questions: this test cannot hear (the third word of a lesson is a listening one when the voice is on)
   for (const land of Object.keys(LAND)) {
@@ -484,6 +485,25 @@ await run('lands', async () => {         // (27/11) the nine lands of maps 4-12,
   }
 });
 
+await run('sam', async () => {           // (13/12, "học tập qua làm nhiệm vụ để kiếm EXP lên cấp") maps 1-3 have a daily lesson too: Sam gives it (in the village once the bridge is mended)
+  await closeDialogs();
+  await ev(async () => { (await import('./src/ui/speech.js')).setVoice(false); const p = __eq.profile; p.god = true; __eq.friendsStay = true; p.flags.bridge_fixed = true; if (p.lessonDay) delete p.lessonDay.village; if (__eq.region !== 'village') __eq.enterRegion('village'); });
+  await page.waitForFunction(() => __eq.region === 'village' && __eq.started, null, { timeout: 480000 }); await wait(800);
+  const before = await ev(() => ({ exp: __eq.profile.stats.exp, lv: __eq.profile.stats.level, n: (__eq.profile.lessons || {}).village || 0, unread: !__eq.profile.flags.forest_open }));
+  await page.waitForFunction(() => { const s = __eq.sam; __eq.teleport(s.x + 0.9, s.z + 0.9); const e = document.querySelector('#prompt'); return !e.classList.contains('hidden') && /Sam/.test(e.textContent); }, null, { timeout: 60000, polling: 700 }).catch(() => {});
+  check(/Nói chuyện với Sam/.test(await page.textContent('#prompt')), 'Sam answers E in the village');
+  await page.keyboard.press('KeyE'); await page.waitForFunction(() => !!document.querySelector('#dialog .opts'), null, { timeout: 30000 }).catch(() => {});
+  const offer = await ev(() => ({ opts: (__eq.ui.options || []).slice(), en: (document.querySelector('#dialog .en') || {}).textContent || '' }));
+  check(offer.opts.some((o) => o.startsWith("Today's lesson")) && offer.opts[offer.opts.length - 1].startsWith('Not now'), `Sam offers today's lesson [${offer.opts.join(' | ')}]`);
+  await page.keyboard.press('Digit' + (offer.opts.findIndex((o) => o.startsWith("Today's lesson")) + 1)); await wait(400);
+  const talk = await talkThrough();
+  const after = await ev(() => ({ exp: __eq.profile.stats.exp, lv: __eq.profile.stats.level, n: (__eq.profile.lessons || {}).village || 0, day: !!(__eq.profile.lessonDay || {}).village }));
+  check(talk.asked >= 5 && talk.unknown === 0 && !talk.open && after.n === before.n + 1 && after.day, `Sam's lesson runs to its end (${talk.asked} answered, ${talk.unknown} not understood) and is stamped for the day`);
+  check(after.lv > before.lv || after.exp > before.exp, `The lesson pays EXP (${before.lv}:${before.exp} -> ${after.lv}:${after.exp})`);
+  await closeDialogs(); await ev(() => { const s = __eq.sam; __eq.teleport(s.x + 0.9, s.z + 0.9); }); await wait(900); await page.keyboard.press('KeyE'); await wait(900);
+  const again = await ev(() => (__eq.ui.options || []).some((o) => o.startsWith("Today's lesson")) && !!document.querySelector('#dialog .opts') && !document.querySelector('#dialog').classList.contains('hidden'));
+  check(!again, 'The same day Sam does not offer the lesson again'); await closeDialogs();
+});
 await run('friends', async () => {       // (27/11) Kit standing near the owl took E from the owl: a friend who only stands near answers last, one who has walked up to the hero answers first
   await ev(() => { const p = __eq.profile; p.stats.level = 12; p.gates = { 5: true, 10: true }; __eq.enterRegion('village'); }); await page.waitForFunction(() => __eq.region === 'village' && __eq.started, null, { timeout: 480000 }); await wait(800); await closeDialogs();
   const prompt = async (re) => { await page.waitForFunction((src) => new RegExp(src).test(document.querySelector('#prompt').textContent), re.source, { timeout: 60000 }).catch(() => {}); return page.textContent('#prompt'); };

@@ -36,7 +36,7 @@ export class VillageStory {
     else if (s === 'open') {
       profile.flags.forest_open = true; profile.flags.badge1 = true; this.api.sfx('fanfare');      // (19/11) Tom's Word Keeper badge
       ui.dialogue(BADGE(profile.name), () => this.set('done'));
-    } else ui.dialogue([{ who: 'Tom', en: 'The Wild Meadow is across the river. Grow strong there, then find the Slime King in the north!', vi: 'Đồng Hoang ở bên kia sông: đánh quái để lên cấp (theo mũi tên vàng), lên cấp 4 thì tìm Vua Slime ở phía Bắc. Sổ nhiệm vụ: phím N.' }]);
+    } else ui.dialogue([{ who: 'Tom', en: 'The Wild Meadow is across the river. Grow strong there, then find the Slime King in the north!', vi: 'Muốn lên cấp nhanh: làm nhiệm vụ trong sổ (phím N), học bài mỗi ngày, mở rương chữ, bắt bong bóng chữ. Đồng Hoang bên kia sông có quái để săn thêm. Lên cấp 4 thì tìm Vua Slime ở phía Bắc.' }]);
   }
 
   // ---------------------------------------------------------------- the letter

@@ -53,8 +53,8 @@ export const TREE = {
     { id: 'fire_flow', kind: 'inner', en: 'Burning Blood', vi: 'Huyết Lửa', what: 'phép trúng quái hồi 1% máu mỗi bậc' },
     { id: 'flame_slash', kind: 'outer', range: 'near', type: 'melee', en: 'Flame Slash', vi: 'Chém Lửa', what: 'cận chiến: chém lửa vòng cung 3 m, đốt cháy 3 giây', mul: 1.8, cost: 8, cool: 1.6 },
     { id: 'fireball', kind: 'outer', range: 'far', type: 'single', en: 'Fireball', vi: 'Quả Cầu Lửa', what: 'đánh đơn: cầu lửa bay theo mục tiêu 16 m, nổ nhỏ', mul: 1.9, cost: 10, cool: 2.2, needLevel: 2 },
-    { id: 'meteor', kind: 'outer', range: 'aoe', type: 'aoe', en: 'Meteor Rain', vi: 'Mưa Thiên Thạch', what: 'diện rộng: 3 thiên thạch rơi quanh mục tiêu, nổ 2,5 m', mul: 1.5, cost: 24, cool: 9, needLevel: 6, needPts: 4 },
-    { id: 'inferno', kind: 'outer', range: 'ult', type: 'ultimate', en: 'Inferno Nova', vi: 'Hỏa Ngục Bùng Nổ', what: 'TUYỆT KỸ: vòng lửa khổng lồ 9 m quanh mình nổ liên tiếp, đốt cháy 5 giây', mul: 3.2, cost: 60, cool: 30, needLevel: 12, needPts: 10 },
+    { id: 'meteor', kind: 'outer', range: 'aoe', type: 'aoe', en: 'Meteor Rain', vi: 'Mưa Thiên Thạch', what: 'diện rộng: 3 thiên thạch rơi quanh mục tiêu, nổ 2 m', mul: 1.5, cost: 24, cool: 9, needLevel: 6, needPts: 4 },
+    { id: 'inferno', kind: 'outer', range: 'ult', type: 'ultimate', en: 'Inferno Nova', vi: 'Hỏa Ngục Bùng Nổ', what: 'TUYỆT KỸ: vòng lửa lớn 5,5 m quanh mình nổ liên tiếp, đốt cháy 5 giây', mul: 3.2, cost: 60, cool: 30, needLevel: 12, needPts: 10 },
   ],
   ice: [
     { id: 'ice_core', kind: 'inner', en: 'Ice Skin', vi: 'Da Băng', what: '+1 thủ và +8 máu mỗi bậc' },
@@ -62,8 +62,8 @@ export const TREE = {
     { id: 'ice_flow', kind: 'inner', en: 'Cold Spring', vi: 'Suối Lạnh', what: '+10 máu tối đa mỗi bậc' },
     { id: 'frost_strike', kind: 'outer', range: 'near', type: 'melee', en: 'Frost Strike', vi: 'Đòn Băng Giá', what: 'cận chiến: chém băng vòng cung 3 m, làm chậm 50% trong 3 giây', mul: 1.7, cost: 8, cool: 1.6 },
     { id: 'ice_spear', kind: 'outer', range: 'far', type: 'single', en: 'Ice Spear', vi: 'Giáo Băng', what: 'đánh đơn: giáo băng bay theo mục tiêu 16 m, làm chậm', mul: 1.8, cost: 10, cool: 2.2, needLevel: 2 },
-    { id: 'blizzard', kind: 'outer', range: 'aoe', type: 'aoe', en: 'Blizzard', vi: 'Bão Tuyết', what: 'diện rộng: bão tuyết quanh mình 6 m trong 4 giây, làm chậm', mul: 1.5, cost: 24, cool: 9, needLevel: 6, needPts: 4 },
-    { id: 'absolute_zero', kind: 'outer', range: 'ult', type: 'ultimate', en: 'Absolute Zero', vi: 'Độ Không Tuyệt Đối', what: 'TUYỆT KỸ: đóng băng mọi quái trong 9 m, choáng 2,5 giây, làm chậm thêm', mul: 2.6, cost: 60, cool: 30, needLevel: 12, needPts: 10 },
+    { id: 'blizzard', kind: 'outer', range: 'aoe', type: 'aoe', en: 'Blizzard', vi: 'Bão Tuyết', what: 'diện rộng: bão tuyết quanh mình 3,6 m trong 4 giây, làm chậm', mul: 1.5, cost: 24, cool: 9, needLevel: 6, needPts: 4 },
+    { id: 'absolute_zero', kind: 'outer', range: 'ult', type: 'ultimate', en: 'Absolute Zero', vi: 'Độ Không Tuyệt Đối', what: 'TUYỆT KỸ: đóng băng mọi quái trong 5,5 m, choáng 2,5 giây, làm chậm thêm', mul: 2.6, cost: 60, cool: 30, needLevel: 12, needPts: 10 },
   ],
   wind: [
     { id: 'wind_core', kind: 'inner', en: 'Wind Steps', vi: 'Bước Gió', what: '+3% tốc chạy và +2% né đòn mỗi bậc' },
@@ -72,7 +72,7 @@ export const TREE = {
     { id: 'whirlwind', kind: 'outer', range: 'near', type: 'melee', en: 'Whirlwind', vi: 'Lốc Xoáy', what: 'cận chiến: xoay kiếm gió quanh mình 3,2 m, hất văng quái', mul: 1.6, cost: 8, cool: 1.6 },
     { id: 'wind_blade', kind: 'outer', range: 'far', type: 'single', en: 'Wind Blade', vi: 'Lưỡi Gió', what: 'đánh đơn: lưỡi gió bay theo mục tiêu 18 m, rất nhanh', mul: 1.8, cost: 10, cool: 2.0, needLevel: 2 },
     { id: 'tornado', kind: 'outer', range: 'aoe', type: 'aoe', en: 'Tornado', vi: 'Vòi Rồng', what: 'diện rộng: vòi rồng đi tới mục tiêu, hút quái vào trong 4 giây', mul: 1.5, cost: 24, cool: 9, needLevel: 6, needPts: 4 },
-    { id: 'storm_eye', kind: 'outer', range: 'ult', type: 'ultimate', en: 'Eye of the Storm', vi: 'Mắt Bão', what: 'TUYỆT KỸ: hai vòi rồng khổng lồ hút mọi quái trong 8 m vào tâm bão 4 giây', mul: 3.0, cost: 60, cool: 30, needLevel: 12, needPts: 10 },
+    { id: 'storm_eye', kind: 'outer', range: 'ult', type: 'ultimate', en: 'Eye of the Storm', vi: 'Mắt Bão', what: 'TUYỆT KỸ: hai vòi rồng khổng lồ hút mọi quái trong 5 m vào tâm bão 4 giây', mul: 3.0, cost: 60, cool: 30, needLevel: 12, needPts: 10 },
   ],
   thunder: [
     { id: 'thunder_core', kind: 'inner', en: 'Spark Mind', vi: 'Mạch Sét', what: '+2% chí mạng (×1,8 sát thương) mỗi bậc' },
@@ -80,8 +80,8 @@ export const TREE = {
     { id: 'thunder_flow', kind: 'inner', en: 'Quick Charge', vi: 'Nạp Nhanh', what: '−3% thời gian chờ phép mỗi bậc' },
     { id: 'thunder_fist', kind: 'outer', range: 'near', type: 'melee', en: 'Thunder Fist', vi: 'Quyền Sấm', what: 'cận chiến: đấm sấm 2,8 m, làm choáng 0,8 giây', mul: 1.9, cost: 8, cool: 1.6 },
     { id: 'lightning', kind: 'outer', range: 'far', type: 'single', en: 'Lightning Bolt', vi: 'Tia Sét', what: 'đánh đơn: sét đánh trúng ngay mục tiêu trong 14 m; từ bậc 5 lan sang 1 con nữa', mul: 1.75, cost: 10, cool: 2.2, needLevel: 2 },
-    { id: 'thunderstorm', kind: 'outer', range: 'aoe', type: 'aoe', en: 'Thunderstorm', vi: 'Lôi Bão', what: 'diện rộng: 6 tia sét đánh các quái quanh mình 10 m', mul: 1.3, cost: 24, cool: 9, needLevel: 6, needPts: 4 },
-    { id: 'judgement', kind: 'outer', range: 'ult', type: 'ultimate', en: 'Heaven\'s Judgement', vi: 'Thiên Lôi Phán Xét', what: 'TUYỆT KỸ: 14 tia sét giáng xuống quái trong 14 m, mỗi tia làm choáng nhẹ', mul: 2.4, cost: 60, cool: 30, needLevel: 12, needPts: 10 },
+    { id: 'thunderstorm', kind: 'outer', range: 'aoe', type: 'aoe', en: 'Thunderstorm', vi: 'Lôi Bão', what: 'diện rộng: 6 tia sét đánh các quái quanh mình 6 m', mul: 1.3, cost: 24, cool: 9, needLevel: 6, needPts: 4 },
+    { id: 'judgement', kind: 'outer', range: 'ult', type: 'ultimate', en: 'Heaven\'s Judgement', vi: 'Thiên Lôi Phán Xét', what: 'TUYỆT KỸ: 14 tia sét giáng xuống quái trong 8,5 m, mỗi tia làm choáng nhẹ', mul: 2.4, cost: 60, cool: 30, needLevel: 12, needPts: 10 },
   ],
 };
 export const NODES = Object.fromEntries(Object.entries(TREE).flatMap(([el, list]) => list.map((n) => [n.id, { ...n, el }])));

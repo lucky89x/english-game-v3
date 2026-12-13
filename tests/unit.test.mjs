@@ -422,7 +422,7 @@ test('monsters: one level per kind, stats follow the level, one hunting ground p
   const kills = (L) => PR.expNeed(L) / PR.mobStats(L).exp; for (const L of [1, 2, 3, 4, 10, 30, 60]) assert.equal(kills(L), PR.killsPerLevel(L), `level ${L}: the bar is exactly the kills of its level`);
   // (25/11) Map 1 is a week of play: each level asks clearly more kills than the one before, 1,000+ kills in all for levels 1-4, and a monster a level up pays more
   for (let L = 1; L < 4; L++) assert.ok(PR.killsPerLevel(L + 1) >= PR.killsPerLevel(L) * 1.4, `level ${L + 1} asks clearly more kills than level ${L}`);
-  { const k1 = [1, 2, 3, 4].reduce((a, L) => a + PR.killsPerLevel(L), 0); assert.ok(k1 >= 200 && k1 <= 350, 'Map 1 (levels 1-4) takes 200-350 kills when nothing is learned (12/12: it was 580, "đánh lượng quái nhiều quá")'); }
+  { const k1 = [1, 2, 3, 4].reduce((a, L) => a + PR.killsPerLevel(L), 0); assert.ok(k1 >= 650 && k1 <= 800, 'Map 1 (levels 1-4) takes 650-800 kills when nothing is learned (12/12: "tăng lượng quái phải giết để lên cấp"; quests and learning fill most of the bar)'); }
   assert.ok(PR.expFactor(1, 5) < 1 && PR.expFactor(1, 3) === 1 && Math.round(PR.mobExp(5) * PR.expFactor(1, 5)) === PR.mobExp(1 + PR.OVER), 'a monster far above the hero pays like one two levels above');
   assert.ok(PR.jarExp(1) / PR.expNeed(1) > PR.jarExp(4) / PR.expNeed(4) * 3 && PR.jarExp(4) < PR.mobExp(4) * 2, "Ben's jars: a modest EXP, a smaller share of the bar at every level");
   assert.ok(PR.learnExp(3, PR.LEARN.chest) > PR.mobExp(3) && PR.WORD_DROPS === false, 'learning pays EXP (not in the hunting grounds since 12/12)');
@@ -2061,18 +2061,27 @@ test('12/12, "phải tư duy khi đặt cây, đá": the village has no wild tre
   for (const [x, z] of spots) { assert.ok(V.GROUNDS.every(([gx, gz, r]) => Math.hypot(x - gx, z - gz) > r + 8), `chest ${x},${z} is out of the hunting grounds`); assert.ok(L.walkable(x, z - 1.4, 0.5) && !L.inWater(x, z)); }
 });
 
-test('12/12, the parent after playing: a level asks about 40 % of the monsters it asked, each monster is a longer fight, they come back more slowly', async () => {
+test('12/12, the parent after playing: hunting alone is a long road (quests and learning fill the bar), each monster is a longer fight, they come back more slowly', async () => {
   const P = await import('../src/core/progress.js'), S = await import('../src/core/save.js'), RU = await import('../src/core/rules.js');
-  assert.equal(P.LAND_FROM, 20); for (const L of [20, 24, 35, 69]) assert.equal(P.killsPerLevel(L), P.LAND_KILLS); assert.equal(P.LAND_KILLS, 110); assert.equal(P.killsPerLevel(19), 150); assert.equal(P.killsPerLevel(4), 115); assert.equal(P.killsPerLevel(12), 147);
-  const land = (from) => [0, 1, 2, 3, 4].reduce((a, k) => a + P.killsPerLevel(from + k), 0); assert.equal(land(20), 550); assert.equal(land(50), 550);
+  assert.equal(P.LAND_FROM, 20); for (const L of [20, 24, 35, 69]) assert.equal(P.killsPerLevel(L), P.LAND_KILLS); assert.equal(P.LAND_KILLS, 400); assert.equal(P.killsPerLevel(19), 460); assert.equal(P.killsPerLevel(4), 320); assert.equal(P.killsPerLevel(12), 432);
+  const land = (from) => [0, 1, 2, 3, 4].reduce((a, k) => a + P.killsPerLevel(from + k), 0); assert.equal(land(20), 2000); assert.equal(land(50), 2000);
+  // "học tập qua làm nhiệm vụ để kiếm EXP lên cấp chứ không phải đánh quái là chính": what quests and a day of learning pay, in bars
+  { const Q = await import('../src/core/quests.js'), bar = (L, e) => e / P.expNeed(L), land = Q.MAIN.filter((q) => q.id.startsWith('desert_')).reduce((a, q) => a + bar(22, P.questExp(22, q)), 0);
+    assert.ok(land >= 1.2 && land <= 1.6, `the main quests of a land are 1.2-1.6 levels (${land.toFixed(2)})`);
+    const first = ['letter', 'jars', 'bridge', 'gate', 'village_read'].reduce((a, id) => a + bar(2, P.questExp(2, Q.MAIN.find((q) => q.id === id))), 0); assert.ok(first >= 1 && first <= 1.6, `the main quests of the village are more than a level (${first.toFixed(2)})`);
+    const day = 7 * P.LEARN.lesson + 5 * P.LEARN.chest + 6 * P.LEARN.bubbleNew + 3 * P.DAILY_SHARE; assert.ok(day >= 0.55 && day <= 0.75, `a day's lesson, five chests, six new words and the three daily jobs: over half a level (${day.toFixed(2)})`);
+    assert.ok(day > 150 / P.LAND_KILLS, 'that day is worth more than 150 monsters'); assert.equal(P.QUEST_SHARE, 1);
+    for (const list of Object.values(RU.LAND_HUNTS)) { const jobs = list.reduce((a, h) => a + h.exp / P.expNeed(RU.MONSTERS[h.kind].level), 0); assert.ok(jobs >= 0.2 && jobs <= 0.6, `the board of a land is a fifth to a half of a level (${jobs.toFixed(2)})`); }
+    const read = Object.values(RU.LAND_HUNTS).flat().filter((h) => h.type), plain = Object.values(RU.LAND_HUNTS).flat().filter((h) => !h.type); assert.ok(read.length >= 18 && read.every((h) => h.exp / RU.MONSTERS[h.kind].exp > Math.max(...plain.filter((q) => q.kind === h.kind).map((q) => q.exp / RU.MONSTERS[q.kind].exp), 0)), 'a job that has to be READ pays more than a plain hunt of the same monster'); }
   assert.equal(P.WORD_DROPS, false, 'no word drops from a monster any more');
   // a longer fight, a little less from every bite; an hour of hunting buys about what it bought (fewer kills, more gold each, gear priced in fewer kills)
   assert.ok(P.hitsToKill(1) >= 5 && P.hitsToKill(1) / (3 + 0.25) >= 1.5 && P.hitsToKill(40) === 16); assert.equal(P.MOB_BITES, 13);
   for (const L of [1, 10, 30, 60]) { const was = Math.max(40, Math.round(Math.round(2 + L * 0.9) * 15 / 5) * 5), now = P.weaponCost(L); assert.ok(now >= was * 0.8 && now <= was * 1.25, `level ${L}: a weapon costs about what it cost (${was} -> ${now})`); assert.ok(P.mobGold(L) >= Math.round(2 + L * 0.9) * 1.5); }
   assert.deepEqual(RU.RESPAWN, { normal: 32, elite: 60, boss: 300 });
-  // a save from before: a bar that is fuller than the new, shorter bar becomes a level (nothing is lost, nothing breaks)
+  // a save from before: the EXP in the bar stays what it was (a smaller part of the new, longer bar; nothing is lost, nothing breaks), and a bar from the few hours of the short bars still levels up
   const p = S.newProfile('An', 6); p.flags.map2 = true; p.flags.forest_open = true; for (const g of [5, 10, 15, 20]) (p.gates = p.gates || {})[g] = true; p.flags.met_desert = true; p.region = 'desert';
-  p.stats.level = 22; p.stats.exp = 30000; assert.ok(p.stats.exp > P.expNeed(22)); const ups = S.addExp(p, 10); assert.ok(ups >= 0 && Number.isFinite(p.stats.exp) && p.stats.exp >= 0 && p.stats.level >= 22);
+  p.stats.level = 22; p.stats.exp = 30000; assert.ok(p.stats.exp < P.expNeed(22)); let ups = S.addExp(p, 10); assert.ok(ups === 0 && p.stats.exp === 30010 && p.stats.level === 22);
+  p.stats.exp = P.expNeed(22) + 500; ups = S.addExp(p, 10); assert.ok(ups >= 1 && Number.isFinite(p.stats.exp) && p.stats.exp >= 0 && p.stats.level >= 23);
 });
 test('review step 3.3 (the rules stay in core/drops.js; since 12/12 no monster drops a word): five forms, never the form of the question before; wrong spellings are not real words', async () => {
   const D = await import('../src/core/drops.js');

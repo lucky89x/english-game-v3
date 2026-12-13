@@ -3,7 +3,7 @@
 // count at once, and the reward is claimed in the journal. Daily quests: three picked for each day from a pool, with
 // counters fed by game events (track); each pays when claimed, all three pay a bonus.
 import { dexCount } from './sea.js';
-import { expNeed, scaleExp } from './progress.js';
+import { expNeed, questExp, DAILY_SHARE } from './progress.js';
 
 const VILLAGE_ORDER = ['arrive', 'letter_find', 'letter_return', 'jars', 'jars_play', 'tom_bridge', 'bridge', 'gather', 'plan', 'open', 'done'];
 const past = (p, step) => VILLAGE_ORDER.indexOf((p.quests && p.quests.village && p.quests.village.step) || 'arrive') > VILLAGE_ORDER.indexOf(step);
@@ -18,8 +18,8 @@ export const MAIN = [
   // (24/11) the order of the world map: Starter Village (levels 1-5) -> Sunny Harbour (5-10) -> Memory Forest (10-20); every map has a hard level cap (core/progress.js)
   // (04/12) the reading job of maps 1-3 (core/letters.js): Sam has the letter; a child already past the map is not sent back for it
   { id: 'village_read', en: "A letter for Sam", vi: 'Nói chuyện với chú Sam (cạnh cầu phía Nam), chọn "Read the letter": đọc lá thư tiếng Anh rồi trả lời đúng cả 3 câu hỏi về nó (chưa hiểu từ nào thì bấm H).', done: (p) => !!((p.letters && p.letters.village) || p.flags.map2), gold: 30, exp: 80 },
-  { id: 'boss1', en: 'The Slime King', vi: 'Sang Đồng Hoang (bên kia sông) đánh quái theo mũi tên vàng để lên cấp 4, rồi tìm Vua Slime ở phía Bắc đồng và đánh bại nó.', done: (p) => !!p.flags.boss1, gold: 80, exp: 0 },
-  { id: 'owl5', en: "The Owl's first review", vi: 'Đánh quái ở Đồng Hoang (bên kia sông) để lên cấp 5, cấp cao nhất của làng, rồi gặp Cú Mèo cạnh chợ để ôn tập.', done: (p) => gate(p, 5), gold: 30, exp: 0 },
+  { id: 'boss1', en: 'The Slime King', vi: 'Lên cấp 4: làm nhiệm vụ, học bài hằng ngày với chú Sam, bắt bong bóng chữ, mở rương chữ (nhiều EXP nhất); thêm vào đó săn quái ở Đồng Hoang bên kia sông. Rồi tìm Vua Slime ở phía Bắc đồng và đánh bại nó.', done: (p) => !!p.flags.boss1, gold: 80, exp: 0 },
+  { id: 'owl5', en: "The Owl's first review", vi: 'Lên cấp 5, cấp cao nhất của làng (nhiệm vụ hằng ngày, bài học, rương chữ, bong bóng chữ trả nhiều EXP hơn săn quái), rồi gặp Cú Mèo cạnh chợ để ôn tập.', done: (p) => gate(p, 5), gold: 30, exp: 0 },
   { id: 'map2', en: 'Explorer rank', vi: 'Lên cấp 5, thắng Vua Slime và qua cổng ôn tập của Cú Mèo: lên hạng Thám hiểm, Biển cả (cấp 5–10) mở ra.', done: (p) => !!p.flags.map2, gold: 150, exp: 0, unlock: 'Map 2' },
   { id: 'harbor', en: 'Sail to Sunny Harbour', vi: 'Ra bến thuyền bên sông (chỗ chú Sam câu cá) rồi đi thuyền tới Cảng Mặt Trời.', done: (p) => !!p.flags.harbor_seen, gold: 100, exp: 200 },
   { id: 'shops', en: 'The three harbour shops', vi: 'Chơi đủ 3 trò ở cảng: Style Boutique (thời trang), Seaside Café (nấu ăn), Beauty Salon (làm đẹp).', done: (p) => ['style', 'cafe', 'salon'].every((k) => p.mini && p.mini.best && p.mini.best[k] !== undefined), gold: 120, exp: 300 },
@@ -29,9 +29,9 @@ export const MAIN = [
   { id: 'harbor_read', en: "Captain Mira's note", vi: 'Ở Cảng Mặt Trời, nói chuyện với chú Sam, chọn "Read the letter": đọc lá thư tiếng Anh rồi trả lời đúng cả 3 câu hỏi.', done: (p) => !!((p.letters && p.letters.harbor) || p.flags.boss4), gold: 120, exp: 300 },
   { id: 'boss4', en: 'Compass piece 2: Captain Octopus', vi: 'Đạt cấp 9, ra mũi hải đăng phía Bắc cảng, đánh bại Thuyền trưởng Bạch Tuộc để lấy mảnh La Bàn của Biển cả.', done: (p) => !!p.flags.boss4, gold: 300, exp: 0 },
   { id: 'owl10', en: 'Ranger rank exam', vi: 'Lên cấp 10, về làng làm bài thi 10 câu của Cú Mèo (từ của Biển cả, đúng 8/10, đề mỗi lần khác): lên hạng Kiểm lâm, Rừng Ký Ức (cấp 10–20) mở ra.', done: (p) => gate(p, 10), gold: 200, exp: 0, unlock: 'Map 3' },
-  { id: 'crystals', en: 'Echoes of the Forest', vi: 'Vào Rừng Ký Ức, theo lời Pip tìm 5 viên pha lê, trả lại ký ức cho cây cổ thụ: biết ai đang giữ mảnh La Bàn.', done: (p) => !!(p.quests && p.quests.forest && p.quests.forest.step === 'done'), gold: 60, exp: 150 },
-  { id: 'hunt2', en: 'Forest hunter', vi: 'Vào Rừng Ký Ức, hoàn thành 2 việc ở bảng săn quái cạnh đường vào rừng (dơi, nấm khổng lồ).', done: (p) => !!(p.hunt2 && p.hunt2.done >= 2), gold: 60, exp: 150 },
-  { id: 'forest_read', en: "Hazel's note", vi: 'Trong Rừng Ký Ức, nói chuyện với chú Sam, chọn "Read the letter": đọc lá thư tiếng Anh rồi trả lời đúng cả 3 câu hỏi.', done: (p) => !!((p.letters && p.letters.forest) || p.flags.boss2), gold: 60, exp: 150 },
+  { id: 'crystals', en: 'Echoes of the Forest', vi: 'Vào Rừng Ký Ức, theo lời Pip tìm 5 viên pha lê, trả lại ký ức cho cây cổ thụ: biết ai đang giữ mảnh La Bàn.', done: (p) => !!(p.quests && p.quests.forest && p.quests.forest.step === 'done'), gold: 60, exp: 150, share: 0.5 },
+  { id: 'hunt2', en: 'Forest hunter', vi: 'Vào Rừng Ký Ức, hoàn thành 2 việc ở bảng săn quái cạnh đường vào rừng (dơi, nấm khổng lồ).', done: (p) => !!(p.hunt2 && p.hunt2.done >= 2), gold: 60, exp: 150, share: 0.4 },
+  { id: 'forest_read', en: "Hazel's note", vi: 'Trong Rừng Ký Ức, nói chuyện với chú Sam, chọn "Read the letter": đọc lá thư tiếng Anh rồi trả lời đúng cả 3 câu hỏi.', done: (p) => !!((p.letters && p.letters.forest) || p.flags.boss2), gold: 60, exp: 150, share: 0.4 },
   { id: 'owl15', en: 'Halfway hero', vi: 'Lên cấp 15 và qua cổng ôn tập của Cú Mèo.', done: (p) => gate(p, 15), gold: 50, exp: 0 },
   { id: 'boss3', en: 'The Mushroom Queen', vi: 'Rừng Ký Ức: đạt cấp 17, tìm bãi trống phía Tây tàn tích trong Rừng Ký Ức và đánh bại Nữ hoàng Nấm.', done: (p) => !!p.flags.boss3, gold: 150, exp: 0 },
   { id: 'boss2', en: 'Compass piece: the Ancient Golem', vi: 'Đạt cấp 19, tới khoảng trống phía Đông Bắc Rừng Ký Ức và đánh bại Golem Cổ để lấy mảnh La Bàn của rừng.', done: (p) => !!p.flags.boss2, gold: 120, exp: 0 },
@@ -44,11 +44,11 @@ export const MAIN = [
     ['crystal', 'Crystal Cave', 'Hang tinh thể', 'Opal', 'hunt10', 'boss11', 'Crystal Dragon', 'Rồng Pha Lê ở Hốc Rồng', 60, 'Map 11'], ['city', 'Future City', 'Thành phố tương lai', 'Nova', 'hunt11', 'boss12', 'Iron Warden', 'Người Máy Canh Gác ở Trung tâm điều khiển', 65, 'Map 12'],
     ['dream', 'Dream Kingdom', 'Vương quốc mộng mơ', 'Luma', 'hunt12', 'boss13', 'Lord Hush', 'Chúa tể Im Lặng trước Lâu đài Ngôi Sao', 70, '']]
     .flatMap(([land, en, vi, keeper, hk, flag, boss, bossVi, top, unlock]) => [
-      { id: `${land}_meet`, en: `Travel to the ${en}`, vi: `Qua cổng dịch chuyển tới ${vi} và nói chuyện với ${keeper} ở thị trấn cạnh cổng.`, done: (p) => !!(p.flags && p.flags['met_' + land]), gold: 150, exp: 300 },
-      { id: `${land}_hunt`, en: `${en} hunter`, vi: `Hoàn thành 2 việc ở bảng săn quái của ${vi}.`, done: (p) => !!(p[hk] && p[hk].done >= 2), gold: 200, exp: 400 },
+      { id: `${land}_meet`, en: `Travel to the ${en}`, vi: `Qua cổng dịch chuyển tới ${vi} và nói chuyện với ${keeper} ở thị trấn cạnh cổng.`, done: (p) => !!(p.flags && p.flags['met_' + land]), gold: 150, exp: 300, share: 0.2 },
+      { id: `${land}_hunt`, en: `${en} hunter`, vi: `Hoàn thành 2 việc ở bảng săn quái của ${vi}.`, done: (p) => !!(p[hk] && p[hk].done >= 2), gold: 200, exp: 400, share: 0.35 },
       // (01/12, review step 4.3) the land's reading job (core/letters.js); a child who already beat the land's guard is not sent back for it
-      { id: `${land}_read`, en: `A letter for ${keeper}`, vi: `Nói chuyện với ${keeper}, chọn "Read the letter": đọc lá thư tiếng Anh rồi trả lời đúng cả 3 câu hỏi về nó (chưa hiểu từ nào thì bấm H).`, done: (p) => !!((p.letters && p.letters[land]) || p.flags[flag]), gold: 200, exp: 400 },
-      { id: `${land}_lesson`, en: `${keeper}'s lessons`, vi: `Học 3 buổi với ${keeper} (mỗi ngày một buổi: 5 từ và 1 trang ngữ pháp của Unit).`, done: (p) => !!(p.lessons && p.lessons[land] >= 3), gold: 200, exp: 400 },
+      { id: `${land}_read`, en: `A letter for ${keeper}`, vi: `Nói chuyện với ${keeper}, chọn "Read the letter": đọc lá thư tiếng Anh rồi trả lời đúng cả 3 câu hỏi về nó (chưa hiểu từ nào thì bấm H).`, done: (p) => !!((p.letters && p.letters[land]) || p.flags[flag]), gold: 200, exp: 400, share: 0.35 },
+      { id: `${land}_lesson`, en: `${keeper}'s lessons`, vi: `Học 3 buổi với ${keeper} (mỗi ngày một buổi: 5 từ và 1 trang ngữ pháp của Unit).`, done: (p) => !!(p.lessons && p.lessons[land] >= 3), gold: 200, exp: 400, share: 0.45 },
       { id: `${land}_boss`, en: `Compass piece: ${boss === 'Lord Hush' ? '' : 'the '}${boss}`, vi: `Đạt cấp ${top - 1} và đánh bại ${bossVi} để lấy mảnh La Bàn của ${vi}.`, done: (p) => !!p.flags[flag], gold: 400, exp: 0 },
       { id: `${land}_exam`, en: `The ${en} exam`, vi: `Lên cấp ${top} (cấp cao nhất của ${vi}) rồi làm bài thi 10 câu của Cú Mèo ở cạnh cổng.`, done: (p) => gate(p, top), gold: 400, exp: 0, unlock },
     ]),
@@ -58,7 +58,7 @@ export const mainState = (p) => p.mainClaimed || (p.mainClaimed = {});
 export const mainCurrent = (p) => MAIN.find((q) => !q.done(p)) || null;
 /** Main quests that are finished but not claimed yet. */
 export const mainToClaim = (p) => MAIN.filter((q) => q.done(p) && !mainState(p)[q.id]);
-export function claimMain(p, id) { const q = MAIN.find((x) => x.id === id); if (!q || !q.done(p) || mainState(p)[id]) return null; mainState(p)[id] = true; return { gold: q.gold, exp: q.exp ? scaleExp(p.stats.level, q.exp) : 0 }; }      // (25/11) reward written in old units, scaled to the bar of the hero's level
+export function claimMain(p, id) { const q = MAIN.find((x) => x.id === id); if (!q || !q.done(p) || mainState(p)[id]) return null; mainState(p)[id] = true; return { gold: q.gold, exp: questExp(p.stats.level, q) }; }      // (25/11) reward written in old units, scaled to the bar of the hero's level; (12/12) or a `share` of the bar (the forest and the lands)
 
 /** Daily pool: event name, how many, text. */
 export const DAILY = [
@@ -94,7 +94,7 @@ export function track(p, day, ev, n = 1) {
   for (const id of d.ids) { const q = DAILY.find((x) => x.id === id); if (q.ev !== ev) continue; const was = d.prog[id] || 0; if (was >= q.need) continue; d.prog[id] = Math.min(q.need, was + n); if (d.prog[id] >= q.need) out.push(q); }
   return out;
 }
-export const dailyReward = (p) => ({ gold: 20 + p.stats.level * 2, exp: Math.round(expNeed(p.stats.level) * 0.03) });      // (26/11) 3% of the bar for each of the three daily jobs (they are learning jobs; 1% was nothing)
+export const dailyReward = (p) => ({ gold: 20 + p.stats.level * 2, exp: Math.round(expNeed(p.stats.level) * DAILY_SHARE) });      // (26/11) 3% of the bar for each of the three daily jobs (they are learning jobs; 1% was nothing)
 export function claimDaily(p, day, id) {
   const d = dailyOf(p, day), q = DAILY.find((x) => x.id === id);
   if (!q || !d.ids.includes(id) || d.claimed[id] || (d.prog[id] || 0) < q.need) return null;

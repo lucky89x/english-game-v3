@@ -1,6 +1,6 @@
 // Combat and reward numbers in one place (no three.js, tested in node).
 import { rankAtk, buddyAtk } from './saga.js';
-import { UNARMED } from './progress.js';
+import { UNARMED, HUNT_PAY } from './progress.js';
 import { powers, resisted, mpOf, restoreMp, FEEDS } from './skills.js';
 import { mobStats, bossStats, weaponAtk, weaponCost, armorDef, armorHp, armorCost, mobGold } from './progress.js';
 import { spawnsOf } from './zones.js';
@@ -428,7 +428,7 @@ export const HARBOR_HUNTS = [
   { kind: 'pirate', need: 4, gold: 190, exp: 900, en: { easy: 'Four pirates are hiding near the rocks. Be brave!', hard: "Four pirates are hiding among the rocks. You'll need to be brave!" } },
 ];
 // (24/11) the pay of a job follows the monsters it asks for: the EXP and the gold they would give, a little more for the trouble
-for (const list of [HUNTS, FOREST_HUNTS, HARBOR_HUNTS]) for (const h of list) { const m = MONSTERS[h.kind]; h.exp = Math.round(m.exp * h.need * 1.3); h.gold = Math.round(m.gold * h.need * 1.6 / 5) * 5 || 5; }
+for (const list of [HUNTS, FOREST_HUNTS, HARBOR_HUNTS]) for (const h of list) { const m = MONSTERS[h.kind]; h.exp = Math.round(m.exp * h.need * HUNT_PAY); h.gold = Math.round(m.gold * h.need * 1.6 / 5) * 5 || 5; }
 /** (26/11) Maps 4-7: three jobs on each land's board; the hard line (grades 8-9) is a longer sentence with the same job. */
 const J = (kind, need, easy, hard) => ({ kind, need, gold: 0, exp: 0, en: { easy, hard } });
 export const LAND_HUNTS = {
@@ -554,7 +554,7 @@ for (const [list, jobs] of [[HUNTS, EARLY_READ.village], [FOREST_HUNTS, EARLY_RE
   const m = MONSTERS[q.kind], n = (q.type === 'fetch' ? q.need / q.drop : q.need) * 1.25; q.exp = Math.round(m.exp * n * 1.3); q.gold = Math.round(m.gold * n * 1.6 / 5) * 5 || 5; list[Number(k)] = q;
 }
 // a job that makes the child read pays a quarter more; a fetch job is paid for the monsters it takes on average (need / drop)
-for (const list of Object.values(LAND_HUNTS)) for (const h of list) { const m = MONSTERS[h.kind], n = (h.type === 'fetch' ? h.need / h.drop : h.need) * (h.type ? 1.25 : 1); h.exp = Math.round(m.exp * n * 1.3); h.gold = Math.round(m.gold * n * 1.6 / 5) * 5 || 5; }
+for (const list of Object.values(LAND_HUNTS)) for (const h of list) { const m = MONSTERS[h.kind], n = (h.type === 'fetch' ? h.need / h.drop : h.need) * (h.type ? 2.5 : 1); h.exp = Math.round(m.exp * n * HUNT_PAY); h.gold = Math.round(m.gold * n * 1.6 / 5) * 5 || 5; }
 export const huntsOf = (region) => (LAND_HUNTS[region] || (region === 'forest' ? FOREST_HUNTS : region === 'harbor' ? HARBOR_HUNTS : HUNTS));
 export const huntLine = (h, grade) => h.en[grade >= 8 ? 'hard' : 'easy'];
 /** The hunt in progress for a board: profile.hunt (village), profile.hunt2 (forest) or profile.hunt3 (harbor). */
