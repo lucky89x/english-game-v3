@@ -158,5 +158,15 @@ Tạo bằng Tripo Studio MCP (Claude trên máy anh): Text to 3D, HD v3.1 (`v3.
 | M3 | `dream_moon_bridge.glb` | `01a27218-1035-7ac5-af77-b81651790255` |
 | M4 | `dream_castle_star.glb` | `01a27218-166a-73dc-bd0f-54f09f3f4ef8` |
 | N1 | `mob_wind_frog.glb` | `01a27218-1a8d-72db-9e0f-51360bcdd8ec` |
+| M5 | `ruins_library.glb` | `01a2721d-f2d4-7d1b-852d-437dd6c03a9a` |
+| M6 | `ruins_hall.glb` | `01a2721d-f5da-755d-ba37-081f1d5fda6a` |
+| M7 | `ruins_column.glb` | `01a2721d-f8b2-7363-9131-fefdf88a0859` |
+| M8 | `ruins_tower_fallen.glb` | `01a2721d-fbc3-7985-9635-335dc2acd162` |
+| M9 | `city_solar_tower.glb` | `01a2721e-5017-711b-88f4-fe478e06b09b` |
+| M10 | `city_lab.glb` | `01a2721e-5323-7f3e-9245-52e91bb9c625` |
+| M11 | `city_factory.glb` | `01a2721e-5641-732e-9c31-dfb1b7ee791e` |
+| M12 | `city_playground.glb` | `01a2721e-59a6-7148-84f6-17d150fce6ea` |
 
 Nhóm ưu tiên 1 (14/12): cả 5 bản đầu đều đặc, không vỡ mảnh, ếch có mắt rõ: không tạo lại. Mô hình (để xuất lại): M1 `01a27218-db94-7381-bb7a-f9d672b7c056`, M2 `01a2721a-1c4f-729b-ab71-5370e27d2d57`, M3 `01a27218-f01d-7a4b-aca3-ab1130efca50`, M4 `01a27219-114a-7cce-b0f0-851cdf495b40`, N1 `01a27219-3852-72a1-87f8-6eac754a92d0`. **Lưu ý M3**: Tripo ra trăng khuyết DỰNG ĐỨNG (hai bậc tím ở hai chân, một dải bậc cong bên trong), không nằm ngửa thành mặt cầu đi được; cần xem khi đặt vào Mộng Mơ, có thể phải xoay nằm hoặc tạo lại với câu lệnh khác.
+
+Nhóm ưu tiên 2 (14/12): cả 8 bản đầu là một lưới liền, không vỡ mảnh (xem bằng Blender: công trình 47–50 nghìn mặt, M7 và M12 ~25 nghìn): không tạo lại. Mô hình: M5 `01a2721f-8b0e-7de4-b730-eedaaa6f1f8e`, M6 `01a2721e-ddfb-7e7f-8ce4-0c344beb7d83`, M7 `01a2721f-2a62-700e-a841-7a812e00dd83`, M8 `01a2721f-27ec-78dc-8e10-3669c6f130e6`, M9 `01a2721f-acd3-78ea-9fd2-22eff6dd40e1`, M10 `01a2721f-dda8-79ca-bc75-a00e7961f1e8`, M11 `01a2721f-a839-712e-820a-4165f3a47c76`, M12 `01a2721f-36ec-715f-afb1-ac1cedb9d3e1`. Ghi chú khi đặt: M6 sảnh đổ màu đá xanh lam (khác tông Di tích); M7 cột không có rãnh dọc như câu lệnh; M8 tháp gãy nhìn như tháp tròn còn nguyên, nửa trên nằm sát bên.
