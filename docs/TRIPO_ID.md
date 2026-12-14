@@ -172,9 +172,17 @@ Tạo bằng Tripo Studio MCP (Claude trên máy anh): Text to 3D, HD v3.1 (`v3.
 | M16 | `desert_obelisk.glb` | `01a27224-249a-7bd3-960c-f418779c8d0c` |
 | M21 | `crystal_giant_blue.glb` | `01a27224-27a8-792b-8a1d-198ecff3f2d8` |
 | M22 | `crystal_giant_purple.glb` | `01a27224-2a77-7966-a656-afbb0e332ed6` |
+| M17 | `snow_watchtower.glb` | `01a27228-d033-773a-b396-2daf6fd7d65d` |
+| M18 | `volcano_watchtower.glb` | `01a27228-d33d-72f7-8599-97ca1348301c` |
+| M19 | `snow_ice_cave.glb` | `01a27228-d604-752b-8c43-9daa91ed5cfe` |
+| M20 | `volcano_ash_cave.glb` | `01a27228-d94c-7474-b7db-ac6a8f9b1a7f` |
+| M23 | `dream_pillow_bed.glb` | `01a27228-dc20-7670-ae58-34cef54a3907` |
+| M24 | `sky_star_gazebo.glb` | `01a27228-defe-7879-be36-0a8575195f63` |
 
 Nhóm ưu tiên 1 (14/12): cả 5 bản đầu đều đặc, không vỡ mảnh, ếch có mắt rõ: không tạo lại. Mô hình (để xuất lại): M1 `01a27218-db94-7381-bb7a-f9d672b7c056`, M2 `01a2721a-1c4f-729b-ab71-5370e27d2d57`, M3 `01a27218-f01d-7a4b-aca3-ab1130efca50`, M4 `01a27219-114a-7cce-b0f0-851cdf495b40`, N1 `01a27219-3852-72a1-87f8-6eac754a92d0`. **Lưu ý M3**: Tripo ra trăng khuyết DỰNG ĐỨNG (hai bậc tím ở hai chân, một dải bậc cong bên trong), không nằm ngửa thành mặt cầu đi được; cần xem khi đặt vào Mộng Mơ, có thể phải xoay nằm hoặc tạo lại với câu lệnh khác.
 
 Nhóm ưu tiên 2 (14/12): cả 8 bản đầu là một lưới liền, không vỡ mảnh (xem bằng Blender: công trình 47–50 nghìn mặt, M7 và M12 ~25 nghìn): không tạo lại. Mô hình: M5 `01a2721f-8b0e-7de4-b730-eedaaa6f1f8e`, M6 `01a2721e-ddfb-7e7f-8ce4-0c344beb7d83`, M7 `01a2721f-2a62-700e-a841-7a812e00dd83`, M8 `01a2721f-27ec-78dc-8e10-3669c6f130e6`, M9 `01a2721f-acd3-78ea-9fd2-22eff6dd40e1`, M10 `01a2721f-dda8-79ca-bc75-a00e7961f1e8`, M11 `01a2721f-a839-712e-820a-4165f3a47c76`, M12 `01a2721f-36ec-715f-afb1-ac1cedb9d3e1`. Ghi chú khi đặt: M6 sảnh đổ màu đá xanh lam (khác tông Di tích); M7 cột không có rãnh dọc như câu lệnh; M8 tháp gãy nhìn như tháp tròn còn nguyên, nửa trên nằm sát bên.
 
 Nhóm ưu tiên 3 (14/12): cả 6 bản đầu là một lưới liền, không vỡ mảnh: không tạo lại. Mô hình: M13 `01a27225-65af-7d97-a6a5-fbbcbca67990`, M14 `01a27225-7197-7493-bddf-fc10140cd740`, M15 `01a27225-5a04-78d2-80e0-4f8adee51dd3`, M16 `01a27226-0c1f-7eba-aa49-3e103b88880d`, M21 `01a27225-55e2-76b7-9ccb-4d5551c3410e`, M22 `01a27225-7419-7d51-9344-d86763891028`. Ghi chú khi đặt: M15 quán trọ ra khối hộp vuông thấp (trông như một tầng, cửa sổ và mái hiên ở một mặt), không rõ hai tầng.
+
+Nhóm ưu tiên 4 (14/12): cả 6 bản đầu là một lưới liền, không vỡ mảnh: không tạo lại. Mô hình: M17 `01a2722a-04ec-7d02-8377-ffd7aa78135a`, M18 `01a27229-f3a8-776e-82fb-f767676ee02c`, M19 `01a2722a-27f2-7b1d-9b74-c1ba34ff645a`, M20 `01a2722a-07de-7a62-b5a0-0d1155a67ce2`, M23 `01a27229-ee94-78b1-b6e0-6cd3ddcda840`, M24 `01a2722a-932a-74ad-89d9-5e31374ac51a`. Ghi chú khi đặt: M18 chòi núi lửa ra khối VUÔNG (câu lệnh ghi tròn); M19 hang băng nhìn từ góc chụp không thấy cửa hang (có thể ở mặt khác: kiểm khi xoay); M23 giường có vài gai nhỏ quanh mép.
