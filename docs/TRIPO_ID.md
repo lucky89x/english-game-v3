@@ -166,7 +166,15 @@ Tạo bằng Tripo Studio MCP (Claude trên máy anh): Text to 3D, HD v3.1 (`v3.
 | M10 | `city_lab.glb` | `01a2721e-5323-7f3e-9245-52e91bb9c625` |
 | M11 | `city_factory.glb` | `01a2721e-5641-732e-9c31-dfb1b7ee791e` |
 | M12 | `city_playground.glb` | `01a2721e-59a6-7148-84f6-17d150fce6ea` |
+| M13 | `fairy_windmill.glb` | `01a27224-1b54-7ac0-bf4a-01639914c11c` |
+| M14 | `fairy_waterfall.glb` | `01a27224-1ea6-793b-a0eb-e52e2c307cb6` |
+| M15 | `desert_inn.glb` | `01a27224-21d6-76af-acce-7d43265381dd` |
+| M16 | `desert_obelisk.glb` | `01a27224-249a-7bd3-960c-f418779c8d0c` |
+| M21 | `crystal_giant_blue.glb` | `01a27224-27a8-792b-8a1d-198ecff3f2d8` |
+| M22 | `crystal_giant_purple.glb` | `01a27224-2a77-7966-a656-afbb0e332ed6` |
 
 Nhóm ưu tiên 1 (14/12): cả 5 bản đầu đều đặc, không vỡ mảnh, ếch có mắt rõ: không tạo lại. Mô hình (để xuất lại): M1 `01a27218-db94-7381-bb7a-f9d672b7c056`, M2 `01a2721a-1c4f-729b-ab71-5370e27d2d57`, M3 `01a27218-f01d-7a4b-aca3-ab1130efca50`, M4 `01a27219-114a-7cce-b0f0-851cdf495b40`, N1 `01a27219-3852-72a1-87f8-6eac754a92d0`. **Lưu ý M3**: Tripo ra trăng khuyết DỰNG ĐỨNG (hai bậc tím ở hai chân, một dải bậc cong bên trong), không nằm ngửa thành mặt cầu đi được; cần xem khi đặt vào Mộng Mơ, có thể phải xoay nằm hoặc tạo lại với câu lệnh khác.
 
 Nhóm ưu tiên 2 (14/12): cả 8 bản đầu là một lưới liền, không vỡ mảnh (xem bằng Blender: công trình 47–50 nghìn mặt, M7 và M12 ~25 nghìn): không tạo lại. Mô hình: M5 `01a2721f-8b0e-7de4-b730-eedaaa6f1f8e`, M6 `01a2721e-ddfb-7e7f-8ce4-0c344beb7d83`, M7 `01a2721f-2a62-700e-a841-7a812e00dd83`, M8 `01a2721f-27ec-78dc-8e10-3669c6f130e6`, M9 `01a2721f-acd3-78ea-9fd2-22eff6dd40e1`, M10 `01a2721f-dda8-79ca-bc75-a00e7961f1e8`, M11 `01a2721f-a839-712e-820a-4165f3a47c76`, M12 `01a2721f-36ec-715f-afb1-ac1cedb9d3e1`. Ghi chú khi đặt: M6 sảnh đổ màu đá xanh lam (khác tông Di tích); M7 cột không có rãnh dọc như câu lệnh; M8 tháp gãy nhìn như tháp tròn còn nguyên, nửa trên nằm sát bên.
+
+Nhóm ưu tiên 3 (14/12): cả 6 bản đầu là một lưới liền, không vỡ mảnh: không tạo lại. Mô hình: M13 `01a27225-65af-7d97-a6a5-fbbcbca67990`, M14 `01a27225-7197-7493-bddf-fc10140cd740`, M15 `01a27225-5a04-78d2-80e0-4f8adee51dd3`, M16 `01a27226-0c1f-7eba-aa49-3e103b88880d`, M21 `01a27225-55e2-76b7-9ccb-4d5551c3410e`, M22 `01a27225-7419-7d51-9344-d86763891028`. Ghi chú khi đặt: M15 quán trọ ra khối hộp vuông thấp (trông như một tầng, cửa sổ và mái hiên ở một mặt), không rõ hai tầng.
