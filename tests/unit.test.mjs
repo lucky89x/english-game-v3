@@ -1850,7 +1850,7 @@ test('review bug 11: the quest trail searches once, not twice a second; walking 
 // Step 2.1: inside a house the world outside rests; the E prompt and the spell bar are looked at ten times a second.
 test('review step 2.1: indoors the outside world is not worked out; the prompt and the spell bar are not rebuilt every frame', () => {
   const m = srcOf('main.js'), c = srcOf('game/combat.js'), s = srcOf('ui/skills.js');
-  for (const k of ['const out = !room;', 'if (world && out) { natureLight(scene, dayNight); world.update(t); }', 'if (walkers && started && out)', "wild.update(real, !!frozen || !!(mini && mini.active), !out);", 'promptT -= real; if (promptT <= 0) { promptT = 0.1;']) assert.ok(m.includes(k), 'main.js: ' + k);
+  for (const k of ['const out = !room;', 'if (world && out) { natureLight(scene, dayNight); world.update(t); }', 'if (walkers && started && out)', "wild.update(cutT ? 0 : real, !!frozen || !!(mini && mini.active), !out);", 'promptT -= real; if (promptT <= 0) { promptT = 0.1;']) assert.ok(m.includes(k), 'main.js: ' + k);
   assert.ok(c.includes('if (indoors) { this.fighting = false; return; }'), 'no monster is moved or animated while the hero is in a house');
   assert.ok(s.includes('now - (this.sigAt || 0) < 100'), 'the spell bar');
   assert.ok(/if \(e\.code === 'KeyE'\) \{ const t = interactTarget\(\); if \(t\) t\.run\(\); \}/.test(m), 'the E key still looks for itself when pressed');
