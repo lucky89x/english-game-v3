@@ -146,3 +146,17 @@ Nhóm G (06/12, lượt 110): G16 lần 1 mặt trống, tạo lại `01a2496b-5
 Nhóm J (06/12, lượt 111): J9 thỏ ngọc, J11 cô bé lần 1 mặt trống, tạo lại: J11 `01a2497d-98d3-7133-bd23-a992d11b253d` → `01a2497f-97c6-7380-80be-e887e694ada5`, J9 `01a2497d-9bbc-702f-adb5-4430b9a12bc1` → `01a2497f-7fc4-712e-8299-4583741d72e2`. Gắn xương (việc → mô hình): bánh gừng `01a2497d-9d8f-749c-b94b-64be7528d77f` → `01a2497e-69e6-75cf-8de3-12a64dd946d2`; bà tiên `01a2497d-9f82-7087-96bf-35674924c186` → `01a2497e-59b6-7190-9c72-f53fe4d1fcf0`; hiệp sĩ thiếc `01a2497d-a1aa-72de-9780-8d0a1ebe1c40` → `01a2497e-54a5-741d-a0f8-46c381a397c4`; cô bé `01a24981-1f68-7adb-bc8c-de2506a82b69` → `01a24984-34da-7419-9e9b-f58ab329b49d`; thỏ ngọc `01a24981-2160-72e3-b1e9-4533e19788fb` → `01a24984-3c76-7b03-8a91-7080fda2147f`.
 
 Tạo lại các file anh gửi bị vỡ mảnh (06/12, lượt 112; HD v3.1, vân 2K; việc → mô hình): J1 nhà kẹo `01a24a73-e913-70d9-ad41-1e978977d8b9` → `01a24a75-66b4-7c58-b0f7-b86b706b14bf`; K1 cửa hầm mỏ `01a24a73-ebfc-7824-9be3-d0a226054187` → `01a24a74-fc45-70fe-ac85-69c81a73a4d4`; K3 cụm pha lê tròn `01a24a73-eed7-7bc2-86b5-cb0c3ec105f1` → `01a24a75-5186-7bed-a2f0-fff1df9a277b`; L10 hướng dương `01a24a73-f1ef-78c3-be8f-458967203d7e` → `01a24a74-fa60-7b3a-b6d9-8b325c8b1b4b`; golem pha lê `01a24a73-f4f5-757f-8c22-c2a52d44fd63` → `01a24a75-4ecc-7c02-b6c6-2d40c5c2a13c`; cáo pha lê `01a24a73-f7fa-7d4b-bbaa-2533add27dbc` → `01a24a75-03b7-74a2-bf04-177cf4f2a76c`; gậy pha lê `01a24a73-fa9f-712e-bf4f-45b09e5cd9ca` → `01a24a75-41e4-7473-88ce-11e32914692d`; nhà nấm pha lê `01a24a73-fd71-7631-908a-d331a96f3c82` → `01a24a75-4e41-7825-b8d9-410336604191`.
+
+## Đợt 3 (14/12): 36 mô hình nhóm M, N theo `docs/YEU_CAU_MO_HINH_TRIPO_DOT3.md`
+
+Tạo bằng Tripo Studio MCP (Claude trên máy anh): Text to 3D, HD v3.1 (`v3.1-20260211`), vân 2K, Face limit theo dòng "Cài đặt" của từng nhóm, Negative prompt của đợt 1 thêm `thin spikes, lace, wires, many separate floating pieces, hollow shell`. Câu lệnh dán nguyên dòng trong bảng. File thô ở `incoming/<tên file>.glb`, chưa giảm, chưa vào game.
+
+| # | Tên file (`incoming/`) | Mã việc Tripo |
+|---|---|---|
+| M1 | `sky_bell_tower.glb` | `01a27218-0a19-7382-ba5c-cd88b400b819` |
+| M2 | `sky_lookout.glb` | `01a27218-0d07-74ec-b096-815418dc0505` |
+| M3 | `dream_moon_bridge.glb` | `01a27218-1035-7ac5-af77-b81651790255` |
+| M4 | `dream_castle_star.glb` | `01a27218-166a-73dc-bd0f-54f09f3f4ef8` |
+| N1 | `mob_wind_frog.glb` | `01a27218-1a8d-72db-9e0f-51360bcdd8ec` |
+
+Nhóm ưu tiên 1 (14/12): cả 5 bản đầu đều đặc, không vỡ mảnh, ếch có mắt rõ: không tạo lại. Mô hình (để xuất lại): M1 `01a27218-db94-7381-bb7a-f9d672b7c056`, M2 `01a2721a-1c4f-729b-ab71-5370e27d2d57`, M3 `01a27218-f01d-7a4b-aca3-ab1130efca50`, M4 `01a27219-114a-7cce-b0f0-851cdf495b40`, N1 `01a27219-3852-72a1-87f8-6eac754a92d0`. **Lưu ý M3**: Tripo ra trăng khuyết DỰNG ĐỨNG (hai bậc tím ở hai chân, một dải bậc cong bên trong), không nằm ngửa thành mặt cầu đi được; cần xem khi đặt vào Mộng Mơ, có thể phải xoay nằm hoặc tạo lại với câu lệnh khác.
