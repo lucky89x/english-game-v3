@@ -155,7 +155,7 @@ Tạo bằng Tripo Studio MCP (Claude trên máy anh): Text to 3D, HD v3.1 (`v3.
 |---|---|---|
 | M1 | `sky_bell_tower.glb` | `01a27218-0a19-7382-ba5c-cd88b400b819` |
 | M2 | `sky_lookout.glb` | `01a27218-0d07-74ec-b096-815418dc0505` |
-| M3 | `dream_moon_bridge.glb` | `01a27218-1035-7ac5-af77-b81651790255` |
+| M3 | `dream_moon_bridge.glb` | `01a2723d-58cb-7708-b3f7-a27c70ed6ad9` (lần 2; lần 1 `01a27218-1035-7ac5-af77-b81651790255` bỏ) |
 | M4 | `dream_castle_star.glb` | `01a27218-166a-73dc-bd0f-54f09f3f4ef8` |
 | N1 | `mob_wind_frog.glb` | `01a27218-1a8d-72db-9e0f-51360bcdd8ec` |
 | M5 | `ruins_library.glb` | `01a2721d-f2d4-7d1b-852d-437dd6c03a9a` |
@@ -190,7 +190,7 @@ Tạo bằng Tripo Studio MCP (Claude trên máy anh): Text to 3D, HD v3.1 (`v3.
 | N11 | `mob_ash_wisp.glb` | `01a2722e-1bd8-7232-8c57-88e0136765a1` |
 | N12 | `mob_thorn_treant.glb` | `01a27230-da90-7075-a823-93a6baed5750` |
 
-Nhóm ưu tiên 1 (14/12): cả 5 bản đầu đều đặc, không vỡ mảnh, ếch có mắt rõ: không tạo lại. Mô hình (để xuất lại): M1 `01a27218-db94-7381-bb7a-f9d672b7c056`, M2 `01a2721a-1c4f-729b-ab71-5370e27d2d57`, M3 `01a27218-f01d-7a4b-aca3-ab1130efca50`, M4 `01a27219-114a-7cce-b0f0-851cdf495b40`, N1 `01a27219-3852-72a1-87f8-6eac754a92d0`. **Lưu ý M3**: Tripo ra trăng khuyết DỰNG ĐỨNG (hai bậc tím ở hai chân, một dải bậc cong bên trong), không nằm ngửa thành mặt cầu đi được; cần xem khi đặt vào Mộng Mơ, có thể phải xoay nằm hoặc tạo lại với câu lệnh khác.
+Nhóm ưu tiên 1 (14/12): cả 5 bản đầu đều đặc, không vỡ mảnh, ếch có mắt rõ: không tạo lại. Mô hình (để xuất lại): M1 `01a27218-db94-7381-bb7a-f9d672b7c056`, M2 `01a2721a-1c4f-729b-ab71-5370e27d2d57`, M3 `01a27218-f01d-7a4b-aca3-ab1130efca50`, M4 `01a27219-114a-7cce-b0f0-851cdf495b40`, N1 `01a27219-3852-72a1-87f8-6eac754a92d0`. **Lưu ý M3**: Tripo ra trăng khuyết DỰNG ĐỨNG (hai bậc tím ở hai chân, một dải bậc cong bên trong), không nằm ngửa thành mặt cầu đi được; cần xem khi đặt vào Mộng Mơ, có thể phải xoay nằm hoặc tạo lại với câu lệnh khác. **Đã tạo lại (14/12, anh bảo)** với câu lệnh mới (cùng đuôi phong cách): `long low arched footbridge seen from the side, the bridge deck is a pale yellow crescent moon lying horizontally on its back so its curve makes a gentle arch, a wide flat walkway on top of the moon, both ends of the bridge rest on short wide pastel purple stone steps, low thick railings made of chunky yellow stars along both edges of the walkway, the bridge is much longer than it is tall, toy-like, one solid connected building, …`; negative thêm `upright crescent, standing moon, vertical moon, moon sculpture, tall arch`. Kết quả: mô hình `01a2723e-22ce-70c5-994b-e7dbf44e1260`, một lưới liền ~49 nghìn mặt, cầu vòm thấp dài gấp ~3 lần cao, mặt cầu phẳng đi được, bậc tím hai đầu, sao vàng ở bốn góc (lan can sao chỉ ở hai đầu, không chạy dọc). File `incoming/dream_moon_bridge.glb` đã thay bằng bản này.
 
 Nhóm ưu tiên 2 (14/12): cả 8 bản đầu là một lưới liền, không vỡ mảnh (xem bằng Blender: công trình 47–50 nghìn mặt, M7 và M12 ~25 nghìn): không tạo lại. Mô hình: M5 `01a2721f-8b0e-7de4-b730-eedaaa6f1f8e`, M6 `01a2721e-ddfb-7e7f-8ce4-0c344beb7d83`, M7 `01a2721f-2a62-700e-a841-7a812e00dd83`, M8 `01a2721f-27ec-78dc-8e10-3669c6f130e6`, M9 `01a2721f-acd3-78ea-9fd2-22eff6dd40e1`, M10 `01a2721f-dda8-79ca-bc75-a00e7961f1e8`, M11 `01a2721f-a839-712e-820a-4165f3a47c76`, M12 `01a2721f-36ec-715f-afb1-ac1cedb9d3e1`. Ghi chú khi đặt: M6 sảnh đổ màu đá xanh lam (khác tông Di tích); M7 cột không có rãnh dọc như câu lệnh; M8 tháp gãy nhìn như tháp tròn còn nguyên, nửa trên nằm sát bên.
 
