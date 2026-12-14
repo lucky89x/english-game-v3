@@ -49,10 +49,10 @@ const gy = (x, z) => L.groundHeight(x, z);
 /** A geometry moved (and turned) into place. */
 function put(g, x, y, z, rx = 0, ry = 0, rz = 0) { if (rx || ry || rz) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz))); g.translate(x, y, z); return g; }
 /** A ring of soft banks round the land (clouds, mist) and a few drifting overhead. */
-function banks(R, color, emissive, overhead = 22) {
+function banks(R, color, emissive, overhead = 22, near = 20) {
   const parts = [], cr = mulberry32(42);
   for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283 + cr() * 0.1, d = R.PLAY_RADIUS + 10 + cr() * 22; puff(parts, Math.cos(a) * d, 1 + cr() * 4, Math.sin(a) * d, 7 + cr() * 6, cr); }
-  for (let i = 0; i < overhead; i++) { const a = cr() * 6.283, d = 20 + cr() * 110; puff(parts, Math.cos(a) * d, 24 + cr() * 16, Math.sin(a) * d, 4 + cr() * 5, cr); }
+  for (let i = 0; i < overhead; i++) { const a = cr() * 6.283, d = near + cr() * (130 - near); puff(parts, Math.cos(a) * d, 24 + cr() * 16, Math.sin(a) * d, 4 + cr() * 5, cr); }
   const m = merged(parts, new THREE.MeshStandardMaterial({ color, roughness: 1, emissive, emissiveIntensity: 0.25 })); m.userData.far = true; return m;
 }
 /** A still pool that glows a little (pond, lake, lava): a disc just above the ground; `pulse` makes it breathe. */
@@ -90,7 +90,8 @@ export async function landExtras(add, loadModel, shadowed) {
   // (14/12, Gói 3 C6, D2) a paved floor under the far landmarks, so a tower or a library does not grow straight out of flat sand or snow:
   // flagstones in the colours of the land, each lying on the ground where it is, a rim of small stones round the edge
   if (R.plazas && R.plazas.length) {
-    const TONES = { sand: [0xd9bd86, 0xceaf74, 0xe3c896, 0xc8a66c], snowstone: [0x9aa4b2, 0x8a94a2, 0xaab3c0, 0xb8c0cc], flag: [0xb3a98f, 0xa49b82, 0xc0b79e, 0x978f78] }, parts = [], pr = mulberry32(1412);
+    const TONES = { sand: [0xd9bd86, 0xceaf74, 0xe3c896, 0xc8a66c], snowstone: [0x9aa4b2, 0x8a94a2, 0xaab3c0, 0xb8c0cc], flag: [0xb3a98f, 0xa49b82, 0xc0b79e, 0x978f78],
+      skygold: [0xe8d9a8, 0xdcc88e, 0xf2e6c0, 0xc8ac66], pink: [0xe8c4d0, 0xdcb0c0, 0xf2d4de, 0xc898aa], basalt: [0x4a4040, 0x5a4e4a, 0x3e3636, 0x7a5a48] }, parts = [], pr = mulberry32(1412);
     for (const { x, z, r, tone } of R.plazas) { const cols = TONES[tone] || TONES.flag, step = 1.15;
       for (let i = -Math.ceil(r / step); i <= Math.ceil(r / step); i++) for (let j = -Math.ceil(r / step); j <= Math.ceil(r / step); j++) {
         const px = x + (i + (j & 1) * 0.5) * step, pz = z + j * step * 0.866; if (Math.hypot(px - x, pz - z) > r - 0.4 + pr() * 0.6) continue;
@@ -124,7 +125,8 @@ export async function landExtras(add, loadModel, shadowed) {
   if (L.NAME === 'sky') {
     const parts = [], cr = mulberry32(42);
     for (let i = 0; i < 70; i++) { const a = i / 70 * 6.283 + cr() * 0.1, d = R.PLAY_RADIUS + 12 + cr() * 50; puff(parts, Math.cos(a) * d, -11 + cr() * 5, Math.sin(a) * d, 7 + cr() * 7, cr); }      // (05/12) the sea of clouds below the island's cliff
-    for (let i = 0; i < 22; i++) { const a = cr() * 6.283, d = 20 + cr() * 110; puff(parts, Math.cos(a) * d, 24 + cr() * 16, Math.sin(a) * d, 4 + cr() * 5, cr); }      // clouds drifting overhead
+    for (let i = 0; i < 8; i++) { const a = cr() * 6.283, d = 75 + cr() * 55;      // (14/12, Gói 3 C3) 8 clouds overhead, out at the rim (22 drifted over the play area and hid the land from a raised camera)
+ puff(parts, Math.cos(a) * d, 24 + cr() * 16, Math.sin(a) * d, 4 + cr() * 5, cr); }      // clouds drifting overhead
     const clouds = merged(parts, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xbfd8ff, emissiveIntensity: 0.25 })); clouds.userData.far = true; add(clouds);
     const bow = new THREE.Group(), cols = [0xff5a5a, 0xffa040, 0xffe050, 0x6fd86a, 0x5ab0ff, 0x7a6aff, 0xc070ff];      // a rainbow behind the arena
     cols.forEach((c, i) => { const t = new THREE.Mesh(new THREE.TorusGeometry(46 - i * 1.1, 0.55, 5, 48, Math.PI), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, depthWrite: false, fog: false })); bow.add(t); });
@@ -134,7 +136,7 @@ export async function landExtras(add, loadModel, shadowed) {
   }
   // ------------------------------------------------ (26/11, turn 63) maps 8-12: their own scenery, drawn in code
   if (L.NAME === 'fairy') {
-    add(banks(R, 0xffe6f4, 0xffb8e0, 12));      // the isle floats in a pink mist
+    add(banks(R, 0xffe6f4, 0xffb8e0, 4, 75));      // the isle floats in a pink mist; (14/12, Gói 3 C3) 4 clouds overhead at the rim, not 12 over the isle
     add(pool(0, 4, 7.5, 0x9ad8ff, { pulse: 0.8 }));      // the Moon Pond
     const parts = [], fr = mulberry32(8);      // the giant flowers: a stem, a ring of petals, a golden heart
     for (const [x, z, h, col] of R.flowers || []) {

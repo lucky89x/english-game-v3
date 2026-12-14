@@ -443,10 +443,11 @@ export function buildTrees(models = {}) {
   };
   // some oaks become golden, blossom or autumn-red trees (same map data, just a different look)
   const look0 = (t) => { if (t.kind !== 'oak') return t.kind; const k = Math.abs(Math.sin(t.x * 12.9898 + t.z * 78.233) * 43758.5453) % 1; return k < 0.14 ? 'gold' : k < 0.24 ? 'blossom' : k < 0.31 ? 'maple' : 'oak'; };
-  const fairy = L.NAME === 'fairy', hills = L.NAME === 'mountain', olive = L.REGIONS[L.NAME] && L.REGIONS[L.NAME].treeSet === 'olive';
+  const fairy = L.NAME === 'fairy', hills = L.NAME === 'mountain', olive = L.REGIONS[L.NAME] && L.REGIONS[L.NAME].treeSet === 'olive', fairyset = L.REGIONS[L.NAME] && L.REGIONS[L.NAME].treeSet === 'fairy';
   const look = (t) => {
     if (t.look && (models[t.look] || kinds[t.look])) return t.look;      // (12/12) a tree planted on purpose says what it is (regionkit `plant`)
     const k = look0(t), h = Math.abs(Math.sin(t.x * 39.346 + t.z * 11.135) * 24634.6345) % 1;
+    if (fairyset && t.kind === 'pine') return 'blossom';      // (14/12, Gói 3 C2) no temperate pines next to the giant flowers: pink blossom trees
     if (fairy && models.crystal && (k === 'oak' || k === 'birch')) return 'crystal';
     if (olive) return t.kind === 'pine' ? (models.fir ? 'fir' : 'pine') : 'olive';      // (14/12, Gói 3 C2) one set of trees for the ruins
     if (k === 'pine') return hills && models.fir && h < 0.35 ? 'fir' : models.pine2 ? 'pine2' : 'pine';

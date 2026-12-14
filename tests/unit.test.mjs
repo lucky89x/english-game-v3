@@ -2367,7 +2367,7 @@ test('14/12, Gói 3 (B1): two residents at the far landmarks of each land of the
   const RS = await import('../src/core/residents.js'), LD = await import('../src/core/regions/lands.js'), G = await import('../src/core/grounds.js'), C = await import('../src/game/content.js').catch(() => null);
   const { explain } = await import('../src/core/explain.js');
   const names = new Set();
-  for (const land of ['desert', 'mountain', 'ruins']) {
+  for (const land of ['desert', 'mountain', 'ruins', 'sky', 'fairy', 'volcano']) {      // (14/12) lands 4-6, then 7-9 (turn 121)
     const list = RS.RESIDENTS[land], R = L.REGIONS[land], d = LD.LAND[land]; assert.equal(list.length, 2, land);
     const [a, b] = list; assert.equal(a.to, b.id); assert.equal(b.from, a.id);
     for (const r of list) {
@@ -2392,10 +2392,12 @@ test('14/12, Gói 3 (B1): two residents at the far landmarks of each land of the
     const q = RS.question(a.message.ask, () => 0.3); assert.equal(q.options[q.a], a.message.ask.options[0]);
   }
   // B3, C1, C6: hidden chests, clumps, paved floors under the far landmarks
-  for (const land of ['desert', 'mountain', 'ruins']) {
+  for (const land of ['desert', 'mountain', 'ruins', 'sky', 'fairy', 'volcano']) {      // (14/12) lands 4-6, then 7-9 (turn 121)
     const R = L.REGIONS[land], d = LD.LAND[land], Z = G.ZONES[land] || [];
     assert.ok(R.clump, land + ' grows its rocks in clumps');
     if (land === 'mountain') { const lake = R.LANDMARKS.find((l) => l.id === 'lake'); assert.ok(d.chests.every(([x, z]) => Math.hypot(x - lake.x, z - lake.z) > 9.5), 'no chest on the ice of the frozen lake'); }
+    if (land === 'fairy') assert.ok(d.chests.every(([x, z]) => Math.hypot(x, z - 4) > 9), 'no chest in the Moon Pond');      // seen in a picture (turn 121)
+    if (land === 'volcano') for (const [x, z] of d.chests) for (const [lx, lz, lr] of R.lava || []) assert.ok(Math.hypot(x - lx, z - lz) > lr + 4, `volcano chest ${x},${z}: 4 m or more from the lava`);
     const hidden = d.chests.filter(([x, z]) => R.pathDistance(x, z) > 3.5 && Math.hypot(x - d.keeper[0], z - d.keeper[1]) > 18);
     assert.ok(hidden.length >= 4, `${land}: at least four chests hide away from the roads and the town (${hidden.length})`);
     for (const [x, z] of d.chests) assert.ok(Z.every((g) => Math.hypot(g.x - x, g.z - z) >= g.r + 8), `${land} chest ${x},${z}: 8 m or more from every hunting ground`);

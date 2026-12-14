@@ -480,6 +480,8 @@ await run('lands', async () => {         // (27/11) the nine lands of maps 4-12,
     check(st.cards >= 8 && st.unit.startsWith(`g${st.grade}_u${pad(d.no)}:`), `${land}: the words are Unit ${d.no} of the child's grade (${st.cards} cards, ${st.unit})`);
     check(st.boss.length === 1 && st.boss[0].shown, `${land}: its guard is there at the top level (${st.boss.map((b) => b.name + (b.shown ? '' : ' HIDDEN')).join(', ') || 'none'})`);
     check(st.buddies === 2 && st.crowd && st.portals >= 1, `${land}: Kit and Mai, the other explorers and a portal arch are there (${st.buddies} friends, crowd ${st.crowd}, ${st.portals} arch)`);
+    { const RS = await import(new URL('../src/core/residents.js', import.meta.url)), want = (RS.RESIDENTS[land] || []).map((r) => r.id);      // (14/12, Gói 3 B1) the people at the far landmarks
+      if (want.length) { const got = await ev((ids) => ids.map((i) => { const f = __eq.friends.find((x) => x.resident === i); return f && f.npc.x < 1e5 ? i : null; }).filter(Boolean), want); check(got.length === want.length, `${land}: its residents stand at their landmarks (${got.join(', ')})`); } }
     // the keeper and the daily lesson: five words (one of them typed again), two sentences of the unit's grammar and one sentence put in order (13/12, turn 115)
     const who = await ev((l) => { const f = __eq.friends.find((x) => x.region === l && x.role === 'keeper'); if (!f) return ''; __eq.teleport(f.npc.x + 0.9, f.npc.z + 0.9); return f.who; }, land);
     { const t = await prompt(/Nói chuyện với/); check(!!who && t.includes(who), `${land}: the keeper answers E [${t}]`); }

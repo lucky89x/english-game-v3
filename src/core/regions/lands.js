@@ -172,7 +172,7 @@ const SKY_DECOR = [
 ];
 const sky = makeRegion({
   name: 'sky', title: 'Sky Kingdom', land: true, size: 200, playRadius: 82, seed: 20261129, trees: 0, rocks: 18, roughness: 0.25, ...DRY,
-  palette: { a: 0xcfe2f2, b: 0xeaf3fb, far: 0xdde8f6, path: 0xfff0b8, dirt: 0xf2dc9c, sand: 0xfdf6e0, rock: 0xc9cfe6, rockL: 0xe6eaf6 }, flora: 'none', noFar: true, clouds: true,      // (05/12) an island of cloud, not a mint meadow
+  palette: { a: 0xb4d2ec, b: 0xe6f0fa, far: 0xc2d6ee,      /* (14/12, Gói 3 D1) more blue in the cloud ground: it was white on white */ path: 0xfff0b8, dirt: 0xf2dc9c, sand: 0xfdf6e0, rock: 0xc9cfe6, rockL: 0xe6eaf6 }, flora: 'none', noFar: true, clouds: true,      // (05/12) an island of cloud, not a mint meadow
   rim: () => 0,      // (05/12) no hills round the edge: the island ends in a cliff over the clouds (hills below)
   landmarks: [
     { id: 'gate', en: 'sky gate', vi: 'cổng trời', label: 'Sky Gate', x: 0, z: 50, spot: [0, 46] },
@@ -195,7 +195,8 @@ const sky = makeRegion({
     if (d > 85) return 0.25 - 30 * smooth(85, 93, d);                         // (05/12) past the play ring the island ends: a cliff down to the sea of clouds
     return Math.max(0.25, h);
   },
-  decor: SKY_DECOR, lateSolids: [{ x: 44, z: 10, r: 3.8 }, { x: -28.5, z: -36, r: 2.6 }], keepClear: clearOf(SKY_DECOR, [{ x: 0, z: -58, r: 13 }]), solids: solidsOf(SKY_DECOR),
+  decor: SKY_DECOR, clump: true, plazas: [{ x: 44, z: 10, r: 6, tone: 'skygold' }, { x: -44, z: 6, r: 6, tone: 'skygold' }],      // (14/12, Gói 3 C1, C6)
+  lateSolids: [{ x: 44, z: 10, r: 3.8 }, { x: -28.5, z: -36, r: 2.6 }], keepClear: clearOf(SKY_DECOR, [{ x: 0, z: -58, r: 13 }]), solids: solidsOf(SKY_DECOR),
   scatter: [['nat_rock_a_v01', 20, 1.2]],      // (05/12) no forest mushrooms in the sky
 });
 
@@ -241,7 +242,8 @@ const fairy = makeRegion({
     h -= 0.35 * gauss(Math.hypot(x, z - 4), 8);      // the pond lies in a hollow
     return Math.max(0.25, h);
   },
-  decor: FAIRY_DECOR, keepClear: clearOf(FAIRY_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: 4, r: 9 }, { x: 2, z: 34, r: 14 }, { x: -34, z: -24, r: 6 }]), solids: [...solidsOf(FAIRY_DECOR), ...blocks([[-34, -24, 2.2]])],
+  decor: FAIRY_DECOR, clump: true, treeSet: 'fairy', plazas: [{ x: 46, z: 6, r: 5.5, tone: 'pink' }, { x: -52, z: -4, r: 5.5, tone: 'pink' }],      // (14/12, Gói 3 C1, C2, C6)
+  keepClear: clearOf(FAIRY_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: 4, r: 9 }, { x: 2, z: 34, r: 14 }, { x: -34, z: -24, r: 6 }]), solids: [...solidsOf(FAIRY_DECOR), ...blocks([[-34, -24, 2.2]])],
   scatter: [['nat_mushroom_big_v01', 40, 1.5], ['nat_mushroom_group_v01', 40, 2.4], ['nat_stump_v01', 14, 1], ['nat_rock_a_v01', 18, 1]],
   flowers: [[-34, -24, 9, 0xff7ac8], [22, 30, 4.5, 0xffd24a], [-20, -40, 5, 0xb48cff], [36, -34, 5.5, 0xff9a5a], [-44, 24, 4.5, 0x7ad8ff], [50, 26, 4, 0xff7ac8]],      // [x, z, height, colour]
 });
@@ -279,7 +281,8 @@ const volcano = makeRegion({
     for (const [lx, lz, r] of LAVA) h -= 0.45 * gauss(Math.hypot(x - lx, z - lz), r);      // every pool lies in a dip
     return Math.max(0.2, h);
   },
-  decor: VOLCANO_DECOR, lava: LAVA, keepClear: clearOf(VOLCANO_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 3, z: 42, r: 13 }, ...LAVA.map(([x, z, r]) => ({ x, z, r: r + 2 }))]), solids: [...solidsOf(VOLCANO_DECOR), ...blocks(LAVA)], lateSolids: [...BASALT.map(([x, z, r]) => ({ x, z, r })), { x: -44, z: -18, r: 3.3 }], basalt: BASALT, rockTint: 0x2f2826,      // (05/12) dark basalt rocks, no green moss
+  decor: VOLCANO_DECOR, clump: true, plazas: [{ x: -44, z: -18, r: 5.5, tone: 'basalt' }, { x: 50, z: -6, r: 6, tone: 'basalt' }],      // (14/12, Gói 3 C1, C6)
+  lava: LAVA, keepClear: clearOf(VOLCANO_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 3, z: 42, r: 13 }, ...LAVA.map(([x, z, r]) => ({ x, z, r: r + 2 }))]), solids: [...solidsOf(VOLCANO_DECOR), ...blocks(LAVA)], lateSolids: [...BASALT.map(([x, z, r]) => ({ x, z, r })), { x: -44, z: -18, r: 3.3 }], basalt: BASALT, rockTint: 0x2f2826,      // (05/12) dark basalt rocks, no green moss
   scatter: [['nat_rock_a_v01', 70, 1.3], ['nat_rock_b_v01', 40, 1.2], ['map3_dune_rock_a_v01', 30, 1.3], ['map3_dune_rock_c_v01', 24, 1.2]],      // (05/12) no tree stumps or logs
 });
 
@@ -424,7 +427,8 @@ export { fairy, volcano, crystal, city, dream };
 // (14/12, Gói 3 B3 of docs/PHE_BINH_TOAN_DIEN_2026-12-13.md) the chests of maps 4-6 no longer stand bare by the roads: each one hides
 // BEHIND a far landmark (the side away from the nearest road), found by a probe over the map: walkable, out of the solids, 8.5 m or
 // more from every hunting ground, away from the people and the boss, and reachable on foot from the arrival. The order of the list is
-// kept (a save remembers chests by their number), only the places changed.
+// kept (a save remembers chests by their number), only the places changed. (14/12, turn 121) The same for maps 7-9; a land whose fifth
+// far landmark has no reachable back side keeps one chest at its old place by the town.
 export const LAND = {
   desert: { no: 4, from: 'forest', vi: 'Sa mạc Cát Vàng', keeper: [-4, 36, 2.6], merchant: [6.5, 34.4, 0], shopAt: [6.5, 36.2], board: { x: -8, z: 44 }, boss: { x: 0, z: -60 }, arrive: [0, 56],
     chests: [[17.2, 17], [-20, 23.7], [47.4, -11.4], [-53.6, -12], [34.4, 26.6]], spots: [[2, 50], [-2, 34], [14, 26], [-8, 24], [2, 14], [20, 4], [-20, 4], [-2, -8], [2, -24], [-26, -22]], safe: [[0, 56, 9], [0, 30, 15]] },
@@ -433,12 +437,12 @@ export const LAND = {
   ruins: { no: 6, from: 'mountain', vi: 'Di tích Cổ', keeper: [-5, 36, 2.6], merchant: [10, 30.4, 0], shopAt: [10, 33], board: { x: 9, z: 44 }, boss: { x: 0, z: -58 }, arrive: [0, 56],
     chests: [[26, 26], [5.6, 6], [-48, 2], [46.2, -28.2], [-5.4, -42.6]], spots: [[0, 50], [0, 28], [-16, 16], [16, 16], [-34, 4], [34, 4], [-16, -8], [16, -8], [0, -18], [0, -34]], safe: [[0, 56, 9], [3, 34, 13]] },
   sky: { no: 7, from: 'ruins', vi: 'Vương quốc trên Trời', keeper: [-4, 42, 2.8], merchant: [10, 44.4, 0], shopAt: [10, 47], board: { x: -9, z: 54 }, boss: { x: 0, z: -58 }, arrive: [0, 56],
-    chests: [[26, 39], [-26, 39], [40, 14], [-40, 10], [26, -30]], spots: [[0, 46], [0, 24], [16, 34], [-16, 34], [34, 6], [-34, 6], [22, -22], [-22, -22], [0, -30], [0, -44]], safe: [[0, 56, 9], [0, 44, 11]] },
+    chests: [[26, 39], [51.1, 8.1], [-49.2, 9], [-34.8, -33.2], [34, -38]], spots: [[0, 46], [0, 24], [16, 34], [-16, 34], [34, 6], [-34, 6], [22, -22], [-22, -22], [0, -30], [0, -44]], safe: [[0, 56, 9], [0, 44, 11]] },
   // (26/11, turn 63) maps 8-12
   fairy: { no: 8, from: 'sky', vi: 'Đảo Thần Tiên', keeper: [-5, 40, 2.6], merchant: [9, 30.4, 0], shopAt: [9, 33], board: { x: 10, z: 52 }, boss: { x: 0, z: -58 }, arrive: [0, 56],
-    chests: [[-30, 46], [28, 46], [-46, -2], [41, 8], [0, -34]], spots: [[0, 50], [0, 34], [-12, 22], [12, 22], [0, 13], [-30, 4], [30, 4], [-22, -24], [22, -24], [0, -40]], safe: [[0, 56, 9], [0, 38, 13]] },
+    chests: [[-30, 46], [0.3, -9.5], [-38.1, -28.1], [52.8, 6], [5.4, -42.6]], spots: [[0, 50], [0, 34], [-12, 22], [12, 22], [0, 13], [-30, 4], [30, 4], [-22, -24], [22, -24], [0, -40]], safe: [[0, 56, 9], [0, 38, 13]] },
   volcano: { no: 9, from: 'fairy', vi: 'Thung lũng Núi Lửa', keeper: [-6, 42, 2.4], merchant: [10, 38.4, 0], shopAt: [10, 41], board: { x: 10, z: 54 }, boss: { x: 0, z: -58 }, arrive: [0, 56],
-    chests: [[34, 50], [-35, 54], [18, 20], [-39, -15], [44, -4]], spots: [[0, 50], [0, 40], [-5, 30], [0, 19], [-2, 5], [-1, -9], [5, -23], [0, -34], [-26, -10], [28, -4]], safe: [[0, 56, 9], [2, 44, 12]] },
+    chests: [[30.2, 32.2], [-35, 54], [-50, -21.5], [57.5, -8], [5.6, -42]], spots: [[0, 50], [0, 40], [-5, 30], [0, 19], [-2, 5], [-1, -9], [5, -23], [0, -34], [-26, -10], [28, -4]], safe: [[0, 56, 9], [2, 44, 12]] },
   crystal: { no: 10, from: 'volcano', vi: 'Hang Tinh Thể', keeper: [-5, 40, 2.6], merchant: [10, 38.4, 0], shopAt: [10, 41], board: { x: 9, z: 54 }, boss: { x: 0, z: -58 }, arrive: [0, 56],
     chests: [[-18, 45], [17, 47], [40, 30], [-40, 32], [40, -18]], spots: [[0, 50], [0, 34], [0, 21], [15, 4], [-15, 4], [0, -11], [34, 4], [-34, 4], [0, -26], [0, -38]], safe: [[0, 56, 9], [2, 42, 12]] },
   city: { no: 11, from: 'crystal', vi: 'Thành phố Tương Lai', keeper: [-5, 44, 2.6], merchant: [9, 46.4, 0], shopAt: [9, 49], board: { x: -10, z: 56 }, boss: { x: 0, z: -58 }, arrive: [0, 56],
