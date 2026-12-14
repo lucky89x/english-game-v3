@@ -178,6 +178,17 @@ Tạo bằng Tripo Studio MCP (Claude trên máy anh): Text to 3D, HD v3.1 (`v3.
 | M20 | `volcano_ash_cave.glb` | `01a27228-d94c-7474-b7db-ac6a8f9b1a7f` |
 | M23 | `dream_pillow_bed.glb` | `01a27228-dc20-7670-ae58-34cef54a3907` |
 | M24 | `sky_star_gazebo.glb` | `01a27228-defe-7879-be36-0a8575195f63` |
+| N2 | `mob_storm_bird.glb` | `01a2722d-9fe2-7842-9cc1-5c5aa765ec9e` |
+| N3 | `mob_storm_golem.glb` | `01a2722d-a2c3-7358-bb53-54ce473ce335` |
+| N4 | `mob_glow_wisp.glb` | `01a2722d-a595-7237-bf14-66cc9b3d7fb0` |
+| N5 | `mob_ash_bat.glb` | `01a2722d-a8a8-7502-ba3c-6ae86f2a6a08` |
+| N6 | `mob_whisper_shade.glb` | `01a2722d-ad5b-74cc-8737-77b011783503` |
+| N7 | `mob_laser_drone.glb` | `01a2722d-b071-756e-8860-e2a5bdb75a91` |
+| N8 | `mob_dream_fox.glb` | `01a2722e-134f-7346-8b58-88bde74ac05d` |
+| N9 | `mob_sun_fox.glb` | `01a2722e-1625-7731-b067-700f6f692326` |
+| N10 | `mob_hop_mushroom.glb` | `01a2722e-18fa-79b6-aca0-fd4e57549baf` |
+| N11 | `mob_ash_wisp.glb` | `01a2722e-1bd8-7232-8c57-88e0136765a1` |
+| N12 | `mob_thorn_treant.glb` | `01a27230-da90-7075-a823-93a6baed5750` |
 
 Nhóm ưu tiên 1 (14/12): cả 5 bản đầu đều đặc, không vỡ mảnh, ếch có mắt rõ: không tạo lại. Mô hình (để xuất lại): M1 `01a27218-db94-7381-bb7a-f9d672b7c056`, M2 `01a2721a-1c4f-729b-ab71-5370e27d2d57`, M3 `01a27218-f01d-7a4b-aca3-ab1130efca50`, M4 `01a27219-114a-7cce-b0f0-851cdf495b40`, N1 `01a27219-3852-72a1-87f8-6eac754a92d0`. **Lưu ý M3**: Tripo ra trăng khuyết DỰNG ĐỨNG (hai bậc tím ở hai chân, một dải bậc cong bên trong), không nằm ngửa thành mặt cầu đi được; cần xem khi đặt vào Mộng Mơ, có thể phải xoay nằm hoặc tạo lại với câu lệnh khác.
 
@@ -186,3 +197,5 @@ Nhóm ưu tiên 2 (14/12): cả 8 bản đầu là một lưới liền, không 
 Nhóm ưu tiên 3 (14/12): cả 6 bản đầu là một lưới liền, không vỡ mảnh: không tạo lại. Mô hình: M13 `01a27225-65af-7d97-a6a5-fbbcbca67990`, M14 `01a27225-7197-7493-bddf-fc10140cd740`, M15 `01a27225-5a04-78d2-80e0-4f8adee51dd3`, M16 `01a27226-0c1f-7eba-aa49-3e103b88880d`, M21 `01a27225-55e2-76b7-9ccb-4d5551c3410e`, M22 `01a27225-7419-7d51-9344-d86763891028`. Ghi chú khi đặt: M15 quán trọ ra khối hộp vuông thấp (trông như một tầng, cửa sổ và mái hiên ở một mặt), không rõ hai tầng.
 
 Nhóm ưu tiên 4 (14/12): cả 6 bản đầu là một lưới liền, không vỡ mảnh: không tạo lại. Mô hình: M17 `01a2722a-04ec-7d02-8377-ffd7aa78135a`, M18 `01a27229-f3a8-776e-82fb-f767676ee02c`, M19 `01a2722a-27f2-7b1d-9b74-c1ba34ff645a`, M20 `01a2722a-07de-7a62-b5a0-0d1155a67ce2`, M23 `01a27229-ee94-78b1-b6e0-6cd3ddcda840`, M24 `01a2722a-932a-74ad-89d9-5e31374ac51a`. Ghi chú khi đặt: M18 chòi núi lửa ra khối VUÔNG (câu lệnh ghi tròn); M19 hang băng nhìn từ góc chụp không thấy cửa hang (có thể ở mặt khác: kiểm khi xoay); M23 giường có vài gai nhỏ quanh mép.
+
+Nhóm ưu tiên 5 (14/12): cả 11 quái bản đầu là một lưới liền (~24–25 nghìn mặt) và có mắt rõ: không tạo lại. N12 lần gửi đầu bị từ chối vì hết chỗ chạy đồng thời (không ra việc, không tốn credit), mã trên là lần gửi lại. Mô hình: N2 `01a2722e-a867-7279-afa4-d0c20d9feb9a`, N3 `01a2722e-c7c6-72e5-8a9b-2d43d7e9d32c`, N4 `01a2722e-f479-795d-9d7f-4fc65ac41d58`, N5 `01a2722e-c3fa-71d7-b72e-a01fe019c40e`, N6 `01a2722f-128e-797c-8d32-133cd07d7bd5`, N7 `01a2722e-e167-7a9a-a9c4-3d45e691f7df`, N8 `01a2722f-0a89-7d7d-b299-9023f77ec9a4`, N9 `01a2722f-06e3-767f-bf3d-b50f4a4bb8ec`, N10 `01a2722f-4f78-711d-ba36-303dd0d59957`, N11 `01a2722f-708f-79c3-8447-e00dcbbf9e95`, N12 `01a27232-60fb-7e7f-b5f7-00e15cee86c3`. Ghi chú khi đặt: N9 cáo mặt trời ĐỨNG HAI CHÂN (câu lệnh ghi bốn chân); N11 linh hồn tro ôm một trái tim vàng cam trước ngực (không phát sáng); N7 drone có một mắt ống kính đỏ lớn và đế bánh xe.
