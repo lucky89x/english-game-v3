@@ -146,3 +146,58 @@ Nhóm G (06/12, lượt 110): G16 lần 1 mặt trống, tạo lại `01a2496b-5
 Nhóm J (06/12, lượt 111): J9 thỏ ngọc, J11 cô bé lần 1 mặt trống, tạo lại: J11 `01a2497d-98d3-7133-bd23-a992d11b253d` → `01a2497f-97c6-7380-80be-e887e694ada5`, J9 `01a2497d-9bbc-702f-adb5-4430b9a12bc1` → `01a2497f-7fc4-712e-8299-4583741d72e2`. Gắn xương (việc → mô hình): bánh gừng `01a2497d-9d8f-749c-b94b-64be7528d77f` → `01a2497e-69e6-75cf-8de3-12a64dd946d2`; bà tiên `01a2497d-9f82-7087-96bf-35674924c186` → `01a2497e-59b6-7190-9c72-f53fe4d1fcf0`; hiệp sĩ thiếc `01a2497d-a1aa-72de-9780-8d0a1ebe1c40` → `01a2497e-54a5-741d-a0f8-46c381a397c4`; cô bé `01a24981-1f68-7adb-bc8c-de2506a82b69` → `01a24984-34da-7419-9e9b-f58ab329b49d`; thỏ ngọc `01a24981-2160-72e3-b1e9-4533e19788fb` → `01a24984-3c76-7b03-8a91-7080fda2147f`.
 
 Tạo lại các file anh gửi bị vỡ mảnh (06/12, lượt 112; HD v3.1, vân 2K; việc → mô hình): J1 nhà kẹo `01a24a73-e913-70d9-ad41-1e978977d8b9` → `01a24a75-66b4-7c58-b0f7-b86b706b14bf`; K1 cửa hầm mỏ `01a24a73-ebfc-7824-9be3-d0a226054187` → `01a24a74-fc45-70fe-ac85-69c81a73a4d4`; K3 cụm pha lê tròn `01a24a73-eed7-7bc2-86b5-cb0c3ec105f1` → `01a24a75-5186-7bed-a2f0-fff1df9a277b`; L10 hướng dương `01a24a73-f1ef-78c3-be8f-458967203d7e` → `01a24a74-fa60-7b3a-b6d9-8b325c8b1b4b`; golem pha lê `01a24a73-f4f5-757f-8c22-c2a52d44fd63` → `01a24a75-4ecc-7c02-b6c6-2d40c5c2a13c`; cáo pha lê `01a24a73-f7fa-7d4b-bbaa-2533add27dbc` → `01a24a75-03b7-74a2-bf04-177cf4f2a76c`; gậy pha lê `01a24a73-fa9f-712e-bf4f-45b09e5cd9ca` → `01a24a75-41e4-7473-88ce-11e32914692d`; nhà nấm pha lê `01a24a73-fd71-7631-908a-d331a96f3c82` → `01a24a75-4e41-7825-b8d9-410336604191`.
+
+## Đợt 3 (14/12): 36 mô hình nhóm M, N theo `docs/YEU_CAU_MO_HINH_TRIPO_DOT3.md`
+
+Tạo bằng Tripo Studio MCP (Claude trên máy anh): Text to 3D, HD v3.1 (`v3.1-20260211`), vân 2K, Face limit theo dòng "Cài đặt" của từng nhóm, Negative prompt của đợt 1 thêm `thin spikes, lace, wires, many separate floating pieces, hollow shell`. Câu lệnh dán nguyên dòng trong bảng. File thô ở `incoming/<tên file>.glb`, chưa giảm, chưa vào game.
+
+| # | Tên file (`incoming/`) | Mã việc Tripo |
+|---|---|---|
+| M1 | `sky_bell_tower.glb` | `01a27218-0a19-7382-ba5c-cd88b400b819` |
+| M2 | `sky_lookout.glb` | `01a27218-0d07-74ec-b096-815418dc0505` |
+| M3 | `dream_moon_bridge.glb` | `01a2723d-58cb-7708-b3f7-a27c70ed6ad9` (lần 2; lần 1 `01a27218-1035-7ac5-af77-b81651790255` bỏ) |
+| M4 | `dream_castle_star.glb` | `01a27218-166a-73dc-bd0f-54f09f3f4ef8` |
+| N1 | `mob_wind_frog.glb` | `01a27218-1a8d-72db-9e0f-51360bcdd8ec` |
+| M5 | `ruins_library.glb` | `01a2721d-f2d4-7d1b-852d-437dd6c03a9a` |
+| M6 | `ruins_hall.glb` | `01a2721d-f5da-755d-ba37-081f1d5fda6a` |
+| M7 | `ruins_column.glb` | `01a2721d-f8b2-7363-9131-fefdf88a0859` |
+| M8 | `ruins_tower_fallen.glb` | `01a2721d-fbc3-7985-9635-335dc2acd162` |
+| M9 | `city_solar_tower.glb` | `01a2721e-5017-711b-88f4-fe478e06b09b` |
+| M10 | `city_lab.glb` | `01a2721e-5323-7f3e-9245-52e91bb9c625` |
+| M11 | `city_factory.glb` | `01a2721e-5641-732e-9c31-dfb1b7ee791e` |
+| M12 | `city_playground.glb` | `01a2721e-59a6-7148-84f6-17d150fce6ea` |
+| M13 | `fairy_windmill.glb` | `01a27224-1b54-7ac0-bf4a-01639914c11c` |
+| M14 | `fairy_waterfall.glb` | `01a27224-1ea6-793b-a0eb-e52e2c307cb6` |
+| M15 | `desert_inn.glb` | `01a27224-21d6-76af-acce-7d43265381dd` |
+| M16 | `desert_obelisk.glb` | `01a27224-249a-7bd3-960c-f418779c8d0c` |
+| M21 | `crystal_giant_blue.glb` | `01a27224-27a8-792b-8a1d-198ecff3f2d8` |
+| M22 | `crystal_giant_purple.glb` | `01a27224-2a77-7966-a656-afbb0e332ed6` |
+| M17 | `snow_watchtower.glb` | `01a27228-d033-773a-b396-2daf6fd7d65d` |
+| M18 | `volcano_watchtower.glb` | `01a27228-d33d-72f7-8599-97ca1348301c` |
+| M19 | `snow_ice_cave.glb` | `01a27228-d604-752b-8c43-9daa91ed5cfe` |
+| M20 | `volcano_ash_cave.glb` | `01a27228-d94c-7474-b7db-ac6a8f9b1a7f` |
+| M23 | `dream_pillow_bed.glb` | `01a27228-dc20-7670-ae58-34cef54a3907` |
+| M24 | `sky_star_gazebo.glb` | `01a27228-defe-7879-be36-0a8575195f63` |
+| N2 | `mob_storm_bird.glb` | `01a2722d-9fe2-7842-9cc1-5c5aa765ec9e` |
+| N3 | `mob_storm_golem.glb` | `01a2722d-a2c3-7358-bb53-54ce473ce335` |
+| N4 | `mob_glow_wisp.glb` | `01a2722d-a595-7237-bf14-66cc9b3d7fb0` |
+| N5 | `mob_ash_bat.glb` | `01a2722d-a8a8-7502-ba3c-6ae86f2a6a08` |
+| N6 | `mob_whisper_shade.glb` | `01a2722d-ad5b-74cc-8737-77b011783503` |
+| N7 | `mob_laser_drone.glb` | `01a2722d-b071-756e-8860-e2a5bdb75a91` |
+| N8 | `mob_dream_fox.glb` | `01a2722e-134f-7346-8b58-88bde74ac05d` |
+| N9 | `mob_sun_fox.glb` | `01a2722e-1625-7731-b067-700f6f692326` |
+| N10 | `mob_hop_mushroom.glb` | `01a2722e-18fa-79b6-aca0-fd4e57549baf` |
+| N11 | `mob_ash_wisp.glb` | `01a2722e-1bd8-7232-8c57-88e0136765a1` |
+| N12 | `mob_thorn_treant.glb` | `01a27230-da90-7075-a823-93a6baed5750` |
+
+Nhóm ưu tiên 1 (14/12): cả 5 bản đầu đều đặc, không vỡ mảnh, ếch có mắt rõ: không tạo lại. Mô hình (để xuất lại): M1 `01a27218-db94-7381-bb7a-f9d672b7c056`, M2 `01a2721a-1c4f-729b-ab71-5370e27d2d57`, M3 `01a27218-f01d-7a4b-aca3-ab1130efca50`, M4 `01a27219-114a-7cce-b0f0-851cdf495b40`, N1 `01a27219-3852-72a1-87f8-6eac754a92d0`. **Lưu ý M3**: Tripo ra trăng khuyết DỰNG ĐỨNG (hai bậc tím ở hai chân, một dải bậc cong bên trong), không nằm ngửa thành mặt cầu đi được; cần xem khi đặt vào Mộng Mơ, có thể phải xoay nằm hoặc tạo lại với câu lệnh khác. **Đã tạo lại (14/12, anh bảo)** với câu lệnh mới (cùng đuôi phong cách): `long low arched footbridge seen from the side, the bridge deck is a pale yellow crescent moon lying horizontally on its back so its curve makes a gentle arch, a wide flat walkway on top of the moon, both ends of the bridge rest on short wide pastel purple stone steps, low thick railings made of chunky yellow stars along both edges of the walkway, the bridge is much longer than it is tall, toy-like, one solid connected building, …`; negative thêm `upright crescent, standing moon, vertical moon, moon sculpture, tall arch`. Kết quả: mô hình `01a2723e-22ce-70c5-994b-e7dbf44e1260`, một lưới liền ~49 nghìn mặt, cầu vòm thấp dài gấp ~3 lần cao, mặt cầu phẳng đi được, bậc tím hai đầu, sao vàng ở bốn góc (lan can sao chỉ ở hai đầu, không chạy dọc). File `incoming/dream_moon_bridge.glb` đã thay bằng bản này.
+
+Nhóm ưu tiên 2 (14/12): cả 8 bản đầu là một lưới liền, không vỡ mảnh (xem bằng Blender: công trình 47–50 nghìn mặt, M7 và M12 ~25 nghìn): không tạo lại. Mô hình: M5 `01a2721f-8b0e-7de4-b730-eedaaa6f1f8e`, M6 `01a2721e-ddfb-7e7f-8ce4-0c344beb7d83`, M7 `01a2721f-2a62-700e-a841-7a812e00dd83`, M8 `01a2721f-27ec-78dc-8e10-3669c6f130e6`, M9 `01a2721f-acd3-78ea-9fd2-22eff6dd40e1`, M10 `01a2721f-dda8-79ca-bc75-a00e7961f1e8`, M11 `01a2721f-a839-712e-820a-4165f3a47c76`, M12 `01a2721f-36ec-715f-afb1-ac1cedb9d3e1`. Ghi chú khi đặt: M6 sảnh đổ màu đá xanh lam (khác tông Di tích); M7 cột không có rãnh dọc như câu lệnh; M8 tháp gãy nhìn như tháp tròn còn nguyên, nửa trên nằm sát bên.
+
+Nhóm ưu tiên 3 (14/12): cả 6 bản đầu là một lưới liền, không vỡ mảnh: không tạo lại. Mô hình: M13 `01a27225-65af-7d97-a6a5-fbbcbca67990`, M14 `01a27225-7197-7493-bddf-fc10140cd740`, M15 `01a27225-5a04-78d2-80e0-4f8adee51dd3`, M16 `01a27226-0c1f-7eba-aa49-3e103b88880d`, M21 `01a27225-55e2-76b7-9ccb-4d5551c3410e`, M22 `01a27225-7419-7d51-9344-d86763891028`. Ghi chú khi đặt: M15 quán trọ ra khối hộp vuông thấp (trông như một tầng, cửa sổ và mái hiên ở một mặt), không rõ hai tầng.
+
+Nhóm ưu tiên 4 (14/12): cả 6 bản đầu là một lưới liền, không vỡ mảnh: không tạo lại. Mô hình: M17 `01a2722a-04ec-7d02-8377-ffd7aa78135a`, M18 `01a27229-f3a8-776e-82fb-f767676ee02c`, M19 `01a2722a-27f2-7b1d-9b74-c1ba34ff645a`, M20 `01a2722a-07de-7a62-b5a0-0d1155a67ce2`, M23 `01a27229-ee94-78b1-b6e0-6cd3ddcda840`, M24 `01a2722a-932a-74ad-89d9-5e31374ac51a`. Ghi chú khi đặt: M18 chòi núi lửa ra khối VUÔNG (câu lệnh ghi tròn); M19 hang băng nhìn từ góc chụp không thấy cửa hang (có thể ở mặt khác: kiểm khi xoay); M23 giường có vài gai nhỏ quanh mép.
+
+Nhóm ưu tiên 5 (14/12): cả 11 quái bản đầu là một lưới liền (~24–25 nghìn mặt) và có mắt rõ: không tạo lại. N12 lần gửi đầu bị từ chối vì hết chỗ chạy đồng thời (không ra việc, không tốn credit), mã trên là lần gửi lại. Mô hình: N2 `01a2722e-a867-7279-afa4-d0c20d9feb9a`, N3 `01a2722e-c7c6-72e5-8a9b-2d43d7e9d32c`, N4 `01a2722e-f479-795d-9d7f-4fc65ac41d58`, N5 `01a2722e-c3fa-71d7-b72e-a01fe019c40e`, N6 `01a2722f-128e-797c-8d32-133cd07d7bd5`, N7 `01a2722e-e167-7a9a-a9c4-3d45e691f7df`, N8 `01a2722f-0a89-7d7d-b299-9023f77ec9a4`, N9 `01a2722f-06e3-767f-bf3d-b50f4a4bb8ec`, N10 `01a2722f-4f78-711d-ba36-303dd0d59957`, N11 `01a2722f-708f-79c3-8447-e00dcbbf9e95`, N12 `01a27232-60fb-7e7f-b5f7-00e15cee86c3`. Ghi chú khi đặt: N9 cáo mặt trời ĐỨNG HAI CHÂN (câu lệnh ghi bốn chân); N11 linh hồn tro ôm một trái tim vàng cam trước ngực (không phát sáng); N7 drone có một mắt ống kính đỏ lớn và đế bánh xe.
+
+**Vào game (14/12, Claude trên máy anh)**: giảm bằng `tools/tripo/optimize.py -- incoming/<x>.glb assets/models/<x>_v01.glb <tam giác> <cao> 1024 0 - 0 -90 1` (M16 ra `desert_obelisk_v02` vì `desert_obelisk_v01` của đợt 2 vẫn dùng ở cổng đền). Tam giác / chiều cao (m): M1 8 000/14, M2 7 000/8, M3 7 000/dài 12, M4 10 000/22, M5 7 000/6, M6 7 000/5,5, M7 2 500/3,2, M8 6 000/6, M9 9 000/16, M10 8 000/9, M11 8 000/9, M12 4 000/3,2, M13 7 000/9, M14 4 000/10, M15 8 000/8, M16 3 000/5,5, M17 6 000/9, M18 6 000/8, M19 4 000/6, M20 4 000/6, M21 3 500/9, M22 3 500/8, M23 3 500/3,5, M24 6 000/6; quái 4 000–5 000 tam giác, cao 1 m (cỡ trong game do `fit` của `rules.js`). Mỗi file 170–400 KB. Chỗ đặt: `src/core/regions/lands.js` (các dòng có chú thích "Tripo đợt 3"), quái: `main.js LAND_FILES` + `rules.js` (bỏ `tint` mượn màu, trừ Dew Frog vẫn nhuộm xanh trên hình ếch gió).

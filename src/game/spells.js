@@ -54,7 +54,7 @@ export class Spells {
   wait(id) { return Math.max(0, (this.cool[id] || 0)); }
   /** Casts the spell in hotbar slot i. Returns '' or why not (shown to the child). */
   castSlot(i) {
-    const p = this.api.profile(); if (!p) return ''; const id = SK.magic(p).bar[i];
+    const p = this.api.profile(); if (!p) return ''; if (this.cutting) return 'cool'; const id = SK.magic(p).bar[i];
     if (!id) { this.api.ui.toast(SK.elOf(p) ? `Ô ${i + 1} trống: bấm vào ô để chọn chiêu đã học (chưa học thì bấm T)` : 'Con chưa chọn hệ phép: bấm T để chọn Lửa, Băng, Gió hoặc Sét'); return 'empty'; }
     return this.cast(id);
   }
@@ -72,6 +72,9 @@ export class Spells {
     if (!wild.root.visible) { ui.toast('Ở đây không dùng phép được'); return 'place'; }
     if (!free && this.wait(id) > 0) return 'cool';
     if (!free && !SK.spend(p, SK.spellCost(id))) { ui.toast('Hết mana (thanh xanh). Uống bình mana (phím 5–8) hoặc chờ một chút!'); sfx('wrong'); return 'mp'; }
+    // (14/12, lượt 118, V4) an ultimate first plays its close-up (main.js cutin: the camera on the hero's face, the spell's English
+    // name, monsters still), then the spell itself goes off. The mana and the cool-down are already paid; demo() never waits.
+    if (!free && n.type === 'ultimate' && this.api.cutin && !this.cutting) { this.cool[id] = SK.spellCool(p, id); this.cutting = true; this.api.cutin(n, () => { this.cutting = false; this.cast(id, true); }); this.api.onChange(); return ''; }
     if (!free) this.cool[id] = SK.spellCool(p, id); sfx('cast_' + id); this.last = { id, at: Date.now() };      // (30/11) each spell has its own sound (audio.js cast_<id>)
     const el = n.el, dmg = SK.spellDamage(p, id, playerAtk(p)), C = PAL[el], targets = () => wild.targets(p);
     const range = n.type === 'melee' ? 7 : n.type === 'single' ? 18 : 16, tgt = this.aim(range);
@@ -79,7 +82,7 @@ export class Spells {
     if (n.type === 'melee' && tgt) this.lunge(tgt, wild.reach(tgt) - 0.6, el);
     player.emote('Interact'); if (player.swing) player.swing();
     const here = player.pos.clone(), yaw = player.yaw, fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-    const hit = (m, o = {}) => { if (o.burn) this.flameOn(m, o.burn); return wild.damage(m, dmg * (o.k || 1), el, { spell: true, ...o }); };
+    const hit = (m, o = {}) => { if (o.burn) this.flameOn(m, o.burn); return wild.damage(m, dmg * (o.k || 1), el, { spell: true, ult: n.type === 'ultimate', ...o }); };
     const near = (at, r) => targets().filter((m) => Math.hypot(m.x - at.x, m.z - at.z) < r + m.def.size * 0.3);
     this.scope = { id, ctx: { here, yaw, fwd, tgt, el, player, y: (x, z) => this.y(x, z) } }; if (this.hidden()) this.emit('cast');      // (06/12, lượt 109) the library's picture of this spell
     this.runes(here, el, n.type === 'ultimate' ? 2.8 : n.type === 'aoe' ? 1.8 : 1.7);      // (12/12, "độ rộng của skill aoe bé lại đi, to quá") the area spells and the ultimates are about 0.6 of their width: the circle, the reach and the pictures
@@ -127,7 +130,7 @@ export class Spells {
         this.warn(here, el, 5.5, 0.9); this.wall(here, el, 5.2, 2.4, 1.5, { turn: 0.5, scroll: [0.4, -2.2], tile: [5, 0.7], edge: 0.18, sharp: 0.8, hold: 0.7, rise: 1.6, turns: 6, base: 0.4 }); this.wall(here, el, 2.6, 1.4, 1.3, { turn: -0.8, scroll: [-0.5, -2.6], tile: [4, 0.7], edge: 0.2, sharp: 0.9, hold: 0.7, rise: 1.4, turns: 4, alpha: 0.8, base: 0.42 });
         for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, fx0 = here.x + Math.cos(a) * 5.1, fz0 = here.z + Math.sin(a) * 5.1; this.later(rnd(0.05, 0.4), () => this.sprite('flame', new THREE.Vector3(fx0, this.y(fx0, fz0), fz0), rnd(1.4, 2.0), 1.4, { base: true, flick: true })); }
         // (04/12, step 6.1) the cracks at the end are lava, painted red-orange over dark ones (added light on grass had turned them lemon, like lightning)
-        this.later(0.9, () => { for (const m of near(here, 5.5)) { hit(m, { burn: 5, knock: 2.5 }); this.impact(m, el, 1.3); this.burst(m, el); } this.explode(here, el, 5.5); this.mark(here, 'starcrack', 'fire', 5.8, 3.8, { spin: 0, hold: 0.65, paint: true, core: 0x3a1c10, mid: 0x26120a, deep: 0x140805, boost: 1 }); this.mark(here, 'starcrack', 'fire', 5.5, 3.4, { spin: 0, hold: 0.6, paint: true, core: 0xffc04a, mid: 0xff6a1a, deep: 0xa8220a, boost: 1.12 }); for (let w = 1; w < 3; w++) this.later(w * 0.16, () => this.shock(here, el, 5.5 * (0.5 + w * 0.25), 0.6)); this.pillar(here, el, 2.0, 11, 1.2); this.later(0.1, () => this.pillar(here, el, 1.0, 14, 0.9)); sfx('boom'); });
+        this.later(0.9, () => { for (const m of near(here, 5.5)) { hit(m, { burn: 5, knock: 2.5 }); this.impact(m, el, 1.3); this.burst(m, el); } this.explode(here, el, 5.5); this.wave(here, 1.8); this.mark(here, 'starcrack', 'fire', 5.8, 3.8, { spin: 0, hold: 0.65, paint: true, core: 0x3a1c10, mid: 0x26120a, deep: 0x140805, boost: 1 }); this.mark(here, 'starcrack', 'fire', 5.5, 3.4, { spin: 0, hold: 0.6, paint: true, core: 0xffc04a, mid: 0xff6a1a, deep: 0xa8220a, boost: 1.12 }); for (let w = 1; w < 3; w++) this.later(w * 0.16, () => this.shock(here, el, 5.5 * (0.5 + w * 0.25), 0.6)); this.pillar(here, el, 2.0, 11, 1.2); this.later(0.1, () => this.pillar(here, el, 1.0, 14, 0.9)); sfx('boom'); });
         // (30/11) with "Giảm chớp và rung" on, only every other one of the six small blasts is DRAWN (three bursts in a second, not six); all six still hit
         for (let k = 0; k < 6; k++) this.later(0.95 + k * 0.18, () => { const at = here.clone().add(new THREE.Vector3(rnd(-3.6, 3.6), 0, rnd(-3.6, 3.6))); for (const m of near(at, 2.1)) hit(m, { k: 0.3, burn: 2 }); if (!this.gate.calm || k % 2 === 0) this.explode(at, el, 2.4); });
         break;
@@ -136,18 +139,18 @@ export class Spells {
         this.mark(here, 'frost', 'ice', 5.5, 2.4, { spin: 0.15, hold: 0.7 }); this.shock(here, el, 6.1, 0.7);
         for (let k = 0; k < 40; k++) { const a = rnd(0, 6.28), r0 = rnd(3.6, 6.1); this.parts.one({ x: here.x + Math.cos(a) * r0, y: here.y + rnd(0.3, 2.5), z: here.z + Math.sin(a) * r0, vx: -Math.cos(a) * r0 * 2, vz: -Math.sin(a) * r0 * 2, life: 0.45, size: rnd(0.2, 0.4), size1: 0.05, color: C.core, color1: C.mid, glow: true, cell: k % 2 ? 0 : 3 }); }
         this.later(0.45, () => { for (const m of near(here, 5.5)) { hit(m, { stun: 2.5, slow: 4, mark: true }); this.impact(m, el, 1.2); this.mark(m, 'frost', 'ice', 1.6, 2.6, { spin: 0.3 }); for (let q = 0; q < 3; q++) { const a = rnd(0, 6.28); this.spike(m.x + Math.cos(a) * 1.1, m.z + Math.sin(a) * 1.1, rnd(0.45, 0.75)); } }
-          this.shock(here, el, 5.8, 0.9); this.flash(new THREE.Vector3(here.x, here.y + 1.2, here.z), el, 1.2); this.shake(0.4); for (let q = 0; q < 10; q++) { const a = rnd(0, 6.28), d = rnd(1.3, 4.9); this.sprite('snow', new THREE.Vector3(here.x + Math.cos(a) * d, here.y + rnd(0.8, 2.6), here.z + Math.sin(a) * d), rnd(0.5, 0.9), rnd(0.9, 1.5), { rise: -0.4, turn: 2, rot: 0.01 }); } sfx('boom'); });
+          this.shock(here, el, 5.8, 0.9); this.flash(new THREE.Vector3(here.x, here.y + 1.2, here.z), el, 1.2); this.shake(0.4); this.wave(here, 1.5); for (let q = 0; q < 10; q++) { const a = rnd(0, 6.28), d = rnd(1.3, 4.9); this.sprite('snow', new THREE.Vector3(here.x + Math.cos(a) * d, here.y + rnd(0.8, 2.6), here.z + Math.sin(a) * d), rnd(0.5, 0.9), rnd(0.9, 1.5), { rise: -0.4, turn: 2, rot: 0.01 }); } sfx('boom'); });
         break;
       }
       case 'storm_eye': {
         const pull = (at) => { for (const m of near(at, 5)) { const d = Math.hypot(m.x - at.x, m.z - at.z); if (!m.boss && d > 0.8) { const nx = m.x + (at.x - m.x) / d * 0.7, nz = m.z + (at.z - m.z) / d * 0.7; if (L.walkable(nx, nz, 0.45)) { m.x = nx; m.z = nz; } } hit(m, { k: 0.22 }); } };
         const still = new THREE.Vector3(0, 0, 0), a = here.clone().add(new THREE.Vector3(-2.8, 0, -0.8)), b = here.clone().add(new THREE.Vector3(2.8, 0, 0.8));
-        this.runes(here, el, 5, 4, true); this.mark(here, 'swirl', 'wind', 5, 4, { spin: -1.7, hold: 0.85 }); this.twister(a, still, () => pull(here), 0.9); this.twister(b, still, () => {}, 0.9); this.puffs(here, 5.7, 4, 'cloud_wind'); this.shock(here, el, 5, 0.6); for (let w = 0; w < 3; w++) this.later(w * 1.25, () => this.cyclone(here, 4.4, 1.35)); this.shake(0.3);
+        this.runes(here, el, 5, 4, true); this.mark(here, 'swirl', 'wind', 5, 4, { spin: -1.7, hold: 0.85 }); this.twister(a, still, () => pull(here), 0.9); this.twister(b, still, () => {}, 0.9); this.puffs(here, 5.7, 4, 'cloud_wind'); this.shock(here, el, 5, 0.6); this.wave(here, 1.3); for (let w = 0; w < 3; w++) this.later(w * 1.25, () => this.cyclone(here, 4.4, 1.35)); this.shake(0.3);
         break;
       }
       case 'judgement': {
         this.cloud(here, 8.5, 3.3); this.runes(here, el, 6, 3.5, true);      // (12/12) the whole judgement in 3.3 s (it took 4.4 s): the same fourteen bolts, closer together
-        this.later(3.2, () => { this.pillar(player.pos, el, 2.0, 16, 1.1); this.shock(player.pos, el, 7.3, 0.8); this.flash(new THREE.Vector3(player.pos.x, player.pos.y + 1.5, player.pos.z), el, 2.4); this.shake(0.7); });
+        this.later(3.2, () => { this.pillar(player.pos, el, 2.0, 16, 1.1); this.shock(player.pos, el, 7.3, 0.8); this.flash(new THREE.Vector3(player.pos.x, player.pos.y + 1.5, player.pos.z), el, 2.4); this.shake(0.7); this.wave(player.pos, 2.0); });
         this.sky(here, 5.5, 3.5); this.puffs(here, 8, 3.5, 'cloud'); rain(14, 0.25, 0.21, 8.5, { k: 0.45, stun: 0.5 });
         break;
       }
@@ -187,6 +190,8 @@ export class Spells {
     this.parts.one({ x: at.x, y: at.y, z: at.z, life: 0.22, size: 3.4 * power, size1: 5.5 * power, color: 0xffffff, color1: C.core, glow: true, cell: 1, alpha: 0.9, fadeIn: 0.01, rot: rnd(0, 1.5) });
     if (this.api.flash) this.api.flash(at, C.mid, power);
   }
+  /** (14/12, lượt 118, V2) a shock wave on the screen (render/post.js wave); half as strong with "Giảm chớp và rung" on. */
+  wave(at, power) { if (this.api.wave) this.api.wave(new THREE.Vector3(at.x, this.y(at.x, at.z) + 1, at.z), this.gate.calm ? power * 0.5 : power); }
   shake(a) { if (this.api.shake) this.api.shake(this.gate.shake(a)); }
   /** Melee: the hero dashes up to the target (stops at `stop` metres from it), leaving a streak of the element. */
   lunge(m, stop, el = 'fire') {

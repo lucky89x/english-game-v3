@@ -148,7 +148,7 @@ export async function landExtras(add, loadModel, shadowed) {
   if (L.NAME === 'crystal') {
     add(pool(0, 4, 10, 0x2aa8d8, { y: 0.18, opacity: 0.7, pulse: 0.7, glow: true }));      // the Glow Lake
     const cr = mulberry32(77), byCol = new Map(), bucket = (c) => { if (!byCol.has(c)) byCol.set(c, []); return byCol.get(c); };
-    for (const [x, z, h, col] of R.gems || []) { const y = gy(x, z) - 0.2, parts = bucket(col); gem(parts, x, y, z, h, h * 0.2, cr); for (let k = 0; k < 5; k++) { const a = cr() * 6.283, d = h * (0.22 + cr() * 0.18); gem(parts, x + Math.cos(a) * d, y, z + Math.sin(a) * d, h * (0.35 + cr() * 0.3), h * 0.1, cr); } }
+    for (const [x, z, h, col] of R.gems || []) { if (R.gemModels && R.gemModels.has(x + ',' + z)) continue; const y = gy(x, z) - 0.2, parts = bucket(col); gem(parts, x, y, z, h, h * 0.2, cr); for (let k = 0; k < 5; k++) { const a = cr() * 6.283, d = h * (0.22 + cr() * 0.18); gem(parts, x + Math.cos(a) * d, y, z + Math.sin(a) * d, h * (0.35 + cr() * 0.3), h * 0.1, cr); } }
     const cols = [0x6ad8ff, 0xd08cff, 0xff8ad8, 0x8affc8];      // small crystals all over the floor of the cave, thick along the walls
     for (let k = 0, n = 0; k < 9000 && n < 110; k++) { const a = cr() * 6.283, d = 8 + Math.sqrt(cr()) * (R.PLAY_RADIUS + 12), x = Math.sin(a) * d, z = Math.cos(a) * d; if (!free(x, z)) continue; n++; gem(bucket(cols[n % 4]), x, gy(x, z) - 0.1, z, 0.9 + cr() * (d > R.PLAY_RADIUS ? 5 : 1.6), 0.22 + cr() * 0.25, cr); }      // (29/11) "too many jagged gems": a third of them
     for (const [col, parts] of byCol) { const m = merged(parts.map(flat), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.85, roughness: 0.25, flatShading: true })); add(m); }
@@ -203,7 +203,8 @@ export async function landExtras(add, loadModel, shadowed) {
     }
     // the Solar Tower in the middle of the main avenue (30/11: a giant game console on a stepped purple base, as in the picture): a screen with
     // glowing lines, a cross and two buttons under it, neon seams down the shaft; a little sun turns over it. Both faces look the same.
-    const tx = 0, tz = -12, ty = gy(tx, tz);      // (05/12) the base is light with neon edges now (dark purple blocks before)
+    const tx = 0, tz = -12, ty = gy(tx, tz);
+    if (!R.solarModel) {      // (14/12) Tripo M9 stands here (CITY_DECOR)      // (05/12) the base is light with neon edges now (dark purple blocks before)
     box(body, 11, 1.2, 8, tx, ty + 0.6, tz, 0xc8bce8); box(body, 9, 2.2, 6.6, tx, ty + 2.3, tz, 0xe6def6); box(lights, 11.1, 0.16, 8.1, tx, ty + 1.15, tz, 0x6ad8ff); box(lights, 9.1, 0.16, 6.7, tx, ty + 3.35, tz, 0xff9a3a); box(body, 5.2, 12, 3.6, tx, ty + 9.4, tz, 0xf2ecf6); box(body, 7.4, 13, 4.2, tx, ty + 21.9, tz, 0xf6f0fa); box(body, 7.9, 0.7, 4.7, tx, ty + 28.7, tz, 0xcfc6e6); box(body, 5.8, 0.6, 4.0, tx, ty + 15.4, tz, 0xcfc6e6);
     for (const q of [-1, 1]) { const fz = tz + q * 2.14;
       box(body, 5.8, 4.8, 0.2, tx, ty + 24.8, fz, 0x2a2050); for (let i = 0; i < 3; i++) box(lights, 3.8 - i * 0.9, 0.36, 0.1, tx - i * 0.45, ty + 25.9 - i * 1.0, fz + q * 0.12, i === 1 ? 0xffd24a : 0xff8a3a);      // the screen and its glowing lines
@@ -212,6 +213,7 @@ export async function landExtras(add, loadModel, shadowed) {
       for (let i = 0; i < 3; i++) box(body, 0.9, 0.14, 0.2, tx + q * 1.9, ty + 17.6 - i * 0.4, fz, 0x9a94b8);      // the speaker slits
       const sf = tz + q * 1.84; for (const e of [-1, 1]) box(lights, 0.22, 11.4, 0.1, tx + e * 1.3, ty + 9.5, sf, 0xff9a3a); box(lights, 2.8, 0.22, 0.1, tx, ty + 15.0, sf, 0xff9a3a);      // neon seams down the shaft
       box(body, 2.6, 2.4, 0.3, tx, ty + 4.6, tz + q * 3.2, 0x2a2050); box(lights, 3.0, 0.2, 0.34, tx, ty + 5.9, tz + q * 3.2, 0xffc23a); }      // the dark doorway in the base
+    }
     add(shadowed(mergedC(body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.02 })))); add(mergedC(lights, new THREE.MeshBasicMaterial({ vertexColors: true })));      // (30/11) matte: with metal in it the cream walls of the arcade shops turned grey
     const winTex = windowsTex(); add(shadowed(mergedUV(glass, new THREE.MeshStandardMaterial({ vertexColors: true, map: winTex, emissiveMap: winTex, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.2, metalness: 0.35 }))));
     add(streets(R, gy));
@@ -235,8 +237,8 @@ export async function landExtras(add, loadModel, shadowed) {
       [[-3.6, 30, 6], [3.6, 50, 0], [3.6, 10, 6], [-3.6, -34, 0]].forEach(([hx, hz, cell], i) => { const g = new THREE.Group(), pg = new THREE.PlaneGeometry(2.2, 1.1), uv = pg.attributes.uv, u0 = (cell % 4) / 4, v0 = 1 - (Math.floor(cell / 4) + 1) / 4; for (let q = 0; q < uv.count; q++) uv.setXY(q, u0 + uv.getX(q) / 4, v0 + uv.getY(q) / 4);
         const pl = new THREE.Mesh(pg, holoM); pl.position.y = 2.3; g.add(pl); const rg = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.05, 6, 24), ringM); rg.rotation.x = Math.PI / 2; rg.position.y = 0.12; g.add(rg); const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.7, 6), ringM); beam.position.y = 0.95; g.add(beam);
         g.position.set(hx, gy(hx, hz), hz); g.userData.update = (t) => { pl.rotation.y = t * 0.6 + i; pl.position.y = 2.3 + Math.sin(t * 1.4 + i) * 0.08; }; add(g); }); }
-    const sun = new THREE.Mesh(new THREE.SphereGeometry(2.4, 18, 12), new THREE.MeshBasicMaterial({ color: 0xffe27a, fog: false })); sun.position.set(tx, ty + 33.5, tz); add(sun);
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.22, 6, 40), new THREE.MeshBasicMaterial({ color: 0x8affc8 })); halo.position.copy(sun.position); halo.userData.update = (t) => { halo.rotation.set(1.2 + Math.sin(t * 0.4) * 0.3, t * 0.6, 0); }; add(halo);
+    if (!R.solarModel) { const sun = new THREE.Mesh(new THREE.SphereGeometry(2.4, 18, 12), new THREE.MeshBasicMaterial({ color: 0xffe27a, fog: false })); sun.position.set(tx, ty + 33.5, tz); add(sun);
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.22, 6, 40), new THREE.MeshBasicMaterial({ color: 0x8affc8 })); halo.position.copy(sun.position); halo.userData.update = (t) => { halo.rotation.set(1.2 + Math.sin(t * 0.4) * 0.3, t * 0.6, 0); }; add(halo); }
     // the sky train: a rail on tall legs all round the city, three cars that never stop
     const rail = [], RR = 74, RY = 15;
     { const g = new THREE.TorusGeometry(RR, 0.4, 5, 120); g.rotateX(Math.PI / 2); rail.push([put(g.toNonIndexed(), 0, RY, 0), 0xdfe6ee]); }
@@ -255,8 +257,7 @@ export async function landExtras(add, loadModel, shadowed) {
     const parts = [], dr = mulberry32(12), y0 = gy(0, 0);      // the Star Fountain, pillows in the garden, the Moon Bridge
     parts.push([put(new THREE.CylinderGeometry(2.6, 2.9, 0.7, 20).toNonIndexed(), 0, y0 + 0.35, 0), 0xf6eeff]); parts.push([put(new THREE.CylinderGeometry(0.5, 0.7, 2.6, 10).toNonIndexed(), 0, y0 + 1.6, 0), 0xe6dcff]); parts.push([put(new THREE.CylinderGeometry(1.5, 0.6, 0.4, 16).toNonIndexed(), 0, y0 + 2.9, 0), 0xf6eeff]);
     const garden = R.LANDMARKS.find((l) => l.id === 'garden'), pcol = [0xffc8e0, 0xc8e0ff, 0xfff0b8, 0xd8c8ff, 0xc8ffe6];
-    for (let i = 0; i < 16; i++) { const a = dr() * 6.283, d = 3 + dr() * 9, x = garden.x + Math.cos(a) * d - 6, z = garden.z + Math.sin(a) * d - 6; if (!free(x, z)) continue; const g = new THREE.SphereGeometry(1, 10, 7); g.scale(1.5 + dr(), 0.55, 1.1 + dr() * 0.6); parts.push([put(g.toNonIndexed(), x, gy(x, z) + 0.45, z, 0, dr() * 3, 0), pcol[i % 5]]); }
-    const bridge = R.LANDMARKS.find((l) => l.id === 'bridge'); { const g = new THREE.TorusGeometry(5, 0.5, 8, 24, Math.PI); parts.push([put(g.toNonIndexed(), bridge.x - 5, gy(bridge.x - 5, bridge.z) - 0.2, bridge.z - 4, 0, 0.6, 0), 0xfff6d0]); }
+    for (let i = 0; i < 16; i++) { const a = dr() * 6.283, d = 4.6 + dr() * 8, x = garden.x + Math.cos(a) * d - 6, z = garden.z + Math.sin(a) * d - 6; if (!free(x, z)) continue; const g = new THREE.SphereGeometry(1, 10, 7); g.scale(1.5 + dr(), 0.55, 1.1 + dr() * 0.6); parts.push([put(g.toNonIndexed(), x, gy(x, z) + 0.45, z, 0, dr() * 3, 0), pcol[i % 5]]); }
     add(shadowed(mergedC(parts, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }))));
     add(pool(0, 0, 2.3, 0xbfe8ff, { y: 0.72, pulse: 1 }));
     const gold = new THREE.MeshBasicMaterial({ color: 0xffe89a, fog: false }), star = new THREE.Mesh(new THREE.OctahedronGeometry(0.8), gold); star.position.set(0, y0 + 4.2, 0); star.scale.y = 1.5; star.userData.update = (t) => { star.rotation.y = t * 1.5; star.position.y = y0 + 4.2 + Math.sin(t * 2) * 0.2; }; add(star);

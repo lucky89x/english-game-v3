@@ -1212,6 +1212,10 @@ test('tripo batch: model files exist and are game-sized, the ember fox is a shop
     // (29/11) Tripo A7-A12, B1-B5, C1-C8, D1-D12 (E1-E16 keep the old names: home_sv_*, home_trophy, home_gm_* are checked by the home tests)
     'chr_hugh_boy_v01', 'npc_flora_fairy_v01', 'npc_brann_firewatcher_v01', 'npc_opal_miner_v01', 'npc_nova_inventor_v01', 'npc_luma_dreamweaver_v01',
     'boss_thorn_queen_v01', 'boss_magma_titan_v01', 'boss_crystal_dragon_v01', 'boss_iron_warden_v02', 'boss_lord_hush_v01',
+    'sky_bell_tower_v01', 'sky_lookout_v01', 'dream_moon_bridge_v01', 'dream_castle_star_v01', 'ruins_library_v01', 'ruins_hall_v01', 'ruins_column_v01', 'ruins_tower_fallen_v01',      // (14/12) Tripo đợt 3, nhóm M
+    'city_solar_tower_v01', 'city_lab_v01', 'city_factory_v01', 'city_playground_v01', 'fairy_windmill_v01', 'fairy_waterfall_v01', 'desert_inn_v01', 'desert_obelisk_v02', 'snow_watchtower_v01', 'volcano_watchtower_v01',
+    'snow_ice_cave_v01', 'volcano_ash_cave_v01', 'crystal_giant_blue_v01', 'crystal_giant_purple_v01', 'dream_pillow_bed_v01', 'sky_star_gazebo_v01',
+    'mob_wind_frog_v01', 'mob_storm_bird_v01', 'mob_storm_golem_v01', 'mob_glow_wisp_v01', 'mob_ash_bat_v01', 'mob_whisper_shade_v01', 'mob_laser_drone_v01', 'mob_dream_fox_v01', 'mob_sun_fox_v01', 'mob_hop_mushroom_v01', 'mob_ash_wisp_v01', 'mob_thorn_treant_v01',      // nhóm N
     'mob_fairy_wisp_v01', 'mob_thorn_sprout_v01', 'mob_lava_fox_v01', 'mob_ash_beetle_v01', 'mob_cave_bat_v01', 'mob_gem_crab_v01', 'mob_dream_sheep_v01', 'mob_grumpy_cloud_v01',
     'lighthouse_isle_v01', 'ancient_tree_v01', 'east_watchtower_v01', 'desert_temple_v01', 'mountain_lodge_v01', 'ruins_statue_v01', 'cloud_palace_v01',
     'fairy_mushroom_house_v01', 'volcano_forge_gate_v01', 'crystal_gate_v01', 'future_station_v01', 'star_castle_v01',
@@ -1846,7 +1850,7 @@ test('review bug 11: the quest trail searches once, not twice a second; walking 
 // Step 2.1: inside a house the world outside rests; the E prompt and the spell bar are looked at ten times a second.
 test('review step 2.1: indoors the outside world is not worked out; the prompt and the spell bar are not rebuilt every frame', () => {
   const m = srcOf('main.js'), c = srcOf('game/combat.js'), s = srcOf('ui/skills.js');
-  for (const k of ['const out = !room;', 'if (world && out) { natureLight(scene, dayNight); world.update(t); }', 'if (walkers && started && out)', "wild.update(real, !!frozen || !!(mini && mini.active), !out);", 'promptT -= real; if (promptT <= 0) { promptT = 0.1;']) assert.ok(m.includes(k), 'main.js: ' + k);
+  for (const k of ['const out = !room;', 'if (world && out) { natureLight(scene, dayNight); world.update(t); }', 'if (walkers && started && out)', "wild.update(cutT ? 0 : real, !!frozen || !!(mini && mini.active), !out);", 'promptT -= real; if (promptT <= 0) { promptT = 0.1;']) assert.ok(m.includes(k), 'main.js: ' + k);
   assert.ok(c.includes('if (indoors) { this.fighting = false; return; }'), 'no monster is moved or animated while the hero is in a house');
   assert.ok(s.includes('now - (this.sigAt || 0) < 100'), 'the spell bar');
   assert.ok(/if \(e\.code === 'KeyE'\) \{ const t = interactTarget\(\); if \(t\) t\.run\(\); \}/.test(m), 'the E key still looks for itself when pressed');

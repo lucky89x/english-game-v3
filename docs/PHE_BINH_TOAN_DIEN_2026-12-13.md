@@ -203,7 +203,7 @@ Dốc và vách cho Núi Tuyết, cồn cát cho Sa mạc, dòng dung nham nối
 
 Em xếp theo **chỗ hai bé đang chơi**: ba vùng đầu trước, vùng 4–6 kế, vùng 10–12 sau cùng. Anh chỉ cần trả lời bằng mã, ví dụ "làm gói 1" hoặc "làm A2, D3, bỏ C5".
 
-**Gói 1. Thấy ngay ở ba vùng đầu (em tự làm, một lượt)** · **anh chọn 13/12, đã làm ở lượt 116** (luật (be)–(bi) trong `docs/LUAT_CHOI.md`; kết quả và chỗ còn dở ở mục cuối của gói này)
+**Gói 1. Thấy ngay ở ba vùng đầu (em tự làm, một lượt)** · **anh chọn 13/12, đã làm ở lượt 119** (luật (bf)–(bj) trong `docs/LUAT_CHOI.md`; kết quả và chỗ còn dở ở mục cuối của gói này)
 
 | Mã | Vấn đề | Đề xuất sửa |
 |---|---|---|
@@ -214,9 +214,9 @@ Em xếp theo **chỗ hai bé đang chơi**: ba vùng đầu trước, vùng 4�
 | C5 | Bảng mục 5: Làng, Cảng | Làng: Đồng Hoang và bãi cỏ tây, nam thêm vài cụm (bụi, đá, hàng rào cũ) có chủ ý. Cảng: xoay nhà thành hai dãy phố nhìn ra đường |
 | E1 | 7 Nhãn cấp quái, biển bãi quái nhỏ | Tăng cỡ chữ khoảng 30 % |
 
-*Gói 1 đã làm (lượt 116)*: A2 máy đọc cả câu ví dụ, bé chọn từ (khi bật giọng đọc); sửa luôn lỗi cũ: câu hỏi nghe bị đọc đè lên từ cần nghe. A3 câu ngữ pháp cuối của cổng Cú Mèo là câu xếp; khiên trùm vùng 4–12 có khiên xếp câu; lớp 6 Unit 1, 12 đủ 20 câu. D3 nhà Blender dịu màu (mái Hội trường độ rực 0,68 → 0,57). D4 tán cây nhường máy quay trong 70 % quãng đường tới bé; thêm cây cổ thụ, nấm khổng lồ, sạp chợ. C5 9 lùm cây có chủ ý ở Làng; nhà Cảng quay cửa ra đường (nhà vàng Tripo có cửa ở hông: đã tính riêng). E1 nhãn quái, biển bãi to hơn 30 %. *Còn dở*: Cảng mới XOAY nhà ra đường, chưa DỜI nhà thành hai dãy phố (dời nhà đụng tới vật cản và cây, để chung với Gói 3).
+*Gói 1 đã làm (lượt 119)*: A2 máy đọc cả câu ví dụ, bé chọn từ (khi bật giọng đọc); sửa luôn lỗi cũ: câu hỏi nghe bị đọc đè lên từ cần nghe. A3 câu ngữ pháp cuối của cổng Cú Mèo là câu xếp; khiên trùm vùng 4–12 có khiên xếp câu; lớp 6 Unit 1, 12 đủ 20 câu. D3 nhà Blender dịu màu (mái Hội trường độ rực 0,68 → 0,57). D4 tán cây nhường máy quay trong 70 % quãng đường tới bé; thêm cây cổ thụ, nấm khổng lồ, sạp chợ. C5 9 lùm cây có chủ ý ở Làng; nhà Cảng quay cửa ra đường (nhà vàng Tripo có cửa ở hông: đã tính riêng). E1 nhãn quái, biển bãi to hơn 30 %. *Còn dở*: Cảng mới XOAY nhà ra đường, chưa DỜI nhà thành hai dãy phố (dời nhà đụng tới vật cản và cây, để chung với Gói 3).
 
-**Gói 2. Khi anh gửi mô hình Tripo đợt 3**
+**Gói 2. Khi anh gửi mô hình Tripo đợt 3** · **14/12, máy anh (lượt 116): 36 mô hình đã tạo và đặt vào game (D5, B2 xong); CÒN C6** (nền, bậc, lý do tới của từng địa danh mới)
 
 | Mã | Vấn đề | Đề xuất sửa |
 |---|---|---|

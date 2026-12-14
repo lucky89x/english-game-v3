@@ -38,7 +38,7 @@ export const MONSTERS = {
   // Snowy Peaks, levels 25-29
   icebunny: mob(25, 'normal', { el: 'ice', name: 'Snow Bunny', speed: 3.0, color: 0xdff2ff, size: 1.0, model: 'icebunny', fit: 1.1 }),
   seal: mob(26, 'normal', { el: 'ice', name: 'Frost Seal', speed: 2.4, color: 0x9fc8e8, size: 1.0, model: 'seal', fit: 1.0 }),
-  frog: mob(27, 'ranged', { el: 'wind', name: 'Wind Frog', speed: 2.6, color: 0x7fd8a0, size: 1.0, model: 'frog', fit: 1.2 }),
+  frog: mob(27, 'ranged', { el: 'wind', name: 'Wind Frog', speed: 2.6, color: 0x7fd8a0, size: 1.0, model: 'windfrog', fit: 1.0 }),
   yeti: mob(28, 'normal', { el: 'ice', name: 'Yeti', speed: 2.6, color: 0xf0f6ff, size: 1.25, model: 'yeti', fit: 1.4 }),
   icegolem: mob(29, 'elite', { el: 'ice', name: 'Ice Golem', speed: 1.7, color: 0x8fd0ff, size: 1.2, model: 'icegolem', fit: 1.0 }),
   // Ancient Ruins, levels 30-34
@@ -50,38 +50,38 @@ export const MONSTERS = {
   // Sky Kingdom, levels 35-43
   skybird: mob(35, 'normal', { el: 'wind', name: 'Wind Bird', speed: 3.2, color: 0x9fe0ff, size: 1.0, model: 'skybird', fit: 1.5 }),
   squid: mob(37, 'ranged', { el: 'ice', name: 'Cloud Squid', speed: 2.6, color: 0xdfeaff, size: 1.0, fly: true, hover: 0.05, model: 'squid', fit: 1.5 }),
-  sunfox: mob(39, 'normal', { el: 'fire', name: 'Sun Fox', speed: 3.4, color: 0xffc84a, size: 1.1, model: 'moonfox', fit: 1.0, tint: 0xffd070 }),
-  stormbird: mob(41, 'ranged', { el: 'thunder', name: 'Storm Bird', speed: 3.2, color: 0xb090ff, size: 1.2, model: 'skybird', fit: 1.5, tint: 0xb8a0ff }),
-  stormgolem: mob(43, 'elite', { el: 'thunder', name: 'Storm Golem', speed: 1.8, color: 0xa080ff, size: 1.3, model: 'icegolem', fit: 1.0, tint: 0xc0a8ff }),
+  sunfox: mob(39, 'normal', { el: 'fire', name: 'Sun Fox', speed: 3.4, color: 0xffc84a, size: 1.1, model: 'sunfox', fit: 1.1 }),
+  stormbird: mob(41, 'ranged', { el: 'thunder', name: 'Storm Bird', speed: 3.2, color: 0xb090ff, size: 1.2, model: 'stormbird', fit: 1.2 }),
+  stormgolem: mob(43, 'elite', { el: 'thunder', name: 'Storm Golem', speed: 1.8, color: 0xa080ff, size: 1.3, model: 'stormgolem', fit: 1.7 }),
   // (26/11, turn 63) maps 8-12. Until each land has monsters of its own, most of these are models the game already has, in another colour (`tint`).
   // Fairy Isle, levels 45-49
   pixie: mob(45, 'ranged', { el: 'thunder', name: 'Firefly Pixie', speed: 3.0, color: 0xffa0e0, size: 0.9, fly: true, hover: 0.6, model: 'fairywisp', fit: 1.0 }),      // (29/11) Tripo C1-C8: the four lands have monsters of their own
   snapper: mob(46, 'normal', { el: 'wind', name: 'Petal Snapper', speed: 2.6, color: 0xff9ad0, size: 1.1, model: 'thornsprout', fit: 1.0 }),
-  dewfrog: mob(47, 'ranged', { el: 'ice', name: 'Dew Frog', speed: 2.8, color: 0x90c8ff, size: 1.1, model: 'frog', fit: 1.2, tint: 0x9ad0ff }),
-  sporeling: mob(48, 'normal', { el: 'wind', name: 'Hopping Mushroom', speed: 2.6, color: 0xd0a0ff, size: 0.9, model: 'shroomg', fit: 0.8, tint: 0xe0b8ff }),
-  thorn: mob(49, 'elite', { el: 'wind', name: 'Thorn Treant', speed: 2.0, color: 0x80b050, size: 1.25, model: 'treant', fit: 1.0, tint: 0xa8d070 }),
+  dewfrog: mob(47, 'ranged', { el: 'ice', name: 'Dew Frog', speed: 2.8, color: 0x90c8ff, size: 1.1, model: 'windfrog', fit: 1.0, tint: 0x9ad0ff }),
+  sporeling: mob(48, 'normal', { el: 'wind', name: 'Hopping Mushroom', speed: 2.6, color: 0xd0a0ff, size: 0.9, model: 'hopshroom', fit: 0.9 }),
+  thorn: mob(49, 'elite', { el: 'wind', name: 'Thorn Treant', speed: 2.0, color: 0x80b050, size: 1.25, model: 'thorntreant', fit: 1.8 }),
   // Volcano Valley, levels 50-54
   shard: mob(50, 'normal', { el: 'fire', name: 'Ash Beetle', speed: 2.6, color: 0xff7a3a, size: 1.1, model: 'ashbeetle', fit: 1.3 }),
   lavafox: mob(51, 'normal', { el: 'fire', name: 'Lava Fox', speed: 3.4, color: 0xff6a2a, size: 1.15, model: 'lavafox', fit: 1.0 }),
-  ashbat: mob(52, 'normal', { el: 'wind', name: 'Ash Bat', speed: 3.2, color: 0x8a7a70, size: 1.1, fly: true, hover: 1.1, model: 'bat', fit: 1.1, tint: 0xffa070 }),
-  ashwisp: mob(53, 'ranged', { el: 'thunder', name: 'Ash Wisp', speed: 2.8, color: 0xffc060, size: 1.1, fly: true, hover: 0.05, model: 'wisp', fit: 1.5, tint: 0xffc070 }),
+  ashbat: mob(52, 'normal', { el: 'wind', name: 'Ash Bat', speed: 3.2, color: 0x8a7a70, size: 1.1, fly: true, hover: 1.1, model: 'ashbat', fit: 1.1 }),
+  ashwisp: mob(53, 'ranged', { el: 'thunder', name: 'Ash Wisp', speed: 2.8, color: 0xffc060, size: 1.1, fly: true, hover: 0.05, model: 'ashwisp', fit: 1.0 }),
   titanling: mob(54, 'elite', { el: 'fire', name: 'Lava Golem', speed: 1.8, color: 0xe2603a, size: 1.3, model: 'lavagolem', fit: 1.0 }),
   // Crystal Cave, levels 55-59
   cavebat: mob(55, 'normal', { el: 'wind', name: 'Cave Bat', speed: 3.3, color: 0x8080ff, size: 1.1, fly: true, hover: 1.1, model: 'cavebat', fit: 1.1 }),
   gemslime: mob(56, 'normal', { el: 'ice', name: 'Gem Crab', speed: 2.6, color: 0xd090ff, size: 1.1, model: 'gemcrab', fit: 1.2 }),
-  glowwisp: mob(57, 'ranged', { el: 'thunder', name: 'Glow Wisp', speed: 3.0, color: 0x80ffe0, size: 1.1, fly: true, hover: 0.05, model: 'wisp', fit: 1.5, tint: 0x90ffe8 }),
+  glowwisp: mob(57, 'ranged', { el: 'thunder', name: 'Glow Wisp', speed: 3.0, color: 0x80ffe0, size: 1.1, fly: true, hover: 0.05, model: 'glowwisp', fit: 1.0 }),
   echo: mob(58, 'ranged', { el: 'ice', name: 'Echo Crystal', speed: 2.2, color: 0x60d0ff, size: 1.2, model: 'magma', fit: 0.8, tint: 0x70d8ff }),
   gemgolem: mob(59, 'elite', { el: 'ice', name: 'Crystal Golem', speed: 1.8, color: 0xe0a0ff, size: 1.35, model: 'crystalgolem', fit: 1.0 }),      // (06/12, turn 112) Tripo crystal golem (was the ice golem in purple)
   // Future City, levels 60-64 (robots drawn with Blender: tools/lands/build_robots.py)
   drone: mob(60, 'ranged', { el: 'thunder', name: 'Spark Drone', speed: 3.2, color: 0xffe060, size: 1.0, fly: true, hover: 1.2, model: 'drone', fit: 1.0 }),
   wheelbot: mob(61, 'normal', { el: 'wind', name: 'Wheel Bot', speed: 3.6, color: 0x60d0ff, size: 1.0, model: 'wheelbot', fit: 1.0 }),
   boxbot: mob(62, 'normal', { el: 'fire', name: 'Box Bot', speed: 2.6, color: 0xffa040, size: 1.1, model: 'boxbot', fit: 1.0 }),
-  laser: mob(63, 'ranged', { el: 'fire', name: 'Laser Drone', speed: 3.2, color: 0xff5050, size: 1.1, fly: true, hover: 1.2, model: 'drone', fit: 1.0, tint: 0xff8080 }),
+  laser: mob(63, 'ranged', { el: 'fire', name: 'Laser Drone', speed: 3.2, color: 0xff5050, size: 1.1, fly: true, hover: 1.2, model: 'laserdrone', fit: 1.0 }),
   guardbot: mob(64, 'elite', { el: 'thunder', name: 'Guard Bot', speed: 2.0, color: 0xa0b0c0, size: 1.4, model: 'guardbot', fit: 1.0 }),
   // Dream Kingdom, levels 65-69
   nightbat: mob(65, 'normal', { el: 'wind', name: 'Grumpy Cloud', speed: 3.4, color: 0xc080ff, size: 1.2, fly: true, hover: 1.1, model: 'grumpycloud', fit: 1.2 }),
-  dreamfox: mob(66, 'normal', { el: 'ice', name: 'Dream Fox', speed: 3.4, color: 0xffb0e0, size: 1.1, model: 'moonfox', fit: 1.0, tint: 0xffb8e8 }),
-  shade: mob(67, 'ranged', { el: 'wind', name: 'Whisper Shade', speed: 2.8, color: 0x6a5a9a, size: 1.1, fly: true, hover: 0.05, model: 'wraith', fit: 1.1 }),
+  dreamfox: mob(66, 'normal', { el: 'ice', name: 'Dream Fox', speed: 3.4, color: 0xffb0e0, size: 1.1, model: 'dreamfox', fit: 1.0 }),
+  shade: mob(67, 'ranged', { el: 'wind', name: 'Whisper Shade', speed: 2.8, color: 0x6a5a9a, size: 1.1, fly: true, hover: 0.05, model: 'shade', fit: 1.3 }),
   sleepghost: mob(68, 'ranged', { el: 'thunder', name: 'Sleepy Sheep', speed: 2.8, color: 0xa0c0ff, size: 1.1, model: 'dreamsheep', fit: 1.1 }),
   nightgolem: mob(69, 'elite', { el: 'thunder', name: 'Nightmare Golem', speed: 1.9, color: 0x8060c0, size: 1.4, model: 'cloudogre', fit: 1.0 }),      // (06/12) Tripo J6, the giant cloud ogre (was the ice golem in purple)
 };

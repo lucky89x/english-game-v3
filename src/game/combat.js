@@ -308,7 +308,6 @@ export class Wild {
     this.slashT = 0.16; this.slash.position.set(player.pos.x, player.pos.y + 0.9, player.pos.z); this.slash.rotation.z = -player.yaw + Math.PI * 0.05;
     let hits = 0; const atk = playerAtk(p);
     for (const m of this.targets(p)) if (inArc(player.pos.x, player.pos.z, player.yaw, m.x, m.z, 2.4 + m.def.size * 0.3)) { hits += 1; this.damage(m, atk, el, { knock: 0.9, mark: !!el }); }
-    if (hits) this.api.sfx('correct');
     return hits;
   }
   /** The monsters the hero can hit now (alive, in this region, shown). */
@@ -322,7 +321,7 @@ export class Wild {
     m.aggro = 6;
     const pw = powers(p), f = elementFactor(el, m.def.el), combo = el && m.mark && m.mark.t > 0 ? comboOf(m.mark.el, el) : null;
     const crit = Math.random() < pw.crit, dmg = Math.max(1, Math.round(amount * f * (combo ? 1 + combo.bonus : 1) * (crit ? 1.8 : 1)));
-    m.hp -= dmg; m.flash = 0.18; this.cue(m, 'Hit'); this.feel(m, o, crit);
+    m.hp -= dmg; m.flash = 0.18; this.cue(m, 'Hit'); this.feel(m, o, crit); this.landed(m, el, o, crit);
     if (pw.lifesteal && o.spell) { const max = maxHp(p); p.stats.hp = Math.min(max, (p.stats.hp ?? max) + Math.max(1, Math.round(dmg * pw.lifesteal))); }
     if (o.burn) m.burn = { t: o.burn, dps: Math.max(1, Math.round(dmg * 0.2)) };
     if (o.slow) m.slow = Math.max(m.slow || 0, o.slow);
@@ -342,6 +341,14 @@ export class Wild {
   }
   /** (29/11, turn 78) What a hit FEELS like, pictures only: the monster is punched back a hand's width away from the hero and
    *  springs back, squashes for a moment, and the game holds its breath for 50-80 ms. Light ticks (a blizzard's, a burn's) do none of it. */
+  /** (14/12, lượt 118, V2 and V3 of docs/NGHIEN_CUU_AERFALL.md) The moment a blow lands: its sound (the element's thump, a deeper
+   *  layer for a critical hit or an ultimate; at most one every 70 ms, so a storm of bolts does not roar), and for a critical hit a
+   *  small shock wave on the screen. Light ticks (a burn, a blizzard's) make no sound. */
+  landed(m, el, o, crit) {
+    const sfx = this.api.sfx, light = (o.k || 1) < 0.5 && !crit, now = performance.now();
+    if (sfx && !light && now - (this.hitSndAt || 0) > 70) { this.hitSndAt = now; sfx(el ? 'hit_' + el : 'hit'); if (crit || o.ult) sfx('hit_heavy'); }
+    if (crit && !light && this.api.wave) this.api.wave(new THREE.Vector3(m.x, m.g.position.y + 0.8 * (m.def.size || 1), m.z), 0.9);
+  }
   feel(m, o, crit) {
     if ((o.k || 1) < 0.5 || !(o.spell || o.knock)) return;
     const { player } = this.api, dx = m.x - player.pos.x, dz = m.z - player.pos.z, d = Math.hypot(dx, dz) || 1, a = m.boss ? 0.1 : 0.24;

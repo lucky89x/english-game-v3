@@ -65,6 +65,17 @@ const SOUNDS = {
   pop_ice: () => { [3136, 2637, 3520, 2093, 2794].forEach((f, i) => tone(f, i * 0.025, 0.18, 'triangle', 0.09)); noise(0, 0.2, 0.3, 'highpass', 4500, 8000, 0.8); },
   pop_wind: () => noise(0, 0.22, 0.32, 'bandpass', 1400, 400, 1.5),
   pop_thunder: () => { noise(0, 0.14, 0.4, 'highpass', 3000, 1200, 0.6); tone(900, 0, 0.08, 'square', 0.05, -600); },
+  // (14/12, lượt 118, V3 of docs/NGHIEN_CUU_AERFALL.md) the sound of a blow LANDING, played at the moment of the hit (game/combat.js
+  // damage), not when the key is pressed: a dull body thump, the element's colour on top, and a deeper layer for a critical hit or an
+  // ultimate. Short and soft: the players are children.
+  hit: () => { tone(150 + Math.random() * 30, 0, 0.1, 'sine', 0.32, -80); noise(0, 0.08, 0.28, 'lowpass', 1800, 400, 0.8); },
+  hit_fire: () => { tone(140 + Math.random() * 30, 0, 0.12, 'sine', 0.32, -80); noise(0, 0.18, 0.26, 'lowpass', 2600, 300, 0.7); },
+  hit_ice: () => { tone(160 + Math.random() * 30, 0, 0.09, 'sine', 0.3, -80); tone(2400 + Math.random() * 600, 0, 0.12, 'triangle', 0.07); noise(0, 0.07, 0.22, 'highpass', 4000, 7000, 0.8); },
+  hit_wind: () => { tone(150 + Math.random() * 30, 0, 0.09, 'sine', 0.28, -70); noise(0, 0.14, 0.3, 'bandpass', 2600, 700, 1.4); },
+  hit_thunder: () => { tone(150 + Math.random() * 30, 0, 0.09, 'sine', 0.3, -80); noise(0, 0.06, 0.35, 'highpass', 3500, 1800, 0.7); tone(700, 0, 0.05, 'square', 0.04, -400); },
+  hit_heavy: () => { tone(70, 0, 0.32, 'sine', 0.5, -35); noise(0, 0.3, 0.3, 'lowpass', 900, 80, 0.8); },
+  // (14/12, lượt 118, V4) the ultimate's close-up: a rising swell and a bright chord when the name appears
+  cutin: () => { noise(0, 0.7, 0.3, 'bandpass', 300, 3200, 1.6); tone(220, 0, 0.7, 'sawtooth', 0.06, 220); [523, 659, 784, 1047].forEach((f) => tone(f, 0.55, 0.9, 'triangle', 0.08)); },
   zap: () => { noise(0, 0.25, 0.55, 'highpass', 3000, 900, 0.6); noise(0.05, 0.5, 0.3, 'lowpass', 300, 80, 0.7); },
   boom: () => { tone(90, 0, 0.6, 'sine', 0.6, -55); noise(0, 0.7, 0.45, 'lowpass', 1200, 90, 0.7); },
   splash: () => noise(0, 0.4, 0.35, 'bandpass', 1500, 500, 0.9),

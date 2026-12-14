@@ -104,6 +104,7 @@ import { SAM_LINES, BRIDGE, BRIDGE_SPOTS, FRIENDS, OPENING, LAND_TALK } from './
 import { LAND, LAND_IDS, isLand } from './core/regions/lands.js';
 import { UI } from './ui/ui.js';
 import { Post } from './render/post.js';
+import { softenAll } from './render/fxsoft.js';
 import { addOutline, showOutlines, syncOutlines, cullOutlines } from './render/outline.js';
 import { cullCheck, cullShadows } from './render/cull.js';
 import { Minimap } from './ui/minimap.js';
@@ -210,7 +211,10 @@ const LAND_FILES = { spark: 'mob_cactus_spark_v01', scorpion: 'mob_sand_scorpion
   queen: 'boss_mushroom_queen_v02', ancient: 'boss_golem_ancient_v02', hush: 'boss_lord_hush_v01', drone: 'mob_robot_drone_v01', wheelbot: 'mob_robot_wheel_v01', boxbot: 'mob_robot_box_v01', guardbot: 'mob_robot_guard_v01', warden: 'boss_iron_warden_v02',
   // (29/11) Tripo B1-B5 and C1-C8: the bosses of maps 8-12 and the monsters of maps 8, 9, 10, 12 (tools/tripo/optimize.py)
   thornqueen: 'boss_thorn_queen_v01', magmatitan: 'boss_magma_titan_v01', crystaldragon: 'boss_crystal_dragon_v01', fairywisp: 'mob_fairy_wisp_v01', thornsprout: 'mob_thorn_sprout_v01',
-  lavafox: 'mob_lava_fox_v01', ashbeetle: 'mob_ash_beetle_v01', cavebat: 'mob_cave_bat_v01', gemcrab: 'mob_gem_crab_v01', dreamsheep: 'mob_dream_sheep_v01', grumpycloud: 'mob_grumpy_cloud_v01' };
+  lavafox: 'mob_lava_fox_v01', ashbeetle: 'mob_ash_beetle_v01', cavebat: 'mob_cave_bat_v01', gemcrab: 'mob_gem_crab_v01', dreamsheep: 'mob_dream_sheep_v01', grumpycloud: 'mob_grumpy_cloud_v01',
+  // (14/12) Tripo đợt 3, nhóm N: the monsters that borrowed another model in another colour have their own now
+  windfrog: 'mob_wind_frog_v01', stormbird: 'mob_storm_bird_v01', stormgolem: 'mob_storm_golem_v01', glowwisp: 'mob_glow_wisp_v01', ashbat: 'mob_ash_bat_v01', shade: 'mob_whisper_shade_v01',
+  laserdrone: 'mob_laser_drone_v01', dreamfox: 'mob_dream_fox_v01', sunfox: 'mob_sun_fox_v01', hopshroom: 'mob_hop_mushroom_v01', ashwisp: 'mob_ash_wisp_v01', thorntreant: 'mob_thorn_treant_v01' };
 const landModel = (k) => gltf(LAND_FILES[k]).catch(() => null);
 /** Map 1 monsters and bosses (batch 13): swapped in by the Wild after the game has started. */
 // (24/11) the user's new monsters replace the old models kind by kind: wolf, magma crystal, boar, water slime, stone golem, dark bat, venom mushroom, carnivorous flower
@@ -579,6 +583,7 @@ async function enterRegionNow(name, at) {
  *  05/12 review) and draws the shadow frame only if the scene needed a new program and nothing else started in between. */
 async function warmScene(late = false) {
   const n0 = renderer.info.programs.length;
+  if (post.on) softenAll(post.fx);      // (14/12, lượt 118, V1) the spell materials get their soft-contact patch before they are compiled
   if (!late) { try { renderer.setRenderTarget(post.target()); const ready = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await ready; } catch { renderer.setRenderTarget(null); } warmShadows(); return; }
   if (!started || switching || room) return;
   try { renderer.setRenderTarget(post.target()); renderer.compile(scene, camera); } catch (e) { console.warn('warmScene', e); } finally { renderer.setRenderTarget(null); }
@@ -973,6 +978,37 @@ let hitStopT = 0, hitStopGap = 0; const fxStop = (sec) => { if (hitStopGap > 0) 
 // (30/11, review bug 2) one gate for every flash and shake of a spell; the switch "Giảm chớp và rung" in ⚙ is ON until a parent turns it off
 const fxGate = new FlashGate(readCalm(localStorage));
 const fxShake = (a) => { shakeAmp = Math.max(shakeAmp, Math.min(1, a)); };
+// (14/12, lượt 118, V4 of docs/NGHIEN_CUU_AERFALL.md) An ultimate's close-up, 1.5 s: black bars, the camera swings round to the
+// hero's face, the spell's English name comes in large (read aloud: one more word learnt) with the Vietnamese under it, the
+// monsters hold still; then the camera goes back and the spell goes off (game/spells.js cast). The swing is slow (no flash,
+// no shake), so it plays with "Giảm chớp và rung" on too (that switch is on by default). Never during a talk or a board.
+let cutT = null;
+const CUT_COL = { fire: '#ff8a3a', ice: '#7fd0ff', wind: '#8ff0b0', thunder: '#ffe04a' };
+function cutin(n, done) {
+  if (cutT || ui.busy || !started || switching || room) { done(); return; }
+  let box = document.getElementById('cutin');
+  if (!box) {
+    box = document.createElement('div'); box.id = 'cutin'; box.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;display:none';
+    box.innerHTML = '<div class="cb" style="position:absolute;left:0;right:0;top:0;height:11vh;background:#000"></div><div class="cb" style="position:absolute;left:0;right:0;bottom:0;height:11vh;background:#000"></div>'
+      + '<div class="cn" style="position:absolute;left:0;right:0;bottom:15vh;text-align:center;font-weight:900;letter-spacing:.06em;text-shadow:0 3px 0 rgba(0,0,0,.55),0 0 18px currentColor"><div class="en" style="font-size:min(9vw,76px);line-height:1"></div><div class="vi" style="font-size:min(4vw,28px);color:#fff;margin-top:6px"></div></div>';
+    document.body.appendChild(box);
+  }
+  const name = box.querySelector('.cn');
+  box.querySelector('.en').textContent = n.en.toUpperCase(); box.querySelector('.en').style.color = CUT_COL[n.el] || '#fff'; box.querySelector('.vi').textContent = n.vi;
+  box.style.display = 'block';
+  for (const b of box.querySelectorAll('.cb')) b.animate([{ transform: `scaleY(0)` }, { transform: 'scaleY(1)' }], { duration: 220, easing: 'ease-out', fill: 'both' });
+  name.animate([{ opacity: 0, transform: 'translateX(-30vw) skewX(-12deg)' }, { opacity: 1, transform: 'translateX(0) skewX(-6deg)', offset: 0.35 }, { opacity: 1, transform: 'translateX(2vw) skewX(-6deg)', offset: 0.85 }, { opacity: 0, transform: 'translateX(8vw) skewX(-6deg)' }], { duration: 1500, delay: 120, fill: 'both' });
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  cutT = { t: 0, dur: 1.5, done, keep: { yaw: cam.tYaw, pitch: cam.tPitch, dist: cam.tDist } };
+  cam.tYaw = cam.yaw + wrap(player.yaw + 0.5 - cam.yaw); cam.tPitch = 0.14; cam.tDist = 3.2;
+  player.emote('Interact'); sfx('cutin'); speak(n.en, true, 0.85);
+}
+function cutStep(real) {
+  if (!cutT) return; cutT.t += real; if (cutT.t < cutT.dur) return;
+  const c = cutT; cutT = null; cam.tYaw = c.keep.yaw; cam.tPitch = c.keep.pitch; cam.tDist = c.keep.dist;
+  const box = document.getElementById('cutin'); if (box) box.style.display = 'none';
+  c.done();
+}
 const fxFlash = (at, hex, power) => { fxLight.color.set(hex); fxLight.position.set(at.x, at.y + 1.2, at.z); fxLightPow = 22 * power; fxLightT = 0.26; };      // (27/11, turn 67) the other explorers (game/crowd.js)
 // (27/11, turn 69) Playing together: the room (net/online.js), the other children drawn here (game/peers.js), the panel (ui/online.js).
 // The server's address comes from data/online.json, or from what a parent typed in the admin panel; a parent can also switch it off on this machine.
@@ -2081,7 +2117,7 @@ async function boot() {
       teach([card], () => arcade.start(g));
     } });
   floaters = new Floaters(scene);
-  wild = new Wild({ scene, player, ui, sfx, profile: () => profile, save, gainItems, owns: (c) => WR.wardrobe(profile).owned.includes(WR.itemId(c.kind, c.color)), onChange: refresh, floater: (x, z, t, c, k) => floaters.add(x, z, t, c, k), hitStop: fxStop, fx: () => spells, goldMul: petGoldMul, onKill: (m) => { track('kill'); if (m && m.region === 'harbor') track('sea_kill'); if (m && m.region === 'harbor') seaFound(m.kind); }, onJob: (region) => { if (region === 'harbor') track('sea_job'); },
+  wild = new Wild({ scene, player, ui, sfx, profile: () => profile, save, gainItems, owns: (c) => WR.wardrobe(profile).owned.includes(WR.itemId(c.kind, c.color)), onChange: refresh, floater: (x, z, t, c, k) => floaters.add(x, z, t, c, k), hitStop: fxStop, fx: () => spells, wave: (at, k) => post.wave(at, k), goldMul: petGoldMul, onKill: (m) => { track('kill'); if (m && m.region === 'harbor') track('sea_kill'); if (m && m.region === 'harbor') seaFound(m.kind); }, onJob: (region) => { if (region === 'harbor') track('sea_job'); },
     quiz: (bossName, done) => {       // word shield: pick the English word for the Vietnamese meaning (unit vocabulary, due words first)
       // (26/11, turn 63) maps 4-12: every second shield of a land's guard is a GRAMMAR shield, a sentence of the land's unit to complete
       // (the guard holds the kind of words the land lost); units without grammar keep word shields only
@@ -2118,7 +2154,8 @@ async function boot() {
     respawn: () => { game.teleport(L.SPAWN.x, L.SPAWN.z); profile.stats.hp = Save.maxHp(profile); save(); refresh(); ui.dialogue([{ who: L.NAME === 'village' ? 'Tom' : 'Pip', en: L.NAME === 'village' ? 'You fainted, so I carried you home. Rest, then try again!' : 'You fainted, so I carried you back to the gate. Rest, then try again!', vi: (L.NAME === 'village' ? 'Con hết máu nên được đưa về làng.' : 'Con hết máu nên được đưa về lối vào của vùng.') + ' Máu đã đầy lại. Mua trang bị tốt hơn, mang bánh (Q) rồi quay lại nhé.' }]); } });
   // (05/12, lượt 99) the Map 1 monsters and bosses come in after the first region is often already warmed: warm again once they are in
   wild.addMap1(map1Model).then(() => warmScene(true)).catch((e) => console.warn('map 1 monsters', e));
-  spells = new Spells({ scene, wild, player, camera, canvas, renderer, profile: () => profile, sfx, ui, onChange: () => {}, shake: fxShake, flash: fxFlash, gate: fxGate });      // (20/11) magic skills: keys 1-4, the skill book T
+  spells = new Spells({ scene, wild, player, camera, canvas, renderer, profile: () => profile, sfx, ui, onChange: () => {}, shake: fxShake, flash: fxFlash, gate: fxGate, wave: (at, k) => post.wave(at, k), cutin });      // (20/11) magic skills: keys 1-4, the skill book T
+  post.fx = [spells.root, spells.parts.glow.pts, spells.parts.soft.pts]; post.busy = () => spells.root.children.length > 1 || spells.parts.count > 0;      // (14/12, lượt 118, V1) drawn after the world, reading its depth
   packUI = new PackUI({ profile: () => profile, sfx, toast: (t) => ui.toast(t), changed: () => { save(); refresh(); }, hpMax: () => Save.maxHp(profile), focus: creatorCamera, look: () => { setSword(); setWear(); }, swing: () => player.swing() });      // (21/11) the hero stands beside the bag and shows each piece
   skillUI = new SkillUI({ profile: () => profile, spells, sfx, usePotion, toast: (t) => ui.toast(t), atk: () => playerAtk(profile), changed: () => { save(); refresh(); } });      // the Blender monsters replace the shapes a moment after the game starts (not awaited: a slow download must not hold the boot)
   mini = new MiniGames({ scene, player, ui, sfx, track, gate: (who, game, go) => gameGate(who, game, go), profile: () => profile, save, onNote: refresh, board: (id, st) => {
@@ -2173,7 +2210,8 @@ function frame() {
   }
   const dt = Math.min(0.05, real); TIME.value += real; const t = TIME.value;
   if (profile && started && !ui.busy && ((map2Ready(profile) && !profile.flags.map2) || (map3Ready(profile) && !profile.flags.map3) || pendingLand())) refresh();      // (24/11) a map announcement that waited for a talk to end
-  const frozen = ui.modal || !started || (arcade && arcade.open) || (shopWin && shopWin.open) || (packUI && packUI.open) || (fishing && fishing.active) || (music && music.open) || (journal && journal.open) || (homePanel && homePanel.open) || room || (dexPanel && dexPanel.open) || (wardPanel && wardPanel.open) || (creator && creator.open) || (tailor && tailor.open) || (skillUI && skillUI.open) || (petPanel && petPanel.open) || (trPanel && trPanel.open) || (worldUI && worldUI.open) || (reader && reader.open);
+  cutStep(real);
+  const frozen = !!cutT || ui.modal || !started || (arcade && arcade.open) || (shopWin && shopWin.open) || (packUI && packUI.open) || (fishing && fishing.active) || (music && music.open) || (journal && journal.open) || (homePanel && homePanel.open) || room || (dexPanel && dexPanel.open) || (wardPanel && wardPanel.open) || (creator && creator.open) || (tailor && tailor.open) || (skillUI && skillUI.open) || (petPanel && petPanel.open) || (trPanel && trPanel.open) || (worldUI && worldUI.open) || (reader && reader.open);
   frozenNow = !!frozen;
   if (arcade) arcade.update(real, keys);
   if (touch) touch.update();
@@ -2221,7 +2259,7 @@ function frame() {
     playMusic(room ? (room.kind === 'home' ? 'home' : room.kind === 'music' ? null : L.NAME === 'forest' ? 'forest' : 'village') : boss ? 'boss' : ({ village: 'village', forest: 'forest', harbor: 'harbor', isle: 'isle', desert: 'desert', mountain: 'mountain', ruins: 'ruins', sky: 'sky', fairy: 'fairy', volcano: 'volcano', crystal: 'crystal', city: 'city', dream: 'dream' })[L.NAME] || 'village');
   }
   if (wild && started && !switching && out && wild.root.visible) { hoverTick = (hoverTick || 0) + real; if (hoverTick > 0.1) { hoverTick = 0; hoverPick(); } if (!frozen && !(player && player.swim) && !(input.x || input.z)) wild.autoHit(); }      // (21/11) hover ring; auto attack the locked target in reach
-  if (wild && started && !switching) wild.update(real, !!frozen || !!(mini && mini.active), !out);      // (26/11) no bites while ANY panel is open: the hero cannot move then (bag, skills, journal, home, world map…)      // (21/11) no monster bites during a mini game
+  if (wild && started && !switching) wild.update(cutT ? 0 : real, !!frozen || !!(mini && mini.active), !out);      // (26/11) no bites while ANY panel is open: the hero cannot move then (bag, skills, journal, home, world map…)      // (21/11) no monster bites during a mini game
   if (marks3d && out) marks3d.update(real);
   if (out) for (const sp of markPool) if (sp.visible) {      // bob, pulse and glow so the eye finds them (feedback 17/11)
     const k = 0.5 + 0.5 * Math.sin(t * 5 + sp.position.x), h = sp.userData.halo;
