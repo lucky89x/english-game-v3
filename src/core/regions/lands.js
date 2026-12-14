@@ -55,7 +55,8 @@ const desert = makeRegion({
     h += 1.6 * gauss(Math.hypot(x, z + 58), 14);            // the temple stands on a rise
     return Math.max(0.2, h);
   },
-  decor: DESERT_DECOR, lateSolids: [{ x: 11, z: -13, r: 4.2 }, { x: 46, z: -6, r: 1.5 }], keepClear: clearOf(DESERT_DECOR, [{ x: 0, z: -60, r: 12 }, ...PYRAMIDS.map(([x, z, r]) => ({ x, z, r: r + 2 }))]), solids: [...solidsOf(DESERT_DECOR), ...PYRAMIDS.map(([x, z, r]) => ({ x, z, r: r * 0.92 }))],
+  decor: DESERT_DECOR, clump: true, plazas: [{ x: -15, z: 15, r: 8.6, tone: 'sand' }, { x: 46, z: -6, r: 2.3, tone: 'sand' }, { x: -47, z: -12, r: 5.2, tone: 'sand' }],      // (14/12, Gói 3 C1, C6)
+  lateSolids: [{ x: 11, z: -13, r: 4.2 }, { x: 46, z: -6, r: 1.5 }], keepClear: clearOf(DESERT_DECOR, [{ x: 0, z: -60, r: 12 }, ...PYRAMIDS.map(([x, z, r]) => ({ x, z, r: r + 2 }))]), solids: [...solidsOf(DESERT_DECOR), ...PYRAMIDS.map(([x, z, r]) => ({ x, z, r: r * 0.92 }))],
   scatter: [['map3_cactus_a_v01', 46, 1.2], ['map3_cactus_b_v01', 46, 1.2], ['map3_cactus_flower_v01', 34, 1.3], ['map3_dry_bush_v01', 70, 1.3], ['map3_dune_rock_a_v01', 30, 1.2], ['map3_dune_rock_b_v01', 16, 1.1], ['map3_dune_rock_c_v01', 8, 1]],
 });
 
@@ -92,7 +93,8 @@ const mountain = makeRegion({
     h -= 0.5 * gauss(Math.hypot(x + 26, z + 4), 9);      // the lake lies in a hollow
     return Math.max(0.22, h);
   },
-  decor: MOUNTAIN_DECOR, keepClear: clearOf(MOUNTAIN_DECOR, [{ x: 6, z: -60, r: 12 }, { x: -26, z: -4, r: 10 }, { x: 0, z: 30, r: 16 }]), solids: solidsOf(MOUNTAIN_DECOR),
+  decor: MOUNTAIN_DECOR, clump: true, plazas: [{ x: 40, z: 8, r: 5.2, tone: 'snowstone' }, { x: -50, z: -30, r: 6.4, tone: 'snowstone' }],      // (14/12, Gói 3 C1, C6)
+  keepClear: clearOf(MOUNTAIN_DECOR, [{ x: 6, z: -60, r: 12 }, { x: -26, z: -4, r: 10 }, { x: 0, z: 30, r: 16 }]), solids: solidsOf(MOUNTAIN_DECOR),
   scatter: [['nat_rock_a_v01', 60, 1.2], ['nat_rock_b_v01', 26, 1.1], ['nat_stump_v01', 24, 1], ['nat_log_v01', 14, 1]],
 });
 
@@ -149,7 +151,9 @@ const ruins = makeRegion({
     h = 0.5 + (h - 0.35) * 0.7 + 2.4 * gauss(Math.hypot(x - 42, z + 24), 11) + 1.8 * gauss(Math.hypot(x, z + 58), 14) + 1.4 * gauss(Math.hypot(x + 40, z - 2), 12);
     return Math.max(0.22, h);
   },
-  decor: RUINS_DECOR, keepClear: clearOf(RUINS_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: 6, r: 12 }, { x: 4, z: 34, r: 14 }]), solids: solidsOf(RUINS_DECOR),
+  decor: RUINS_DECOR, clump: true, treeSet: 'olive',      // (14/12, Gói 3 C2) dusty olive trees and dark cypress-like pines, not the village's green, pink and red
+  plazas: [{ x: -14, z: 24, r: 6.6, tone: 'flag' }, { x: -40, z: 2, r: 6.6, tone: 'flag' }, { x: 42, z: -24, r: 5.6, tone: 'flag' }],      // (14/12, Gói 3 C1, C6)
+  keepClear: clearOf(RUINS_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: 6, r: 12 }, { x: 4, z: 34, r: 14 }]), solids: solidsOf(RUINS_DECOR),
   scatter: [['map3_ruin_pillar_v01', 34, 1.1], ['nat_rock_a_v01', 50, 1.2], ['nat_rock_b_v01', 24, 1.1], ['nat_stump_v01', 20, 1]],      // (05/12) no forest mushrooms
   thinTrees: 0.5, lateSolids: RUINS_SOLIDS, lateClear: (x, z) => Math.abs(x - RUINS_ART.court.x) < RUINS_ART.court.half + 1 && Math.abs(z - RUINS_ART.court.z) < RUINS_ART.court.half + 1,      // (05/12) half the trees; none on the paved court
   ruinsArt: RUINS_ART,
@@ -417,13 +421,17 @@ export { fairy, volcano, crystal, city, dream };
 // (01/12, review bug 18) `horizon` of a region: what stands far away round the land (world/common.js mountains): the colours of the
 // peaks (two), of their caps (null: none), of the foothills (two; null: none), how tall and how wide, and shape 'tower' for the
 // far towers of the city. A land without it gets the blue snowy mountains and green hills of the first maps.
+// (14/12, Gói 3 B3 of docs/PHE_BINH_TOAN_DIEN_2026-12-13.md) the chests of maps 4-6 no longer stand bare by the roads: each one hides
+// BEHIND a far landmark (the side away from the nearest road), found by a probe over the map: walkable, out of the solids, 8.5 m or
+// more from every hunting ground, away from the people and the boss, and reachable on foot from the arrival. The order of the list is
+// kept (a save remembers chests by their number), only the places changed.
 export const LAND = {
   desert: { no: 4, from: 'forest', vi: 'Sa mạc Cát Vàng', keeper: [-4, 36, 2.6], merchant: [6.5, 34.4, 0], shopAt: [6.5, 36.2], board: { x: -8, z: 44 }, boss: { x: 0, z: -60 }, arrive: [0, 56],
-    chests: [[10, 46], [22, 25], [-34, -9], [34, -8], [-6, -26]], spots: [[2, 50], [-2, 34], [14, 26], [-8, 24], [2, 14], [20, 4], [-20, 4], [-2, -8], [2, -24], [-26, -22]], safe: [[0, 56, 9], [0, 30, 15]] },
+    chests: [[17.2, 17], [-20, 23.7], [47.4, -11.4], [-53.6, -12], [34.4, 26.6]], spots: [[2, 50], [-2, 34], [14, 26], [-8, 24], [2, 14], [20, 4], [-20, 4], [-2, -8], [2, -24], [-26, -22]], safe: [[0, 56, 9], [0, 30, 15]] },
   mountain: { no: 5, from: 'desert', vi: 'Núi Tuyết', keeper: [-5, 34, 2.4], merchant: [9, 26.4, 0], shopAt: [9, 29], board: { x: 12, z: 50 }, boss: { x: 6, z: -60 }, arrive: [0, 56],
-    chests: [[-16, 42], [20, 37], [-18, 0], [34, 4], [-40, -26]], spots: [[0, 50], [6, 42], [10, 32], [14, 22], [8, 10], [0, -2], [-8, -12], [-12, -22], [-6, -32], [4, -40]], safe: [[0, 56, 9], [2, 30, 14]] },
+    chests: [[-16, 42], [-38.3, -6], [45.2, 11], [-56.8, -33.9], [9.4, -42.6]], spots: [[0, 50], [6, 42], [10, 32], [14, 22], [8, 10], [0, -2], [-8, -12], [-12, -22], [-6, -32], [4, -40]], safe: [[0, 56, 9], [2, 30, 14]] },
   ruins: { no: 6, from: 'mountain', vi: 'Di tích Cổ', keeper: [-5, 36, 2.6], merchant: [10, 30.4, 0], shopAt: [10, 33], board: { x: 9, z: 44 }, boss: { x: 0, z: -58 }, arrive: [0, 56],
-    chests: [[-29, 28], [31, 24], [-31, -11], [34, -30], [5, -24]], spots: [[0, 50], [0, 28], [-16, 16], [16, 16], [-34, 4], [34, 4], [-16, -8], [16, -8], [0, -18], [0, -34]], safe: [[0, 56, 9], [3, 34, 13]] },
+    chests: [[26, 26], [5.6, 6], [-48, 2], [46.2, -28.2], [-5.4, -42.6]], spots: [[0, 50], [0, 28], [-16, 16], [16, 16], [-34, 4], [34, 4], [-16, -8], [16, -8], [0, -18], [0, -34]], safe: [[0, 56, 9], [3, 34, 13]] },
   sky: { no: 7, from: 'ruins', vi: 'Vương quốc trên Trời', keeper: [-4, 42, 2.8], merchant: [10, 44.4, 0], shopAt: [10, 47], board: { x: -9, z: 54 }, boss: { x: 0, z: -58 }, arrive: [0, 56],
     chests: [[26, 39], [-26, 39], [40, 14], [-40, 10], [26, -30]], spots: [[0, 46], [0, 24], [16, 34], [-16, 34], [34, 6], [-34, 6], [22, -22], [-22, -22], [0, -30], [0, -44]], safe: [[0, 56, 9], [0, 44, 11]] },
   // (26/11, turn 63) maps 8-12

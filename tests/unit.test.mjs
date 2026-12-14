@@ -2151,7 +2151,7 @@ test('review step 4.5: Mai reads one page of the story a day (two levels, one qu
   assert.equal(SR.fairBoost(new Date(2026, 11, 5)), 1.5); assert.equal(SR.fairBoost(new Date(2026, 11, 6)), 1.5); assert.equal(SR.fairBoost(new Date(2026, 11, 2)), 1); assert.equal(SR.isWeekend(new Date(2026, 11, 4)), false);
   const m = srcOf('main.js');
   assert.ok(m.includes("navigator.webdriver && !/[?&]fair=1/.test(location.search) ? 1 : Serial.fairBoost(new Date())"), 'the automatic tests see an ordinary day');
-  assert.equal(m.split('* fair()').length - 1, 5, 'the lesson, the game gate, the bubbles, the chests and every learnPay');
+  assert.equal(m.split('* fair()').length - 1, 7, 'the lesson, the game gate, the bubbles, the chests, every learnPay and (14/12) the two jobs of the residents');
   assert.ok(m.includes("b.id === 'mai' ? Serial.pageDue(profile, Review.today()) : -1") && m.includes('else if (k === 2 && story) storyPage(who, pageNo);'), 'only Mai, once a day');
   assert.ok(m.indexOf('...(story ? [story] : [])') < m.indexOf("'See you! · Tạm biệt'], base = job ? 0 : -1;"), 'the story line stands before the goodbye: the chat and the walk keep their numbers');
 });
@@ -2361,4 +2361,49 @@ test('13/12, turn 116 (Gói 1): thickets on the open grass of the village; harbo
   for (const b of O.OUTER.harbor) assert.ok(Math.abs(b.yaw - Math.atan2(-b.x, -b.z)) < 1e-9, 'ring houses face the centre, no random tilt');
   // A3: grade 6 Units 1 and 12 have twenty sentences, and every gate's last grammar sentence can be put in order
   for (const id of ['g6_u01', 'g6_u12']) { assert.equal(G.GRAMMAR[id].length, 20); assert.ok(G.GRAMMAR[id].filter((g) => T.buildable(g.q.replace('___', g.options[g.a]))).length >= 18, id); }
+});
+
+test('14/12, Gói 3 (B1): two residents at the far landmarks of each land of the first cluster; a notebook page, then a message carried across the land', async () => {
+  const RS = await import('../src/core/residents.js'), LD = await import('../src/core/regions/lands.js'), G = await import('../src/core/grounds.js'), C = await import('../src/game/content.js').catch(() => null);
+  const { explain } = await import('../src/core/explain.js');
+  const names = new Set();
+  for (const land of ['desert', 'mountain', 'ruins']) {
+    const list = RS.RESIDENTS[land], R = L.REGIONS[land], d = LD.LAND[land]; assert.equal(list.length, 2, land);
+    const [a, b] = list; assert.equal(a.to, b.id); assert.equal(b.from, a.id);
+    for (const r of list) {
+      assert.ok(!names.has(r.who), r.who + ' named once'); names.add(r.who);
+      const [x, z] = r.at, lm = R.LANDMARKS.find((l) => l.id === r.landmark); assert.ok(lm, r.id + ' stands at a landmark of its land');
+      assert.ok(Math.hypot(lm.x - x, lm.z - z) < 10, r.id + ' within 10 m of ' + r.landmark);
+      assert.ok(Math.hypot(d.keeper[0] - x, d.keeper[1] - z) > 40, r.id + ' far from the keeper and the portal (the point of B1)');
+      assert.ok(R.walkable(x, z, 0.3) && !(G.ZONES[land] || []).some((g) => Math.hypot(g.x - x, g.z - z) < g.r + 3), r.id + ' on free ground, out of the hunting grounds');
+      assert.ok(d.chests.every(([cx, cz]) => Math.hypot(cx - x, cz - z) > 3), r.id + ' not on a chest');
+      for (const g of (LD.LAND_GAMES || []).filter((g) => g.region === land)) assert.ok(g.host.name !== r.who && Math.hypot(g.x - x, g.z - z) > 6, r.id + ': not a game host, not next to one');
+      const texts = [r.hello.en, ...(r.wait ? [r.wait.en, r.thanks.en] : []), ...(r.note ? [r.note.intro, ...r.note.easy, ...r.note.hard, ...r.note.ask.flatMap((q) => [q.q, ...q.options])] : []), ...(r.message ? [r.message.intro, ...r.message.easy, ...r.message.hard, r.message.ask.q, ...r.message.ask.options] : [])];
+      for (const t of texts) assert.deepEqual(explain(t, new Map(), []).unknown, [], `every word of "${t}" is in the game dictionary`);
+    }
+    // easy and hard are the same page line for line; the answer of each question is on its line
+    assert.equal(a.note.easy.length, a.note.hard.length); assert.equal(a.message.easy.length, a.message.hard.length);
+    for (const q of a.note.ask) { assert.equal(new Set(q.options).size, 3); assert.ok(q.line >= 0 && q.line < a.note.easy.length); }
+    // the order of the jobs, on a fresh profile and on an older save without `residents`
+    const p = { flags: {} };
+    assert.equal(RS.stateOf(p, a.id), 'note'); assert.equal(RS.stateOf(p, b.id), 'wait'); assert.deepEqual(RS.waiting(p, land), [a.id]);
+    RS.markNote(p, a.id); assert.equal(RS.stateOf(p, a.id), 'carry'); assert.equal(RS.stateOf(p, b.id), 'deliver'); assert.deepEqual(RS.waiting(p, land), [b.id]);
+    RS.markMessage(p, b.id); assert.equal(RS.stateOf(p, a.id), 'done'); assert.equal(RS.stateOf(p, b.id), 'done'); assert.deepEqual(RS.waiting(p, land), []);
+    const q = RS.question(a.message.ask, () => 0.3); assert.equal(q.options[q.a], a.message.ask.options[0]);
+  }
+  // B3, C1, C6: hidden chests, clumps, paved floors under the far landmarks
+  for (const land of ['desert', 'mountain', 'ruins']) {
+    const R = L.REGIONS[land], d = LD.LAND[land], Z = G.ZONES[land] || [];
+    assert.ok(R.clump, land + ' grows its rocks in clumps');
+    if (land === 'mountain') { const lake = R.LANDMARKS.find((l) => l.id === 'lake'); assert.ok(d.chests.every(([x, z]) => Math.hypot(x - lake.x, z - lake.z) > 9.5), 'no chest on the ice of the frozen lake'); }
+    const hidden = d.chests.filter(([x, z]) => R.pathDistance(x, z) > 3.5 && Math.hypot(x - d.keeper[0], z - d.keeper[1]) > 18);
+    assert.ok(hidden.length >= 4, `${land}: at least four chests hide away from the roads and the town (${hidden.length})`);
+    for (const [x, z] of d.chests) assert.ok(Z.every((g) => Math.hypot(g.x - x, g.z - z) >= g.r + 8), `${land} chest ${x},${z}: 8 m or more from every hunting ground`);
+    for (const pl of R.plazas) {
+      assert.ok(R.LANDMARKS.some((l) => Math.hypot(l.x - pl.x, l.z - pl.z) < 3), `${land}: the floor at ${pl.x},${pl.z} lies under a landmark`);
+      assert.ok(Z.every((g) => Math.hypot(g.x - pl.x, g.z - pl.z) > g.r + pl.r + 2), `${land}: the floor at ${pl.x},${pl.z} stays 2 m off the hunting grounds`);
+      assert.ok(Math.hypot(pl.x - d.boss.x, pl.z - d.boss.z) > pl.r + 12, `${land}: and off the boss's arena`);
+    }
+  }
+  if (C && C.FRIENDS) for (const r of RS.all()) assert.ok(C.FRIENDS[r.id] && C.FRIENDS[r.id].region === r.land && C.FRIENDS[r.id].resident === r.id, r.id + ' is one of the friends drawn in its land');
 });

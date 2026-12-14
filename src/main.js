@@ -84,6 +84,7 @@ import * as HomePlay from './core/homeplay.js';
 import * as Guests from './core/guests.js';
 import * as Buddies from './core/buddies.js';
 import * as Letters from './core/letters.js';
+import * as Residents from './core/residents.js';
 import * as LandGames from './core/landgames.js';
 import { bazaarGame, slideGame, mineGame, runeGame, balloonGame, robotGame } from './ui/landgames.js';
 import { Crowd, stepTo, faceTo, spotNear } from './game/crowd.js';
@@ -687,6 +688,49 @@ function samLetter(land, talk) {
   const page = unread ? { who: 'Sam', en: 'Hello! I have a letter here, but my eyes are tired. Will you read it with me?', vi: 'Chú Sam có một lá thư tiếng Anh: con đọc rồi trả lời 3 câu hỏi nhé (nhiệm vụ đọc hiểu của vùng).' + (ready ? ' Hoặc học bài hôm nay: 5 từ + 1 trang ngữ pháp (có gõ từ và xếp câu), mỗi câu đúng được EXP.' : '') }
     : { who: 'Sam', en: 'Hello! Shall we learn five words today, and one page of grammar?', vi: 'Bài học hôm nay với chú Sam: 5 từ (có câu điền từ, một từ phải gõ lại) + 1 trang ngữ pháp của Unit (2 câu chọn, 1 câu xếp), mỗi câu đúng được EXP. Mỗi ngày một bài.' };
   ui.choose(page, opts, (k) => acts[k]());
+}
+/** (14/12, Gói 3 B1) A person at a far landmark (core/residents.js): the first one of a land asks the child to read a page of their
+ *  notebook (two questions), then gives a message for the second one, who lives on the other side of the land; there, one question about
+ *  the message. Both jobs pay like learning, counted against the level cap of the resident's own land (as the keeper's lesson), and a little gold. */
+function residentTalk(id) {
+  const r = Residents.byId(id), st = Residents.stateOf(profile, id), who = r.who, R0 = L.REGIONS[r.land], place = (rid) => { const o = Residents.byId(rid), l = R0.LANDMARKS.find((x) => x.id === o.landmark); return l ? l.vi : ''; };
+  const tip = 'Đọc kỹ nhé: chưa hiểu từ nào thì bấm H.';
+  const showMessage = () => {
+    const to = Residents.byId(r.to), lines = Residents.linesOf(r.message, profile.grade);
+    ui.dialogue([{ who, en: r.message.intro, vi: `Mang lời nhắn tới ${to.who} ở ${place(to.id)}. Đọc kỹ: ${to.who} sẽ hỏi con về lời nhắn.` }, ...lines.map((en, k) => ({ who: `✉ Message to ${to.who} · ${k + 1}/${lines.length}`, en, vi: tip, tip: true }))], () => ui.toast(`✉ Mang lời nhắn tới ${to.who} (${place(to.id)}): dấu ! trên bản đồ nhỏ`));
+  };
+  if (st === 'note') {
+    const lines = Residents.linesOf(r.note, profile.grade); let right = 0;
+    const ask = (k) => {
+      if (k >= r.note.ask.length) {
+        if (right < r.note.ask.length) { ui.dialogue([{ who, en: `${right} of ${r.note.ask.length}. Let us read it again another time.`, vi: `Đúng ${right} trên ${r.note.ask.length} câu. Nói chuyện lại với ${who} để đọc lại trang sổ tay nhé.` }]); return; }
+        Residents.markNote(profile, id); const pay = Save.payIn(profile, r.land, learnExp(profile.stats.level, Residents.PAY.note * fair()), Residents.PAY.gold); sfx('fanfare'); save(); refresh();
+        ui.dialogue([{ who, en: 'Thank you! You read it very well.', vi: `Con đọc hiểu cả trang sổ tay!${pay.e ? ` +${pay.e} EXP` : ''}${pay.gold ? `, +${pay.gold} vàng` : ''}.` }], showMessage); return;
+      }
+      const q = Residents.question(r.note.ask[k]);
+      ui.choose({ who: `📓 ${r.note.title} · question ${k + 1}/${r.note.ask.length}`, en: q.q, vi: 'Chọn câu trả lời đúng theo trang sổ tay.' }, q.options, (pick) => {
+        const ok = pick === q.a; Save.recordSkill(profile, 'reading', ok, 0);
+        if (ok) { right += 1; sfx('correct'); ask(k + 1); return; }
+        sfx('wrong'); ui.dialogue([{ who, en: `My notebook says: "${lines[q.line]}"`, vi: 'Chưa đúng. Câu trả lời nằm ở dòng này: con đọc lại nhé.' }], () => ask(k + 1));
+      });
+    };
+    ui.dialogue([{ who, en: r.hello.en, vi: r.hello.vi }, { who, en: r.note.intro, vi: 'Một trang sổ tay tiếng Anh về nơi này. Con đọc từng dòng, rồi trả lời 2 câu hỏi.' }, ...lines.map((en, k) => ({ who: `📓 ${r.note.title} · ${k + 1}/${lines.length}`, en, vi: tip, tip: true }))], () => ask(0));
+    return;
+  }
+  if (st === 'carry') { showMessage(); return; }
+  if (st === 'deliver') {
+    const giver = Residents.byId(r.from), q = Residents.question(giver.message.ask), lines = Residents.linesOf(giver.message, profile.grade);
+    ui.dialogue([{ who, en: r.hello.en, vi: r.hello.vi }, { who, en: `A message from ${giver.who}? What does it say?`, vi: `Con mang lời nhắn của ${giver.who} tới. ${who} hỏi con một câu về lời nhắn.` }], () =>
+      ui.choose({ who: `✉ ${giver.who}'s message`, en: q.q, vi: 'Chọn câu trả lời đúng theo lời nhắn con đã đọc.' }, q.options, (pick) => {
+        const ok = pick === q.a; Save.recordSkill(profile, 'reading', ok, 0);
+        if (!ok) { sfx('wrong'); ui.dialogue([{ who, en: 'Hmm, I do not think that is right.', vi: `Chưa đúng. Lời nhắn viết: "${lines[q.line]}". Quay lại hỏi ${giver.who} rồi mang lời nhắn tới lần nữa nhé.` }]); return; }
+        Residents.markMessage(profile, id); const pay = Save.payIn(profile, r.land, learnExp(profile.stats.level, Residents.PAY.message * fair()), Residents.PAY.gold); sfx('fanfare'); save(); refresh();
+        ui.dialogue([{ who, en: r.thanks.en, vi: `${r.thanks.vi}${pay.e ? ` +${pay.e} EXP` : ''}${pay.gold ? `, +${pay.gold} vàng` : ''}.` }]);
+      }));
+    return;
+  }
+  if (st === 'wait') { ui.dialogue([{ who, en: r.hello.en, vi: r.hello.vi }, { who, en: r.wait.en, vi: r.wait.vi }]); return; }
+  ui.dialogue([{ who, en: r.hello.en, vi: r.hello.vi }, { who, en: r.thanks ? 'Thank you again for the message!' : 'Thank you for reading my notebook!', vi: 'Cảm ơn con đã giúp.' }]);
 }
 function readLetter(land, who) {
   const L = Letters.LETTERS[land], lines = Letters.letterLines(land, profile.grade), tip = 'Đọc kỹ nhé: sau lá thư có 3 câu hỏi. Chưa hiểu từ nào thì bấm H.';
@@ -1874,6 +1918,7 @@ function interactTarget() {
     for (const f of friends) if (f.region === L.NAME && near(f.npc.x, f.npc.z, 2.8)) {
       if (f.role === 'keeper') return { text: `E · Nói chuyện với ${f.who}`, run: () => keeperTalk(L.NAME) };
       if (f.role === 'owl') return { text: 'E · Cú Mèo: ôn tập và bài thi', run: () => owlReview() };
+      if (f.resident) { const st = Residents.stateOf(profile, f.resident); return { text: `E · Nói chuyện với ${f.who}${st === 'note' ? ' (nhờ con đọc sổ tay)' : st === 'deliver' ? ' (đưa lời nhắn)' : ''}`, run: () => residentTalk(f.resident) }; }
     }
     if (near(d.shopAt[0], d.shopAt[1], 2.6)) { const m = friends.find((f) => f.region === L.NAME && f.role === 'merchant'); return { text: `E · Cửa hàng của ${m ? m.who : 'thương nhân'} (vũ khí, giáp, thuốc)`, run: () => ui.dialogue((m ? m.lines : []).map((en) => ({ who: m.who, en })), () => { enterRoom('forest'); shopWin.show(`${m ? m.who : 'Merchant'}'s Shop`, [L.NAME, 'healer', 'rose'], { [L.NAME]: { name: m ? m.who : 'Merchant', icon: '🧳', title: `🧳 ${m ? m.who : 'Merchant'}'s goods`, sub: `Gear and souvenirs of this land · vũ khí, giáp và quà lưu niệm của ${d.vi}`, talk: m ? m.lines : [] } }); }) }; }
     for (const f of [mini, wild, chests, spots]) { const c = f && f.interact(p); if (c) return c; }      // (27/11, turn 68) mini was missing: the game masters of maps 4-12 could not be spoken to
@@ -2290,6 +2335,7 @@ function frame() {
       const kp = friends.find((f) => f.region === L.NAME && f.role === 'keeper'), ow = friends.find((f) => f.region === L.NAME && f.role === 'owl');
       if (kp && (!profile.flags['met_' + L.NAME] || lessonReady(L.NAME))) markers.push({ x: kp.npc.x, z: kp.npc.z, text: '!' });
       if (ow && Save.gateWaiting(profile)) markers.push({ x: ow.npc.x, z: ow.npc.z, text: '🦉' });
+      for (const rid of Residents.waiting(profile, L.NAME)) { const rf = friends.find((f) => f.resident === rid); if (rf) markers.push({ x: rf.npc.x, z: rf.npc.z, text: '!' }); }      // (14/12, Gói 3 B1) a notebook to read, a message to deliver
       markers.push(...wild.markers(), ...chests.markers(), ...spots.markers()); if (peers) markers.push(...peers.markers());
       for (const b of buddies) if (b.npc.x < 1e5) { const st = Buddies.state(profile, b.id).status; if (st === 'offer' || !Buddies.record(profile).met[b.id]) markers.push({ x: b.npc.x, z: b.npc.z, text: '!' }); else if (st === 'ready') markers.push({ x: b.npc.x, z: b.npc.z, text: '?' }); }      // (27/11, turn 66)
     } else if (L.NAME === 'forest') {

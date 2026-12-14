@@ -1,0 +1,90 @@
+// (14/12, Gói 3 of docs/PHE_BINH_TOAN_DIEN_2026-12-13.md, B1) People who live at the FAR landmarks of maps 4-12, so the child has a
+// reason to cross the land (before this every person of a land stood within ~30 m of its portal). Two of them a land:
+//   1. the first one asks the child to read a page of their notebook about their landmark (four lines, two questions), then gives a
+//      short message for the second one, who lives at a landmark on the other side of the land;
+//   2. the second one asks one question about the message: the child must have read it.
+// Original texts. `easy` for grades 6-7, `hard` for grades 8-9, line for line (a question points at one line of both); in `ask`, the
+// FIRST option is the right one (the game shuffles) and `line` is the line that holds the answer. The grammar of each land follows its
+// letter (core/letters.js): directions and comparing in the desert, comparing and "must" on the mountain, the past in the ruins.
+// Pure data and rules (node tests read them); the people are drawn by main.js like the other friends (game/content.js FRIENDS).
+const A = (q, right, wrong1, wrong2, line) => ({ q, options: [right, wrong1, wrong2], line });
+
+export const RESIDENTS = {
+  desert: [
+    { id: 'amir', who: 'Amir', file: 'npc_desert_guide_v01', at: [41.2, -1.6, 2.4], landmark: 'obelisk', to: 'nadia',
+      hello: { en: 'Hello! I am Amir. I guide the caravans across the desert.', vi: 'Amir dẫn đường cho các đoàn lạc đà qua sa mạc.' },
+      note: { title: "Amir's map notes", intro: 'I write everything about the obelisk in my notebook. Will you read this page?',
+        easy: ['The obelisk is east of the town.', 'It is taller than the palm trees.', 'From here, the Sun Temple is south and the Sand Ruins are west.', 'Water is cheap at the oasis, but it is expensive out here.'],
+        hard: ['The obelisk stands far to the east of the town, on the old caravan road.', 'It is much taller than the palm trees, so travellers can see it from far away.', 'From here, the Sun Temple lies to the south and the Sand Ruins lie to the west.', 'Water is cheap at the oasis, but out here it is more expensive than gold.'],
+        ask: [A('What is the obelisk taller than?', 'The palm trees', 'The Sun Temple', 'The camels', 1), A('Where is water cheap?', 'At the oasis', 'At the obelisk', 'At the Sand Ruins', 3)] },
+      message: { intro: 'Could you take a message to Nadia? She works in the Sand Ruins, far to the west.',
+        easy: ['Nadia, the wind is strong today.', 'Please come back to the town before sunset. Amir'],
+        hard: ['Nadia, the wind is getting stronger, and a sandstorm may come tonight.', 'Please come back to the town before sunset. Amir'],
+        ask: A('When must Nadia come back to the town?', 'Before sunset', 'At midnight', 'Tomorrow morning', 1) } },
+    { id: 'nadia', who: 'Nadia', file: 'npc_sora_girl_v01', tint: { hair: '#3a2416', top: '#e8b860', bottom: '#8a5a3a' }, at: [-42.6, -15.6, -1.2], landmark: 'ruins', from: 'amir',
+      hello: { en: 'Hi! I am Nadia. I dig for old pots in the Sand Ruins.', vi: 'Nadia đào tìm bình gốm cổ ở Tàn tích Cát.' },
+      wait: { en: 'Have you met Amir at the obelisk? He always has news.', vi: 'Con đã gặp Amir ở Cột đá phía đông chưa? Chú ấy luôn có tin.' },
+      thanks: { en: 'Before sunset? Then I must hurry. Thank you! This old arch is older than the town, you know.', vi: 'Nadia cảm ơn con đã mang lời nhắn tới. Cổng đá cổ này còn có trước cả thị trấn.' } },
+  ],
+  mountain: [
+    { id: 'freya', who: 'Freya', file: 'npc_bella_girl_v01', tint: { hair: '#d8b070', top: '#c0392b', bottom: '#2c3e70' }, at: [36.4, 12.6, 2.8], landmark: 'tower', to: 'henrik',
+      hello: { en: 'Hello up there! I am Freya. I keep watch from this tower.', vi: 'Freya canh núi từ tháp canh này.' },
+      note: { title: "Freya's watch book", intro: 'Every day I write what I see from the tower. Will you read today\'s page?',
+        easy: ['I watch the mountain from this tower every day.', 'Today, the summit is higher than the clouds.', 'The north road is colder than the valley road.', 'You must not climb when the wind is strong.'],
+        hard: ['I keep watch over the mountain from this tower every single day.', 'This morning the summit is even higher than the clouds, so it looks like an island.', 'The north road is much colder than the valley road, because the sun never reaches it.', 'Nobody must climb when the wind is strong: it can blow you off the path.'],
+        ask: [A('What is higher than the clouds today?', 'The summit', 'The tower', 'The lodge', 1), A('When must you not climb?', 'When the wind is strong', 'When the sun is out', 'In the morning', 3)] },
+      message: { intro: 'Could you take a message to Henrik? He keeps his sheep near the Ice Cave, far to the west.',
+        easy: ['Henrik, I can see snow clouds in the north.', 'Please bring the sheep into the cave tonight. Freya'],
+        hard: ['Henrik, I can see heavy snow clouds coming from the north.', 'Please bring the sheep into the cave before it gets dark. Freya'],
+        ask: A('Where must Henrik bring the sheep?', 'Into the cave', 'To the lodge', 'Up the tower', 1) } },
+    { id: 'henrik', who: 'Henrik', file: 'npc_ben_merchant_v03', tint: { hair: '#8a5a2a', top: '#3a6a4a', bottom: '#5a4030' }, at: [-44.2, -23.8, 0.4], landmark: 'cave', from: 'freya',
+      hello: { en: 'Hello! I am Henrik. My sheep like the grass near the Ice Cave.', vi: 'Henrik chăn cừu gần Hang Băng.' },
+      wait: { en: 'Freya watches the weather from the tower in the east. Have you seen her?', vi: 'Cô Freya ở tháp canh phía đông theo dõi thời tiết. Con gặp cô ấy chưa?' },
+      thanks: { en: 'Into the cave? Good idea: it is warmer than the hillside. Thank you, little hero!', vi: 'Henrik cảm ơn con: trong hang ấm hơn ngoài sườn núi.' } },
+  ],
+  ruins: [
+    { id: 'theo', who: 'Theo', file: 'npc_professor_v02', tint: { hair: '#5a5a5a', top: '#5a3a7a', bottom: '#3a3040' }, at: [-34.6, 5.6, 2.6], landmark: 'library', to: 'clio',
+      hello: { en: 'Good day! I am Theo. I study the old books of the Lost Library.', vi: 'Theo nghiên cứu sách cổ của Thư viện bị lãng quên.' },
+      note: { title: 'A page from the library', intro: 'I found this page in the library. It tells the story of the books. Will you read it?',
+        easy: ['Long ago, this library had a thousand books.', 'Children came here every morning to read.', 'One night, a big storm broke the roof.', 'The people carried the books to the tower in the east.'],
+        hard: ['Long ago, this library held more than a thousand books.', 'Every morning, the children of the city came here to read and to copy maps.', 'One winter night, a terrible storm broke the roof and let the rain in.', 'So the people carried every dry book to the tower in the east.'],
+        ask: [A('How many books did the library have?', 'A thousand', 'A hundred', 'Ten thousand', 0), A('What broke the roof?', 'A storm', 'A stone giant', 'A fire', 2)] },
+      message: { intro: 'Could you take a message to Clio? She is at the Fallen Tower, far to the east.',
+        easy: ['Clio, I found an old map in the library.', 'It shows a door under the tower. Theo'],
+        hard: ['Clio, yesterday I found an old map between two books in the library.', 'It shows a secret door under the tower, so please look for it. Theo'],
+        ask: A('What did Theo find in the library?', 'An old map', 'A blue pen', 'A gold coin', 0) } },
+    { id: 'clio', who: 'Clio', file: 'npc_herbalist_v02', tint: { hair: '#c86a3a', top: '#4a8a8a', bottom: '#6a5a40' }, at: [37.2, -19.4, -2.2], landmark: 'tower', from: 'theo',
+      hello: { en: 'Hello! I am Clio. I draw pictures of the Fallen Tower.', vi: 'Clio vẽ tranh Tháp đổ.' },
+      wait: { en: 'Theo works in the Lost Library, on the other side of the ruins. He finds old things there.', vi: 'Thầy Theo làm việc ở Thư viện phía tây, bên kia khu di tích.' },
+      thanks: { en: 'A door under the tower? I looked yesterday and I saw nothing. I will look again! Thank you.', vi: 'Clio cảm ơn con. Cô sẽ tìm lại cánh cửa dưới chân tháp.' } },
+  ],
+};
+
+/** EXP of each job as a share of the level bar (paid through learnExp, like the other learning), and gold. */
+export const PAY = { note: 0.12, message: 0.1, gold: 20 };
+
+const rec = (p) => (p.residents || (p.residents = {}));      // profile.residents = { [id]: { note: 1, msg: 1 } }: new in Dec 2026; an older save has none
+export const all = () => Object.entries(RESIDENTS).flatMap(([land, list]) => list.map((r) => ({ ...r, land })));
+export const byId = (id) => all().find((r) => r.id === id) || null;
+export const linesOf = (part, grade) => (grade >= 8 ? part.hard : part.easy);
+/** What a resident does when the child talks to them:
+ *  'note'    the first one: the notebook page is still to be read
+ *  'carry'   the first one: the page is read, the message waits to be taken (the child carries it)
+ *  'deliver' the second one: the child carries the message for them
+ *  'wait'    the second one: nothing for them yet
+ *  'done'    nothing more (they chat) */
+export function stateOf(p, id) {
+  const r = byId(id); if (!r) return 'done'; const s = rec(p);
+  if (r.to) return !(s[r.id] && s[r.id].note) ? 'note' : !(s[r.to] && s[r.to].msg) ? 'carry' : 'done';
+  const giver = byId(r.from); if (s[r.id] && s[r.id].msg) return 'done';
+  return giver && s[giver.id] && s[giver.id].note ? 'deliver' : 'wait';
+}
+export function markNote(p, id) { const s = rec(p); s[id] = { ...(s[id] || {}), note: 1 }; }
+export function markMessage(p, id) { const s = rec(p); s[id] = { ...(s[id] || {}), msg: 1 }; }
+/** The question of a part with its options shuffled: { q, options, a }. */
+export function question(item, rnd = Math.random) {
+  const order = [0, 1, 2].sort(() => rnd() - 0.5);
+  return { q: item.q, options: order.map((i) => item.options[i]), a: order.indexOf(0), line: item.line };
+}
+/** Who has something for the child in this land (for the "!" marks of the minimap): ids whose state is 'note' or 'deliver'. */
+export const waiting = (p, land) => (RESIDENTS[land] || []).filter((r) => ['note', 'deliver'].includes(stateOf(p, r.id))).map((r) => r.id);

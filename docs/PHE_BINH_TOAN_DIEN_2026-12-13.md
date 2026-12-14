@@ -224,7 +224,7 @@ Em xếp theo **chỗ hai bé đang chơi**: ba vùng đầu trước, vùng 4�
 | C6 | 5(b) Địa danh thiếu nền | Lúc đặt mỗi mô hình: thêm sân lát hoặc bậc, một vật phụ, một lý do tới |
 | B2 | 4 Tên quái không khớp hình | Thay hình 12 quái đang mượn (nhóm N); con nào chưa có hình thì giữ tên, không đổi (bảng săn và bản lưu dùng tên) |
 
-**Gói 3. Chín vùng sau, làm theo cụm ba vùng (4–6, rồi 7–9, rồi 10–12); mỗi cụm một đến hai lượt**
+**Gói 3. Chín vùng sau, làm theo cụm ba vùng (4–6, rồi 7–9, rồi 10–12); mỗi cụm một đến hai lượt** · **14/12 (lượt 120): cụm vùng 4–6 đã làm B1, B3, C1, C2 (Di tích), C6 (nền dưới địa danh xa)**; còn: C4 lấp chỗ trống Sa mạc, D1/C3 không áp cho cụm này; cụm 7–9, 10–12 chưa làm
 
 | Mã | Vấn đề | Đề xuất sửa |
 |---|---|---|

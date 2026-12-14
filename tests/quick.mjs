@@ -1,4 +1,4 @@
-// Quick browser checks (3–5 min) for small changes: node tests/quick.mjs [--only boot,combat,unit,owl,exam,arcade,map2,harbor,extras,forest,bag,shop,intro,admin,voice,world,lands,sam,friends,touch,review1] [--lands desert,sky]
+// Quick browser checks (3–5 min) for small changes: node tests/quick.mjs [--only boot,combat,unit,owl,exam,arcade,map2,harbor,extras,forest,bag,shop,intro,admin,voice,world,lands,residents,sam,friends,touch,review1] [--lands desert,sky]
 // Each group sets up the state it needs through the debug API, so groups run on their own. The full story
 // (Chapter I, bridge, forest quest, reload) stays in tests/e2e.mjs, run once per batch of changes.
 import { serve, open } from './shot.mjs';
@@ -437,6 +437,7 @@ const solve = () => ev(async () => {          // the right option of the questio
     const X = await import('./src/core/examples.js'), c = cards.find((x) => X.exampleOf(x.id) === en && opts.includes(x.word)); return c ? opts.indexOf(c.word) : -1; }      // (13/12) a word's example sentence with the word taken out
   const mean = /What does "(.+)" mean/.exec(en); if (mean) { const c = cards.find((x) => x.word === mean[1] && opts.includes(x.vi)); return c ? opts.indexOf(c.vi) : -1; }
   const word = /Which word means "(.+)"\?/.exec(en); if (word) { const c = cards.find((x) => x.vi === word[1] && opts.includes(x.word)); return c ? opts.indexOf(c.word) : -1; }
+  { const RS = await import('./src/core/residents.js'), item = RS.all().flatMap((r) => [...(r.note ? r.note.ask : []), ...(r.message ? [r.message.ask] : [])]).find((x) => x.q === en); if (item) return opts.indexOf(item.options[0]); }      // (14/12, Gói 3) a resident's notebook or message
   const say = (__eq.ui.pages && __eq.ui.pages[0] && __eq.ui.pages[0].say) || '';      // (13/12, turn 116) listening questions: what is read aloud is on the page as `say`
   if (/Listen to the sentence/.test(en)) return opts.findIndex((o) => new RegExp(`\\b${o.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(say));
   if (/Listen! Which word did you hear/.test(en)) return opts.indexOf(say);
@@ -508,6 +509,30 @@ await run('lands', async () => {         // (27/11) the nine lands of maps 4-12,
     const pt = W.portalsOf(land)[0]; if (pt) { await ev(([x, z]) => __eq.teleport(x, z), [pt.x, pt.z]); const t = await prompt(/Cổng dịch chuyển/); check(t.includes('Cổng dịch chuyển'), `${land}: the portal answers E [${t}]`); } else check(false, `${land}: has a portal in core/world.js`);
     check(await ev(() => __eq.errors.length === 0), `${land}: no script errors (${((Date.now() - t0) / 1000).toFixed(0)} s)` + (await ev(() => (__eq.errors.length ? ' ' + __eq.errors.join(' | ').slice(0, 300) : ''))));
   }
+});
+
+await run('residents', async () => {     // (14/12, Gói 3 B1) the people at the far landmarks: Amir's notebook at the obelisk, then his message carried across the desert to Nadia at the Sand Ruins
+  await closeDialogs();
+  await ev(async () => { (await import('./src/ui/speech.js')).setVoice(false); const p = __eq.profile; p.god = true; p.stats.level = 22; p.stats.exp = 0; p.stats.hp = 99999; p.residents = {}; p.gates = Object.fromEntries([5, 10, 15, 20].map((g) => [g, true])); __eq.friendsStay = true; if (__eq.region !== 'desert') __eq.enterRegion('desert'); });
+  await page.waitForFunction(() => __eq.region === 'desert' && __eq.started, null, { timeout: 480000 }); await wait(800); await closeDialogs();
+  const RSurl = './src/core/residents.js', stateOf = (id) => ev(async ([u, i]) => (await import(u)).stateOf(__eq.profile, i), [RSurl, id]);
+  const goTo = (id) => page.waitForFunction((i) => { const f = __eq.friends.find((x) => x.resident === i); if (!f) return false; __eq.teleport(f.npc.x + 0.9, f.npc.z + 0.9); const e = document.querySelector('#prompt'); return !e.classList.contains('hidden') && e.textContent.includes(f.who); }, id, { timeout: 60000, polling: 700 }).catch(() => {});
+  const shown = await ev(() => __eq.friends.filter((f) => f.resident && f.region === 'desert').map((f) => ({ id: f.resident, vis: f.npc.x < 1e5, x: Math.round(f.npc.x), z: Math.round(f.npc.z) })));
+  check(shown.length === 2 && shown.every((f) => f.vis && Math.hypot(f.x, f.z - 56) > 40), `Two residents stand in the desert (placed: more than 55 m away they are not drawn, on purpose), at the far landmarks (${JSON.stringify(shown)})`);
+  check(await stateOf('nadia') === 'wait', 'Before Amir, Nadia has nothing to ask');
+  await goTo('amir'); { const t = await page.textContent('#prompt'); check(/Amir/.test(t) && /sổ tay/.test(t), `Amir answers E and asks for help with his notebook [${t}]`); }
+  const before = await ev(() => ({ exp: __eq.profile.stats.exp, lv: __eq.profile.stats.level, gold: __eq.profile.stats.gold }));
+  await page.keyboard.press('KeyE'); await wait(400); const t1 = await talkThrough();
+  const mid = await ev(() => ({ exp: __eq.profile.stats.exp, lv: __eq.profile.stats.level, gold: __eq.profile.stats.gold }));
+  check(t1.asked === 2 && t1.unknown === 0 && !t1.open && await stateOf('amir') === 'carry' && await stateOf('nadia') === 'deliver', `Amir's notebook: two questions, then his message for Nadia (${t1.asked} answered, ${t1.unknown} not understood)`);
+  check((mid.lv > before.lv || mid.exp > before.exp) && mid.gold > before.gold, `Reading the notebook pays EXP and gold (${JSON.stringify(before)} -> ${JSON.stringify(mid)})`);
+  await goTo('nadia'); { const t = await page.textContent('#prompt'); check(/Nadia/.test(t) && /lời nhắn/.test(t), `Nadia, on the other side of the desert, waits for the message [${t}]`); }
+  await page.keyboard.press('KeyE'); await wait(400); const t2 = await talkThrough();
+  const end = await ev(() => ({ exp: __eq.profile.stats.exp, lv: __eq.profile.stats.level, gold: __eq.profile.stats.gold }));
+  check(t2.asked === 1 && t2.unknown === 0 && !t2.open && await stateOf('nadia') === 'done' && await stateOf('amir') === 'done', `Nadia asks one question about the message; both jobs are done (${t2.asked} answered)`);
+  check((end.lv > mid.lv || end.exp > mid.exp) && end.gold > mid.gold, `Delivering the message pays too (${JSON.stringify(mid)} -> ${JSON.stringify(end)})`);
+  await goTo('amir'); await page.keyboard.press('KeyE'); await wait(400); const t3 = await talkThrough(); check(t3.asked === 0 && !t3.open, 'Afterwards Amir only chats');
+  await closeDialogs();
 });
 
 await run('sam', async () => {           // (13/12, "học tập qua làm nhiệm vụ để kiếm EXP lên cấp") maps 1-3 have a daily lesson too: Sam gives it. Tried in the harbour (in the village Sam's talk belongs to the bridge story until the bridge is mended)

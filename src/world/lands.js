@@ -80,8 +80,24 @@ export async function landExtras(add, loadModel, shadowed) {
   const free = (x, z) => Math.hypot(x, z) < R.PLAY_RADIUS + 10 && (Math.hypot(x, z) > R.PLAY_RADIUS || (L.walkable(x, z, 0.6) && L.pathDistance(x, z) > 2.2 && !clear.some((c) => Math.hypot(x - c.x, z - c.z) < c.r) && !zones.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 1)));
   for (const [f, n, s] of R.scatter || []) {
     const src = await get(f); if (!src) continue; const list = [];
-    for (let k = 0; k < n * 30 && list.length < n; k++) { const a = rnd() * 6.283, d = 6 + Math.sqrt(rnd()) * (R.PLAY_RADIUS + 4), x = Math.sin(a) * d, z = Math.cos(a) * d; if (free(x, z)) list.push({ x, z, s: s * (0.8 + rnd() * 0.5), ry: rnd() * 6.283 }); }
+    if (R.clump) {      // (14/12, Gói 3 C1) "rắc muối tiêu": the rocks, cacti and stumps grow in clumps of three to six, open ground between the clumps
+      for (let k = 0; k < n * 30 && list.length < n; k++) { const a = rnd() * 6.283, d = 8 + Math.sqrt(rnd()) * (R.PLAY_RADIUS - 2), cx = Math.sin(a) * d, cz = Math.cos(a) * d; if (!free(cx, cz)) continue;
+        const m = 3 + Math.floor(rnd() * 4), big = 1 + rnd() * 0.35;
+        for (let j = 0, put1 = 0; j < m * 4 && put1 < m && list.length < n; j++) { const b = rnd() * 6.283, e = 0.8 + rnd() * (2.2 + m * 0.45), x = cx + Math.sin(b) * e, z = cz + Math.cos(b) * e; if (!free(x, z)) continue; list.push({ x, z, s: s * big * (0.6 + rnd() * 0.6) * (e < 1.8 ? 1.15 : 0.9), ry: rnd() * 6.283 }); put1 += 1; } }
+    } else for (let k = 0; k < n * 30 && list.length < n; k++) { const a = rnd() * 6.283, d = 6 + Math.sqrt(rnd()) * (R.PLAY_RADIUS + 4), x = Math.sin(a) * d, z = Math.cos(a) * d; if (free(x, z)) list.push({ x, z, s: s * (0.8 + rnd() * 0.5), ry: rnd() * 6.283 }); }
     const g = new THREE.Group(), one = shadowed(src.clone(true)); if (R.rockTint && /rock/.test(f)) darken(one, R.rockTint); instances(g, one, list); add(g);
+  }
+  // (14/12, Gói 3 C6, D2) a paved floor under the far landmarks, so a tower or a library does not grow straight out of flat sand or snow:
+  // flagstones in the colours of the land, each lying on the ground where it is, a rim of small stones round the edge
+  if (R.plazas && R.plazas.length) {
+    const TONES = { sand: [0xd9bd86, 0xceaf74, 0xe3c896, 0xc8a66c], snowstone: [0x9aa4b2, 0x8a94a2, 0xaab3c0, 0xb8c0cc], flag: [0xb3a98f, 0xa49b82, 0xc0b79e, 0x978f78] }, parts = [], pr = mulberry32(1412);
+    for (const { x, z, r, tone } of R.plazas) { const cols = TONES[tone] || TONES.flag, step = 1.15;
+      for (let i = -Math.ceil(r / step); i <= Math.ceil(r / step); i++) for (let j = -Math.ceil(r / step); j <= Math.ceil(r / step); j++) {
+        const px = x + (i + (j & 1) * 0.5) * step, pz = z + j * step * 0.866; if (Math.hypot(px - x, pz - z) > r - 0.4 + pr() * 0.6) continue;
+        parts.push([put(new THREE.CylinderGeometry(0.5 + pr() * 0.06, 0.56, 0.14, 6).toNonIndexed(), px, gy(px, pz) + 0.02, pz, 0, pr() * 0.5, 0), cols[Math.floor(pr() * cols.length)]]); }
+      const rim = Math.round(r * 2 * Math.PI / 1.5); for (let k = 0; k < rim; k++) { const a = k / rim * 6.283 + pr() * 0.2, rx = x + Math.sin(a) * (r + 0.2), rz = z + Math.cos(a) * (r + 0.2), g = new THREE.DodecahedronGeometry(0.3 + pr() * 0.16, 0); g.scale(1.2, 0.55, 1); parts.push([put(g.toNonIndexed(), rx, gy(rx, rz) + 0.05, rz, 0, pr() * 6, 0), cols[3]]); }
+    }
+    const floor = mergedC(parts, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true })); floor.receiveShadow = true; add(floor);
   }
   // touches of each land
   if (L.NAME === 'desert') add(drift({ n: 420, color: 0xf2dca0, size: 34, fall: 0.35, sway: 1.6, high: 9, opacity: 0.5 }));

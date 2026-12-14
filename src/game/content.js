@@ -1,3 +1,4 @@
+import { all as allResidents } from '../core/residents.js';
 // Original quest texts for "Echoes of the Forest" (Chapter II opening), one version per grade.
 // English is the language being learned; Vietnamese appears only in hint levels 3-4 and for controls.
 // key = the phrase that hint level 2 highlights. Grade 6 clues name the place; grade 9 clues paraphrase it.
@@ -195,6 +196,8 @@ export const FRIENDS = {
   owl11: { who: 'Owl', file: 'npc_owl_v01', at: [8, 56, 3.6], region: 'city', role: 'owl', lines: [] },
   owl12: { who: 'Owl', file: 'npc_owl_v01', at: [8, 56, 3.6], region: 'dream', role: 'owl', lines: [] },
   anna: { who: 'Anna', file: 'npc_anna_bard_v03', mul: 1.15, at: [-3.6, 7.6, 0.9], lines: ['Hi, I am Anna! I love singing in the square.', 'Listen… the river sings too. La la la!'] },
+  // (14/12, Gói 3 B1) the people who live at the far landmarks of maps 4-12 (core/residents.js): a notebook page, a message to carry
+  ...Object.fromEntries(allResidents().map((r) => [r.id, { who: r.who, file: r.file, tint: r.tint, mul: 1.1, at: r.at, region: r.land, resident: r.id, lines: [r.hello.en] }])),
 };
 
 // Opening story (18/11: "a story introduction when a child first starts"). Original text; read aloud like every

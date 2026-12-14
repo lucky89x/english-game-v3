@@ -439,14 +439,16 @@ export function buildTrees(models = {}) {
     gold: [leafyGeo(0x7a4a26, [0xc9b632, 0xe8d84a, 0xf6ee7a], { seed: 2 }), 0.016],
     blossom: [leafyGeo(0x6b4024, [0xf07aa8, 0xff9fc4, 0xffd0e2], { seed: 3 }), 0.016],
     maple: [leafyGeo(0x6b4024, [0xd8482e, 0xf0683a, 0xf99a5a], { seed: 5 }), 0.016],
+    olive: [leafyGeo(0x5e4a36, [0x7f8a5e, 0x939c70, 0x6e7a52], { seed: 11 }), 0.012],      // (14/12, Gói 3 C2) the ruins' dusty olive trees
   };
   // some oaks become golden, blossom or autumn-red trees (same map data, just a different look)
   const look0 = (t) => { if (t.kind !== 'oak') return t.kind; const k = Math.abs(Math.sin(t.x * 12.9898 + t.z * 78.233) * 43758.5453) % 1; return k < 0.14 ? 'gold' : k < 0.24 ? 'blossom' : k < 0.31 ? 'maple' : 'oak'; };
-  const fairy = L.NAME === 'fairy', hills = L.NAME === 'mountain';
+  const fairy = L.NAME === 'fairy', hills = L.NAME === 'mountain', olive = L.REGIONS[L.NAME] && L.REGIONS[L.NAME].treeSet === 'olive';
   const look = (t) => {
     if (t.look && (models[t.look] || kinds[t.look])) return t.look;      // (12/12) a tree planted on purpose says what it is (regionkit `plant`)
     const k = look0(t), h = Math.abs(Math.sin(t.x * 39.346 + t.z * 11.135) * 24634.6345) % 1;
     if (fairy && models.crystal && (k === 'oak' || k === 'birch')) return 'crystal';
+    if (olive) return t.kind === 'pine' ? (models.fir ? 'fir' : 'pine') : 'olive';      // (14/12, Gói 3 C2) one set of trees for the ruins
     if (k === 'pine') return hills && models.fir && h < 0.35 ? 'fir' : models.pine2 ? 'pine2' : 'pine';
     if ((k === 'maple' || k === 'gold') && models.autumn) return 'autumn';
     if (k === 'blossom' && models.pink) return 'pink';
