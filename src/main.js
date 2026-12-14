@@ -208,7 +208,10 @@ const LAND_FILES = { spark: 'mob_cactus_spark_v01', scorpion: 'mob_sand_scorpion
   queen: 'boss_mushroom_queen_v02', ancient: 'boss_golem_ancient_v02', hush: 'boss_lord_hush_v01', drone: 'mob_robot_drone_v01', wheelbot: 'mob_robot_wheel_v01', boxbot: 'mob_robot_box_v01', guardbot: 'mob_robot_guard_v01', warden: 'boss_iron_warden_v02',
   // (29/11) Tripo B1-B5 and C1-C8: the bosses of maps 8-12 and the monsters of maps 8, 9, 10, 12 (tools/tripo/optimize.py)
   thornqueen: 'boss_thorn_queen_v01', magmatitan: 'boss_magma_titan_v01', crystaldragon: 'boss_crystal_dragon_v01', fairywisp: 'mob_fairy_wisp_v01', thornsprout: 'mob_thorn_sprout_v01',
-  lavafox: 'mob_lava_fox_v01', ashbeetle: 'mob_ash_beetle_v01', cavebat: 'mob_cave_bat_v01', gemcrab: 'mob_gem_crab_v01', dreamsheep: 'mob_dream_sheep_v01', grumpycloud: 'mob_grumpy_cloud_v01' };
+  lavafox: 'mob_lava_fox_v01', ashbeetle: 'mob_ash_beetle_v01', cavebat: 'mob_cave_bat_v01', gemcrab: 'mob_gem_crab_v01', dreamsheep: 'mob_dream_sheep_v01', grumpycloud: 'mob_grumpy_cloud_v01',
+  // (14/12) Tripo đợt 3, nhóm N: the monsters that borrowed another model in another colour have their own now
+  windfrog: 'mob_wind_frog_v01', stormbird: 'mob_storm_bird_v01', stormgolem: 'mob_storm_golem_v01', glowwisp: 'mob_glow_wisp_v01', ashbat: 'mob_ash_bat_v01', shade: 'mob_whisper_shade_v01',
+  laserdrone: 'mob_laser_drone_v01', dreamfox: 'mob_dream_fox_v01', sunfox: 'mob_sun_fox_v01', hopshroom: 'mob_hop_mushroom_v01', ashwisp: 'mob_ash_wisp_v01', thorntreant: 'mob_thorn_treant_v01' };
 const landModel = (k) => gltf(LAND_FILES[k]).catch(() => null);
 /** Map 1 monsters and bosses (batch 13): swapped in by the Wild after the game has started. */
 // (24/11) the user's new monsters replace the old models kind by kind: wolf, magma crystal, boar, water slime, stone golem, dark bat, venom mushroom, carnivorous flower

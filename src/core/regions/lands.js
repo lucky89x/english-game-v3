@@ -14,12 +14,12 @@ const clearOf = (decor, more = []) => [...decor.filter((d) => d.r >= 2).map((d) 
 
 // ---------------------------------------------------------------- Map 4: the Golden Desert (Unit 4)
 const DESERT_DECOR = [
-  D('map3_oasis_pool_v01', 12, 20, 0.3, 4.4), { ...D('map3_inn_oasis_v01', -15, 15, 0.35, 6.4, 1.15), lighten: 0xe2bd84 }, D('desert_house_big_v01', -17, 33, 1.2, 5.7), D('desert_house_dome_v01', 17, 36, -0.8, 4.9, 1.15),
+  D('map3_oasis_pool_v01', 12, 20, 0.3, 4.4), D('desert_inn_v01', -15, 15, 0.35, 6.4), D('desert_house_big_v01', -17, 33, 1.2, 5.7), D('desert_house_dome_v01', 17, 36, -0.8, 4.9, 1.15),
   D('desert_house_tower_v01', 22, 8, 0, 3.4, 0.85), D('desert_stall_rugs_v01', 6.5, 31.5, 0, 2.4), D('desert_well_v01', -4, 20, 0, 1.2, 0.6), { ...D('map3_house_home_v01', -30, 22, 0.9, 6.5, 1.3), lighten: 0xe2bd84 },
   // (29/11) "bigger houses; a market quarter, and outside it the pyramids, the sphinx and the scorpions": more stalls along the market street
   D('desert_stall_spice_v01', -10, 30, Math.PI / 2, 2.4, 1.2), D('desert_stall_lamps_v01', 10, 40, -Math.PI / 2, 2.4, 1.3), D('desert_stall_spice_v01', -14, 40, Math.PI / 2, 2.4, 1.2), D('map3_crate_sack_v01', -12, 26, 0.8, 0.9), D('map3_carpet_v01', 12, 43, 1.1, 0),
   D('desert_palm_v01', 17, 15, 0, 0.5), D('desert_palm_v01', 8, 13, 1, 0.5, 0.9), D('desert_palm_v01', 16.5, 25.5, 2, 0.5, 1.1), D('desert_palm_v01', -9, 10, 3, 0.5, 0.95), D('desert_palm_v01', -22, 40, 1.4, 0.5),
-  D('desert_temple_v01', 0, -46, 0, 0), D('desert_obelisk_v01', -6.5, -44, 0, 0.8), D('desert_obelisk_v01', 6.5, -44, 0, 0.8), D('desert_obelisk_v01', 46, -6, 0.4, 0.8, 1.5),
+  D('desert_temple_v01', 0, -46, 0, 0), D('desert_obelisk_v01', -6.5, -44, 0, 0.8), D('desert_obelisk_v01', 6.5, -44, 0, 0.8), D('desert_obelisk_v02', 46, -6, 0.4, 0.8),
   D('map3_ruin_arch_v01', -48, -12, 0.5, 0), D('map3_ruin_pillar_v01', -44, -8, 0, 0.9), D('map3_ruin_pillar_v01', -52, -17, 1, 0.9), D('map3_ruin_pillar_v01', -43, -18, 2, 0.9),
   D('desert_camel_v01', 30, 31, -1, 1.1), D('desert_camel_v01', 33, 35, 0.6, 1.1), D('vil_tent_v01', 36, 30, 0.8, 2.2), D('map3_crate_sack_v01', 10, 34, 0.4, 0.9), D('map3_carpet_v01', 4, 29, 0.2, 0),
   D('map3_skeleton_v01', -36, 44, 1.1, 0), D('map3_sand_skiff_v01', -40, 8, 0.7, 1.4), D('map3_signpost_v01', 2.6, 44, 0, 0.5), D('map3_signpost_v01', 2.4, 2, 0.6, 0.5),
@@ -55,7 +55,7 @@ const desert = makeRegion({
     h += 1.6 * gauss(Math.hypot(x, z + 58), 14);            // the temple stands on a rise
     return Math.max(0.2, h);
   },
-  decor: DESERT_DECOR, lateSolids: [{ x: 11, z: -13, r: 4.2 }], keepClear: clearOf(DESERT_DECOR, [{ x: 0, z: -60, r: 12 }, ...PYRAMIDS.map(([x, z, r]) => ({ x, z, r: r + 2 }))]), solids: [...solidsOf(DESERT_DECOR), ...PYRAMIDS.map(([x, z, r]) => ({ x, z, r: r * 0.92 }))],
+  decor: DESERT_DECOR, lateSolids: [{ x: 11, z: -13, r: 4.2 }, { x: 46, z: -6, r: 1.5 }], keepClear: clearOf(DESERT_DECOR, [{ x: 0, z: -60, r: 12 }, ...PYRAMIDS.map(([x, z, r]) => ({ x, z, r: r + 2 }))]), solids: [...solidsOf(DESERT_DECOR), ...PYRAMIDS.map(([x, z, r]) => ({ x, z, r: r * 0.92 }))],
   scatter: [['map3_cactus_a_v01', 46, 1.2], ['map3_cactus_b_v01', 46, 1.2], ['map3_cactus_flower_v01', 34, 1.3], ['map3_dry_bush_v01', 70, 1.3], ['map3_dune_rock_a_v01', 30, 1.2], ['map3_dune_rock_b_v01', 16, 1.1], ['map3_dune_rock_c_v01', 8, 1]],
 });
 
@@ -63,7 +63,7 @@ const desert = makeRegion({
 const MOUNTAIN_DECOR = [
   D('mountain_lodge_v01', -12, 30, 1.2, 5.4), D('vil_tent_v01', 10, 36, -0.6, 2.2), D('vil_campfire_logs_v01', 4, 30, 0, 1.2, 0.8), D('for_stall_willow_v01', 9, 26, 0, 1.8),
   D('ev_tree_xmas_v01', -2, 22, 0, 1.2, 1.4), D('ev_snowman_v01', 14, 44, -0.6, 0.7), D('ev_snowman_v01', -24, 18, 0.9, 0.7), D('ev_snowman_v01', 28, 2, 2.4, 0.7),
-  D('for_cave_v01', -50, -30, 0.9, 4.2), D('for_tower_v01', 40, 8, 0.4, 2.4), D('for_gate_arch_v01', 4, -44, 0, 0), D('for_bridge_wood_v01', -20, -6, 1.2, 0),
+  D('snow_ice_cave_v01', -50, -30, 0.9, 4.2), D('snow_watchtower_v01', 40, 8, 0.4, 2.4), D('for_gate_arch_v01', 4, -44, 0, 0), D('for_bridge_wood_v01', -20, -6, 1.2, 0),
   D('for_woodpile_v01', -18, 36, 0.3, 1.2), D('nat_rock_c_v01', 30, -30, 1, 2.2), D('nat_rock_c_v01', -34, 12, 2, 2.2), D('nat_rock_cluster_v01', 20, 20, 0.5, 1.4), D('nat_rock_cluster_v01', -8, -24, 1.5, 1.4),
   D('nat_log_v01', 16, 30, 0.8, 0.7), D('vil_lamp_v01', -3, 40, 0, 0.3), D('vil_lamp_v01', 3, 12, 0, 0.3), D('vil_lamp_v01', 12, -18, 0, 0.3), D('vil_lamp_v01', -3, 52, 0, 0.3),
 ];
@@ -119,12 +119,12 @@ const RUINS_SOLIDS = [...RUINS_ART.walls.map((b) => ({ x: b.x, z: b.z, r: 0.7 })
   ...[-9, -4.5, 0, 4.5, 9].map((x) => ({ x, z: -79, r: 4.2 }))];
 
 const RUINS_DECOR = [
-  D('for_ruins_v01', -14, 24, 0.3, 4.4), D('for_stall_willow_v01', 10, 30, 0, 1.8), D('vil_campfire_logs_v01', 3, 34, 0, 1.2, 0.8), D('vil_tent_v01', 14, 38, -0.5, 2.2),
+  D('ruins_hall_v01', -14, 24, 0.3, 4.4), D('for_stall_willow_v01', 10, 30, 0, 1.8), D('vil_campfire_logs_v01', 3, 34, 0, 1.2, 0.8), D('vil_tent_v01', 14, 38, -0.5, 2.2),
   D('ruins_statue_v01', 0, 6, 0, 1.4), D('map3_ruin_arch_v01', 28, -8, 1.57, 0), D('map3_ruin_arch_v01', -28, -8, 1.57, 0), D('map3_temple_gate_v01', 0, -44, 0, 0),
-  D('for_tower_v01', 42, -24, 0.6, 2.4), D('for_ruins_v01', -40, 2, 2.2, 4.4), D('map3_obelisk_v01', 30, 30, 0, 0.8, 1.5), D('map3_obelisk_v01', -30, 30, 0, 0.8, 1.5), D('map3_obelisk_v01', 30, -36, 0, 0.8, 1.5), D('map3_obelisk_v01', -30, -36, 0, 0.8, 1.5),
-  D('map3_ruin_pillar_v01', -6, 12, 0, 0.9), D('map3_ruin_pillar_v01', 6, 12, 1, 0.9), D('map3_ruin_pillar_v01', -6, 0, 2, 0.9), D('map3_ruin_pillar_v01', 6, 0, 3, 0.9),
-  D('map3_ruin_pillar_v01', 22, -2, 0.5, 0.9), D('map3_ruin_pillar_v01', 34, -2, 1.5, 0.9), D('map3_ruin_pillar_v01', -22, -2, 2.5, 0.9), D('map3_ruin_pillar_v01', -34, -14, 0.2, 0.9),
-  D('map3_ruin_pillar_v01', -5, -38, 0, 0.9), D('map3_ruin_pillar_v01', 5, -38, 1.2, 0.9), D('nat_rock_c_v01', 20, 14, 0.4, 2.2), D('nat_rock_cluster_v01', -18, -24, 1, 1.4),
+  D('ruins_tower_fallen_v01', 42, -24, 0.6, 2.4), D('ruins_library_v01', -40, 2, 2.2, 4.4), D('map3_obelisk_v01', 30, 30, 0, 0.8, 1.5), D('map3_obelisk_v01', -30, 30, 0, 0.8, 1.5), D('map3_obelisk_v01', 30, -36, 0, 0.8, 1.5), D('map3_obelisk_v01', -30, -36, 0, 0.8, 1.5),
+  D('ruins_column_v01', -6, 12, 0, 0.9), D('ruins_column_v01', 6, 12, 1, 0.9), D('ruins_column_v01', -6, 0, 2, 0.9), D('ruins_column_v01', 6, 0, 3, 0.9),
+  D('ruins_column_v01', 22, -2, 0.5, 0.9), D('ruins_column_v01', 34, -2, 1.5, 0.9), D('ruins_column_v01', -22, -2, 2.5, 0.9), D('ruins_column_v01', -34, -14, 0.2, 0.9),
+  D('ruins_column_v01', -5, -38, 0, 0.9), D('ruins_column_v01', 5, -38, 1.2, 0.9), D('nat_rock_c_v01', 20, 14, 0.4, 2.2), D('nat_rock_cluster_v01', -18, -24, 1, 1.4),
   D('@brazier', -3, 42, 0, 0.3), D('@brazier', 3, 18, 0, 0.3), D('@brazier', -3, -20, 0, 0.3), D('map3_chest_v01', -41, -1, 0.6, 0.6),      // (05/12) stone braziers (world/lands.js) instead of the village lamps
 ];
 const ruins = makeRegion({
@@ -160,7 +160,7 @@ const RING = 34;      // the ring road round the palace
 const ringPts = (a0, a1, n = 9) => Array.from({ length: n }, (_, i) => { const a = a0 + (a1 - a0) * i / (n - 1); return [+(Math.sin(a) * RING).toFixed(1), +(-Math.cos(a) * RING + 4).toFixed(1)]; });
 const SKY_DECOR = [
   D('@skygate', 0, 50, 0, 0), D('cloud_palace_v01', 0, 4, 0, 3.4, 0.75), D('for_stall_willow_v01', 10, 44, 0, 1.8), D('@pavilion', -11, 46, 0.5, 2.2),
-  { ...D('ev_arena_v01', 0, -58, 0, 0), lighten: 0xfff3cf }, D('for_portal_v01', 0, -30, 0, 0), D('@belltower', 44, 10, 0.4, 2.6), D('@lookout', -44, 6, -0.4, 2.4),      // (05/12, stage 5) drawn in code (world/lands.js skyTown)
+  { ...D('ev_arena_v01', 0, -58, 0, 0), lighten: 0xfff3cf }, D('for_portal_v01', 0, -30, 0, 0), D('sky_bell_tower_v01', 44, 10, 0.4, 2.6), D('sky_lookout_v01', -44, 6, -0.4, 2.4), D('sky_star_gazebo_v01', -28.5, -36, 0.3, 0),      // (14/12) Tripo đợt 3 (docs/YEU_CAU_MO_HINH_TRIPO_DOT3.md): M1, M2 instead of the bell tower and lookout drawn in skyTown; M24 in the Star Garden (solid in lateSolids, so the seeded rocks stay put)
   D('nat_blossom_v01', 14, 16, 0, 0.6), D('nat_blossom_v01', -14, 16, 1, 0.6), D('nat_blossom_v01', 16, -8, 2, 0.6), D('nat_blossom_v01', -16, -8, 3, 0.6), D('nat_blossom_v01', 30, 40, 1.4, 0.6), D('nat_blossom_v01', -30, 40, 0.4, 0.6),
   D('nat_blossom_v01', 46, -18, 0.9, 0.6), D('nat_blossom_v01', -46, -18, 2.2, 0.6), D('nat_autumn_v01', 24, -40, 0.3, 0.6), D('nat_autumn_v01', -24, -40, 1.3, 0.6),
   D('ev_lantern_star_v01', -28, -32, 0, 0.3), D('ev_lantern_star_v01', -32, -36, 1, 0.3), D('ev_lantern_star_v01', -25, -38, 2, 0.3), D('ev_lantern_star_v01', -34, -30, 3, 0.3), D('ev_lantern_star_v01', -30, -41, 1.5, 0.3),
@@ -191,7 +191,7 @@ const sky = makeRegion({
     if (d > 85) return 0.25 - 30 * smooth(85, 93, d);                         // (05/12) past the play ring the island ends: a cliff down to the sea of clouds
     return Math.max(0.25, h);
   },
-  decor: SKY_DECOR, keepClear: clearOf(SKY_DECOR, [{ x: 0, z: -58, r: 13 }]), solids: solidsOf(SKY_DECOR),
+  decor: SKY_DECOR, lateSolids: [{ x: 44, z: 10, r: 3.8 }, { x: -28.5, z: -36, r: 2.6 }], keepClear: clearOf(SKY_DECOR, [{ x: 0, z: -58, r: 13 }]), solids: solidsOf(SKY_DECOR),
   scatter: [['nat_rock_a_v01', 20, 1.2]],      // (05/12) no forest mushrooms in the sky
 });
 
@@ -207,7 +207,7 @@ const blocks = (list) => list.map(([x, z, r]) => ({ x, z, r }));
 // ---------------------------------------------------------------- Map 8: Fairy Isle (Unit 8)
 const FAIRY_DECOR = [
   D('for_gate_arch_v01', 0, 50, 0, 0), D('fairy_mushroom_house_v01', -14, 36, 0.4, 3.0), D('nat_mushroom_big_v01', 15, 40, 1.2, 2.6, 4.2), D('nat_mushroom_big_v01', -24, 24, 2.2, 2.4, 3.8),
-  D('stall_flowers', 9, 30, 0, 1.8), D('stall_sweets', -6, 27, 0.3, 1.6), D('for_waterfall_v01', -54, -4, 0.9, 6), D('vil_windmill_v01', 46, 6, -0.6, 3.2), D('for_portal_v01', 0, -44, 0, 0),
+  D('stall_flowers', 9, 30, 0, 1.8), D('stall_sweets', -6, 27, 0.3, 1.6), D('fairy_waterfall_v01', -54, -4, 0.9, 6), D('fairy_windmill_v01', 46, 6, -0.6, 3.2), D('for_portal_v01', 0, -44, 0, 0),
   D('nat_blossom_v01', 10, 14, 0, 0.6), D('nat_blossom_v01', -10, 14, 1, 0.6), D('nat_blossom_v01', 12, -6, 2, 0.6), D('nat_blossom_v01', -12, -6, 3, 0.6), D('nat_blossom_v01', 24, 46, 1.4, 0.6), D('nat_blossom_v01', -24, 46, 0.4, 0.6),
   D('nat_blossom_v01', 40, -30, 0.9, 0.6), D('nat_blossom_v01', -40, -30, 2.2, 0.6), D('nat_blossom_v01', 6, -34, 0.3, 0.6), D('nat_blossom_v01', -6, -34, 1.3, 0.6),
   D('nat_mushroom_group_v01', 20, 22, 0, 1.2, 4), D('nat_mushroom_group_v01', -34, 12, 1, 1.2, 4), D('nat_mushroom_group_v01', 34, -12, 2, 1.2, 4), D('yard_flowerbed_v01', 4, 40, 0, 0.8), D('yard_flowerbed_v01', -5, 42, 1.57, 0.8),
@@ -248,7 +248,7 @@ const LAVA = [[-22, 38, 5], [26, 22, 6], [-30, -2, 7], [30, -16, 5.5], [-20, -36
 const BASALT = [[30, 40, 2.6], [-28, 14, 2.4], [36, -30, 2.4], [-16, -46, 2.6], [-44, 8, 2.2], [22, 4, 2.0]];
 const VOLCANO_DECOR = [
   D('bld_village_forge', -13, 46, 1.4, 4.8), D('vil_tent_v01', 11, 48, -0.6, 2.2), D('vil_campfire_logs_v01', 4, 42, 0, 1.2, 0.8), D('for_stall_willow_v01', 10, 38, 0, 1.8),
-  D('for_tower_v01', -44, -18, 0.6, 2.4), D('for_cave_v01', 50, -6, -0.9, 4.2), D('volcano_forge_gate_v01', 0, -42, 0, 0),
+  D('volcano_watchtower_v01', -44, -18, 0.6, 2.4), D('volcano_ash_cave_v01', 50, -6, -0.9, 4.2), D('volcano_forge_gate_v01', 0, -42, 0, 0),
   D('nat_rock_c_v01', 14, 30, 1, 2.2), D('nat_rock_c_v01', -12, 16, 2, 2.2), D('nat_rock_c_v01', 12, -4, 0.4, 2.2), D('nat_rock_c_v01', -14, -22, 1.7, 2.2), D('nat_rock_c_v01', 40, 6, 2.6, 2.2), D('nat_rock_c_v01', -44, 36, 0.8, 2.2),
   D('nat_rock_cluster_v01', 36, 34, 0.5, 1.4), D('nat_rock_cluster_v01', -36, 12, 1.5, 1.4), D('nat_rock_cluster_v01', 22, -34, 2.5, 1.4), D('for_woodpile_v01', -18, 40, 0.3, 1.2), D('map3_skeleton_v01', 34, -30, 0.6, 0),
   D('@brazier', -3, 52, 0, 0.3), D('@brazier', 3, 36, 0, 0.3), D('@brazier', -3, -30, 0, 0.3), D('map3_signpost_v01', 2.6, 34, 0, 0.5),      // (05/12) fire bowls instead of the village lamps
@@ -275,7 +275,7 @@ const volcano = makeRegion({
     for (const [lx, lz, r] of LAVA) h -= 0.45 * gauss(Math.hypot(x - lx, z - lz), r);      // every pool lies in a dip
     return Math.max(0.2, h);
   },
-  decor: VOLCANO_DECOR, lava: LAVA, keepClear: clearOf(VOLCANO_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 3, z: 42, r: 13 }, ...LAVA.map(([x, z, r]) => ({ x, z, r: r + 2 }))]), solids: [...solidsOf(VOLCANO_DECOR), ...blocks(LAVA)], lateSolids: BASALT.map(([x, z, r]) => ({ x, z, r })), basalt: BASALT, rockTint: 0x2f2826,      // (05/12) dark basalt rocks, no green moss
+  decor: VOLCANO_DECOR, lava: LAVA, keepClear: clearOf(VOLCANO_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 3, z: 42, r: 13 }, ...LAVA.map(([x, z, r]) => ({ x, z, r: r + 2 }))]), solids: [...solidsOf(VOLCANO_DECOR), ...blocks(LAVA)], lateSolids: [...BASALT.map(([x, z, r]) => ({ x, z, r })), { x: -44, z: -18, r: 3.3 }], basalt: BASALT, rockTint: 0x2f2826,      // (05/12) dark basalt rocks, no green moss
   scatter: [['nat_rock_a_v01', 70, 1.3], ['nat_rock_b_v01', 40, 1.2], ['map3_dune_rock_a_v01', 30, 1.3], ['map3_dune_rock_c_v01', 24, 1.2]],      // (05/12) no tree stumps or logs
 });
 
@@ -284,7 +284,7 @@ const HUB = 15, hubPts = (n = 25) => Array.from({ length: n }, (_, i) => { const
 const GEMS = [[46, -22, 9, 0x6ad8ff], [-48, -20, 8, 0xd08cff], [44, 32, 7, 0xff8ad8], [-44, 34, 7, 0x8affc8], [0, -44, 6, 0xb48cff], [14, 22, 4, 0x6ad8ff], [-14, 22, 4, 0xff8ad8], [22, -8, 4.5, 0x8affc8], [-22, -8, 4.5, 0xd08cff]];      // great crystals: [x, z, height, colour]
 const CRYSTAL_DECOR = [
   D('crystal_miner_hut_v01', -12, 42, 0.6, 2.2, 0.8), D('for_stall_willow_v01', 10, 38, 0, 1.8), D('crystal_ore_pile_v01', -6, 46, 0.4, 1.0), D('crystal_scaffold_v01', 14, 46, 0.3, 1.2),      // (06/12, turn 111) Tripo K5, K8, K4 in place of the village tent, a crate stack and a woodpile D('vil_campfire_logs_v01', 3, 42, 0, 1.2, 0.8),
-  D('for_cave_v01', -58, 6, 1.5, 4.2), D('crystal_mine_entrance_v01', 58, 4, -1.57, 4.2),      // (06/12, turn 112) Tripo K1 mine entrance at the East Mine (was a second cave mouth)
+  D('for_cave_v01', -58, 6, 1.5, 4.2), D('crystal_mine_entrance_v01', 58, 4, -1.57, 4.2), D('crystal_giant_blue_v01', 46, -22, 0.4, 0), D('crystal_giant_purple_v01', -48, -20, -0.5, 0),      // (06/12, turn 112) Tripo K1 mine entrance at the East Mine (was a second cave mouth)
   D('crystal_mushroom_house_v01', -26, 40, 0.3, 0), D('crystal_cluster_round_v01', 6, 30, 0, 0), D('crystal_cluster_round_v01', -6, 26, 1, 0), D('crystal_cluster_round_v01', 34, 10, 2, 0, 0.8), D('crystal_cluster_round_v01', -34, 0, 0.5, 0, 0.8), D('crystal_cluster_round_v01', 20, -20, 1.2, 0, 1.2), D('crystal_cluster_round_v01', -20, -22, 2, 0, 1.2), D('crystal_cluster_round_v01', 6, -30, 0.7, 0, 0.7), D('crystal_cluster_round_v01', -30, 32, 1.5, 0),      // (06/12, turn 112) Tripo crystal mushroom house and round crystal clusters; solids in lateSolids so the seeded rocks keep their places D('@crystalgate', 0, -36, 0, 0), D('crystal_gate_v01', 0, -74, 0, 0), D('map3_chest_v01', 46, 28, -0.6, 0.6),
   D('nat_rock_c_v01', 28, 14, 1, 2.2), D('nat_rock_c_v01', -28, 14, 2, 2.2), D('nat_rock_c_v01', 30, -30, 0.4, 2.2), D('nat_rock_c_v01', -30, -30, 1.7, 2.2), D('nat_rock_c_v01', 20, 50, 2.6, 2.2), D('nat_rock_c_v01', -22, 52, 0.8, 2.2),
   D('nat_rock_cluster_v01', 8, -24, 0.5, 1.4), D('nat_rock_cluster_v01', -8, -24, 1.5, 1.4), D('crystal_mine_cart_v01', 29, -4, 0.2, 0), D('crystal_mine_cart_v01', -34, -4, -0.3, 0), D('crystal_mine_cart_v01', 20, 32, 0.8, 0),      // (06/12) Tripo K2 at the MINE_CARTS places (the region's `carts` list is empty so world/lands.js draws no code cart; MINE_CARTS still makes them solid) D('@gemlamp', -3, 52, 0, 0.3), D('@gemlamp', 3, 30, 0, 0.3), D('@gemlamp', -3, -30, 0, 0.3), D('crystal_lamp_post_v01', 30, 2, 0, 0.3), D('crystal_lamp_post_v01', -30, 2, 0, 0.3),      // (05/12, stage 5) miners' lamps with a glowing crystal, drawn in world/lands.js crystalArt
@@ -316,7 +316,7 @@ const crystal = makeRegion({
     h += 5 * smooth(84, 98, d);                     // the walls of the cave rise round the rim
     return Math.max(0.22, h);
   },
-  decor: CRYSTAL_DECOR, gems: GEMS, keepClear: clearOf(CRYSTAL_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: 4, r: 11 }, { x: 2, z: 42, r: 13 }, ...GEMS.map(([x, z, hgt]) => ({ x, z, r: hgt * 0.5 + 2 }))]), carts: [], rockTint: 0x3a3550, lateSolids: [{ x: -3.7, z: -36, r: 0.9 }, { x: 3.7, z: -36, r: 0.9 }, { x: -26, z: 40, r: 3.2 }, ...[[6, 30, 1], [-6, 26, 1], [34, 10, 0.8], [-34, 0, 0.8], [20, -20, 1.2], [-20, -22, 1.2], [6, -30, 0.7], [-30, 32, 1]].map(([x, z, k]) => ({ x, z, r: 0.9 * k }))],      // (05/12) violet cave rock, no green moss; the pillars of the crystal arch
+  decor: CRYSTAL_DECOR, gems: GEMS, gemModels: new Set(['46,-22', '-48,-20']), keepClear: clearOf(CRYSTAL_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: 4, r: 11 }, { x: 2, z: 42, r: 13 }, ...GEMS.map(([x, z, hgt]) => ({ x, z, r: hgt * 0.5 + 2 }))]), carts: [], rockTint: 0x3a3550, lateSolids: [{ x: -3.7, z: -36, r: 0.9 }, { x: 3.7, z: -36, r: 0.9 }, { x: 46, z: -22, r: 3.2 }, { x: -48, z: -20, r: 3.0 }, { x: -26, z: 40, r: 3.2 }, ...[[6, 30, 1], [-6, 26, 1], [34, 10, 0.8], [-34, 0, 0.8], [20, -20, 1.2], [-20, -22, 1.2], [6, -30, 0.7], [-30, 32, 1]].map(([x, z, k]) => ({ x, z, r: 0.9 * k }))],      // (05/12) violet cave rock, no green moss; the pillars of the crystal arch
   solids: [...blocks(MINE_CARTS.map(([x, z]) => [x, z, 1.1])), ...solidsOf(CRYSTAL_DECOR), ...blocks(GEMS.map(([x, z, hgt]) => [x, z, hgt * 0.28]))],
   scatter: [['nat_rock_a_v01', 70, 1.3], ['nat_rock_b_v01', 40, 1.2], ['map3_dune_rock_b_v01', 20, 1.2]],
 });
@@ -337,6 +337,7 @@ const CITY_DECOR = [      // (05/12, stage 5) '@citylamp': modern street lamps d
   D('nat_oak_a_v01', 14, -50, 0, 0.7), D('nat_oak_b_v01', -14, -50, 1, 0.7), D('nat_blossom_v01', 8, 20, 2, 0.6), D('nat_blossom_v01', -8, 20, 3, 0.6), D('city_planter_bench_v01', 6, 22, -1.2, 0.7), D('city_planter_bench_v01', -6, 22, 1.2, 0.7),
   D('city_kiosk_food_v01', 10, 8, -Math.PI / 2, 0.8), D('yard_flowerbed_v01', -10, 8, 0, 0.8), D('city_kiosk_holo_v01', -12, 40, 0.5, 1.0),
   // (06/12) Tripo I1-I4 stand where four outer glass towers of TOWERS were drawn (towerModels: world/lands.js skips them; their solids stay)
+  D('city_solar_tower_v01', 0, -12, 0, 0), D('city_lab_v01', -19, 2, Math.PI / 2, 0), D('city_factory_v01', -46, -2, 0, 0), D('city_playground_v01', 14.5, 19.5, -Math.PI / 2, 2.6, 0.85),      // (14/12) Tripo đợt 3 (docs/YEU_CAU_MO_HINH_TRIPO_DOT3.md): M9 Solar Tower (solarModel: world/lands.js skips the console tower), M10 lab and M11 factory where two TOWERS stood (towerModels), M12 playground in the park
   D('city_tower_terrace_v01', -52, 28, 0.2, 0, 0.55), D('city_dome_mall_v01', 52, 27, -1.4, 0, 0.6), D('city_tower_glass_v01', -52, -26, 0.4, 0, 0.65), D('city_tower_twist_v01', 52, -27, 0, 0, 0.82),
 ];
 const city = makeRegion({
@@ -348,7 +349,7 @@ const city = makeRegion({
     { id: 'tower', en: 'solar tower', vi: 'tháp năng lượng mặt trời', label: 'Solar Tower', x: 0, z: -12, spot: [0, 1] },
     { id: 'park', en: 'park', vi: 'công viên', label: 'Green Park', x: 0, z: 20, spot: [0, 24] },
     { id: 'lab', en: 'laboratory', vi: 'phòng thí nghiệm', label: 'Nova\'s Lab', x: -19, z: 2, spot: [-12, 8] },
-    { id: 'factory', en: 'factory', vi: 'nhà máy', label: 'Robot Factory', x: -54, z: 2, spot: [-46, 10] },
+    { id: 'factory', en: 'factory', vi: 'nhà máy', label: 'Robot Factory', x: -46, z: -2, spot: [-46, 10] },
     { id: 'port', en: 'spaceport', vi: 'sân bay vũ trụ', label: 'Spaceport', x: 52, z: 2, spot: [44, 10] },
     { id: 'core', en: 'control centre', vi: 'trung tâm điều khiển', label: 'Warden\'s Core', x: 0, z: -46, spot: [0, -42] },
   ],
@@ -359,7 +360,7 @@ const city = makeRegion({
     P(2.8, [-36, 42], [-36, 14], [-36, -40]), P(2.8, [36, 42], [36, 14], [36, -40]), P(2.4, [-36, 14], [-46, 10]), P(2.4, [36, 14], [44, 10]),
   ],
   hills: (x, z, h) => Math.max(0.3, 0.5 + (h - 0.35) * 0.12 + 1.2 * gauss(Math.hypot(x, z + 60), 14)),      // a city is flat
-  decor: CITY_DECOR, towers: TOWERS, towerModels: new Set(['-52,28', '52,27', '-52,-26', '52,-27']), keepClear: clearOf(CITY_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: -12, r: 8 }, { x: 0, z: 46, r: 12 }]),
+  decor: CITY_DECOR, towers: TOWERS, towerModels: new Set(['-52,28', '52,27', '-52,-26', '52,-27', '-19,2', '-46,-2']), solarModel: true, keepClear: clearOf(CITY_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: -12, r: 8 }, { x: 0, z: 46, r: 12 }]),
   kiosks: [[9, 46, 0], [-8, 48, 0.2]],      // (29/11) the shop counters: futuristic kiosks, not the village's market stalls
   solids: [...solidsOf(CITY_DECOR), ...blocks(TOWERS.map(([x, z, w, d]) => [x, z, Math.max(w, d) * 0.62])), ...blocks([[0, -12, 4.2], [9, 46, 1.8], [-8, 48, 1.8]])],
   scatter: [],
@@ -369,13 +370,14 @@ const city = makeRegion({
 const STAR = [90, 162, 234, 306, 18].map((deg) => { const a = deg * Math.PI / 180; return [+(Math.cos(a) * 46).toFixed(1), +(-Math.sin(a) * 46).toFixed(1)]; });      // the five points of the star of roads; the first one is in the north
 const [S0, S1, S2, S3, S4] = STAR;
 const DREAM_DECOR = [
-  D('@dreamgate', 0, 52, 0, 0), D('dream_castle_pink_v01', 0, -84, 0, 0, 0.6),      // (05/12, stage 5) a candy arch drawn in world/lands.js dreamArt (the forest's leafy arch before) D('for_portal_v01', 0, -50, 0, 0),
+  D('@dreamgate', 0, 52, 0, 0), D('dream_castle_star_v01', 0, -84, 0, 0),      // (05/12, stage 5) a candy arch drawn in world/lands.js dreamArt (the forest's leafy arch before) D('for_portal_v01', 0, -50, 0, 0),
   D('ev_lantern_star_v01', -4, 40, 0, 0.3), D('ev_lantern_star_v01', 4, 24, 1, 0.3), D('ev_lantern_star_v01', -4, 8, 2, 0.3), D('ev_lantern_star_v01', 4, -8, 3, 0.3), D('ev_lantern_star_v01', -4, -30, 1.5, 0.3),
   D('ev_lantern_star_v01', S1[0] + 3, S1[1], 0, 0.3), D('ev_lantern_star_v01', S4[0] - 3, S4[1], 0, 0.3), D('ev_lantern_star_v01', S2[0] - 3, S2[1] + 2, 0, 0.3), D('ev_lantern_star_v01', S3[0] + 3, S3[1] + 2, 0, 0.3),
   D('dream_toy_dragon_v01', 20, 14, -0.8, 1.6, 0.8), D('dream_rainbow_bridge_v01', -22, 10, 1.2, 1.6), D('dream_stall_sweets_v01', 14, -24, 0, 1.0),      // (06/12, turn 111) Tripo J7, J13, J4 in place of a gift box, a gift box and a candy bucket
   D('dream_house_teapot_v01', -34, 2, 1.5, 0), D('dream_house_moon_v01', -28, -22, 0.8, 0), D('dream_stall_lanterns_v01', -8, 48, 0.2, 0), D('dream_house_candy_v01', 29, 20, -2.2, 0), D('dream_house_candy_v01', 23, -22, -0.9, 0),      // (06/12) Tripo J2, J3, J5 where the code drew a teapot, a moon house and the star kiosk (their solids stay in `solids` below) D('ev_candy_bucket_v01', -16, -22, 1, 1.0, 3.5), D('ev_ghost_friendly_v01', -12, 44, 0.8, 0.5),
   D('nat_blossom_v01', 30, 50, 0, 0.6), D('nat_blossom_v01', -30, 50, 1, 0.6), D('nat_blossom_v01', 52, 10, 2, 0.6), D('nat_blossom_v01', -52, 10, 3, 0.6), D('nat_autumn_v01', 34, -42, 0.3, 0.6), D('nat_autumn_v01', -34, -42, 1.3, 0.6),
   D('yard_bench_v01', 6, 4, -1.2, 0.7), D('yard_bench_v01', -6, 4, 1.2, 0.7),
+  D('dream_moon_bridge_v01', S1[0] - 5, S1[1] - 4, 0.6, 0), D('dream_pillow_bed_v01', S4[0] - 6, S4[1] - 6, -0.8, 0),      // (14/12) Tripo đợt 3 (docs/YEU_CAU_MO_HINH_TRIPO_DOT3.md): M4 castle, M3 Moon Bridge (the code torus before), M23 bed in the Pillow Garden (solids in lateSolids)
 ];
 const seg = (a, b, w = 2.6) => P(w, a, [+((a[0] + b[0]) / 2).toFixed(1), +((a[1] + b[1]) / 2).toFixed(1)], b);
 /** (29/11) "the dream kingdom is bare: no houses, and its stalls are the village's": fairy-tale cottages drawn in code (world/lands.js):
@@ -402,7 +404,7 @@ const dream = makeRegion({
     h = 0.6 + (h - 0.35) * 0.3 + 0.8 * Math.max(0, Math.sin(d * 0.14 + 1)) * smooth(52, 70, d) + 1.6 * gauss(Math.hypot(x, z + 62), 13);
     return Math.max(0.25, h);
   },
-  decor: DREAM_DECOR, keepClear: clearOf(DREAM_DECOR, [{ x: 0, z: -60, r: 13 }, { x: 0, z: 0, r: 7 }, { x: 0, z: 46, r: 12 }]), kiosks: [[9, 46, 0, 'cupcake']], cottages: DREAM_HOUSES.filter((h) => h[3] === 'mushroom'), rockTint: 0xeadcff, lateSolids: [{ x: -3.9, z: 52, r: 0.7 }, { x: 3.9, z: 52, r: 0.7 }],      // (05/12) pastel rocks; the candy arch's two posts
+  decor: DREAM_DECOR, keepClear: clearOf(DREAM_DECOR, [{ x: 0, z: -60, r: 13 }, { x: 0, z: 0, r: 7 }, { x: 0, z: 46, r: 12 }]), kiosks: [[9, 46, 0, 'cupcake']], cottages: DREAM_HOUSES.filter((h) => h[3] === 'mushroom'), rockTint: 0xeadcff, lateSolids: [{ x: -3.9, z: 52, r: 0.7 }, { x: 3.9, z: 52, r: 0.7 }, { x: S4[0] - 6, z: S4[1] - 6, r: 2.5 }, { x: S1[0] - 1.3, z: S1[1] - 6.5, r: 1.4 }, { x: S1[0] - 8.7, z: S1[1] - 1.5, r: 1.4 }],      // (05/12) pastel rocks; the candy arch's two posts
   solids: [...blocks([[9, 46, 1.8], [-8, 48, 1.8], ...DREAM_HOUSES.map(([x, z]) => [x, z, 3.2])]), ...solidsOf(DREAM_DECOR), ...blocks([[0, 0, 2.6]])],
   scatter: [['ev_lantern_star_v01', 26, 1], ['ev_gift_box_v01', 16, 1.8], ['ev_candy_bucket_v01', 12, 1.8]],
 });
