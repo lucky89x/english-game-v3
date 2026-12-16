@@ -547,6 +547,22 @@ await run('residents', async () => {     // (14/12, Gói 3 B1) the people at the
   const rd = await talkThrough(); const r1 = await ev(() => ({ exp: __eq.profile.stats.exp, lv: __eq.profile.stats.level, gold: __eq.profile.stats.gold, done: !!(__eq.profile.readings || {}).desert }));
   check(rd.asked === 3 && rd.unknown === 0 && !rd.open && r1.done, `The passage: three questions answered, the reading is done (${rd.asked} answered, ${rd.unknown} not understood)`);
   check((r1.lv > r0.lv || r1.exp > r0.exp) && r1.gold > r0.gold, `Reading the passage pays EXP and gold (${JSON.stringify(r0)} -> ${JSON.stringify(r1)})`);
+  await closeDialogs();  // (16/12, turn 125) the guard of a land: every fourth shield is a SENTENCE to put in order; its pieces show no capital and no end mark
+  let board = null; await ev(() => { window.__q = null; });
+  for (let k = 0; k < 4 && !board; k++) {
+    await ev(() => __eq.wild.api.quiz('Sand Guard', (ok) => { window.__q = ok; })); await wait(500);
+    board = await ev(() => (__eq.ui.input && __eq.ui.input.kind === 'build' ? { tiles: __eq.ui.input.tiles.map((t) => t.t), answer: __eq.ui.input.answer.slice(), end: __eq.ui.input.end } : null));
+    if (!board) { for (let j = 0; j < 12 && await page.isVisible('#dialog'); j++) { if (await page.isVisible('#dialog .opts')) await page.keyboard.press('Digit1'); else await page.keyboard.press('KeyE'); await wait(250); } }
+  }
+  check(!!board, `Within four shields the guard asks for a sentence in order (${board ? board.answer.join(' ') + (board.end || '') : 'none'})`);
+  if (board) {
+    const w0 = board.answer[0].split(' ')[0];
+    check(!/[.?!]$/.test(board.answer[board.answer.length - 1]) && (!/^[A-Z]/.test(w0) || w0 === 'I' || /^[A-Z][a-z]+$/.test(w0)), `The pieces give no clue: no end mark on a piece, no capital on the first word (${board.tiles.join(' | ')}; end "${board.end}")`);
+    await buildNow(); await wait(300);
+    check(await ev(() => !!document.querySelector('#dialog .line .end')), 'The end mark is shown after the line of pieces');
+    await page.keyboard.press('Enter'); await page.waitForFunction(() => window.__q !== null, null, { timeout: 30000 }).catch(() => {});
+    check(await ev(() => window.__q === true), 'The sentence in the right order breaks the guard\'s shield');
+  }
   await closeDialogs();
 });
 
