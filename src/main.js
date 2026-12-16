@@ -553,6 +553,7 @@ async function enterRegionNow(name, at) {
   if (fishing) fishing.stop();
   if (story) story.leaveMarket();
   const unit0 = profile ? Save.unitOf(profile) : 0; L.setRegion(name); if (profile) profile.region = name;
+  dayNight.lift = L.REGIONS[name].lift || null;      // (16/12, Gói 3 D1) the cave's lifted light (game/daynight.js)
   dayNight.force = L.REGIONS[name].hour ?? null;      // (26/11, turn 63) some lands have their own hour: the cave is always night, the volcano always late afternoon, the dream kingdom always dusk
   for (const m of digMeshes.splice(0)) m.removeFromParent(); digMixers.length = 0; if (spells) spells.clear();
   if (name === 'harbor' && profile) profile.flags.harbor_seen = true;      // main quest: sail to Sunny Harbour

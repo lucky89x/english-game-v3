@@ -91,7 +91,8 @@ export async function landExtras(add, loadModel, shadowed) {
   // flagstones in the colours of the land, each lying on the ground where it is, a rim of small stones round the edge
   if (R.plazas && R.plazas.length) {
     const TONES = { sand: [0xd9bd86, 0xceaf74, 0xe3c896, 0xc8a66c], snowstone: [0x9aa4b2, 0x8a94a2, 0xaab3c0, 0xb8c0cc], flag: [0xb3a98f, 0xa49b82, 0xc0b79e, 0x978f78],
-      skygold: [0xe8d9a8, 0xdcc88e, 0xf2e6c0, 0xc8ac66], pink: [0xe8c4d0, 0xdcb0c0, 0xf2d4de, 0xc898aa], basalt: [0x4a4040, 0x5a4e4a, 0x3e3636, 0x7a5a48] }, parts = [], pr = mulberry32(1412);
+      skygold: [0xe8d9a8, 0xdcc88e, 0xf2e6c0, 0xc8ac66], pink: [0xe8c4d0, 0xdcb0c0, 0xf2d4de, 0xc898aa], basalt: [0x4a4040, 0x5a4e4a, 0x3e3636, 0x7a5a48],
+      cavestone: [0x8a82b8, 0x7a72a8, 0x9a92c8, 0x5c5490], tech: [0xdde2ec, 0xccd2de, 0xeef1f6, 0x7ab4d8], candy: [0xf6d8ec, 0xd8e4fa, 0xfaf0c8, 0xc8b0e8] }, parts = [], pr = mulberry32(1412);
     for (const { x, z, r, tone } of R.plazas) { const cols = TONES[tone] || TONES.flag, step = 1.15;
       for (let i = -Math.ceil(r / step); i <= Math.ceil(r / step); i++) for (let j = -Math.ceil(r / step); j <= Math.ceil(r / step); j++) {
         const px = x + (i + (j & 1) * 0.5) * step, pz = z + j * step * 0.866; if (Math.hypot(px - x, pz - z) > r - 0.4 + pr() * 0.6) continue;
@@ -271,7 +272,7 @@ export async function landExtras(add, loadModel, shadowed) {
     cityPark(R, add, shadowed, free, (x, z) => L.walkable(x, z, 0.6) && L.pathDistance(x, z) > 2.2 && !clear.some((c) => Math.hypot(x - c.x, z - c.z) < c.r), (x, z) => zones.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 1));      // (05/12, stage 5) lawns, round trees, modern street lamps
   }
   if (L.NAME === 'dream') {
-    add(banks(R, 0xf4ecff, 0xd8c8ff));
+    add(banks(R, 0xf4ecff, 0xd8c8ff, 6, 75));      // (16/12, Gói 3 C3) 6 clouds overhead, out at the rim (22 hid half the kingdom from a raised camera)
     const parts = [], dr = mulberry32(12), y0 = gy(0, 0);      // the Star Fountain, pillows in the garden, the Moon Bridge
     parts.push([put(new THREE.CylinderGeometry(2.6, 2.9, 0.7, 20).toNonIndexed(), 0, y0 + 0.35, 0), 0xf6eeff]); parts.push([put(new THREE.CylinderGeometry(0.5, 0.7, 2.6, 10).toNonIndexed(), 0, y0 + 1.6, 0), 0xe6dcff]); parts.push([put(new THREE.CylinderGeometry(1.5, 0.6, 0.4, 16).toNonIndexed(), 0, y0 + 2.9, 0), 0xf6eeff]);
     const garden = R.LANDMARKS.find((l) => l.id === 'garden'), pcol = [0xffc8e0, 0xc8e0ff, 0xfff0b8, 0xd8c8ff, 0xc8ffe6];

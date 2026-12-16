@@ -300,7 +300,7 @@ const CRYSTAL_DECOR = [
 const MINE_CARTS = [[29, -4, 0.2], [-34, -4, -0.3], [20, 32, 0.8]];
 const crystal = makeRegion({
   name: 'crystal', title: 'Crystal Cave', land: true, size: 200, playRadius: 82, seed: 20261203, trees: 0, rocks: 110, roughness: 0.55, ...DRY, rolling: 1.6,
-  horizon: { peak: [0x24204a, 0x302c60], cap: 0x6a5cd8, hill: [0x2a2650, 0x38346a], height: 1.9, width: 1.3 }, palette: { a: 0x4c4776, b: 0x645e98, far: 0x2a2650, path: 0xa29cd8, dirt: 0x6a64a0, sand: 0x9a94cc, rock: 0x45416e, rockL: 0x6e6aa8 }, flora: 'none', hour: 21.5,
+  horizon: { peak: [0x24204a, 0x302c60], cap: 0x6a5cd8, hill: [0x2a2650, 0x38346a], height: 1.9, width: 1.3 }, palette: { a: 0x4c4776, b: 0x645e98, far: 0x2a2650, path: 0xa29cd8, dirt: 0x6a64a0, sand: 0x9a94cc, rock: 0x45416e, rockL: 0x6e6aa8 }, flora: 'none', hour: 21.5, lift: { k: 2.3, sun: 1.6, sky: 0xe6dcff, ground: 0x9a8ad0, fog: 0x4a3e88 },      // (16/12, Gói 3 D1) still night in the cave, but lit by the crystals: game/daynight.js
   landmarks: [
     { id: 'camp', en: 'miners\' camp', vi: 'trại thợ mỏ', label: 'Miners\' Camp', x: -12, z: 42, spot: [-7, 43] },
     { id: 'lake', en: 'glow lake', vi: 'hồ phát sáng', label: 'Glow Lake', x: 0, z: 4, spot: [0, 21] },
@@ -323,7 +323,8 @@ const crystal = makeRegion({
     h += 5 * smooth(84, 98, d);                     // the walls of the cave rise round the rim
     return Math.max(0.22, h);
   },
-  decor: CRYSTAL_DECOR, gems: GEMS, gemModels: new Set(['46,-22', '-48,-20']), keepClear: clearOf(CRYSTAL_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: 4, r: 11 }, { x: 2, z: 42, r: 13 }, ...GEMS.map(([x, z, hgt]) => ({ x, z, r: hgt * 0.5 + 2 }))]), carts: [], rockTint: 0x3a3550, lateSolids: [{ x: -3.7, z: -36, r: 0.9 }, { x: 3.7, z: -36, r: 0.9 }, { x: 46, z: -22, r: 3.2 }, { x: -48, z: -20, r: 3.0 }, { x: -26, z: 40, r: 3.2 }, ...[[6, 30, 1], [-6, 26, 1], [34, 10, 0.8], [-34, 0, 0.8], [20, -20, 1.2], [-20, -22, 1.2], [6, -30, 0.7], [-30, 32, 1]].map(([x, z, k]) => ({ x, z, r: 0.9 * k }))],      // (05/12) violet cave rock, no green moss; the pillars of the crystal arch
+  decor: CRYSTAL_DECOR, clump: true, plazas: [{ x: 44, z: -20, r: 6, tone: 'cavestone' }, { x: -46, z: -18, r: 5.5, tone: 'cavestone' }],      // (16/12, Gói 3 C1, C6)
+  gems: GEMS, gemModels: new Set(['46,-22', '-48,-20']), keepClear: clearOf(CRYSTAL_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: 4, r: 11 }, { x: 2, z: 42, r: 13 }, ...GEMS.map(([x, z, hgt]) => ({ x, z, r: hgt * 0.5 + 2 }))]), carts: [], rockTint: 0x3a3550, lateSolids: [{ x: -3.7, z: -36, r: 0.9 }, { x: 3.7, z: -36, r: 0.9 }, { x: 46, z: -22, r: 3.2 }, { x: -48, z: -20, r: 3.0 }, { x: -26, z: 40, r: 3.2 }, ...[[6, 30, 1], [-6, 26, 1], [34, 10, 0.8], [-34, 0, 0.8], [20, -20, 1.2], [-20, -22, 1.2], [6, -30, 0.7], [-30, 32, 1]].map(([x, z, k]) => ({ x, z, r: 0.9 * k }))],      // (05/12) violet cave rock, no green moss; the pillars of the crystal arch
   solids: [...blocks(MINE_CARTS.map(([x, z]) => [x, z, 1.1])), ...solidsOf(CRYSTAL_DECOR), ...blocks(GEMS.map(([x, z, hgt]) => [x, z, hgt * 0.28]))],
   scatter: [['nat_rock_a_v01', 70, 1.3], ['nat_rock_b_v01', 40, 1.2], ['map3_dune_rock_b_v01', 20, 1.2]],
 });
@@ -345,6 +346,9 @@ const CITY_DECOR = [      // (05/12, stage 5) '@citylamp': modern street lamps d
   D('city_kiosk_food_v01', 10, 8, -Math.PI / 2, 0.8), D('yard_flowerbed_v01', -10, 8, 0, 0.8), D('city_kiosk_holo_v01', -12, 40, 0.5, 1.0),
   // (06/12) Tripo I1-I4 stand where four outer glass towers of TOWERS were drawn (towerModels: world/lands.js skips them; their solids stay)
   D('city_solar_tower_v01', 0, -12, 0, 0), D('city_lab_v01', -19, 2, Math.PI / 2, 0), D('city_factory_v01', -46, -2, 0, 0), D('city_playground_v01', 14.5, 19.5, -Math.PI / 2, 2.6, 0.85),      // (14/12) Tripo đợt 3 (docs/YEU_CAU_MO_HINH_TRIPO_DOT3.md): M9 Solar Tower (solarModel: world/lands.js skips the console tower), M10 lab and M11 factory where two TOWERS stood (towerModels), M12 playground in the park
+  // (16/12, Gói 3 C4) two small stops in the empty west and east of the city: Ivy's green garden and a food corner (solids in lateSolids)
+  D('yard_flowerbed_v01', -67, 17, 0.2, 0, 0.9), D('yard_flowerbed_v01', -63, 22, 1.7, 0, 0.9), D('city_planter_bench_v01', -68.5, 22, 2.2, 0, 0.7), D('nat_blossom_v01', -70, 13.5, 1, 0, 0.55), D('nat_blossom_v01', -61.5, 15.5, 2, 0, 0.5), D('yard_garden_lamp_v01', -64, 18.5, 0, 0, 1),
+  D('city_kiosk_food_v01', 67, 20, -Math.PI / 2, 0, 0.8), D('city_vending_robot_v01', 66.5, 15.5, -1.2, 0, 1.0), D('yard_bench_v01', 62, 18, 1.4, 0, 0.7), D('yard_bench_v01', 62.5, 22.5, 1.8, 0, 0.7), D('city_streetlamp_v01', 63.5, 13.5, 0, 0, 1),
   D('city_tower_terrace_v01', -52, 28, 0.2, 0, 0.55), D('city_dome_mall_v01', 52, 27, -1.4, 0, 0.6), D('city_tower_glass_v01', -52, -26, 0.4, 0, 0.65), D('city_tower_twist_v01', 52, -27, 0, 0, 0.82),
 ];
 const city = makeRegion({
@@ -367,7 +371,8 @@ const city = makeRegion({
     P(2.8, [-36, 42], [-36, 14], [-36, -40]), P(2.8, [36, 42], [36, 14], [36, -40]), P(2.4, [-36, 14], [-46, 10]), P(2.4, [36, 14], [44, 10]),
   ],
   hills: (x, z, h) => Math.max(0.3, 0.5 + (h - 0.35) * 0.12 + 1.2 * gauss(Math.hypot(x, z + 60), 14)),      // a city is flat
-  decor: CITY_DECOR, towers: TOWERS, towerModels: new Set(['-52,28', '52,27', '-52,-26', '52,-27', '-19,2', '-46,-2']), solarModel: true, keepClear: clearOf(CITY_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: -12, r: 8 }, { x: 0, z: 46, r: 12 }]),
+  decor: CITY_DECOR, clump: true, plazas: [{ x: -44, z: 0, r: 7, tone: 'tech' }, { x: 50, z: 4, r: 7, tone: 'tech' }], lateSolids: [{ x: -67, z: 17, r: 1.1 }, { x: -63, z: 22, r: 1.1 }, { x: -68.5, z: 22, r: 0.8 }, { x: -70, z: 13.5, r: 0.6 }, { x: -61.5, z: 15.5, r: 0.6 }, { x: 67, z: 20, r: 1.6 }, { x: 66.5, z: 15.5, r: 0.7 }, { x: 63.5, z: 13.5, r: 0.3 }],      // (16/12, Gói 3 C1, C4, C6)
+  towers: TOWERS, towerModels: new Set(['-52,28', '52,27', '-52,-26', '52,-27', '-19,2', '-46,-2']), solarModel: true, keepClear: clearOf(CITY_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: -12, r: 8 }, { x: 0, z: 46, r: 12 }]),
   kiosks: [[9, 46, 0], [-8, 48, 0.2]],      // (29/11) the shop counters: futuristic kiosks, not the village's market stalls
   solids: [...solidsOf(CITY_DECOR), ...blocks(TOWERS.map(([x, z, w, d]) => [x, z, Math.max(w, d) * 0.62])), ...blocks([[0, -12, 4.2], [9, 46, 1.8], [-8, 48, 1.8]])],
   scatter: [],
@@ -384,6 +389,9 @@ const DREAM_DECOR = [
   D('dream_house_teapot_v01', -34, 2, 1.5, 0), D('dream_house_moon_v01', -28, -22, 0.8, 0), D('dream_stall_lanterns_v01', -8, 48, 0.2, 0), D('dream_house_candy_v01', 29, 20, -2.2, 0), D('dream_house_candy_v01', 23, -22, -0.9, 0),      // (06/12) Tripo J2, J3, J5 where the code drew a teapot, a moon house and the star kiosk (their solids stay in `solids` below) D('ev_candy_bucket_v01', -16, -22, 1, 1.0, 3.5), D('ev_ghost_friendly_v01', -12, 44, 0.8, 0.5),
   D('nat_blossom_v01', 30, 50, 0, 0.6), D('nat_blossom_v01', -30, 50, 1, 0.6), D('nat_blossom_v01', 52, 10, 2, 0.6), D('nat_blossom_v01', -52, 10, 3, 0.6), D('nat_autumn_v01', 34, -42, 0.3, 0.6), D('nat_autumn_v01', -34, -42, 1.3, 0.6),
   D('yard_bench_v01', 6, 4, -1.2, 0.7), D('yard_bench_v01', -6, 4, 1.2, 0.7),
+  // (16/12, Gói 3 C4) two small stops in the empty west and north-east: a lantern picnic and a sweet garden with a sweets stall (solids in lateSolids)
+  D('dream_stall_lanterns_v01', -66, 8, 1.4, 0, 0.8), D('yard_bench_v01', -62, 13, 2.4, 0, 0.7), D('yard_bench_v01', -61, 5, 0.6, 0, 0.7), D('nat_blossom_v01', -69, 14, 1, 0, 0.55), D('ev_gift_box_v01', -63, 9.5, 0.4, 0, 2.4), D('ev_candy_bucket_v01', -60.5, 9, 1, 0, 2.4), D('ev_lantern_star_v01', -59, 12, 0, 0, 0.9),
+  D('ev_peach_blossom_v01', 30, 66, 0.5, 0, 2.6), D('ev_peach_blossom_v01', 22, 70, 2, 0, 2.3), D('yard_bench_v01', 26, 64, -0.3, 0, 0.7), D('dream_stall_sweets_v01', 31, 61.5, -2.4, 0, 0.9), D('ev_candy_bucket_v01', 20.5, 66, 2.2, 0, 2.4), D('ev_lantern_star_v01', 25, 68.5, 0, 0, 0.9),
   D('dream_moon_bridge_v01', S1[0] - 5, S1[1] - 4, 0.6, 0), D('dream_pillow_bed_v01', S4[0] - 6, S4[1] - 6, -0.8, 0),      // (14/12) Tripo đợt 3 (docs/YEU_CAU_MO_HINH_TRIPO_DOT3.md): M4 castle, M3 Moon Bridge (the code torus before), M23 bed in the Pillow Garden (solids in lateSolids)
 ];
 const seg = (a, b, w = 2.6) => P(w, a, [+((a[0] + b[0]) / 2).toFixed(1), +((a[1] + b[1]) / 2).toFixed(1)], b);
@@ -392,7 +400,8 @@ const seg = (a, b, w = 2.6) => P(w, a, [+((a[0] + b[0]) / 2).toFixed(1), +((a[1]
 const DREAM_HOUSES = [[26, 8, -1.6, 'mushroom'], [-34, 2, 1.5, 'teapot'], [29, 20, -2.2, 'candy'], [-28, -22, 0.8, 'moon'], [23, -22, -0.9, 'candy'], [-34, 17, 1.9, 'mushroom']];
 const dream = makeRegion({
   name: 'dream', title: 'Dream Kingdom', land: true, size: 200, playRadius: 82, seed: 20261205, trees: 0, rocks: 14, roughness: 0.2, ...DRY, rolling: 2.2,
-  palette: { a: 0xc6b6f0, b: 0xe0d2fa, far: 0xf4ecff, path: 0xfff0c2, dirt: 0xeedca8, sand: 0xfaf2ff, rock: 0xd8ccf4, rockL: 0xffffff }, flora: 'none', noFar: true, clouds: true, hour: 18.25,
+  palette: { a: 0xc6b6f0, b: 0xe0d2fa, far: 0xf4ecff, path: 0xfff0c2, dirt: 0xeedca8, sand: 0xfaf2ff, rock: 0xd8ccf4, rockL: 0xffffff }, flora: 'none', noFar: true, clouds: true, hour: 16.75,      // (16/12, Gói 3 D1) a golden late afternoon (18.25 before: dusk, "dark and sad" in the review); the stars and the moon are drawn bright anyway
+ 
   landmarks: [
     { id: 'gate', en: 'dream gate', vi: 'cổng mộng mơ', label: 'Dream Gate', x: 0, z: 52, spot: [0, 48] },
     { id: 'fountain', en: 'star fountain', vi: 'đài phun nước ngôi sao', label: 'Star Fountain', x: 0, z: 0, spot: [0, 7] },
@@ -411,7 +420,8 @@ const dream = makeRegion({
     h = 0.6 + (h - 0.35) * 0.3 + 0.8 * Math.max(0, Math.sin(d * 0.14 + 1)) * smooth(52, 70, d) + 1.6 * gauss(Math.hypot(x, z + 62), 13);
     return Math.max(0.25, h);
   },
-  decor: DREAM_DECOR, keepClear: clearOf(DREAM_DECOR, [{ x: 0, z: -60, r: 13 }, { x: 0, z: 0, r: 7 }, { x: 0, z: 46, r: 12 }]), kiosks: [[9, 46, 0, 'cupcake']], cottages: DREAM_HOUSES.filter((h) => h[3] === 'mushroom'), rockTint: 0xeadcff, lateSolids: [{ x: -3.9, z: 52, r: 0.7 }, { x: 3.9, z: 52, r: 0.7 }, { x: S4[0] - 6, z: S4[1] - 6, r: 2.5 }, { x: S1[0] - 1.3, z: S1[1] - 6.5, r: 1.4 }, { x: S1[0] - 8.7, z: S1[1] - 1.5, r: 1.4 }],      // (05/12) pastel rocks; the candy arch's two posts
+  decor: DREAM_DECOR, clump: true, plazas: [{ x: S1[0], z: S1[1], r: 6, tone: 'candy' }, { x: S4[0], z: S4[1], r: 6, tone: 'candy' }],      // (16/12, Gói 3 C1, C4, C6)
+  keepClear: clearOf(DREAM_DECOR, [{ x: 0, z: -60, r: 13 }, { x: 0, z: 0, r: 7 }, { x: 0, z: 46, r: 12 }]), kiosks: [[9, 46, 0, 'cupcake']], cottages: DREAM_HOUSES.filter((h) => h[3] === 'mushroom'), rockTint: 0xeadcff, lateSolids: [{ x: -3.9, z: 52, r: 0.7 }, { x: 3.9, z: 52, r: 0.7 }, { x: -66, z: 8, r: 1.6 }, { x: -69, z: 14, r: 0.6 }, { x: -63, z: 9.5, r: 0.6 }, { x: -60.5, z: 9, r: 0.5 }, { x: 30, z: 66, r: 0.7 }, { x: 22, z: 70, r: 0.7 }, { x: 31, z: 61.5, r: 1.5 }, { x: 20.5, z: 66, r: 0.6 }, { x: S4[0] - 6, z: S4[1] - 6, r: 2.5 }, { x: S1[0] - 1.3, z: S1[1] - 6.5, r: 1.4 }, { x: S1[0] - 8.7, z: S1[1] - 1.5, r: 1.4 }],      // (05/12) pastel rocks; the candy arch's two posts
   solids: [...blocks([[9, 46, 1.8], [-8, 48, 1.8], ...DREAM_HOUSES.map(([x, z]) => [x, z, 3.2])]), ...solidsOf(DREAM_DECOR), ...blocks([[0, 0, 2.6]])],
   scatter: [['ev_lantern_star_v01', 26, 1], ['ev_gift_box_v01', 16, 1.8], ['ev_candy_bucket_v01', 12, 1.8]],
 });
@@ -444,11 +454,11 @@ export const LAND = {
   volcano: { no: 9, from: 'fairy', vi: 'Thung lũng Núi Lửa', keeper: [-6, 42, 2.4], merchant: [10, 38.4, 0], shopAt: [10, 41], board: { x: 10, z: 54 }, boss: { x: 0, z: -58 }, arrive: [0, 56],
     chests: [[30.2, 32.2], [-35, 54], [-50, -21.5], [57.5, -8], [5.6, -42]], spots: [[0, 50], [0, 40], [-5, 30], [0, 19], [-2, 5], [-1, -9], [5, -23], [0, -34], [-26, -10], [28, -4]], safe: [[0, 56, 9], [2, 44, 12]] },
   crystal: { no: 10, from: 'volcano', vi: 'Hang Tinh Thể', keeper: [-5, 40, 2.6], merchant: [10, 38.4, 0], shopAt: [10, 41], board: { x: 9, z: 54 }, boss: { x: 0, z: -58 }, arrive: [0, 56],
-    chests: [[-18, 45], [17, 47], [40, 30], [-40, 32], [40, -18]], spots: [[0, 50], [0, 34], [0, 21], [15, 4], [-15, 4], [0, -11], [34, 4], [-34, 4], [0, -26], [0, -38]], safe: [[0, 56, 9], [2, 42, 12]] },
+    chests: [[-18, 45], [44.2, -28.6], [-43.3, -24.7], [-65.8, 6], [65.8, 4]], spots: [[0, 50], [0, 34], [0, 21], [15, 4], [-15, 4], [0, -11], [34, 4], [-34, 4], [0, -26], [0, -38]], safe: [[0, 56, 9], [2, 42, 12]] },
   city: { no: 11, from: 'crystal', vi: 'Thành phố Tương Lai', keeper: [-5, 44, 2.6], merchant: [9, 46.4, 0], shopAt: [9, 49], board: { x: -10, z: 56 }, boss: { x: 0, z: -58 }, arrive: [0, 56],
-    chests: [[-39, 33], [39, 33], [-46, 10], [44, 10], [40, -35]], spots: [[0, 50], [0, 34], [0, 24], [-24, 14], [24, 14], [0, 1], [-36, -12], [36, -12], [0, -30], [0, -44]], safe: [[0, 56, 9], [0, 46, 12]] },
+    chests: [[39, 33], [-23.4, -5.6], [-52, 1.5], [57.4, 3.4], [26, -19.5]], spots: [[0, 50], [0, 34], [0, 24], [-24, 14], [24, 14], [0, 1], [-36, -12], [36, -12], [0, -30], [0, -44]], safe: [[0, 56, 9], [0, 46, 12]] },
   dream: { no: 12, from: 'city', vi: 'Vương quốc Mộng Mơ', keeper: [-5, 44, 2.6], merchant: [9, 46.4, 0], shopAt: [9, 49], board: { x: -10, z: 56 }, boss: { x: 0, z: -60 }, arrive: [0, 56],
-    chests: [[S2[0], S2[1] + 4], [S3[0], S3[1] + 4], [S1[0] + 4, S1[1] + 1], [S4[0] - 4, S4[1] + 1], [0, -38]], spots: [[0, 48], [0, 30], [0, 16], [0, 7], [-14, 18], [14, 18], [-22, -7], [22, -7], [-9, -18], [9, -18]], safe: [[0, 56, 9], [0, 46, 12]] },
+    chests: [[S2[0], S2[1] + 4], [-48.5, -11.4], [49.1, -12.8], [26.4, 14.6], [2.1, -3.6]], spots: [[0, 48], [0, 30], [0, 16], [0, 7], [-14, 18], [14, 18], [-22, -7], [22, -7], [-9, -18], [9, -18]], safe: [[0, 56, 9], [0, 46, 12]] },
 };
 export const LAND_IDS = Object.keys(LAND);
 export const isLand = (name) => !!LAND[name];

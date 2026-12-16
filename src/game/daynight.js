@@ -14,7 +14,7 @@ const SKY = { day: C(0xbfe4ff), dusk: C(0xf0a070), night: C(0x1a2a55) };
 
 export class DayNight {
   /** parts: { scene, sky (Mesh with uniforms uSun uNight uMoon), sun, rim, hemi, sunDir (the Vector3 the game uses for shadows and rays) } */
-  constructor(parts) { this.p = parts; this.force = null; this.t = 0; this.glow = []; this.last = -1; this.cur = null; }
+  constructor(parts) { this.p = parts; this.force = null; this.lift = null; this.t = 0; this.glow = []; this.last = -1; this.cur = null; }
   /** Finds the glowing materials (windows, lamps) once a region is built; their strength follows the dark. */
   scan(root) {
     const seen = new Set(); this.glow = [];
@@ -34,6 +34,9 @@ export class DayNight {
     scene.fog.color.copy(SKY.day).lerp(SKY.dusk, ph.warm * 0.7).lerp(SKY.night, n);
     scene.environmentIntensity = mix(0.12, 0.22, d);
     if (sky.material.uniforms.uNight) { sky.material.uniforms.uNight.value = n; sky.material.uniforms.uWarm.value = ph.warm; sky.material.uniforms.uSun.value.copy(ph.sun); sky.material.uniforms.uMoon.value.copy(ph.moon); }
+    // (16/12, Gói 3 D1) a land can lift its light (the Crystal Cave is always night, and it was the darkest place of the game): brighter
+    // sky light, a paler ground colour, a brighter moon; `lift` comes from the region (core/regions/lands.js) in main.js enterRegion
+    const lf = this.lift; if (lf) { hemi.intensity *= lf.k; sun.intensity *= lf.sun || lf.k; if (lf.sky) hemi.color.lerp(C(lf.sky), 0.6); if (lf.ground) hemi.groundColor.lerp(C(lf.ground), 0.7); if (lf.fog) scene.fog.color.lerp(C(lf.fog), 0.6); }
     // windows and lamps come on in the dark
     const k = mix(0.45, 1.15, ph.lamps); for (const g of this.glow) g.m.emissiveIntensity = g.base * k;      // (29/11) "the lights in the houses are too bright outside at night": a soft glow
   }
