@@ -1170,14 +1170,14 @@ test('world (24/11): ten maps, roads between them, what a road needs, portals an
 });
 
 test('outer ring cottages (harbour, forest): on dry land, apart from each other, solid, and the race places stay reachable', async () => {
-  const { OUTER, housesOf } = await import('../src/core/regions/outer.js'); const SITES = { harbor: [-65, 40], forest: [-81, 20] };
+  const { OUTER, TOWN, housesOf } = await import('../src/core/regions/outer.js'); const SITES = { harbor: [-65, 40], forest: [-81, 20] };
   for (const name of Object.keys(OUTER)) { const list = housesOf(name);      // (30/11) with the harbour town houses
     const R = L.REGIONS[name]; assert.ok(list.length >= 8, name + ' has its new cottages');
     list.forEach((b, i) => {
       assert.ok(!R.inWater(b.x, b.z) && R.groundHeight(b.x, b.z) > 0.2, `${name} cottage ${i} is on dry land`);
       assert.ok(Math.hypot(b.x, b.z) < R.PLAY_RADIUS, `${name} cottage ${i} is inside the play radius`);
       assert.ok(!R.walkable(b.x, b.z, 0.3), `${name} cottage ${i} is solid`);
-      for (const o of list.slice(i + 1)) assert.ok(Math.hypot(b.x - o.x, b.z - o.z) > 12, `${name} cottages ${i} apart`);
+      for (const o of list.slice(i + 1)) { const street = (TOWN[name] || []).includes(b) || (TOWN[name] || []).includes(o); assert.ok(Math.hypot(b.x - o.x, b.z - o.z) > (street ? 8 : 12), `${name} cottages ${i} apart`); }      // (16/12, C5) the town houses stand in streets, 9 m apart (a ring cottage can close a street); two ring cottages keep 12 m
       { const s = { x: SITES[name][0], z: SITES[name][1] }; assert.ok(Math.hypot(b.x - s.x, b.z - s.z) > 9, `${name} cottage ${i} is not on a mini game place`); }
     });
   }

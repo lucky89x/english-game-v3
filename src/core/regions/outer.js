@@ -9,8 +9,12 @@ export const OUTER = {
 };
 // (30/11) "harbour houses are too sparse": ten more along the new lanes of the harbour town, doors facing the nearest road (found by a probe like the ring's).
 export const TOWN = {
-  harbor: [[-22, -16, -0.59], [-40, -6, 0.2], [-22, 22, -2.16], [-44, -18, 2.55], [-34, -28, -0.59], [-20, -32, -0.49], [-32, 30, -2.16], [-52, -28, 1.57], [-40, 40, -2.26], [-52, 44, -2.55]]
-    .map(([x, z, yaw], i) => (i === 4 ? { file: 'harbor_fish_shop_v02', x, z, yaw, r: 3.3, scale: 1.1 } : i === 7 ? { file: 'harbor_hut_v02', x, z, yaw, r: 3.3, scale: 1 } : { file: i % 2 ? 'harbor_house_yellow_v02' : 'harbor_house_blue_v02', x, z, yaw, r: 3.3, scale: 0.95 })),      // (06/12, turn 111) Tripo H1-H4: seaside town houses (the village's cottages before)
+  // (16/12, C5 "nhà rải lỏng, không thành dãy phố") the town houses stand in two streets now, both sides of each lane, 7.5-8 m from its
+  // middle and 9 m apart: the north-west lane to the hills ([-24, -8] → [-44, -28]) and the south-west lane to the Coast Race
+  // ([-24, 14] → [-56, 38]); the stilt hut keeps its place. Doors face the lane (roadYaw). [x, z, kind]: b blue, y yellow, f fish shop, h hut
+  harbor: [[-27.2, -21.8, 'b'], [-34.3, -28.9, 'f'], [-37.8, -11.2, 'y'], [-44.9, -18.3, 'b'], [-52, -28, 'h'],
+    [-21.8, 22.7, 'y'], [-28.7, 28.5, 'b'], [-34.9, 34.2, 'y'], [-44.2, 41.9, 'b'], [-52.5, 45.2, 'y'], [-39.1, 16.4, 'b'], [-46.2, 22.9, 'y']]
+    .map(([x, z, k]) => (k === 'f' ? { file: 'harbor_fish_shop_v02', x, z, yaw: 0, r: 3.3, scale: 1.1 } : k === 'h' ? { file: 'harbor_hut_v02', x, z, yaw: 1.57, r: 3.3, scale: 1 } : { file: k === 'y' ? 'harbor_house_yellow_v02' : 'harbor_house_blue_v02', x, z, yaw: 0, r: 3.3, scale: 0.95 })),
 };
 /** Every house of a map (ring and town). */
 export const housesOf = (name) => [...(OUTER[name] || []), ...(TOWN[name] || [])];

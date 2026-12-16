@@ -214,7 +214,7 @@ Em xếp theo **chỗ hai bé đang chơi**: ba vùng đầu trước, vùng 4�
 | C5 | Bảng mục 5: Làng, Cảng | Làng: Đồng Hoang và bãi cỏ tây, nam thêm vài cụm (bụi, đá, hàng rào cũ) có chủ ý. Cảng: xoay nhà thành hai dãy phố nhìn ra đường |
 | E1 | 7 Nhãn cấp quái, biển bãi quái nhỏ | Tăng cỡ chữ khoảng 30 % |
 
-*Gói 1 đã làm (lượt 119)*: A2 máy đọc cả câu ví dụ, bé chọn từ (khi bật giọng đọc); sửa luôn lỗi cũ: câu hỏi nghe bị đọc đè lên từ cần nghe. A3 câu ngữ pháp cuối của cổng Cú Mèo là câu xếp; khiên trùm vùng 4–12 có khiên xếp câu; lớp 6 Unit 1, 12 đủ 20 câu. D3 nhà Blender dịu màu (mái Hội trường độ rực 0,68 → 0,57). D4 tán cây nhường máy quay trong 70 % quãng đường tới bé; thêm cây cổ thụ, nấm khổng lồ, sạp chợ. C5 9 lùm cây có chủ ý ở Làng; nhà Cảng quay cửa ra đường (nhà vàng Tripo có cửa ở hông: đã tính riêng). E1 nhãn quái, biển bãi to hơn 30 %. *Còn dở*: Cảng mới XOAY nhà ra đường, chưa DỜI nhà thành hai dãy phố (dời nhà đụng tới vật cản và cây, để chung với Gói 3).
+*Gói 1 đã làm (lượt 119)*: A2 máy đọc cả câu ví dụ, bé chọn từ (khi bật giọng đọc); sửa luôn lỗi cũ: câu hỏi nghe bị đọc đè lên từ cần nghe. A3 câu ngữ pháp cuối của cổng Cú Mèo là câu xếp; khiên trùm vùng 4–12 có khiên xếp câu; lớp 6 Unit 1, 12 đủ 20 câu. D3 nhà Blender dịu màu (mái Hội trường độ rực 0,68 → 0,57). D4 tán cây nhường máy quay trong 70 % quãng đường tới bé; thêm cây cổ thụ, nấm khổng lồ, sạp chợ. C5 9 lùm cây có chủ ý ở Làng; nhà Cảng quay cửa ra đường (nhà vàng Tripo có cửa ở hông: đã tính riêng). E1 nhãn quái, biển bãi to hơn 30 %. *Còn dở*: Cảng mới XOAY nhà ra đường, chưa DỜI nhà thành hai dãy phố (dời nhà đụng tới vật cản và cây, để chung với Gói 3). **(16/12, lượt 123)** C5 Cảng làm nốt: 12 nhà phố dời thành hai dãy hai bên lối tây bắc và lối tây nam.
 
 **Gói 2. Khi anh gửi mô hình Tripo đợt 3** · **14/12, máy anh (lượt 116): 36 mô hình đã tạo và đặt vào game (D5, B2 xong); CÒN C6** (nền, bậc, lý do tới của từng địa danh mới)
 
@@ -224,7 +224,7 @@ Em xếp theo **chỗ hai bé đang chơi**: ba vùng đầu trước, vùng 4�
 | C6 | 5(b) Địa danh thiếu nền | Lúc đặt mỗi mô hình: thêm sân lát hoặc bậc, một vật phụ, một lý do tới |
 | B2 | 4 Tên quái không khớp hình | Thay hình 12 quái đang mượn (nhóm N); con nào chưa có hình thì giữ tên, không đổi (bảng săn và bản lưu dùng tên) |
 
-**Gói 3. Chín vùng sau, làm theo cụm ba vùng (4–6, rồi 7–9, rồi 10–12); mỗi cụm một đến hai lượt** · **14/12 (lượt 120): cụm vùng 4–6 đã làm B1, B3, C1, C2 (Di tích), C6 (nền dưới địa danh xa)**; còn: C4 lấp chỗ trống Sa mạc, D1/C3 không áp cho cụm này; **cụm 7–9 làm ở lượt 121** (B1, B3, C1, C2 Đảo Tiên, C3 Trời và Đảo Tiên, D1 Trời, C6); **cụm 10–12 làm ở lượt 122** (B1, B3, C1, C3 Mộng Mơ, C4 Thành phố và Mộng Mơ, D1 Hang và Mộng Mơ, C6); còn: C4 Sa mạc, Trời
+**Gói 3. Chín vùng sau, làm theo cụm ba vùng (4–6, rồi 7–9, rồi 10–12); mỗi cụm một đến hai lượt** · **14/12 (lượt 120): cụm vùng 4–6 đã làm B1, B3, C1, C2 (Di tích), C6 (nền dưới địa danh xa)**; còn: C4 lấp chỗ trống Sa mạc, D1/C3 không áp cho cụm này; **cụm 7–9 làm ở lượt 121** (B1, B3, C1, C2 Đảo Tiên, C3 Trời và Đảo Tiên, D1 Trời, C6); **cụm 10–12 làm ở lượt 122** (B1, B3, C1, C3 Mộng Mơ, C4 Thành phố và Mộng Mơ, D1 Hang và Mộng Mơ, C6); C4 Sa mạc và Trời làm ở lượt 123; **Gói 3 xong**
 
 | Mã | Vấn đề | Đề xuất sửa |
 |---|---|---|

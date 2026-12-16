@@ -26,6 +26,11 @@ const DESERT_DECOR = [
   // (06/12, turn 109) Tripo G1-G3: the pyramids (solid circles come from PYRAMIDS below) and the sphinx (solid from lateSolids, so the seeded rocks stay put)
   D('desert_pyramid_big_v01', -25, -43, 0, 0), D('desert_pyramid_big_v01', 23, -67, 0.4, 0, 0.94), D('desert_pyramid_small_v01', -49, -52, 0.8, 0), D('desert_sphinx_v01', 11, -13, -Math.PI / 2, 0),
   D('map3_lantern_pole_v01', -3, 40, 0, 0.3), D('map3_lantern_pole_v01', 3, 12, 0, 0.3), D('map3_lantern_pole_v01', -3, -20, 0, 0.3), D('map3_sandstorm_post_v01', 3, -34, 0, 0.4),
+  // (16/12, Gói 3 C4) two small stops in the empty desert (solids in lateSolids so the seeded rocks keep their places): the dig camp of
+  // the archaeologists between the pyramids (a fossil in the trench, two tents, a fire, crates) and a caravan's rest in the north-west
+  D('vil_tent_v01', -26, -69, 0.6, 0, 1), D('vil_tent_v01', -19.5, -71, -0.3, 0, 0.9), D('vil_campfire_logs_v01', -22, -65.5, 0, 0, 0.5), D('map3_crate_sack_v01', -27.5, -64.5, 1.1, 0, 1), D('map3_crate_sack_v01', -16.5, -67, 2.2, 0, 1),
+  D('ev_dig_spot_v01', -18, -61.5, 0.3, 0, 1.2), D('ev_dig_spot_v01', -24, -60.5, 1.4, 0, 1.1), D('map3_skeleton_v01', -21, -59, 0.4, 0, 2.2), D('map3_signpost_v01', -15, -63, -1.2, 0, 1),
+  D('desert_camel_v01', -23.5, 59.5, 1.2, 0, 1.1), D('desert_camel_v01', -25, 55.5, 0.7, 0, 1), D('desert_palm_v01', -27, 65, 0.5, 0, 0.8), D('map3_palm_date_a_v01', -35, 64.5, 1.5, 0, 0.8), D('map3_carpet_v01', -28, 60, 0.3, 0, 1.2), D('map3_crate_sack_v01', -25.5, 62, 0.4, 0, 1), D('map3_lantern_pole_v01', -31, 57, 0, 0, 1),
 ];
 /** (29/11) The pyramids of the open desert south of the town (06/12: Tripo models in DESERT_DECOR; this list keeps their ground clear and solid): [x, z, half width, height].
  *  Places checked free of roads, hunting grounds, chests and the boss; (11, -13) is kept for the sphinx (Tripo G3). */
@@ -56,7 +61,7 @@ const desert = makeRegion({
     return Math.max(0.2, h);
   },
   decor: DESERT_DECOR, clump: true, plazas: [{ x: -15, z: 15, r: 8.6, tone: 'sand' }, { x: 46, z: -6, r: 2.3, tone: 'sand' }, { x: -47, z: -12, r: 5.2, tone: 'sand' }],      // (14/12, Gói 3 C1, C6)
-  lateSolids: [{ x: 11, z: -13, r: 4.2 }, { x: 46, z: -6, r: 1.5 }], keepClear: clearOf(DESERT_DECOR, [{ x: 0, z: -60, r: 12 }, ...PYRAMIDS.map(([x, z, r]) => ({ x, z, r: r + 2 }))]), solids: [...solidsOf(DESERT_DECOR), ...PYRAMIDS.map(([x, z, r]) => ({ x, z, r: r * 0.92 }))],
+  lateSolids: [{ x: 11, z: -13, r: 4.2 }, { x: 46, z: -6, r: 1.5 }, { x: -26, z: -69, r: 1.8 }, { x: -19.5, z: -71, r: 1.6 }, { x: -27.5, z: -64.5, r: 0.8 }, { x: -16.5, z: -67, r: 0.8 }, { x: -15, z: -63, r: 0.3 }, { x: -23.5, z: 59.5, r: 1.1 }, { x: -25, z: 55.5, r: 1.1 }, { x: -27, z: 65, r: 0.6 }, { x: -35, z: 64.5, r: 0.6 }, { x: -25.5, z: 62, r: 0.8 }, { x: -31, z: 57, r: 0.2 }], keepClear: clearOf(DESERT_DECOR, [{ x: 0, z: -60, r: 12 }, ...PYRAMIDS.map(([x, z, r]) => ({ x, z, r: r + 2 }))]), solids: [...solidsOf(DESERT_DECOR), ...PYRAMIDS.map(([x, z, r]) => ({ x, z, r: r * 0.92 }))],
   scatter: [['map3_cactus_a_v01', 46, 1.2], ['map3_cactus_b_v01', 46, 1.2], ['map3_cactus_flower_v01', 34, 1.3], ['map3_dry_bush_v01', 70, 1.3], ['map3_dune_rock_a_v01', 30, 1.2], ['map3_dune_rock_b_v01', 16, 1.1], ['map3_dune_rock_c_v01', 8, 1]],
 });
 
@@ -169,6 +174,10 @@ const SKY_DECOR = [
   D('nat_blossom_v01', 46, -18, 0.9, 0.6), D('nat_blossom_v01', -46, -18, 2.2, 0.6), D('nat_autumn_v01', 24, -40, 0.3, 0.6), D('nat_autumn_v01', -24, -40, 1.3, 0.6),
   D('ev_lantern_star_v01', -28, -32, 0, 0.3), D('ev_lantern_star_v01', -32, -36, 1, 0.3), D('ev_lantern_star_v01', -25, -38, 2, 0.3), D('ev_lantern_star_v01', -34, -30, 3, 0.3), D('ev_lantern_star_v01', -30, -41, 1.5, 0.3),
   D('map3_obelisk_v01', 30, -34, 0, 0.8, 1.6), D('ev_lantern_star_v01', -3, 56, 0, 0.3), D('ev_lantern_star_v01', 3, 40, 0, 0.3), D('ev_lantern_star_v01', -3, -24, 0, 0.3), D('ev_ghost_friendly_v01', 36, 42, -0.8, 0.5),
+  // (16/12, Gói 3 C4) two small stops in the empty sky island (solids in lateSolids): a windmill garden in the south-east, a picnic and
+  // a kite stall in the north-east
+  D('vil_windmill_v01', 33, -66, -0.6, 0, 0.8), D('nat_blossom_v01', 25, -67, 1, 0, 0.45), D('nat_blossom_v01', 37, -59, 2, 0, 0.4), D('yard_bench_v01', 28, -60, 2.6, 0, 0.7), D('yard_bench_v01', 33.5, -60.5, -2.8, 0, 0.7), D('ev_lantern_star_v01', 26, -62, 0, 0, 0.9),
+  D('map3_carpet_v01', 30, 60, 0.4, 0, 1.4), D('yard_bench_v01', 34, 62.5, -2.2, 0, 0.7), D('vil_stall_market_v01', 26, 64, 0.6, 0, 0.9), D('ev_lantern_star_v01', 33, 57, 0, 0, 0.9), D('ev_lantern_star_v01', 27, 57.5, 1, 0, 0.9), D('nat_blossom_v01', 35, 66, 0.5, 0, 0.45),
 ];
 const sky = makeRegion({
   name: 'sky', title: 'Sky Kingdom', land: true, size: 200, playRadius: 82, seed: 20261129, trees: 0, rocks: 18, roughness: 0.25, ...DRY,
@@ -196,7 +205,7 @@ const sky = makeRegion({
     return Math.max(0.25, h);
   },
   decor: SKY_DECOR, clump: true, plazas: [{ x: 44, z: 10, r: 6, tone: 'skygold' }, { x: -44, z: 6, r: 6, tone: 'skygold' }],      // (14/12, Gói 3 C1, C6)
-  lateSolids: [{ x: 44, z: 10, r: 3.8 }, { x: -28.5, z: -36, r: 2.6 }], keepClear: clearOf(SKY_DECOR, [{ x: 0, z: -58, r: 13 }]), solids: solidsOf(SKY_DECOR),
+  lateSolids: [{ x: 44, z: 10, r: 3.8 }, { x: -28.5, z: -36, r: 2.6 }, { x: 33, z: -66, r: 2.6 }, { x: 25, z: -67, r: 0.6 }, { x: 37, z: -59, r: 0.6 }, { x: 26, z: 64, r: 1.6 }, { x: 35, z: 66, r: 0.6 }], keepClear: clearOf(SKY_DECOR, [{ x: 0, z: -58, r: 13 }]), solids: solidsOf(SKY_DECOR),
   scatter: [['nat_rock_a_v01', 20, 1.2]],      // (05/12) no forest mushrooms in the sky
 });
 
