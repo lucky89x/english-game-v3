@@ -5,6 +5,12 @@
 // Each land has its own shape of roads so the four do not feel like one map: a town by an oasis with long caravan trails,
 // a winding valley road, a square of old streets, a ring road round a palace.
 import { makeRegion, P, smooth, gauss } from '../regionkit.js';
+import { ZONES } from '../grounds.js';
+/** (16/12, Gói 4 D6) 1 in open land, 0 near any of the places given ([x, z, r]: flat inside r, rising over the next 16 m): the landforms
+ *  (dunes, slopes, cliffs) grow only away from the hunting grounds, the landmarks and the camps, so nothing that stood flat tilts. */
+const openLand = (pts, w = 16) => (x, z) => { let k = 1; for (const [px, pz, r] of pts) { k *= smooth(r, r + w, Math.hypot(x - px, z - pz)); if (k <= 0) return 0; } return k; };
+/** The segment distance: how far (x, z) is from the line a → b. */
+const segDist = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
 
 const DRY = { riverX: () => 999, riverHalf: () => 0, riverStart: 9999, riverEnd: 9999, bridges: [], stonesZ: null };
 /** [file, x, z, rot, solid radius (0 = walk through), scale] */
@@ -35,6 +41,8 @@ const DESERT_DECOR = [
 /** (29/11) The pyramids of the open desert south of the town (06/12: Tripo models in DESERT_DECOR; this list keeps their ground clear and solid): [x, z, half width, height].
  *  Places checked free of roads, hunting grounds, chests and the boss; (11, -13) is kept for the sphinx (Tripo G3). */
 const PYRAMIDS = [[-25, -43, 9, 12], [23, -67, 8.5, 11], [-49, -52, 6.5, 8]];
+const DESERT_OPEN = openLand([...ZONES.desert.map((g) => [g.x, g.z, g.r + 4]), [12, 20, 10], [-15, 15, 12], [6.5, 31.5, 8], [0, -46, 12], [46, -6, 6], [-48, -12, 8], [33, 32, 8],
+  [-25, -43, 12], [23, -67, 11], [-49, -52, 9], [-22, -66, 8], [-28, 60, 8], [0, -60, 14], [0, 56, 10]], 9);      // sand slopes gently: 9 m from flat to full dune      // grounds, oasis, inn, bazaar, temple, obelisk, ruins, camp, the three pyramids, the dig, the caravan, the arena, the gate
 const desert = makeRegion({
   name: 'desert', title: 'Golden Desert', land: true, size: 200, playRadius: 82, seed: 20261126, trees: 0, rocks: 26, roughness: 0.3, ...DRY, rolling: 1.4,
   horizon: { peak: [0xd9b876, 0xe6c98a], cap: null, hill: [0xe2c88a, 0xd6b674], height: 0.45, width: 1.7 }, palette: { a: 0xe8d08c, b: 0xf2dea2, far: 0xdcbc74, path: 0xd0ac70, dirt: 0xc8a062, sand: 0xf4e4b4, rock: 0xc9a070, rockL: 0xdcb88a }, flora: 'none', sun: 1.1,
@@ -56,7 +64,9 @@ const desert = makeRegion({
   hills: (x, z, h) => {
     const town = smooth(22, 40, Math.hypot(x, z - 22)), road = smooth(2, 9, Math.abs(x)) * 0.6 + 0.4;
     const dune = Math.max(0, Math.sin(x * 0.12 + Math.sin(z * 0.06) * 1.6) * Math.cos(z * 0.1 - 0.4)) * 1.5 + Math.max(0, Math.sin((x - z) * 0.09 + 1.2)) * 0.8;
-    h = 0.45 + (h - 0.35) * 0.5 + dune * town * road;
+    const open = DESERT_OPEN(x, z);
+    h = 0.45 + (h - 0.35) * 0.5 + dune * town * road * (1 + 1.4 * open);      // (16/12, Gói 4 D6) the dunes of the open sand are 2.4 times as tall
+    h += 3 * Math.pow(Math.max(0, Math.sin(x * 0.075 + Math.sin(z * 0.045) * 1.8 + 0.6)), 1.6) * (0.6 + 0.4 * Math.sin(z * 0.05)) * open * town;      // and long ridges of sand, up to 3 m, cross the open desert
     h += 1.6 * gauss(Math.hypot(x, z + 58), 14);            // the temple stands on a rise
     return Math.max(0.2, h);
   },
@@ -74,6 +84,7 @@ const MOUNTAIN_DECOR = [
   D('nat_log_v01', 16, 30, 0.8, 0.7), D('vil_lamp_v01', -3, 40, 0, 0.3), D('vil_lamp_v01', 3, 12, 0, 0.3), D('vil_lamp_v01', 12, -18, 0, 0.3), D('vil_lamp_v01', -3, 52, 0, 0.3),
 ];
 const valley = (z) => 14 * Math.sin((z - 40) * 0.045);      // the road winds up the valley
+const MOUNTAIN_OPEN = openLand([...ZONES.mountain.map((g) => [g.x, g.z, g.r + 4]), [-12, 30, 10], [-26, -4, 12], [40, 8, 8], [-50, -30, 9], [4, -44, 10], [-2, 22, 6], [4, 30, 8], [0, 56, 12], [0, -60, 14]]);
 const mountain = makeRegion({
   name: 'mountain', title: 'Snowy Peaks', land: true, size: 200, playRadius: 82, seed: 20261127, trees: 240, rocks: 60, treeMix: [1, 1], roughness: 0.5, ...DRY, rolling: 3.0,
   horizon: { hill: [0xe8f0fa, 0xd6e2f2] }, palette: { a: 0xf2f6fc, b: 0xe0eaf6, far: 0xcfdcee, path: 0xbcc8d6, dirt: 0xaab6c4, sand: 0xdde6f0, rock: 0x8f98a8, rockL: 0xb6becb }, flora: 'none', snow: true,
@@ -96,6 +107,8 @@ const mountain = makeRegion({
     h = 0.5 + (h - 0.35) * 0.8;
     h += 2.6 * gauss(Math.hypot(x - 40, z - 8), 11) + 2.2 * gauss(Math.hypot(x + 50, z + 30), 12) + 1.8 * gauss(Math.hypot(x - 6, z + 60), 14);      // the watchtower knoll, the cave slope, the summit
     h -= 0.5 * gauss(Math.hypot(x + 26, z + 4), 9);      // the lake lies in a hollow
+    { const d = Math.hypot(x, z), a = Math.atan2(x, z), ridge = 0.55 + 0.3 * Math.sin(a * 5 + 1.3) + 0.15 * Math.sin(a * 13 + 0.4);      // (16/12, Gói 4 D6) slopes up to the snowy ridges round the land, a steep step (a cliff) near the rim
+      h += (5.5 * smooth(52, 74, d) + 3.5 * smooth(74, 80, d)) * ridge * MOUNTAIN_OPEN(x, z); }
     return Math.max(0.22, h);
   },
   decor: MOUNTAIN_DECOR, clump: true, plazas: [{ x: 40, z: 8, r: 5.2, tone: 'snowstone' }, { x: -50, z: -30, r: 6.4, tone: 'snowstone' }],      // (14/12, Gói 3 C1, C6)
@@ -260,6 +273,9 @@ const fairy = makeRegion({
 // ---------------------------------------------------------------- Map 9: Volcano Valley (Unit 9)
 const LAVA = [[-22, 38, 5], [26, 22, 6], [-30, -2, 7], [30, -16, 5.5], [-20, -36, 6], [48, 40, 6], [-52, 20, 5]];      // pools of lava: [x, z, r]
 /** (05/12, stage 5) clusters of basalt columns drawn in code (world/lands.js volcanoArt): [x, z, radius]; solid. Places checked free of roads, pools, grounds and people. */
+/** (16/12, Gói 4 D6) streams of lava from pool to pool (indices in LAVA), drawn by world/lands.js: only the two pairs whose line crosses
+ *  no road (found with pathDistance along the line); not solid: a crust with glowing cracks the child may step over. */
+const LAVA_STREAMS = [[1, 5], [2, 6]];
 const BASALT = [[30, 40, 2.6], [-28, 14, 2.4], [36, -30, 2.4], [-16, -46, 2.6], [-44, 8, 2.2], [22, 4, 2.0]];
 const VOLCANO_DECOR = [
   D('bld_village_forge', -13, 46, 1.4, 4.8), D('vil_tent_v01', 11, 48, -0.6, 2.2), D('vil_campfire_logs_v01', 4, 42, 0, 1.2, 0.8), D('for_stall_willow_v01', 10, 38, 0, 1.8),
@@ -288,10 +304,11 @@ const volcano = makeRegion({
   hills: (x, z, h) => {
     h = 0.5 + (h - 0.35) * 0.9 + 2.4 * gauss(Math.hypot(x + 44, z + 18), 10) + 2.0 * gauss(Math.hypot(x - 50, z + 6), 12) + 2.2 * gauss(Math.hypot(x, z + 62), 13);
     for (const [lx, lz, r] of LAVA) h -= 0.45 * gauss(Math.hypot(x - lx, z - lz), r);      // every pool lies in a dip
+    for (const [i, j] of LAVA_STREAMS) h -= 0.35 * gauss(segDist(x, z, LAVA[i], LAVA[j]), 1.6);      // (16/12, Gói 4 D6) the streams run in a channel
     return Math.max(0.2, h);
   },
   decor: VOLCANO_DECOR, clump: true, plazas: [{ x: -44, z: -18, r: 5.5, tone: 'basalt' }, { x: 50, z: -6, r: 6, tone: 'basalt' }],      // (14/12, Gói 3 C1, C6)
-  lava: LAVA, keepClear: clearOf(VOLCANO_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 3, z: 42, r: 13 }, ...LAVA.map(([x, z, r]) => ({ x, z, r: r + 2 }))]), solids: [...solidsOf(VOLCANO_DECOR), ...blocks(LAVA)], lateSolids: [...BASALT.map(([x, z, r]) => ({ x, z, r })), { x: -44, z: -18, r: 3.3 }], basalt: BASALT, rockTint: 0x2f2826,      // (05/12) dark basalt rocks, no green moss
+  lava: LAVA, lavaStreams: LAVA_STREAMS.map(([i, j]) => [LAVA[i], LAVA[j]]), keepClear: clearOf(VOLCANO_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 3, z: 42, r: 13 }, ...LAVA.map(([x, z, r]) => ({ x, z, r: r + 2 }))]), solids: [...solidsOf(VOLCANO_DECOR), ...blocks(LAVA)], lateSolids: [...BASALT.map(([x, z, r]) => ({ x, z, r })), { x: -44, z: -18, r: 3.3 }], basalt: BASALT, rockTint: 0x2f2826,      // (05/12) dark basalt rocks, no green moss
   scatter: [['nat_rock_a_v01', 70, 1.3], ['nat_rock_b_v01', 40, 1.2], ['map3_dune_rock_a_v01', 30, 1.3], ['map3_dune_rock_c_v01', 24, 1.2]],      // (05/12) no tree stumps or logs
 });
 
@@ -330,6 +347,7 @@ const crystal = makeRegion({
     h = 0.5 + (h - 0.35) * 0.9 + 2.2 * gauss(Math.hypot(x - 58, z - 4), 10) + 2.2 * gauss(Math.hypot(x + 58, z - 6), 10) + 1.8 * gauss(Math.hypot(x, z + 60), 13);
     h -= 0.5 * gauss(Math.hypot(x, z - 4), 9);      // the lake
     h += 5 * smooth(84, 98, d);                     // the walls of the cave rise round the rim
+    h += 9 * smooth(86, 97, d) * (0.7 + 0.3 * Math.sin(Math.atan2(x, z) * 9 + 0.7));      // (16/12, Gói 4 D6) and on, jagged, to 14 m: a cave, not a plain
     return Math.max(0.22, h);
   },
   decor: CRYSTAL_DECOR, clump: true, plazas: [{ x: 44, z: -20, r: 6, tone: 'cavestone' }, { x: -46, z: -18, r: 5.5, tone: 'cavestone' }],      // (16/12, Gói 3 C1, C6)

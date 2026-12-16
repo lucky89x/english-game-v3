@@ -100,7 +100,7 @@ export class UI {
    *  of every word given as a hint, say: what the loudspeaker button reads }. done(typed) gets the letters typed. Nothing skips it. */
   type(page, opts, done) { this.pages = [page]; this.onPick = null; this.onDone = null; this.busy = true; this.input = { kind: 'type', word: opts.word, open: opts.open || 0, say: opts.say || '', typed: '', done, back: 0 }; this.render(); }
   /** (13/12, turn 115) The child puts the pieces of a sentence in order. tiles: the pieces, mixed. done(picked) gets them in her order. */
-  build(page, tiles, done, answer) { this.pages = [page]; this.onPick = null; this.onDone = null; this.busy = true; this.input = { kind: 'build', tiles: tiles.map((t) => ({ t, used: false })), picked: [], say: '', done, answer }; this.render(); }      // answer: kept for the automatic tests only (never drawn)
+  build(page, tiles, done, answer, end = '') { this.pages = [page]; this.onPick = null; this.onDone = null; this.busy = true; this.input = { kind: 'build', tiles: tiles.map((t) => ({ t, used: false })), picked: [], say: '', done, answer, end }; this.render(); }      // answer: kept for the automatic tests only (never drawn)
   /** Wraps the words of a line that are in the grade's word list: tapping one shows its meaning and reads it. */
   marked(text) {
     const parts = String(text).split(/(\s+)/), out = [];
@@ -160,6 +160,7 @@ export class UI {
       el.querySelector('[data-k="enter"]').disabled = !inp.typed;
     } else {
       el.querySelector('.line').innerHTML = inp.picked.length ? inp.picked.map((i, n) => `<button data-p="${n}" title="Bấm để bỏ ra">${esc(inp.tiles[i].t)}</button>`).join('') : '<span class="ph">Bấm các mảnh bên dưới theo đúng thứ tự của câu…</span>';
+      if (inp.end && inp.picked.length) el.querySelector('.line').insertAdjacentHTML('beforeend', `<span class="end">${esc(inp.end)}</span>`);      // (16/12) the end mark is not a piece: it is shown after the line
       let n = 0; el.querySelector('.pile').innerHTML = inp.tiles.map((t, i) => (t.used ? `<button disabled class="used">${esc(t.t)}</button>` : `<button data-t="${i}"><small>${++n}</small> ${esc(t.t)}</button>`)).join('');
       el.querySelector('[data-k="enter"]').disabled = inp.picked.length < inp.tiles.length;
     }

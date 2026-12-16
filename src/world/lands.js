@@ -152,6 +152,19 @@ export async function landExtras(add, loadModel, shadowed) {
   }
   if (L.NAME === 'volcano') {
     for (const [x, z, r] of R.lava || []) add(pool(x, z, r - 0.6, 0xf03a00, { y: 0.22, opacity: 1, pulse: 1.4, glow: true, hot: 0xff9a18 }));
+    // (16/12, Gói 4 D6) streams of lava from pool to pool (core/regions/lands.js LAVA_STREAMS): a dark crust that follows the ground, a
+    // glowing core in its middle that wanders a little; not solid (no road crosses them)
+    for (const [[ax, az, ar], [bx, bz, br]] of R.lavaStreams || []) {
+      const len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len, nx = -uz, nz = ux, steps = Math.ceil(len / 0.8);
+      const strip = (w, lift) => { const pos = [], idx = [];
+        for (let k = 0; k <= steps; k++) { const t = ar * 0.6 / len + (k / steps) * (1 - (ar + br) * 0.6 / len), wob = Math.sin(t * 9 + ax) * 0.9, cx = ax + (bx - ax) * t + nx * wob, cz = az + (bz - az) * t + nz * wob, ww = w * (0.65 + 0.35 * Math.sin(t * 23 + w * 7) * Math.sin(t * 5.3));
+          for (const sd of [-1, 1]) { const x = cx + nx * ww * sd, z = cz + nz * ww * sd; pos.push(x, gy(x, z) + lift, z); }
+          if (k) { const o = (k - 1) * 2; idx.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); } }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
+      const crust = new THREE.Mesh(strip(1.0, 0.1), new THREE.MeshStandardMaterial({ color: 0x2e2420, roughness: 1, side: THREE.DoubleSide })); crust.receiveShadow = true; add(crust);
+      const core = new THREE.Mesh(strip(0.62, 0.16), new THREE.MeshBasicMaterial({ color: 0xff5a10, toneMapped: false, side: THREE.DoubleSide })), cm = core.material, base = new THREE.Color(0xff4a08), hot = new THREE.Color(0xffa020);
+      core.userData.update = (t) => { cm.color.copy(base).lerp(hot, 0.5 + 0.5 * Math.sin(t * 1.6 + ax)); }; add(core);
+    }
     volcanoArt(R, add, shadowed, free);      // (05/12, stage 5) crusts and glow round the pools, cracks, basalt columns, fire bowls
     // Fire Mountain behind the gate: a broken cone with a glowing mouth and rivers of lava down its side
     const cone = new THREE.Group(), rock = new THREE.MeshStandardMaterial({ color: 0x2c2626, roughness: 1, flatShading: true }), fire = new THREE.MeshBasicMaterial({ color: 0xff5a10, fog: false, toneMapped: false });
@@ -173,6 +186,10 @@ export async function landExtras(add, loadModel, shadowed) {
     for (const [col, parts] of byCol) { const m = merged(parts.map(flat), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.85, roughness: 0.25, flatShading: true })); add(m); }
     add(drift({ n: 320, color: 0xbfe8ff, size: 26, fall: -0.3, sway: 0.8, high: 10, opacity: 0.8 }));
     add(mine(R, gy, shadowed));
+    { // (16/12, Gói 4 D6) stalactites: dark rock hanging from the unseen roof over the outer cave (tips 18 m up or more, far above the camera)
+      const parts = [], sr = mulberry32(1612);
+      for (let k = 0; k < 70; k++) { const a = sr() * 6.283, d = 48 + sr() * 50, x = Math.sin(a) * d, z = Math.cos(a) * d, len = 8 + sr() * 14, top = 40 + sr() * 8, g = new THREE.ConeGeometry(1.2 + sr() * 2.2, len, 6); g.rotateX(Math.PI); parts.push(put(g.toNonIndexed(), x, top - len / 2, z, (sr() - 0.5) * 0.15, sr() * 3, 0)); }
+      const m = merged(parts.map(flat), new THREE.MeshStandardMaterial({ color: 0x2c2748, roughness: 1, flatShading: true, emissive: 0x1a1430, emissiveIntensity: 0.4 })); m.userData.far = true; add(m); }
     crystalArt(R, add, shadowed, free);      // (05/12, stage 5) a roof of rock with hanging crystals, the crystal arch, gem lamps, glowing mushrooms
   }
   if (L.NAME === 'city') {

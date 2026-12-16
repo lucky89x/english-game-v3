@@ -2287,11 +2287,13 @@ test('13/12, "Đợt 1: học cho ra học": the sentence with a gap, the typed 
   assert.equal(T.typeHint('school bag'), '______ ___'); assert.equal(T.typeHint('school bag', 1), 's_____ b__'); assert.equal(T.typeHint('well-paid', 1), 'w___-p___');
   assert.equal(T.typeShown('school bag', 'schoo'), 'schoo_ ___'); assert.equal(T.typeShown('school bag', 'schoolba'), 'school ba_'); assert.equal(T.typeLength('school bag'), 9);
   assert.ok(T.typeable('pencil case') && T.typeable("don't") && T.typeable('hands-on')); assert.ok(!T.typeable('TV') && !T.typeable('road sign/ Traffic sign') && !T.typeable('(the) Netherlands') && !T.typeable('extraordinarily long'));
+  const { NAMES } = await import('../src/core/explain.js');
   // building: every grammar sentence of every unit can be put in order, the mixed pieces are never the answer, long sentences come in groups
   let built = 0;
   for (const gr of [6, 7, 8, 9]) for (let u = 1; u <= 12; u++) for (const g of G.grammarFor(gr, u, 99)) {
     const full = g.q.replace('___', g.options[g.a]), b = T.buildTiles(full, rnd); assert.ok(b, full); built += 1;
-    assert.ok(b.answer.length >= 4 && b.answer.length <= 8, `${full}: four to eight pieces`); assert.equal(b.answer.join(' '), full.trim().split(/\s+/).join(' '));
+    assert.ok(b.answer.length >= 4 && b.answer.length <= 8, `${full}: four to eight pieces`); assert.equal(T.buildSentence(b), full.trim().split(/\s+/).join(' '));
+    assert.ok(!/[.?!]$/.test(b.answer[b.answer.length - 1]), `${full}: no end mark on the last piece`); { const w = b.answer[0].split(' ')[0].replace(/[^A-Za-z']/g, ''); assert.ok(!/^[A-Z]/.test(b.answer[0]) || w === 'I' || /^I'/.test(w) || NAMES.has(w.replace(/'s$/, '')), `${full}: no capital on the first piece (${b.answer[0]})`); }      // (16/12) no clue in the pieces
     assert.deepEqual([...b.tiles].sort(), [...b.answer].sort()); assert.ok(!T.buildRight(b.answer, b.tiles), `${full}: the pieces are shown mixed`); assert.ok(T.buildRight(b.answer, [...b.answer]));
   }
   assert.ok(built >= 900, `${built} sentences`);

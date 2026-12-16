@@ -6,6 +6,7 @@
 //   build : the words of a sentence in a mixed order: the child puts them back in order
 // And the plan of the daily lesson: which five cards, and which form each one takes.
 import { exampleOf, gapChoices } from './examples.js';
+import { NAMES } from './explain.js';
 
 const shuffle = (a, rnd) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
@@ -68,11 +69,19 @@ export const buildable = (sentence) => { const n = String(sentence || '').trim()
 /** { answer: the pieces in order, tiles: the same pieces mixed (never in the right order) } or null. */
 export function buildTiles(sentence, rnd = Math.random, max = 8) {
   if (!buildable(sentence)) return null;
-  const answer = pieces(sentence, max); let tiles = answer;
+  // (16/12) no clue in the pieces: the capital of the first word (kept for "I" and names) and the full stop or question mark at the end
+  // are taken off; the board shows the end mark after the line, and buildSentence puts the sentence back together
+  const answer = pieces(sentence, max), last = answer.length - 1, m = /^(.*?)([.?!]+)$/.exec(answer[last]), end = m && m[1] ? m[2] : '';
+  if (end) answer[last] = m[1];
+  const w0 = answer[0].split(' ')[0].replace(/[^A-Za-z']/g, ''), keep = w0 === 'I' || /^I'/.test(w0) || NAMES.has(w0.replace(/'s$/, '')), cap = /^[A-Z]/.test(answer[0]);
+  if (cap && !keep) answer[0] = answer[0][0].toLowerCase() + answer[0].slice(1);
+  let tiles = answer;
   for (let n = 0; n < 12 && tiles.join('\u0001') === answer.join('\u0001'); n++) tiles = shuffle(answer, rnd);
   if (tiles.join('\u0001') === answer.join('\u0001')) tiles = [...answer.slice(1), answer[0]];
-  return { answer, tiles };
+  return { answer, tiles, end, cap: cap && !keep };
 }
+/** The sentence the pieces make, with its capital and its end mark back. */
+export const buildSentence = (b) => { const s = b.answer.join(' '); return (b.cap ? s[0].toUpperCase() + s.slice(1) : s) + (b.end || ''); };
 /** Is the order the child made the sentence? Compared as text, so two pieces written the same may change places. */
 export const buildRight = (answer, picked) => Array.isArray(picked) && picked.length === answer.length && picked.every((t, i) => t === answer[i]);
 /** How many pieces stand in the right place from the start (what the correction shows in green). */
