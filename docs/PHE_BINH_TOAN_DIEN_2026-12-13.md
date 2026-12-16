@@ -241,7 +241,7 @@ Em xếp theo **chỗ hai bé đang chơi**: ba vùng đầu trước, vùng 4�
 
 | Mã | Vấn đề | Đề xuất sửa |
 |---|---|---|
-| A1 | 3.5 Đọc còn ngắn | Mỗi vùng một đoạn đọc 6–8 câu tự viết theo Unit, 3 câu hỏi (dạng đề kiểm tra ở trường); lớp 6 và 8 trước: 24 đoạn |
+| A1 | 3.5 Đọc còn ngắn | Mỗi vùng một đoạn đọc 6–8 câu tự viết theo Unit, 3 câu hỏi (dạng đề kiểm tra ở trường); lớp 6 và 8 trước: 24 đoạn. **Đã làm ở lượt 124** (`core/readings.js`) |
 | D6 | 1.5, 5(g) Chín vùng phẳng | Dốc và vách cho Núi Tuyết, cồn cát cho Sa mạc, dòng dung nham nối các hồ, vách và trần cho Hang |
 | A5 | 3.6 Từ lớp 7, 9 chưa đối chiếu | Làm trước năm học tới; cần sách hoặc giáo viên xem bảng đối chiếu |
 

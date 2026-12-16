@@ -2151,7 +2151,7 @@ test('review step 4.5: Mai reads one page of the story a day (two levels, one qu
   assert.equal(SR.fairBoost(new Date(2026, 11, 5)), 1.5); assert.equal(SR.fairBoost(new Date(2026, 11, 6)), 1.5); assert.equal(SR.fairBoost(new Date(2026, 11, 2)), 1); assert.equal(SR.isWeekend(new Date(2026, 11, 4)), false);
   const m = srcOf('main.js');
   assert.ok(m.includes("navigator.webdriver && !/[?&]fair=1/.test(location.search) ? 1 : Serial.fairBoost(new Date())"), 'the automatic tests see an ordinary day');
-  assert.equal(m.split('* fair()').length - 1, 7, 'the lesson, the game gate, the bubbles, the chests, every learnPay and (14/12) the two jobs of the residents');
+  assert.equal(m.split('* fair()').length - 1, 8, 'the lesson, the game gate, the bubbles, the chests, every learnPay, (14/12) the two jobs of the residents and (16/12) the reading passage');
   assert.ok(m.includes("b.id === 'mai' ? Serial.pageDue(profile, Review.today()) : -1") && m.includes('else if (k === 2 && story) storyPage(who, pageNo);'), 'only Mai, once a day');
   assert.ok(m.indexOf('...(story ? [story] : [])') < m.indexOf("'See you! · Tạm biệt'], base = job ? 0 : -1;"), 'the story line stands before the goodbye: the chat and the walk keep their numbers');
 });
@@ -2408,4 +2408,23 @@ test('14/12, Gói 3 (B1): two residents at the far landmarks of each land of the
     }
   }
   if (C && C.FRIENDS) for (const r of RS.all()) assert.ok(C.FRIENDS[r.id] && C.FRIENDS[r.id].region === r.land && C.FRIENDS[r.id].resident === r.id, r.id + ' is one of the friends drawn in its land');
+});
+
+// (16/12, Gói 4 A1) a reading passage for every land, grades 6 and 8: six to eight lines, three questions like a school test
+test('16/12, Gói 4 A1: a reading passage for every land (grades 6 and 8), three questions, every word in the dictionary, paid once', async () => {
+  const RD = await import('../src/core/readings.js'), LD = await import('../src/core/regions/lands.js'), { explain } = await import('../src/core/explain.js');
+  const lands = ['village', 'harbor', 'forest', ...LD.LAND_IDS]; assert.equal(lands.length, 12);
+  const titles = new Set();
+  for (const land of lands) for (const g of [6, 8]) {
+    const r = RD.readingFor(land, g); assert.ok(r, `${land} grade ${g} has its passage`); assert.ok(!titles.has(r.title), r.title + ' once'); titles.add(r.title);
+    assert.ok(r.lines.length >= 6 && r.lines.length <= 8, `${land} ${g}: six to eight lines`); assert.equal(r.ask.length, 3, `${land} ${g}: three questions`);
+    assert.ok(r.ask.some((q) => q.tf) && r.ask.some((q) => !q.tf), `${land} ${g}: both kinds of question (choose, True / False)`);
+    for (const q of r.ask) { assert.ok(q.line >= 0 && q.line < r.lines.length, q.q); assert.equal(new Set(q.options).size, q.options.length, q.q + ': no option twice');
+      const x = RD.question(q, () => 0.7); assert.equal(x.options[x.a], q.options[0], q.q + ': the shuffled question keeps its answer'); }
+    for (const s of [r.title, ...r.lines, ...r.ask.flatMap((q) => [q.q, ...q.options])]) assert.deepEqual(explain(s, new Map(), []).unknown, [], `every word of "${s}" is in the game dictionary`);
+  }
+  assert.equal(RD.readingFor('village', 7), null, 'grade 7 is not written yet: the game says so, it does not borrow grade 6');
+  const p = { flags: {} }; assert.equal(RD.readDone(p, 'desert'), false, 'an older save has no readings'); RD.markRead(p, 'desert'); assert.ok(RD.readDone(p, 'desert') && !RD.readDone(p, 'sky'));
+  const m = srcOf('../src/main.js');
+  assert.ok(m.includes("acts.push(() => readPassage(land, who))") && m.includes("acts.push(() => readPassage(land, 'Sam'))"), 'the keepers of maps 4-12 and Sam on maps 1-3 offer the passage');
 });

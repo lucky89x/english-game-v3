@@ -85,6 +85,7 @@ import * as Guests from './core/guests.js';
 import * as Buddies from './core/buddies.js';
 import * as Letters from './core/letters.js';
 import * as Residents from './core/residents.js';
+import * as Readings from './core/readings.js';
 import * as LandGames from './core/landgames.js';
 import { bazaarGame, slideGame, mineGame, runeGame, balloonGame, robotGame } from './ui/landgames.js';
 import { Crowd, stepTo, faceTo, spotNear } from './game/crowd.js';
@@ -661,12 +662,13 @@ function keeperTalk(land) {
   const pages = won ? [{ who, en: t.after[0], vi: t.after[1] }] : lines.map((en, i) => ({ who, en, vi: t.vi[i] }));
   // (01/12, review step 4.3) the keeper also has a LETTER to read (core/letters.js): the lesson stays the first choice
   const offer = () => {
-    const ready = lessonReady(land), unread = !!Letters.LETTERS[land] && !Letters.letterRead(profile, land), opts = [], acts = [];
-    if (!ready && !unread) { ui.dialogue([{ who, en: 'We had our lesson today. Come back tomorrow!', vi: 'Hôm nay học rồi. Mai quay lại học 5 từ mới và ôn trang ngữ pháp nhé.' }]); return; }
+    const ready = lessonReady(land), unread = !!Letters.LETTERS[land] && !Letters.letterRead(profile, land), opts = [], acts = [], passage = readingOpen(land);
+    if (!ready && !unread && !passage) { ui.dialogue([{ who, en: 'We had our lesson today. Come back tomorrow!', vi: 'Hôm nay học rồi. Mai quay lại học 5 từ mới và ôn trang ngữ pháp nhé.' }]); return; }
     if (ready) { opts.push('Yes, please! · Học luôn'); acts.push(() => wordLesson(land, who)); }
     if (unread) { opts.push('Read the letter · Đọc lá thư'); acts.push(() => readLetter(land, who)); }
+    if (passage) { opts.push('Reading · Bài đọc'); acts.push(() => readPassage(land, who)); }      // (16/12, Gói 4 A1)
     opts.push('Not now · Để sau'); acts.push(() => {});
-    const page = ready ? { who, en: 'Shall we learn five words of this land, and one page of grammar?', vi: 'Bài học hôm nay: 5 từ (có câu điền từ, một từ phải gõ lại) + 1 trang ngữ pháp của Unit (2 câu chọn, 1 câu xếp), mỗi câu đúng được EXP.' + (unread ? ' Hoặc đọc giúp một lá thư tiếng Anh (nhiệm vụ đọc hiểu của vùng).' : '') }
+    const page = !ready && !unread ? { who, en: 'We had our lesson today. But here is a story about this land. Will you read it?', vi: 'Hôm nay học rồi. Còn một bài đọc tiếng Anh về vùng này (6–8 câu, 3 câu hỏi như đề kiểm tra ở trường).' } : ready ? { who, en: 'Shall we learn five words of this land, and one page of grammar?', vi: 'Bài học hôm nay: 5 từ (có câu điền từ, một từ phải gõ lại) + 1 trang ngữ pháp của Unit (2 câu chọn, 1 câu xếp), mỗi câu đúng được EXP.' + (unread ? ' Hoặc đọc giúp một lá thư tiếng Anh (nhiệm vụ đọc hiểu của vùng).' : '') }
       : { who, en: 'We had our lesson today. But I have a letter here. Will you read it with me?', vi: 'Hôm nay học rồi. Còn một lá thư tiếng Anh: con đọc rồi trả lời 3 câu hỏi nhé (nhiệm vụ đọc hiểu của vùng).' };
     ui.choose(page, opts, (k) => acts[k]());
   };
@@ -681,12 +683,14 @@ function keeperTalk(land) {
 function samLetter(land, talk) {
   const unread = !!Letters.LETTERS[land] && !Letters.letterRead(profile, land) && !(land === 'village' && !profile.flags.forest_open);
   const ready = lessonReady(land) && !(land === 'village' && !profile.flags.bridge_fixed);
-  if (!unread && !ready) { talk(); return; }
+  const passage = readingOpen(land) && !(land === 'village' && !profile.flags.bridge_fixed);      // (16/12, Gói 4 A1) in the village once the story no longer needs Sam
+  if (!unread && !ready && !passage) { talk(); return; }
   const opts = [], acts = [];
   if (unread) { opts.push('Read the letter · Đọc lá thư'); acts.push(() => readLetter(land, 'Sam')); }
   if (ready) { opts.push("Today's lesson · Bài học hôm nay"); acts.push(() => wordLesson(land, 'Sam')); }
+  if (passage) { opts.push('Reading · Bài đọc'); acts.push(() => readPassage(land, 'Sam')); }
   opts.push('Not now · Để sau'); acts.push(talk);
-  const page = unread ? { who: 'Sam', en: 'Hello! I have a letter here, but my eyes are tired. Will you read it with me?', vi: 'Chú Sam có một lá thư tiếng Anh: con đọc rồi trả lời 3 câu hỏi nhé (nhiệm vụ đọc hiểu của vùng).' + (ready ? ' Hoặc học bài hôm nay: 5 từ + 1 trang ngữ pháp (có gõ từ và xếp câu), mỗi câu đúng được EXP.' : '') }
+  const page = !unread && !ready ? { who: 'Sam', en: 'Hello! Here is a story about this place. Will you read it?', vi: 'Chú Sam có một bài đọc tiếng Anh về vùng này (6–8 câu, 3 câu hỏi như đề kiểm tra ở trường).' } : unread ? { who: 'Sam', en: 'Hello! I have a letter here, but my eyes are tired. Will you read it with me?', vi: 'Chú Sam có một lá thư tiếng Anh: con đọc rồi trả lời 3 câu hỏi nhé (nhiệm vụ đọc hiểu của vùng).' + (ready ? ' Hoặc học bài hôm nay: 5 từ + 1 trang ngữ pháp (có gõ từ và xếp câu), mỗi câu đúng được EXP.' : '') }
     : { who: 'Sam', en: 'Hello! Shall we learn five words today, and one page of grammar?', vi: 'Bài học hôm nay với chú Sam: 5 từ (có câu điền từ, một từ phải gõ lại) + 1 trang ngữ pháp của Unit (2 câu chọn, 1 câu xếp), mỗi câu đúng được EXP. Mỗi ngày một bài.' };
   ui.choose(page, opts, (k) => acts[k]());
 }
@@ -732,6 +736,28 @@ function residentTalk(id) {
   }
   if (st === 'wait') { ui.dialogue([{ who, en: r.hello.en, vi: r.hello.vi }, { who, en: r.wait.en, vi: r.wait.vi }]); return; }
   ui.dialogue([{ who, en: r.hello.en, vi: r.hello.vi }, { who, en: r.thanks ? 'Thank you again for the message!' : 'Thank you for reading my notebook!', vi: 'Cảm ơn con đã giúp.' }]);
+}
+/** (16/12, Gói 4 A1) The READING PASSAGE of a land (core/readings.js): the title, six to eight lines (no Vietnamese under them: H explains
+ *  every word), then three questions like a school test (choose the answer, True / False). All three right the first time: it pays like
+ *  learning (counted against the level cap of this land) and a little gold; a wrong answer shows the line that holds the answer. */
+const readingOpen = (land) => !!Readings.readingFor(land, profile.grade) && !Readings.readDone(profile, land);
+function readPassage(land, who) {
+  const r = Readings.readingFor(land, profile.grade); if (!r) { ui.dialogue([{ who, en: 'I have no story for you yet…', vi: `Bài đọc lớp ${profile.grade} của vùng này chưa được soạn.` }]); return; }
+  const tip = 'Đọc kỹ nhé: sau bài có 3 câu hỏi. Chưa hiểu từ nào thì bấm H.'; let right = 0;
+  const ask = (k) => {
+    if (k >= r.ask.length) {
+      if (right < r.ask.length) { ui.dialogue([{ who, en: `${right} of ${r.ask.length}. Let us read it again another time.`, vi: `Đúng ${right} trên ${r.ask.length} câu. Nói chuyện lại với ${who} để đọc lại bài nhé.` }]); return; }
+      Readings.markRead(profile, land); const pay = Save.payIn(profile, land, learnExp(profile.stats.level, Readings.PAY.share * fair()), Readings.PAY.gold); sfx('fanfare'); save(); refresh();
+      ui.dialogue([{ who, en: 'Excellent reading! You understood every line.', vi: `Con đọc hiểu cả bài!${pay.e ? ` +${pay.e} EXP` : ''}${pay.gold ? `, +${pay.gold} vàng` : ''}.` }]); return;
+    }
+    const q = Readings.question(r.ask[k]), labels = q.tf ? ['True · Đúng', 'False · Sai'] : q.options;
+    ui.choose({ who: `📖 ${r.title} · question ${k + 1}/${r.ask.length}`, en: q.q, vi: q.tf ? 'Câu này ĐÚNG hay SAI theo bài đọc?' : 'Chọn câu trả lời đúng theo bài đọc.' }, labels, (pick) => {
+      const ok = pick === q.a; Save.recordSkill(profile, 'reading', ok, 0);
+      if (ok) { right += 1; sfx('correct'); ask(k + 1); return; }
+      sfx('wrong'); ui.dialogue([{ who, en: `The story says: "${r.lines[q.line]}"`, vi: 'Chưa đúng. Câu trả lời nằm ở dòng này của bài: con đọc lại nhé.' }], () => ask(k + 1));
+    });
+  };
+  ui.dialogue([{ who, en: `This story is called "${r.title}". Read it carefully.`, vi: 'Bài đọc tiếng Anh: con đọc từng dòng, rồi trả lời 3 câu hỏi (chọn đáp án hoặc Đúng / Sai).' }, ...r.lines.map((en, k) => ({ who: `📖 ${r.title} · ${k + 1}/${r.lines.length}`, en, vi: tip, tip: true }))], () => ask(0));
 }
 function readLetter(land, who) {
   const L = Letters.LETTERS[land], lines = Letters.letterLines(land, profile.grade), tip = 'Đọc kỹ nhé: sau lá thư có 3 câu hỏi. Chưa hiểu từ nào thì bấm H.';

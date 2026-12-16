@@ -438,6 +438,7 @@ const solve = () => ev(async () => {          // the right option of the questio
   const mean = /What does "(.+)" mean/.exec(en); if (mean) { const c = cards.find((x) => x.word === mean[1] && opts.includes(x.vi)); return c ? opts.indexOf(c.vi) : -1; }
   const word = /Which word means "(.+)"\?/.exec(en); if (word) { const c = cards.find((x) => x.vi === word[1] && opts.includes(x.word)); return c ? opts.indexOf(c.word) : -1; }
   { const RS = await import('./src/core/residents.js'), item = RS.all().flatMap((r) => [...(r.note ? r.note.ask : []), ...(r.message ? [r.message.ask] : [])]).find((x) => x.q === en); if (item) return opts.indexOf(item.options[0]); }      // (14/12, Gói 3) a resident's notebook or message
+  { const RD = await import('./src/core/readings.js'), item = Object.values(RD.READINGS).flatMap((g) => Object.values(g).flatMap((r) => r.ask)).find((x) => x.q === en); if (item) return opts.findIndex((o) => o === item.options[0] || o.startsWith(item.options[0] + ' ')); }      // (16/12, Gói 4 A1) a reading passage (True / False shows as "True · Đúng")
   const say = (__eq.ui.pages && __eq.ui.pages[0] && __eq.ui.pages[0].say) || '';      // (13/12, turn 116) listening questions: what is read aloud is on the page as `say`
   if (/Listen to the sentence/.test(en)) return opts.findIndex((o) => new RegExp(`\\b${o.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(say));
   if (/Listen! Which word did you hear/.test(en)) return opts.indexOf(say);
@@ -534,6 +535,18 @@ await run('residents', async () => {     // (14/12, Gói 3 B1) the people at the
   check(t2.asked === 1 && t2.unknown === 0 && !t2.open && await stateOf('nadia') === 'done' && await stateOf('amir') === 'done', `Nadia asks one question about the message; both jobs are done (${t2.asked} answered)`);
   check((end.lv > mid.lv || end.exp > mid.exp) && end.gold > mid.gold, `Delivering the message pays too (${JSON.stringify(mid)} -> ${JSON.stringify(end)})`);
   await goTo('amir'); await page.keyboard.press('KeyE'); await wait(400); const t3 = await talkThrough(); check(t3.asked === 0 && !t3.open, 'Afterwards Amir only chats');
+  await closeDialogs();
+  // (16/12, Gói 4 A1) the keeper of the desert offers the land's READING PASSAGE (grade 8 here): eight lines, three questions, paid once
+  await ev(async () => { const p = __eq.profile, R = await import('./src/core/review.js'); (p.lessonDay || (p.lessonDay = {})).desert = R.today(); p.readings = {}; });
+  const toKeeper = () => page.waitForFunction(() => { const f = __eq.friends.find((x) => x.region === 'desert' && x.role === 'keeper'); if (!f) return false; __eq.teleport(f.npc.x + 0.9, f.npc.z + 0.9); const e = document.querySelector('#prompt'); return !e.classList.contains('hidden') && e.textContent.includes(f.who); }, null, { timeout: 60000, polling: 700 }).catch(() => {});
+  await toKeeper(); const r0 = await ev(() => ({ exp: __eq.profile.stats.exp, lv: __eq.profile.stats.level, gold: __eq.profile.stats.gold }));
+  await page.keyboard.press('KeyE'); let menu = [];
+  for (let k = 0; k < 12 && !menu.length; k++) { await wait(500); if (await page.isVisible('#dialog .opts')) menu = await ev(() => (__eq.ui.options || []).slice()); else if (await page.isVisible('#dialog')) await page.keyboard.press('KeyE'); }
+  check(menu.some((o) => o.startsWith('Reading')), `The keeper offers the reading passage [${menu.join(' | ')}]`);
+  await page.keyboard.press('Digit' + (menu.findIndex((o) => o.startsWith('Reading')) + 1)); await wait(400);
+  const rd = await talkThrough(); const r1 = await ev(() => ({ exp: __eq.profile.stats.exp, lv: __eq.profile.stats.level, gold: __eq.profile.stats.gold, done: !!(__eq.profile.readings || {}).desert }));
+  check(rd.asked === 3 && rd.unknown === 0 && !rd.open && r1.done, `The passage: three questions answered, the reading is done (${rd.asked} answered, ${rd.unknown} not understood)`);
+  check((r1.lv > r0.lv || r1.exp > r0.exp) && r1.gold > r0.gold, `Reading the passage pays EXP and gold (${JSON.stringify(r0)} -> ${JSON.stringify(r1)})`);
   await closeDialogs();
 });
 
