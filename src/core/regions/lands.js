@@ -200,7 +200,7 @@ const SKY_DECOR = [
 const SKY_OPEN = openLand([...ZONES.sky.map((g) => [g.x, g.z, g.r + 4]), [0, 4, 16], [0, 50, 12], [44, 10, 9], [-44, 6, 9], [-30, -36, 9], [30, -34, 8], [0, -58, 16], [0, -30, 6], [30, -62, 8], [30, 61, 8], [8, 44, 10]], 12);      // grounds, palace, gate, landmarks, arena, portal, the two stops, the town
 const sky = makeRegion({
   name: 'sky', title: 'Sky Kingdom', land: true, size: 200, playRadius: 82, seed: 20261129, trees: 0, rocks: 18, roughness: 0.25, ...DRY,
-  palette: { a: 0xb4d2ec, b: 0xe6f0fa, far: 0xc2d6ee,      /* (14/12, Gói 3 D1) more blue in the cloud ground: it was white on white */ path: 0xfff0b8, dirt: 0xf2dc9c, sand: 0xfdf6e0, rock: 0xc9cfe6, rockL: 0xe6eaf6 }, flora: 'none', noFar: true, clouds: true,      // (05/12) an island of cloud, not a mint meadow
+  palette: { a: 0xb4d2ec, b: 0xe6f0fa, far: 0xc2d6ee, top: 0xffffff, topH: [1.3, 2.9],      /* (17/12, turn 128) white tops on the cloud mounds */      /* (14/12, Gói 3 D1) more blue in the cloud ground: it was white on white */ path: 0xfff0b8, dirt: 0xf2dc9c, sand: 0xfdf6e0, rock: 0xc9cfe6, rockL: 0xe6eaf6 }, flora: 'none', noFar: true, clouds: true,      // (05/12) an island of cloud, not a mint meadow
   rim: () => 0,      // (05/12) no hills round the edge: the island ends in a cliff over the clouds (hills below)
   landmarks: [
     { id: 'gate', en: 'sky gate', vi: 'cổng trời', label: 'Sky Gate', x: 0, z: 50, spot: [0, 46] },
@@ -251,7 +251,7 @@ const FAIRY_DECOR = [
 const FAIRY_OPEN = openLand([...ZONES.fairy.map((g) => [g.x, g.z, g.r + 4]), [0, 50, 12], [-14, 36, 9], [0, 4, 13], [-34, -24, 9], [-52, -4, 10], [46, 6, 9], [0, -44, 10], [0, -58, 16], [2, 34, 14]], 12);      // grounds, gate, houses, pond, flower, falls, mill, ring, arena, the town
 const fairy = makeRegion({
   name: 'fairy', title: 'Fairy Isle', land: true, size: 200, playRadius: 82, seed: 20261201, trees: 150, rocks: 30, treeMix: [0.7, 0.95], roughness: 0.4, ...DRY, rolling: 2.4,
-  palette: { a: 0x86d67a, b: 0xb4ee98, far: 0x5fb07a, path: 0xf2cfe6, dirt: 0xe0b8d2, sand: 0xf8e6f2, rock: 0xa9a4c0, rockL: 0xcfc8e6 }, flora: 'full', noFar: true,
+  palette: { a: 0x86d67a, b: 0xb4ee98, far: 0x5fb07a, top: 0xe8f8a8, topH: [1.4, 3.4],      /* (17/12, turn 128) sunny tops on the green hills */ path: 0xf2cfe6, dirt: 0xe0b8d2, sand: 0xf8e6f2, rock: 0xa9a4c0, rockL: 0xcfc8e6 }, flora: 'full', noFar: true,
   landmarks: [
     { id: 'gate', en: 'fairy gate', vi: 'cổng tiên', label: 'Fairy Gate', x: 0, z: 50, spot: [0, 46] },
     { id: 'house', en: 'mushroom house', vi: 'nhà nấm', label: 'Mushroom House', x: -14, z: 36, spot: [-9, 37] },
@@ -438,7 +438,7 @@ const DREAM_OPEN = openLand([...ZONES.dream.map((g) => [g.x, g.z, g.r + 4]), [0,
   ...DREAM_HOUSES.map(([x, z]) => [x, z, 6]), [-63, 10, 8], [26, 66, 8], [14, -24, 5]], 12);      // grounds, gate, fountain, bridge, toys, garden, door, arena, town, the houses, the two stops, the sweets stall
 const dream = makeRegion({
   name: 'dream', title: 'Dream Kingdom', land: true, size: 200, playRadius: 82, seed: 20261205, trees: 0, rocks: 14, roughness: 0.2, ...DRY, rolling: 2.2,
-  palette: { a: 0xc6b6f0, b: 0xe0d2fa, far: 0xf4ecff, path: 0xfff0c2, dirt: 0xeedca8, sand: 0xfaf2ff, rock: 0xd8ccf4, rockL: 0xffffff }, flora: 'none', noFar: true, clouds: true, hour: 16.75,      // (16/12, Gói 3 D1) a golden late afternoon (18.25 before: dusk, "dark and sad" in the review); the stars and the moon are drawn bright anyway
+  palette: { a: 0xc6b6f0, b: 0xe0d2fa, far: 0xf4ecff, top: 0xfff2fb, topH: [1.2, 2.8],      /* (17/12, turn 128) pale pink tops on the pillow hills */ path: 0xfff0c2, dirt: 0xeedca8, sand: 0xfaf2ff, rock: 0xd8ccf4, rockL: 0xffffff }, flora: 'none', noFar: true, clouds: true, hour: 16.75,      // (16/12, Gói 3 D1) a golden late afternoon (18.25 before: dusk, "dark and sad" in the review); the stars and the moon are drawn bright anyway
  
   landmarks: [
     { id: 'gate', en: 'dream gate', vi: 'cổng mộng mơ', label: 'Dream Gate', x: 0, z: 52, spot: [0, 48] },
