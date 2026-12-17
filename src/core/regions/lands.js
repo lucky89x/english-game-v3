@@ -8,7 +8,9 @@ import { makeRegion, P, smooth, gauss } from '../regionkit.js';
 import { ZONES } from '../grounds.js';
 /** (16/12, Gói 4 D6) 1 in open land, 0 near any of the places given ([x, z, r]: flat inside r, rising over the next 16 m): the landforms
  *  (dunes, slopes, cliffs) grow only away from the hunting grounds, the landmarks and the camps, so nothing that stood flat tilts. */
-const openLand = (pts, w = 16) => (x, z) => { let k = 1; for (const [px, pz, r] of pts) { k *= smooth(r, r + w, Math.hypot(x - px, z - pz)); if (k <= 0) return 0; } return k; };
+// (17/12, turn 126) the game masters of every land stand in a row by the gate (LAND_GAMES below: x ±16 or ±20, z 52): always flat
+const HOST_ROW = [[20, 52, 8], [-20, 52, 8], [16, 52, 8], [-16, 52, 8]];
+const openLand = (pts0, w = 16) => { const pts = [...pts0, ...HOST_ROW]; return (x, z) => { let k = 1; for (const [px, pz, r] of pts) { k *= smooth(r, r + w, Math.hypot(x - px, z - pz)); if (k <= 0) return 0; } return k; }; };
 /** The segment distance: how far (x, z) is from the line a → b. */
 const segDist = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
 
@@ -66,7 +68,7 @@ const desert = makeRegion({
     const dune = Math.max(0, Math.sin(x * 0.12 + Math.sin(z * 0.06) * 1.6) * Math.cos(z * 0.1 - 0.4)) * 1.5 + Math.max(0, Math.sin((x - z) * 0.09 + 1.2)) * 0.8;
     const open = DESERT_OPEN(x, z);
     h = 0.45 + (h - 0.35) * 0.5 + dune * town * road * (1 + 1.4 * open);      // (16/12, Gói 4 D6) the dunes of the open sand are 2.4 times as tall
-    h += 3 * Math.pow(Math.max(0, Math.sin(x * 0.075 + Math.sin(z * 0.045) * 1.8 + 0.6)), 1.6) * (0.6 + 0.4 * Math.sin(z * 0.05)) * open * town;      // and long ridges of sand, up to 3 m, cross the open desert
+    h += 4.6 * Math.pow(Math.max(0, Math.sin(x * 0.075 + Math.sin(z * 0.045) * 1.8 + 0.6)), 1.6) * (0.6 + 0.4 * Math.sin(z * 0.05)) * open * town;      // and long ridges of sand, up to 4.6 m (turn 126; 3 m in turn 125), cross the open desert
     h += 1.6 * gauss(Math.hypot(x, z + 58), 14);            // the temple stands on a rise
     return Math.max(0.2, h);
   },
@@ -147,6 +149,8 @@ const RUINS_DECOR = [
   D('ruins_column_v01', -5, -38, 0, 0.9), D('ruins_column_v01', 5, -38, 1.2, 0.9), D('nat_rock_c_v01', 20, 14, 0.4, 2.2), D('nat_rock_cluster_v01', -18, -24, 1, 1.4),
   D('@brazier', -3, 42, 0, 0.3), D('@brazier', 3, 18, 0, 0.3), D('@brazier', -3, -20, 0, 0.3), D('map3_chest_v01', -41, -1, 0.6, 0.6),      // (05/12) stone braziers (world/lands.js) instead of the village lamps
 ];
+const RUINS_OPEN = openLand([...ZONES.ruins.map((g) => [g.x, g.z, g.r + 4]), [0, 10, 26], [0, 48, 10], [-14, 24, 9], [42, -24, 9], [-40, 2, 10], [0, -44, 10], [30, 30, 8], [0, -58, 16], [0, -88, 22],
+  [24, 6, 8], [-24, 6, 8], [18, -21, 9], [-18, -15, 7], [18, 22, 6], [-44, 19, 7], [44, 18, 7], [-34.6, 5.6, 5], [37.2, -19.4, 5]], 12);      // grounds, the old city, the landmarks, the arena, the temple, the walls, the two residents
 const ruins = makeRegion({
   name: 'ruins', title: 'Ancient Ruins', land: true, size: 200, playRadius: 82, seed: 20261128, trees: 170, rocks: 70, treeMix: [0.12, 0.8], roughness: 0.45, ...DRY, rolling: 2.2,
   horizon: { peak: [0x8a9e8c, 0x9db09a], cap: null }, palette: { a: 0x9ea06a, b: 0xb7ae7e, far: 0x7f8a58, path: 0xc6b696, dirt: 0xa8977a, sand: 0xcfc2a2, rock: 0x9a9488, rockL: 0xbab3a6 }, flora: 'sparse',      // (05/12) dry olive and old stone, not the village's green
@@ -167,6 +171,7 @@ const ruins = makeRegion({
   ],
   hills: (x, z, h) => {
     h = 0.5 + (h - 0.35) * 0.7 + 2.4 * gauss(Math.hypot(x - 42, z + 24), 11) + 1.8 * gauss(Math.hypot(x, z + 58), 14) + 1.4 * gauss(Math.hypot(x + 40, z - 2), 12);
+    h += 3.4 * Math.pow(Math.max(0, Math.sin(x * 0.085 + 0.9) * Math.sin(z * 0.075 - 0.3)), 1.3) * RUINS_OPEN(x, z);      // (17/12, turn 126, Gói 4 D6) grassy knolls between the ruins, away from the old city
     return Math.max(0.22, h);
   },
   decor: RUINS_DECOR, clump: true, treeSet: 'olive',      // (14/12, Gói 3 C2) dusty olive trees and dark cypress-like pines, not the village's green, pink and red
@@ -192,6 +197,7 @@ const SKY_DECOR = [
   D('vil_windmill_v01', 33, -66, -0.6, 0, 0.8), D('nat_blossom_v01', 25, -67, 1, 0, 0.45), D('nat_blossom_v01', 37, -59, 2, 0, 0.4), D('yard_bench_v01', 28, -60, 2.6, 0, 0.7), D('yard_bench_v01', 33.5, -60.5, -2.8, 0, 0.7), D('ev_lantern_star_v01', 26, -62, 0, 0, 0.9),
   D('map3_carpet_v01', 30, 60, 0.4, 0, 1.4), D('yard_bench_v01', 34, 62.5, -2.2, 0, 0.7), D('vil_stall_market_v01', 26, 64, 0.6, 0, 0.9), D('ev_lantern_star_v01', 33, 57, 0, 0, 0.9), D('ev_lantern_star_v01', 27, 57.5, 1, 0, 0.9), D('nat_blossom_v01', 35, 66, 0.5, 0, 0.45),
 ];
+const SKY_OPEN = openLand([...ZONES.sky.map((g) => [g.x, g.z, g.r + 4]), [0, 4, 16], [0, 50, 12], [44, 10, 9], [-44, 6, 9], [-30, -36, 9], [30, -34, 8], [0, -58, 16], [0, -30, 6], [30, -62, 8], [30, 61, 8], [8, 44, 10]], 12);      // grounds, palace, gate, landmarks, arena, portal, the two stops, the town
 const sky = makeRegion({
   name: 'sky', title: 'Sky Kingdom', land: true, size: 200, playRadius: 82, seed: 20261129, trees: 0, rocks: 18, roughness: 0.25, ...DRY,
   palette: { a: 0xb4d2ec, b: 0xe6f0fa, far: 0xc2d6ee,      /* (14/12, Gói 3 D1) more blue in the cloud ground: it was white on white */ path: 0xfff0b8, dirt: 0xf2dc9c, sand: 0xfdf6e0, rock: 0xc9cfe6, rockL: 0xe6eaf6 }, flora: 'none', noFar: true, clouds: true,      // (05/12) an island of cloud, not a mint meadow
@@ -214,6 +220,7 @@ const sky = makeRegion({
     const d = Math.hypot(x, z);
     h = 0.6 + (h - 0.35) * 0.4 + 1.2 * gauss(Math.hypot(x, z - 4), 10);      // the palace stands on a low mound
     h += 0.9 * Math.max(0, Math.sin(d * 0.16)) * smooth(40, 60, d);            // soft cloud terraces towards the rim
+    h += 2.6 * Math.pow(Math.max(0, Math.sin(x * 0.1 + 0.4) * Math.cos(z * 0.09 + 0.8)), 1.5) * SKY_OPEN(x, z);      // (17/12, turn 126, Gói 4 D6) round mounds of cloud
     if (d > 85) return 0.25 - 30 * smooth(85, 93, d);                         // (05/12) past the play ring the island ends: a cliff down to the sea of clouds
     return Math.max(0.25, h);
   },
@@ -241,6 +248,7 @@ const FAIRY_DECOR = [
   D('vil_lantern_hang_v01', -3, 44, 0, 0.3), D('vil_lantern_hang_v01', 3, 22, 0, 0.3), D('vil_lantern_hang_v01', -3, -26, 0, 0.3), D('yard_bench_v01', 6, 36, -1.2, 0.7),
   ...[[9, 42], [10.4, 43.2], [9.2, 44.4], [11.6, 41.8], [11.2, 44.9], [-9.5, 45], [-10.8, 46.2], [-11.9, 44.8], [-10.2, 47.4]].map(([x, z], i) => D('flower_sunflower_v01', x, z, i * 1.3, 0, 0.9 + (i % 3) * 0.08)),      // (06/12, turn 112) Tripo L10 sunflowers in two clumps by the flowerbeds
 ];
+const FAIRY_OPEN = openLand([...ZONES.fairy.map((g) => [g.x, g.z, g.r + 4]), [0, 50, 12], [-14, 36, 9], [0, 4, 13], [-34, -24, 9], [-52, -4, 10], [46, 6, 9], [0, -44, 10], [0, -58, 16], [2, 34, 14]], 12);      // grounds, gate, houses, pond, flower, falls, mill, ring, arena, the town
 const fairy = makeRegion({
   name: 'fairy', title: 'Fairy Isle', land: true, size: 200, playRadius: 82, seed: 20261201, trees: 150, rocks: 30, treeMix: [0.7, 0.95], roughness: 0.4, ...DRY, rolling: 2.4,
   palette: { a: 0x86d67a, b: 0xb4ee98, far: 0x5fb07a, path: 0xf2cfe6, dirt: 0xe0b8d2, sand: 0xf8e6f2, rock: 0xa9a4c0, rockL: 0xcfc8e6 }, flora: 'full', noFar: true,
@@ -262,6 +270,7 @@ const fairy = makeRegion({
   hills: (x, z, h) => {
     h = 0.55 + (h - 0.35) * 0.6 + 1.6 * gauss(Math.hypot(x + 52, z + 6), 12) + 1.4 * gauss(Math.hypot(x - 46, z - 6), 11) + 1.2 * gauss(Math.hypot(x, z + 58), 14);
     h -= 0.35 * gauss(Math.hypot(x, z - 4), 8);      // the pond lies in a hollow
+    h += 3.2 * Math.pow(Math.max(0, Math.sin(x * 0.09 + 1) * Math.sin(z * 0.08 - 0.5)), 1.2) * FAIRY_OPEN(x, z);      // (17/12, turn 126, Gói 4 D6) round green hills
     return Math.max(0.25, h);
   },
   decor: FAIRY_DECOR, clump: true, treeSet: 'fairy', plazas: [{ x: 46, z: 6, r: 5.5, tone: 'pink' }, { x: -52, z: -4, r: 5.5, tone: 'pink' }],      // (14/12, Gói 3 C1, C2, C6)
@@ -425,6 +434,8 @@ const seg = (a, b, w = 2.6) => P(w, a, [+((a[0] + b[0]) / 2).toFixed(1), +((a[1]
 /** (29/11) "the dream kingdom is bare: no houses, and its stalls are the village's": fairy-tale cottages drawn in code (world/lands.js):
  *  [x, z, turn, kind]; places checked free of roads, grounds, people, chests and bubbles. */
 const DREAM_HOUSES = [[26, 8, -1.6, 'mushroom'], [-34, 2, 1.5, 'teapot'], [29, 20, -2.2, 'candy'], [-28, -22, 0.8, 'moon'], [23, -22, -0.9, 'candy'], [-34, 17, 1.9, 'mushroom']];
+const DREAM_OPEN = openLand([...ZONES.dream.map((g) => [g.x, g.z, g.r + 4]), [0, 52, 12], [0, 0, 9], [S1[0], S1[1], 10], [20, 14, 8], [S4[0], S4[1], 10], [0, -50, 8], [0, -60, 16], [0, 44, 12],
+  ...DREAM_HOUSES.map(([x, z]) => [x, z, 6]), [-63, 10, 8], [26, 66, 8], [14, -24, 5]], 12);      // grounds, gate, fountain, bridge, toys, garden, door, arena, town, the houses, the two stops, the sweets stall
 const dream = makeRegion({
   name: 'dream', title: 'Dream Kingdom', land: true, size: 200, playRadius: 82, seed: 20261205, trees: 0, rocks: 14, roughness: 0.2, ...DRY, rolling: 2.2,
   palette: { a: 0xc6b6f0, b: 0xe0d2fa, far: 0xf4ecff, path: 0xfff0c2, dirt: 0xeedca8, sand: 0xfaf2ff, rock: 0xd8ccf4, rockL: 0xffffff }, flora: 'none', noFar: true, clouds: true, hour: 16.75,      // (16/12, Gói 3 D1) a golden late afternoon (18.25 before: dusk, "dark and sad" in the review); the stars and the moon are drawn bright anyway
@@ -445,6 +456,7 @@ const dream = makeRegion({
   hills: (x, z, h) => {
     const d = Math.hypot(x, z);
     h = 0.6 + (h - 0.35) * 0.3 + 0.8 * Math.max(0, Math.sin(d * 0.14 + 1)) * smooth(52, 70, d) + 1.6 * gauss(Math.hypot(x, z + 62), 13);
+    h += 2.4 * Math.pow(0.5 + 0.5 * Math.sin(x * 0.11 + Math.cos(z * 0.07) * 2), 2) * DREAM_OPEN(x, z);      // (17/12, turn 126, Gói 4 D6) soft pillowy hills
     return Math.max(0.25, h);
   },
   decor: DREAM_DECOR, clump: true, plazas: [{ x: S1[0], z: S1[1], r: 6, tone: 'candy' }, { x: S4[0], z: S4[1], r: 6, tone: 'candy' }],      // (16/12, Gói 3 C1, C4, C6)
