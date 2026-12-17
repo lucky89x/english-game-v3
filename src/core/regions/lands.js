@@ -47,7 +47,7 @@ const DESERT_OPEN = openLand([...ZONES.desert.map((g) => [g.x, g.z, g.r + 4]), [
   [-25, -43, 12], [23, -67, 11], [-49, -52, 9], [-22, -66, 8], [-28, 60, 8], [0, -60, 14], [0, 56, 10]], 9);      // sand slopes gently: 9 m from flat to full dune      // grounds, oasis, inn, bazaar, temple, obelisk, ruins, camp, the three pyramids, the dig, the caravan, the arena, the gate
 const desert = makeRegion({
   name: 'desert', title: 'Golden Desert', land: true, size: 200, playRadius: 82, seed: 20261126, trees: 0, rocks: 26, roughness: 0.3, ...DRY, rolling: 1.4,
-  horizon: { peak: [0xd9b876, 0xe6c98a], cap: null, hill: [0xe2c88a, 0xd6b674], height: 0.45, width: 1.7 }, palette: { a: 0xe8d08c, b: 0xf2dea2, far: 0xdcbc74, path: 0xd0ac70, dirt: 0xc8a062, sand: 0xf4e4b4, rock: 0xc9a070, rockL: 0xdcb88a }, flora: 'none', sun: 1.1,
+  horizon: { peak: [0xd9b876, 0xe6c98a], cap: null, hill: [0xe2c88a, 0xd6b674], height: 0.45, width: 1.7 }, palette: { a: 0xe8d08c, b: 0xf2dea2, far: 0xdcbc74, patch: 0xc89452, patchK: 0.75, path: 0xd0ac70, dirt: 0xc8a062, sand: 0xf4e4b4, rock: 0xc9a070, rockL: 0xdcb88a }, flora: 'none', sun: 1.1,
   landmarks: [
     { id: 'oasis', en: 'oasis', vi: 'ốc đảo', label: 'Oasis', x: 12, z: 20, spot: [6, 22] },
     { id: 'inn', en: 'inn', vi: 'quán trọ', label: 'Oasis Inn', x: -15, z: 15, spot: [-9, 19] },
@@ -89,7 +89,7 @@ const valley = (z) => 14 * Math.sin((z - 40) * 0.045);      // the road winds up
 const MOUNTAIN_OPEN = openLand([...ZONES.mountain.map((g) => [g.x, g.z, g.r + 4]), [-12, 30, 10], [-26, -4, 12], [40, 8, 8], [-50, -30, 9], [4, -44, 10], [-2, 22, 6], [4, 30, 8], [0, 56, 12], [0, -60, 14]]);
 const mountain = makeRegion({
   name: 'mountain', title: 'Snowy Peaks', land: true, size: 200, playRadius: 82, seed: 20261127, trees: 240, rocks: 60, treeMix: [1, 1], roughness: 0.5, ...DRY, rolling: 3.0,
-  horizon: { hill: [0xe8f0fa, 0xd6e2f2] }, palette: { a: 0xf2f6fc, b: 0xe0eaf6, far: 0xcfdcee, path: 0xbcc8d6, dirt: 0xaab6c4, sand: 0xdde6f0, rock: 0x8f98a8, rockL: 0xb6becb }, flora: 'none', snow: true,
+  horizon: { hill: [0xe8f0fa, 0xd6e2f2] }, palette: { a: 0xf2f6fc, b: 0xe0eaf6, far: 0xcfdcee, patch: 0xb0c8ea, patchK: 0.75, path: 0xbcc8d6, dirt: 0xaab6c4, sand: 0xdde6f0, rock: 0x8f98a8, rockL: 0xb6becb }, flora: 'none', snow: true,
   landmarks: [
     { id: 'lodge', en: 'lodge', vi: 'nhà nghỉ trên núi', label: 'Mountain Lodge', x: -12, z: 30, spot: [-6, 31] },
     { id: 'lake', en: 'frozen lake', vi: 'hồ băng', label: 'Frozen Lake', x: -26, z: -4, spot: [-20, -2] },
@@ -153,7 +153,7 @@ const RUINS_OPEN = openLand([...ZONES.ruins.map((g) => [g.x, g.z, g.r + 4]), [0,
   [24, 6, 8], [-24, 6, 8], [18, -21, 9], [-18, -15, 7], [18, 22, 6], [-44, 19, 7], [44, 18, 7], [-34.6, 5.6, 5], [37.2, -19.4, 5]], 12);      // grounds, the old city, the landmarks, the arena, the temple, the walls, the two residents
 const ruins = makeRegion({
   name: 'ruins', title: 'Ancient Ruins', land: true, size: 200, playRadius: 82, seed: 20261128, trees: 170, rocks: 70, treeMix: [0.12, 0.8], roughness: 0.45, ...DRY, rolling: 2.2,
-  horizon: { peak: [0x8a9e8c, 0x9db09a], cap: null }, palette: { a: 0x9ea06a, b: 0xb7ae7e, far: 0x7f8a58, path: 0xc6b696, dirt: 0xa8977a, sand: 0xcfc2a2, rock: 0x9a9488, rockL: 0xbab3a6 }, flora: 'sparse',      // (05/12) dry olive and old stone, not the village's green
+  horizon: { peak: [0x8a9e8c, 0x9db09a], cap: null }, palette: { a: 0x9ea06a, b: 0xb7ae7e, far: 0x7f8a58, patch: 0x7c8e50, path: 0xc6b696, dirt: 0xa8977a, sand: 0xcfc2a2, rock: 0x9a9488, rockL: 0xbab3a6 }, flora: 'sparse',      // (05/12) dry olive and old stone, not the village's green
   landmarks: [
     { id: 'gate', en: 'old gate', vi: 'cổng cũ', label: 'Old Gate', x: 0, z: 48, spot: [0, 44] },
     { id: 'hall', en: 'broken hall', vi: 'sảnh đổ nát', label: 'Broken Hall', x: -14, z: 24, spot: [-8, 26] },
@@ -200,7 +200,7 @@ const SKY_DECOR = [
 const SKY_OPEN = openLand([...ZONES.sky.map((g) => [g.x, g.z, g.r + 4]), [0, 4, 16], [0, 50, 12], [44, 10, 9], [-44, 6, 9], [-30, -36, 9], [30, -34, 8], [0, -58, 16], [0, -30, 6], [30, -62, 8], [30, 61, 8], [8, 44, 10]], 12);      // grounds, palace, gate, landmarks, arena, portal, the two stops, the town
 const sky = makeRegion({
   name: 'sky', title: 'Sky Kingdom', land: true, size: 200, playRadius: 82, seed: 20261129, trees: 0, rocks: 18, roughness: 0.25, ...DRY,
-  palette: { a: 0xb4d2ec, b: 0xe6f0fa, far: 0xc2d6ee, top: 0xffffff, topH: [1.3, 2.9],      /* (17/12, turn 128) white tops on the cloud mounds */      /* (14/12, Gói 3 D1) more blue in the cloud ground: it was white on white */ path: 0xfff0b8, dirt: 0xf2dc9c, sand: 0xfdf6e0, rock: 0xc9cfe6, rockL: 0xe6eaf6 }, flora: 'none', noFar: true, clouds: true,      // (05/12) an island of cloud, not a mint meadow
+  palette: { a: 0xb4d2ec, b: 0xe6f0fa, far: 0xc2d6ee, patch: 0xa4c4ea, patchK: 0.5, top: 0xffffff, topH: [1.3, 2.9],      /* (17/12, turn 128) white tops on the cloud mounds */      /* (14/12, Gói 3 D1) more blue in the cloud ground: it was white on white */ path: 0xfff0b8, dirt: 0xf2dc9c, sand: 0xfdf6e0, rock: 0xc9cfe6, rockL: 0xe6eaf6 }, flora: 'none', noFar: true, clouds: true,      // (05/12) an island of cloud, not a mint meadow
   rim: () => 0,      // (05/12) no hills round the edge: the island ends in a cliff over the clouds (hills below)
   landmarks: [
     { id: 'gate', en: 'sky gate', vi: 'cổng trời', label: 'Sky Gate', x: 0, z: 50, spot: [0, 46] },
@@ -251,7 +251,7 @@ const FAIRY_DECOR = [
 const FAIRY_OPEN = openLand([...ZONES.fairy.map((g) => [g.x, g.z, g.r + 4]), [0, 50, 12], [-14, 36, 9], [0, 4, 13], [-34, -24, 9], [-52, -4, 10], [46, 6, 9], [0, -44, 10], [0, -58, 16], [2, 34, 14]], 12);      // grounds, gate, houses, pond, flower, falls, mill, ring, arena, the town
 const fairy = makeRegion({
   name: 'fairy', title: 'Fairy Isle', land: true, size: 200, playRadius: 82, seed: 20261201, trees: 150, rocks: 30, treeMix: [0.7, 0.95], roughness: 0.4, ...DRY, rolling: 2.4,
-  palette: { a: 0x86d67a, b: 0xb4ee98, far: 0x5fb07a, top: 0xe8f8a8, topH: [1.4, 3.4],      /* (17/12, turn 128) sunny tops on the green hills */ path: 0xf2cfe6, dirt: 0xe0b8d2, sand: 0xf8e6f2, rock: 0xa9a4c0, rockL: 0xcfc8e6 }, flora: 'full', noFar: true,
+  palette: { a: 0x86d67a, b: 0xb4ee98, far: 0x5fb07a, patch: 0x4fae5a, patchK: 0.5, top: 0xe8f8a8, topH: [1.4, 3.4],      /* (17/12, turn 128) sunny tops on the green hills */ path: 0xf2cfe6, dirt: 0xe0b8d2, sand: 0xf8e6f2, rock: 0xa9a4c0, rockL: 0xcfc8e6 }, flora: 'full', noFar: true,
   landmarks: [
     { id: 'gate', en: 'fairy gate', vi: 'cổng tiên', label: 'Fairy Gate', x: 0, z: 50, spot: [0, 46] },
     { id: 'house', en: 'mushroom house', vi: 'nhà nấm', label: 'Mushroom House', x: -14, z: 36, spot: [-9, 37] },
@@ -295,7 +295,7 @@ const VOLCANO_DECOR = [
 ];
 const volcano = makeRegion({
   name: 'volcano', title: 'Volcano Valley', land: true, size: 200, playRadius: 82, seed: 20261202, trees: 0, rocks: 90, roughness: 0.6, ...DRY, rolling: 2.0,
-  horizon: { peak: [0x40302c, 0x52403a], cap: 0xff8a3a, hill: [0x4c3c36, 0x5e4c44] }, palette: { a: 0x7c665a, b: 0x8e7566, far: 0x5c4a42, path: 0xb89070, dirt: 0x90705a, sand: 0x8a766a, rock: 0x4a4040, rockL: 0x645656 }, flora: 'none', hour: 16.8, embers: true,
+  horizon: { peak: [0x40302c, 0x52403a], cap: 0xff8a3a, hill: [0x4c3c36, 0x5e4c44] }, palette: { a: 0x7c665a, b: 0x8e7566, far: 0x5c4a42, patch: 0x433634, patchK: 0.75, path: 0xb89070, dirt: 0x90705a, sand: 0x8a766a, rock: 0x4a4040, rockL: 0x645656 }, flora: 'none', hour: 16.8, embers: true,
   landmarks: [
     { id: 'forge', en: 'forge', vi: 'lò rèn', label: 'Ember Forge', x: -13, z: 46, spot: [-7, 45] },
     { id: 'camp', en: 'camp', vi: 'trại', label: 'Ember Camp', x: 4, z: 42, spot: [5, 45] },
@@ -335,7 +335,7 @@ const CRYSTAL_DECOR = [
 const MINE_CARTS = [[29, -4, 0.2], [-34, -4, -0.3], [20, 32, 0.8]];
 const crystal = makeRegion({
   name: 'crystal', title: 'Crystal Cave', land: true, size: 200, playRadius: 82, seed: 20261203, trees: 0, rocks: 110, roughness: 0.55, ...DRY, rolling: 1.6,
-  horizon: { peak: [0x24204a, 0x302c60], cap: 0x6a5cd8, hill: [0x2a2650, 0x38346a], height: 1.9, width: 1.3 }, palette: { a: 0x4c4776, b: 0x645e98, far: 0x2a2650, path: 0xa29cd8, dirt: 0x6a64a0, sand: 0x9a94cc, rock: 0x45416e, rockL: 0x6e6aa8 }, flora: 'none', hour: 21.5, lift: { k: 2.3, sun: 1.6, sky: 0xe6dcff, ground: 0x9a8ad0, fog: 0x4a3e88 },      // (16/12, Gói 3 D1) still night in the cave, but lit by the crystals: game/daynight.js
+  horizon: { peak: [0x24204a, 0x302c60], cap: 0x6a5cd8, hill: [0x2a2650, 0x38346a], height: 1.9, width: 1.3 }, palette: { a: 0x4c4776, b: 0x645e98, far: 0x2a2650, patch: 0x7a5cc0, path: 0xa29cd8, dirt: 0x6a64a0, sand: 0x9a94cc, rock: 0x45416e, rockL: 0x6e6aa8 }, flora: 'none', hour: 21.5, lift: { k: 2.3, sun: 1.6, sky: 0xe6dcff, ground: 0x9a8ad0, fog: 0x4a3e88 },      // (16/12, Gói 3 D1) still night in the cave, but lit by the crystals: game/daynight.js
   landmarks: [
     { id: 'camp', en: 'miners\' camp', vi: 'trại thợ mỏ', label: 'Miners\' Camp', x: -12, z: 42, spot: [-7, 43] },
     { id: 'lake', en: 'glow lake', vi: 'hồ phát sáng', label: 'Glow Lake', x: 0, z: 4, spot: [0, 21] },
@@ -438,7 +438,7 @@ const DREAM_OPEN = openLand([...ZONES.dream.map((g) => [g.x, g.z, g.r + 4]), [0,
   ...DREAM_HOUSES.map(([x, z]) => [x, z, 6]), [-63, 10, 8], [26, 66, 8], [14, -24, 5]], 12);      // grounds, gate, fountain, bridge, toys, garden, door, arena, town, the houses, the two stops, the sweets stall
 const dream = makeRegion({
   name: 'dream', title: 'Dream Kingdom', land: true, size: 200, playRadius: 82, seed: 20261205, trees: 0, rocks: 14, roughness: 0.2, ...DRY, rolling: 2.2,
-  palette: { a: 0xc6b6f0, b: 0xe0d2fa, far: 0xf4ecff, top: 0xfff2fb, topH: [1.2, 2.8],      /* (17/12, turn 128) pale pink tops on the pillow hills */ path: 0xfff0c2, dirt: 0xeedca8, sand: 0xfaf2ff, rock: 0xd8ccf4, rockL: 0xffffff }, flora: 'none', noFar: true, clouds: true, hour: 16.75,      // (16/12, Gói 3 D1) a golden late afternoon (18.25 before: dusk, "dark and sad" in the review); the stars and the moon are drawn bright anyway
+  palette: { a: 0xc6b6f0, b: 0xe0d2fa, far: 0xf4ecff, patch: 0xbfeee0, patchK: 0.6, top: 0xfff2fb, topH: [1.2, 2.8],      /* (17/12, turn 128) pale pink tops on the pillow hills */ path: 0xfff0c2, dirt: 0xeedca8, sand: 0xfaf2ff, rock: 0xd8ccf4, rockL: 0xffffff }, flora: 'none', noFar: true, clouds: true, hour: 16.75,      // (16/12, Gói 3 D1) a golden late afternoon (18.25 before: dusk, "dark and sad" in the review); the stars and the moon are drawn bright anyway
  
   landmarks: [
     { id: 'gate', en: 'dream gate', vi: 'cổng mộng mơ', label: 'Dream Gate', x: 0, z: 52, spot: [0, 48] },

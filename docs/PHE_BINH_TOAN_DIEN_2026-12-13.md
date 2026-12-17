@@ -235,7 +235,7 @@ Em xếp theo **chỗ hai bé đang chơi**: ba vùng đầu trước, vùng 4�
 | C3 | 5(f) Mây thấp che cảnh | Bớt mây ở Trời, Đảo Tiên, Mộng Mơ; đẩy mây còn lại ra rìa |
 | C4 | Bảng mục 5: bốn vùng trống nhất | Thành phố, Mộng Mơ, Trời, Sa mạc: mỗi vùng thêm 2–3 điểm dừng nhỏ (trại, vườn, quầy, sân chơi) |
 | D1 | 6.3 Ánh sáng | Làm sáng Mộng Mơ và Hang Tinh Thể; tăng tương phản vùng Trời |
-| D2 | 6.2 Mặt đất một màu | Mảng đất khác màu quanh địa danh, viền đường |
+| D2 | 6.2 Mặt đất một màu | Mảng đất khác màu quanh địa danh, viền đường. **Nền lát dưới địa danh ở lượt 120–122 (`plazas`); mảng đất màu thứ hai trên đất trống của tám vùng ở lượt 129** (luật (bv)) |
 
 **Gói 4. Việc lớn, làm sau cùng**
 

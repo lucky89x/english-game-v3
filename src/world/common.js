@@ -260,7 +260,7 @@ export function buildTerrain() {
   const p = geo.attributes.position, col = new Float32Array(p.count * 3);
   const PL = L.REGIONS[L.NAME].palette || {};      // (26/11) maps 4-7 colour their own ground: sand, snow, mossy stone, cloud
   const gA = C(PL.a || 0x62b83a), gB = C(PL.b || 0x9ad852), gC = C(PL.far || 0x3f9a3a), path = C(PL.path || 0xc9b58c), dirt = C(PL.dirt || 0xa98a5a), sand = C(PL.sand || 0xe9dca6),
-    rock = C(PL.rock || 0x9b99a8), rockL = C(PL.rockL || 0xbcb8c6), bed = C(0x2f9aa8), tmp = new THREE.Color(), lowSand = L.REGIONS[L.NAME].lowSand, top = PL.top ? C(PL.top) : null;      // the harbour beach (Map 2)
+    rock = C(PL.rock || 0x9b99a8), rockL = C(PL.rockL || 0xbcb8c6), bed = C(0x2f9aa8), tmp = new THREE.Color(), lowSand = L.REGIONS[L.NAME].lowSand, top = PL.top ? C(PL.top) : null, patch = PL.patch ? C(PL.patch) : null;      // the harbour beach (Map 2)
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), h = L.groundHeight(x, z);
     p.setY(i, h);
@@ -268,6 +268,8 @@ export function buildTerrain() {
     const n = 0.5 + 0.5 * Math.sin(x * 0.37 + Math.sin(z * 0.21) * 2.0) * Math.cos(z * 0.29 - x * 0.11);
     tmp.copy(gA).lerp(gB, n);
     if (Math.hypot(x, z) > 72) tmp.lerp(gC, Math.min(1, (Math.hypot(x, z) - 72) / 10));
+    // (17/12, turn 129, D2) wide patches of a second ground colour across the open land (gravel, ice, moss, ash, flowers): a field read as one flat colour from far away
+    if (patch) { const m = Math.sin(x * 0.047 + Math.sin(z * 0.033) * 1.7) * Math.cos(z * 0.052 - x * 0.019) + 0.35 * Math.sin(x * 0.11 - z * 0.083); tmp.lerp(patch, (PL.patchK || 0.55) * Math.max(0, Math.min(1, (m - 0.38) / 0.4))); }
     if (top) tmp.lerp(top, 0.75 * Math.max(0, Math.min(1, (h - PL.topH[0]) / (PL.topH[1] - PL.topH[0]))));      // (17/12, turn 128) the tops of the hills in a lighter colour, so a hill reads against the plain (the white sky's mounds did not)
     const pd = L.pathDistance(x, z);
     if (pd < 0.9) tmp.lerp(dirt, 1 - Math.max(0, pd) / 0.9);
