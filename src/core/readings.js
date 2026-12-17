@@ -1,6 +1,6 @@
 // (16/12, Gói 4 A1 of docs/PHE_BINH_TOAN_DIEN_2026-12-13.md) A READING PASSAGE for every land: six to eight sentences on the topic and the
 // grammar of the land's unit (Map N = Unit N), then three questions like the reading part of a school test (choose the answer, or
-// True / False). Grade 6 and grade 8 have their own passage; grades 7 and 9 are not written yet (the game says so, it does not borrow).
+// True / False). Every grade has its own passage (grades 6 and 8 on 16/12, grades 7 and 9 on 17/12); a grade never borrows another one's.
 // Original texts: only the unit's topic, words and grammar come from the course books. The keeper of the land (Sam on maps 1-3) offers it
 // beside the daily lesson; read once with three right answers, it pays like learning and stays readable for fun.
 // Pure data and rules, tested in node (tests/unit.test.mjs "Gói 4 A1").
@@ -262,7 +262,239 @@ export const READINGS = {
   },
 };
 
-/** The passage of a land for a child's grade, or null (grades 7 and 9: not written yet). */
+const R79 = {      // (17/12, turn 127) grades 7 and 9: the topic and grammar of the grade 7 and 9 units (vocabulary of those grades not yet checked against the books, see A5)
+  village: {
+    7: { title: 'Our hobbies', lines: [
+      'Kit and Mai live in the same village, but they have different hobbies.',
+      'Kit collects stones from the river.',
+      'He usually goes to the river after school and looks for shiny stones.',
+      'Mai loves painting, and she paints the hills every Saturday.',
+      'She doesn\'t like painting people, because they move too much.',
+      'Every month, they show their stones and pictures at the village hall.'],
+      ask: [A('What does Kit collect?', 'Stones', 'Shells', 'Stamps', 1), T('Mai likes painting people.', false, 4), A('Where do they show their hobbies?', 'At the village hall', 'At school', 'At the market', 5)] },
+    9: { title: 'A new library for the village', lines: [
+      'Last month, our village opened a small library in the old post office.',
+      'At first, many people did not know where to find it.',
+      'So Uncle Sam painted signs that show visitors which way to go.',
+      'Inside, a helper teaches children how to look for books on the shelves.',
+      'Older people often ask her what to read next, and she always has a good idea.',
+      'On Sundays, the library also shows teenagers how to make short videos about the village.',
+      'Thanks to the library, the community has a new place to meet and learn.'],
+      ask: [A('Where is the new library?', 'In the old post office', 'In the school', 'Next to the river', 0), A('Who painted the signs?', 'Uncle Sam', 'The helper', 'The teenagers', 2), T('The library is closed on Sundays.', false, 5)] },
+  },
+  harbor: {
+    7: { title: 'The harbour doctor\'s advice', lines: [
+      'Doctor Lan works in a small clinic near the harbour.',
+      'Every week, she gives a talk to the children about healthy living.',
+      'She says we should eat more fruit and vegetables.',
+      'We should drink a lot of water, especially on hot days.',
+      'We shouldn\'t eat too many sweets, and we shouldn\'t stay up late.',
+      'She also says that swimming in the sea is a great way to keep fit.'],
+      ask: [A('Where does Doctor Lan work?', 'Near the harbour', 'In the forest', 'At the market', 0), T('Doctor Lan says we should stay up late.', false, 4), A('What is a great way to keep fit?', 'Swimming in the sea', 'Playing computer games', 'Eating sweets', 5)] },
+    9: { title: 'Life in a busy harbour town', lines: [
+      'My family moved to the harbour town two years ago.',
+      'Although the town is small, it is very busy because big ships arrive every day.',
+      'Despite the noise of the cranes, I love living here.',
+      'The streets are crowded in the morning, even though most shops open quite late.',
+      'In spite of the crowds, people are friendly and always say hello.',
+      'However, the rent is high, so many young workers live outside the town.',
+      'I think the harbour town is a good place to grow up.'],
+      ask: [A('Why is the town busy?', 'Big ships arrive every day', 'It has many schools', 'There is a festival', 1), T('The writer does not like living in the town.', false, 2), A('Why do many young workers live outside the town?', 'The rent is high', 'The town is quiet', 'The shops close early', 5)] },
+  },
+  forest: {
+    7: { title: 'Cleaning the forest path', lines: [
+      'Last Sunday, our class did some community service in the forest.',
+      'We met at the old oak tree at eight o\'clock.',
+      'First, we picked up rubbish along the path.',
+      'Then we planted twenty young trees near the waterfall.',
+      'Hazel showed us how to water them, and Rowan made signs for the path.',
+      'We were tired, but we were very proud of our work.'],
+      ask: [A('Where did the class meet?', 'At the old oak tree', 'At the school', 'At the waterfall', 1), A('How many trees did they plant?', 'Twenty', 'Ten', 'Thirty', 3), T('Rowan made signs for the path.', true, 4)] },
+    9: { title: 'Healthy habits for teens', lines: [
+      'The forest ranger gave our class a talk about health.',
+      'She said that if you sleep less than eight hours, you may feel tired in class.',
+      'If you walk in the forest every day, you can feel calmer and happier.',
+      'If you skip breakfast, you might not have enough energy for the morning.',
+      'She also said that if you feel stressed, you should talk to someone you trust.',
+      'At the end, she invited us to join a walking club in the forest.',
+      'Ten of us joined it the next day.'],
+      ask: [A('What may happen if you sleep less than eight hours?', 'You may feel tired in class', 'You may get taller', 'You may be late', 1), A('What should you do if you feel stressed?', 'Talk to someone you trust', 'Skip breakfast', 'Stay at home', 4), T('Twenty students joined the walking club.', false, 6)] },
+  },
+  desert: {
+    7: { title: 'Music of the sand', lines: [
+      'In the oasis town, music is part of every celebration.',
+      'The desert drum is like a big bowl made of wood.',
+      'Its sound is different from the sound of a school drum.',
+      'It is deeper, and you can hear it far away.',
+      'The sand flute is not as loud as the drum, but it is very beautiful.',
+      'Many children learn to play both instruments at the inn on Fridays.'],
+      ask: [A('What is the desert drum like?', 'A big bowl made of wood', 'A small box', 'A long tube', 1), T('The sand flute is as loud as the drum.', false, 4), A('When do children learn to play?', 'On Fridays', 'On Sundays', 'Every morning', 5)] },
+    9: { title: 'Grandfather\'s caravan', lines: [
+      'My grandfather often tells me about his life as a young man.',
+      'He was leading a caravan across the desert when a sandstorm started.',
+      'While the wind was blowing, the camels were lying close together.',
+      'He and his friends were sitting behind the camels, waiting for the storm to end.',
+      'When the sky was clear again, they saw an oasis that was not on their map.',
+      'Grandfather says, "I wish I had a camera then."',
+      'I wish I could travel with a caravan too.'],
+      ask: [A('What happened when he was leading a caravan?', 'A sandstorm started', 'A camel got lost', 'It started to rain', 1), A('What did they see when the sky was clear?', 'An oasis', 'A city', 'A river', 4), T('Grandfather had a camera at that time.', false, 5)] },
+  },
+  mountain: {
+    7: { title: 'Mountain soup', lines: [
+      'On cold days, the people of the mountain lodge make a hot soup.',
+      'You need some potatoes, two onions and a lot of carrots.',
+      'You also need some meat, but you don\'t need any rice.',
+      'How much water do you need? About two litres.',
+      'How many potatoes? Four big ones.',
+      'Cook everything for an hour, and the whole lodge will smell delicious.'],
+      ask: [A('How much water do you need?', 'About two litres', 'About one litre', 'About five litres', 3), A('How many potatoes do you need?', 'Four', 'Two', 'Six', 4), T('You need some rice for the soup.', false, 2)] },
+    9: { title: 'My best adventure', lines: [
+      'I have visited the snowy mountain three times.',
+      'I have climbed to the watchtower, and I have seen the frozen lake from above.',
+      'I have never been inside the ice cave, because it was always closed.',
+      'This year, Freya has opened the cave for small groups.',
+      'My parents have already booked a visit for next month.',
+      'Have you ever seen an ice cave?',
+      'If not, you should go there one day.'],
+      ask: [A('How many times has the writer visited the mountain?', 'Three times', 'Twice', 'Once', 0), T('The writer has been inside the ice cave.', false, 2), A('Who has opened the cave?', 'Freya', 'Henrik', 'The writer\'s parents', 3)] },
+  },
+  ruins: {
+    7: { title: 'A visit to the old school', lines: [
+      'On Monday, our class visited an old school in the ruins.',
+      'We arrived at nine o\'clock in the morning.',
+      'The school stands on a small hill, next to the library.',
+      'In the main room, there are old desks and a big map on the wall.',
+      'Professor Finn told us that children studied there in the past.',
+      'We had lunch in the garden at noon and went home at three.'],
+      ask: [A('When did the class arrive?', "At nine o'clock", "At noon", "At three o'clock", 1), A('What is on the wall?', 'A big map', 'A clock', 'A picture', 3), T('They had lunch in the main room.', false, 5)] },
+    9: { title: 'Then and now', lines: [
+      'Fifty years ago, people in the old city used to work in the fields all day.',
+      'Most families preferred living together in one big house.',
+      'Children enjoyed playing outside, and they learned to make toys from wood.',
+      'Today, many young people choose to work in offices or online.',
+      'They often decide to live in small flats in the new town.',
+      'However, they still love visiting their grandparents at weekends.',
+      'Some of them even want to learn the old crafts again.'],
+      ask: [A('Where did people use to work?', 'In the fields', 'In offices', 'Online', 0), A('What did children learn to make?', 'Toys from wood', 'Clothes', 'Bread', 2), T('Young people never visit their grandparents.', false, 5)] },
+  },
+  sky: {
+    7: { title: 'Getting around the sky', lines: [
+      'In the Sky Kingdom, there are no cars and no buses.',
+      'People travel by cloud boat or walk across the bridges.',
+      'It is about two kilometres from the gate to the palace.',
+      'You should always hold the rail when you cross a bridge.',
+      'You shouldn\'t run, and you shouldn\'t lean over the edge.',
+      'The cloud boats are slow, but they are safe and fun.'],
+      ask: [A('How far is it from the gate to the palace?', 'About two kilometres', 'About ten kilometres', 'About two hundred metres', 2), T('There are buses in the Sky Kingdom.', false, 0), A('What should you do when you cross a bridge?', 'Hold the rail', 'Run fast', 'Lean over the edge', 3)] },
+    9: { title: 'Questions at the Sun Stone', lines: [
+      'Last week, our class went to see the Sun Stone, a natural wonder of the sky.',
+      'A guide showed us how the stone shines when the sun rises.',
+      'Mai asked the guide if the stone was hot.',
+      'The guide said that it was cool, even at noon.',
+      'Kit asked whether people could touch it.',
+      'The guide answered that visitors could touch it, but only with dry hands.',
+      'I asked if we could come back at sunrise, and she said yes.'],
+      ask: [A('What did Mai ask?', 'If the stone was hot', 'If people could touch it', 'If they could come back', 2), T('Visitors can touch the stone with wet hands.', false, 5), A('When does the stone shine?', 'When the sun rises', 'At midnight', 'When it rains', 1)] },
+  },
+  fairy: {
+    7: { title: 'Film night on the isle', lines: [
+      'Last Friday, there was a film night near the old mill.',
+      'The film was about a small fairy who saved her forest.',
+      'Although it was a cartoon, adults enjoyed it too.',
+      'The music was beautiful; however, the ending was a little sad.',
+      'Though it was cold outside, nobody went home early.',
+      'Next month, they will show a funny film about a dragon.'],
+      ask: [A('Where was the film night?', 'Near the old mill', 'At the school', 'In the forest', 0), T('The ending of the film was very happy.', false, 3), A('What will the next film be about?', 'A dragon', 'A fairy', 'A robot', 5)] },
+    9: { title: 'A trip to the fairy isle', lines: [
+      'The fairy isle is a place which attracts many tourists every year.',
+      'Fern, who works at the waterfall, guides visitors along the path.',
+      'The mill that stands on the hill is more than a hundred years old.',
+      'Bramble, whose family owns the mill, sells honey to visitors.',
+      'The flowers which grow by the Moon Pond open only at night.',
+      'Tourists who stay until dark can see them glow.',
+      'It is a trip that you will never forget.'],
+      ask: [A('Who guides visitors along the path?', 'Fern', 'Bramble', 'A tourist', 1), A('How old is the mill?', 'More than a hundred years old', 'Ten years old', 'Fifty years old', 2), T('The flowers by the Moon Pond open in the morning.', false, 4)] },
+  },
+  volcano: {
+    7: { title: 'The fire festival', lines: [
+      'Every summer, the valley has a fire festival.',
+      'Do people dance? Yes, they do. They dance around a big fire.',
+      'Is the festival dangerous? No, it isn\'t. The rangers keep everyone safe.',
+      'Can children join? Yes, they can, but they must stay with an adult.',
+      'Does it end late? Yes, it does. It ends at midnight with lanterns.',
+      'Visitors from many lands come to see it.'],
+      ask: [A('When is the fire festival?', 'Every summer', 'Every winter', 'Every month', 0), T('The festival is dangerous.', false, 2), A('How does the festival end?', 'With lanterns', 'With a race', 'With a song', 4)] },
+    9: { title: 'Many kinds of English', lines: [
+      'Visitors who come to the fire festival speak English in many different ways.',
+      'A man who came from Australia called everyone "mate".',
+      'A girl that came from India used some words that I did not know.',
+      'The guide whom we met at the gate spoke slowly and clearly.',
+      'I learned that the English which people use around the world is not always the same.',
+      'It is the language that helps us all to understand each other.',
+      'Now I want to learn more about World Englishes.'],
+      ask: [A('Who called everyone "mate"?', 'A man from Australia', 'A girl from India', 'The guide', 1), A('How did the guide speak?', 'Slowly and clearly', 'Very fast', 'Very quietly', 3), T('English is always the same around the world.', false, 4)] },
+  },
+  crystal: {
+    7: { title: 'Energy in the cave', lines: [
+      'The miners in the Crystal Cave are using a new kind of energy.',
+      'Right now, they are testing lamps that get power from crystals.',
+      'The crystals are glowing, so the miners don\'t need oil lamps.',
+      'Next week, they are building a small water wheel in the tunnel.',
+      'It will make electricity from the underground river.',
+      'Juno says that clean energy is the future of the cave.'],
+      ask: [A('What are the miners testing now?', 'Lamps that get power from crystals', 'New carts', 'A new tunnel', 1), A('What are they building next week?', 'A water wheel', 'A bridge', 'A house', 3), T('The miners still need oil lamps.', false, 2)] },
+    9: { title: 'The Glow Lake', lines: [
+      'The Glow Lake, which lies in the middle of the cave, shines blue at night.',
+      'Its water, which comes from deep underground, is very cold.',
+      'Opal, who has worked at the lake for ten years, studies the tiny creatures in it.',
+      'These creatures, which are smaller than a grain of rice, make the light.',
+      'The cave, whose walls are full of crystals, protects them from the sun.',
+      'Scientists, who visit every spring, say that the lake is a treasure of our planet.',
+      'We must keep it clean for the future.'],
+      ask: [A('What makes the light of the lake?', 'Tiny creatures', 'The crystals', 'Lamps under the water', 3), A('How long has Opal worked at the lake?', 'For ten years', 'For two years', 'For twenty years', 2), T('The water of the lake is warm.', false, 1)] },
+  },
+  city: {
+    7: { title: 'A trip in the future', lines: [
+      'In the future, people in our city will travel by flying bus.',
+      'The buses will be quiet, and they won\'t use petrol.',
+      'My brother says, "The window seat is mine!"',
+      'I tell him, "No, it is yours today, but tomorrow it is mine."',
+      'Our grandparents think that the trip will be too fast for them.',
+      'I think that flying buses will be the best way to travel.'],
+      ask: [A('How will people travel in the future?', 'By flying bus', 'By train', 'By boat', 0), T('The flying buses will use petrol.', false, 1), A('What do the grandparents think?', 'The trip will be too fast', 'The bus will be too slow', 'The seats will be too small', 4)] },
+    9: { title: 'Nova\'s advice on devices', lines: [
+      'Many students in the Future City spend hours on their devices.',
+      'Nova suggested switching off all screens one hour before bed.',
+      'She also advised us to keep our phones out of the bedroom.',
+      'The school nurse recommended that students should take a break every forty minutes.',
+      'Bolt suggested that we should use a timer to remember the breaks.',
+      'Since then, I have slept better and my eyes feel less tired.',
+      'I would recommend trying it for a week.'],
+      ask: [A('What did Nova suggest?', 'Switching off screens before bed', 'Buying a new phone', 'Studying all night', 1), A('How often should students take a break?', 'Every forty minutes', 'Every two hours', 'Every ten minutes', 3), T('The writer sleeps worse now.', false, 5)] },
+  },
+  dream: {
+    7: { title: 'Visitors from English-speaking countries', lines: [
+      'Last month, the Dream Kingdom had visitors from three English-speaking countries.',
+      'A family came from the UK, a teacher came from Canada, and two students came from Australia.',
+      'The family from the UK brought a book about the history of London.',
+      'The teacher from Canada showed us photos of a lake with an island in the middle.',
+      'The students from Australia talked about the animals there, like the kangaroo.',
+      'We learned a lot about the world in one week.'],
+      ask: [A('Where did the teacher come from?', 'Canada', 'The UK', 'Australia', 1), A('What did the family bring?', 'A book about London', 'Photos of a lake', 'A toy kangaroo', 2), T('The visitors stayed for a month.', false, 5)] },
+    9: { title: 'Choosing a career', lines: [
+      'Luma, who is sixteen, is thinking about her future career.',
+      'She wants to become a doctor because she likes helping people.',
+      'However, she is not good at Science, so she studies it every evening.',
+      'Although it is hard, she never gives up.',
+      'Her cousin works as a pilot, so Luma also thinks about flying planes.',
+      'Since she loves both jobs, she has decided to try a summer course in each one.',
+      'She believes that hard work will help her make the right choice.'],
+      ask: [A('Why does Luma want to become a doctor?', 'She likes helping people', 'She is good at Science', 'Her cousin is a doctor', 1), A('What does her cousin do?', 'He is a pilot', 'He is a doctor', 'He is a teacher', 4), T('Luma gives up when Science is hard.', false, 3)] },
+  },
+};
+for (const [land, g] of Object.entries(R79)) Object.assign(READINGS[land], g);
+
+/** The passage of a land for a child's grade (6, 7, 8 or 9), or null. */
 export const readingFor = (land, grade) => (READINGS[land] && READINGS[land][grade]) || null;
 /** profile.readings = { [land]: 1 } once the three questions were answered right (new in Dec 2026: an older save has none). */
 export const readDone = (p, land) => !!(p.readings && p.readings[land]);

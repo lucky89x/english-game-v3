@@ -2413,11 +2413,11 @@ test('14/12, Gói 3 (B1): two residents at the far landmarks of each land of the
 });
 
 // (16/12, Gói 4 A1) a reading passage for every land, grades 6 and 8: six to eight lines, three questions like a school test
-test('16/12, Gói 4 A1: a reading passage for every land (grades 6 and 8), three questions, every word in the dictionary, paid once', async () => {
+test('16/12, Gói 4 A1: a reading passage for every land and grade (6, 8; 7, 9 since 17/12), three questions, every word in the dictionary, paid once', async () => {
   const RD = await import('../src/core/readings.js'), LD = await import('../src/core/regions/lands.js'), { explain } = await import('../src/core/explain.js');
   const lands = ['village', 'harbor', 'forest', ...LD.LAND_IDS]; assert.equal(lands.length, 12);
   const titles = new Set();
-  for (const land of lands) for (const g of [6, 8]) {
+  for (const land of lands) for (const g of [6, 7, 8, 9]) {
     const r = RD.readingFor(land, g); assert.ok(r, `${land} grade ${g} has its passage`); assert.ok(!titles.has(r.title), r.title + ' once'); titles.add(r.title);
     assert.ok(r.lines.length >= 6 && r.lines.length <= 8, `${land} ${g}: six to eight lines`); assert.equal(r.ask.length, 3, `${land} ${g}: three questions`);
     assert.ok(r.ask.some((q) => q.tf) && r.ask.some((q) => !q.tf), `${land} ${g}: both kinds of question (choose, True / False)`);
@@ -2425,7 +2425,7 @@ test('16/12, Gói 4 A1: a reading passage for every land (grades 6 and 8), three
       const x = RD.question(q, () => 0.7); assert.equal(x.options[x.a], q.options[0], q.q + ': the shuffled question keeps its answer'); }
     for (const s of [r.title, ...r.lines, ...r.ask.flatMap((q) => [q.q, ...q.options])]) assert.deepEqual(explain(s, new Map(), []).unknown, [], `every word of "${s}" is in the game dictionary`);
   }
-  assert.equal(RD.readingFor('village', 7), null, 'grade 7 is not written yet: the game says so, it does not borrow grade 6');
+  assert.equal(RD.readingFor('village', 10), null, 'no grade 10: the game says so, it does not borrow another grade');
   const p = { flags: {} }; assert.equal(RD.readDone(p, 'desert'), false, 'an older save has no readings'); RD.markRead(p, 'desert'); assert.ok(RD.readDone(p, 'desert') && !RD.readDone(p, 'sky'));
   const m = srcOf('../src/main.js');
   assert.ok(m.includes("acts.push(() => readPassage(land, who))") && m.includes("acts.push(() => readPassage(land, 'Sam'))"), 'the keepers of maps 4-12 and Sam on maps 1-3 offer the passage');
