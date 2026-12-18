@@ -33,17 +33,33 @@ const an = (w) => (/^[aeiou]/.test(w) ? 'an ' : 'a ') + w;
 const some = (n, g) => (n === 1 ? an(g.en) : `${numberWord(n)} ${g.pl}`);
 /**
  * One customer. round: 0-7 (later rounds ask for two kinds and bigger numbers).
- * Returns { shelf: six goods on the stall, ask: the question in English, total, options: three number words, a: index of the right one }.
+ * (18/12, turn 130) Later customers pay with a note and ask for their CHANGE ("Here is twenty gold. What is my change?"): from round 5
+ * in grade 6-7 (notes of ten and twenty), from round 3 in grade 8-9 (more of each thing, notes up to fifty). The total itself is one of
+ * the wrong answers of a change question (the usual slip: saying the price, not the change).
+ * Returns { shelf: six goods on the stall, ask: the question in English, total, pay (0 when no note), change, options: three number
+ * words, a: index of the right one, buy }.
  */
-export function bazaarRound(round, rnd = Math.random) {
-  const pick = (arr) => arr[Math.floor(rnd() * arr.length) % arr.length], shelf = [...GOODS].sort(() => rnd() - 0.5).slice(0, 6);
-  const g1 = shelf[0], n1 = 1 + Math.floor(rnd() * (round < 2 ? 2 : 3)), two = round >= 2, g2 = two ? shelf[1] : null, n2 = two ? 1 + Math.floor(rnd() * (round < 5 ? 2 : 3)) : 0;
-  const total = g1.price * n1 + (g2 ? g2.price * n2 : 0), plural = n1 > 1 || two;
-  const ask = `How much ${plural ? 'are' : 'is'} ${some(n1, g1)}${g2 ? ` and ${some(n2, g2)}` : ''}?`;
-  const wrong = new Set(); for (let k = 0; k < 40 && wrong.size < 2; k++) { const w = total + pick([-3, -2, -1, 1, 2, 3, g1.price, -g1.price]); if (w > 0 && w !== total && w < 100) wrong.add(w); }
-  for (let w = total + 4; wrong.size < 2; w++) wrong.add(w);
-  const nums = [total, ...wrong].sort(() => rnd() - 0.5);
-  return { shelf: shelf.sort((a, b) => a.en.localeCompare(b.en)), ask, total, options: nums.map(numberWord), a: nums.indexOf(total), buy: [[g1, n1], ...(g2 ? [[g2, n2]] : [])] };
+export const NOTES = [10, 20, 50];
+export const changeFrom = (grade = 6) => (grade >= 8 ? 3 : 5);
+export function bazaarRound(round, rnd = Math.random, grade = 6) {
+  const pick = (arr) => arr[Math.floor(rnd() * arr.length) % arr.length], shelf = [...GOODS].sort(() => rnd() - 0.5).slice(0, 6), big = grade >= 8;
+  const change = round >= changeFrom(grade), two = round >= 2;
+  let g1, n1, g2, n2, total;
+  for (let k = 0; k < 40; k++) {
+    g1 = shelf[0]; n1 = 1 + Math.floor(rnd() * (round < 2 ? 2 : big ? 4 : 3)); g2 = two ? shelf[1] : null; n2 = two ? 1 + Math.floor(rnd() * (round < 5 ? 2 : big ? 4 : 3)) : 0;
+    total = g1.price * n1 + (g2 ? g2.price * n2 : 0);
+    if (!change || total < (big ? NOTES[2] : NOTES[1])) break;
+    shelf.push(shelf.shift());
+  }
+  if (change && total >= (big ? NOTES[2] : NOTES[1])) { g2 = null; n2 = 0; n1 = 1; total = g1.price; }      // never happens in practice; a sale a note can always pay
+  const pay = change ? (big && total >= 10 && rnd() < 0.5 ? NOTES.find((v) => v > total && v >= 20) : NOTES.find((v) => v > total)) : 0, answer = change ? pay - total : total, plural = n1 > 1 || !!g2;
+  const items = `${some(n1, g1)}${g2 ? ` and ${some(n2, g2)}` : ''}`;
+  const ask = change ? `I want ${items}. Here is ${numberWord(pay)} gold. What is my change?` : `How much ${plural ? 'are' : 'is'} ${items}?`;
+  const wrong = new Set(); if (change && total !== answer) wrong.add(total);
+  for (let k = 0; k < 40 && wrong.size < 2; k++) { const w = answer + pick([-3, -2, -1, 1, 2, 3, g1.price, -g1.price]); if (w > 0 && w !== answer && w < 100) wrong.add(w); }
+  for (let w = answer + 4; wrong.size < 2; w++) if (w !== answer) wrong.add(w);
+  const nums = [answer, ...wrong].sort(() => rnd() - 0.5);
+  return { shelf: shelf.slice(0, 6).sort((a, b) => a.en.localeCompare(b.en)), ask, total, pay, change: change ? answer : 0, options: nums.map(numberWord), a: nums.indexOf(answer), buy: [[g1, n1], ...(g2 ? [[g2, n2]] : [])] };
 }
 
 // ---------------------------------------------------------------- Snow Slide
@@ -68,12 +84,26 @@ export function slideGate(k, order, rnd = Math.random) {
 export const slideOrder = (rnd = Math.random) => COMPARE.map((_, i) => i).sort(() => rnd() - 0.5);
 
 // ---------------------------------------------------------------- Gem Mine
-export const MINE_SIDE = 5, MINE_PICKS = 10;
-/** The wall: 25 rocks, each 'gem', 'lock' (a gem behind a word) or 'none'. About ten gems and six locked ones. */
+export const MINE_SIDE = 5, MINE_PICKS = 10, MINE_GEMS = 7, MINE_LOCKS = 4;
+/** The wall: 25 rocks, each 'gem', 'lock' (a gem behind a word) or 'none'.
+ *  (18/12, turn 130) the mine was all luck (backlog 1c): fewer gems (7 and 4 locked, 16 before) and every opened rock shows how many gems
+ *  sit around it (`mineHint`, as the sparkles a miner reads on the wall), so the child reasons where to dig; one empty rock opens
+ *  by itself at the start (`mineStart`). Random digging now gives about 6 gems, reading the sparkles 10 or more. */
 export function mineWall(rnd = Math.random) {
-  const cells = Array.from({ length: MINE_SIDE * MINE_SIDE }, (_, i) => (i < 10 ? 'gem' : i < 16 ? 'lock' : 'none'));
+  const cells = Array.from({ length: MINE_SIDE * MINE_SIDE }, (_, i) => (i < MINE_GEMS ? 'gem' : i < MINE_GEMS + MINE_LOCKS ? 'lock' : 'none'));
   for (let i = cells.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [cells[i], cells[j]] = [cells[j], cells[i]]; }
   return cells;
+}
+/** How many gems (plain or locked) lie in the eight rocks around rock i. */
+export function mineHint(wall, i) {
+  const N = MINE_SIDE, x = i % N, y = Math.floor(i / N); let n = 0;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if ((dx || dy) && xx >= 0 && yy >= 0 && xx < N && yy < N && wall[yy * N + xx] !== 'none') n += 1; }
+  return n;
+}
+/** The rock that opens by itself at the start: an empty one with the most gems around it (a good place to begin reading). */
+export function mineStart(wall) {
+  let best = -1, bn = -1; wall.forEach((k, i) => { if (k === 'none') { const n = mineHint(wall, i); if (n > bn) { bn = n; best = i; } } });
+  return best;
 }
 /** What a stroke on a rock gives: 1 gem, 0, or a question (a locked gem is worth 2 when the word is right). */
 export const mineGems = (kind, right) => (kind === 'gem' ? 1 : kind === 'lock' ? (right ? 2 : 0) : 0);

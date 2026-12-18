@@ -3,7 +3,7 @@
 // A game is { title, help, info(), update(dt, held), draw(ctx, w, h, t), click(x, y), key(code), done() -> result | null }.
 import { speak } from './speech.js';
 import { pickIndex } from '../core/keys.js';
-import { PRIZES, bazaarRound, slideGate, slideOrder, MINE_SIDE, MINE_PICKS, mineWall, mineGems, mineQuestion, RUNE_ROUNDS, runeRound, runeOrder, BALLOON_COLS, balloonWords, balloonRow, ROBOT_COLOURS, ROBOT_PARTS, ROBOT_ROUNDS, robotOrder, robotRight } from '../core/landgames.js';
+import { PRIZES, bazaarRound, slideGate, slideOrder, MINE_SIDE, MINE_PICKS, mineWall, mineGems, mineQuestion, mineHint, mineStart, RUNE_ROUNDS, runeRound, runeOrder, BALLOON_COLS, balloonWords, balloonRow, ROBOT_COLOURS, ROBOT_PARTS, ROBOT_ROUNDS, robotOrder, robotRight } from '../core/landgames.js';
 
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
 const text = (c, s, x, y, font, col = '#3a2008', align = 'center') => { c.font = font; c.fillStyle = col; c.textAlign = align; c.textBaseline = 'middle'; c.fillText(s, x, y); };
@@ -13,12 +13,12 @@ const inBox = (x, y, b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + 
 const prizeNote = (id) => (PRIZES[id].of ? `Đúng ${PRIZES[id].score}/${PRIZES[id].of} trở lên lần đầu: nhận một món đồ trang trí cho nhà.` : `Được ${PRIZES[id].score} viên trở lên lần đầu: nhận một món đồ trang trí cho nhà.`);
 
 // ---------------------------------------------------------------- Bazaar Bargain
-export function bazaarGame(rnd = Math.random) {
+export function bazaarGame(rnd = Math.random, grade = 6) {
   const ROUNDS = PRIZES.bazaar.of, TIME = 16;
-  const g = { title: '🧺 Bazaar Bargain', help: 'Khách hỏi giá bằng tiếng Anh. Giá từng món ghi trên quầy; cộng lại rồi bấm đáp án đúng (số viết bằng chữ) hoặc phím 1, 2, 3. ' + prizeNote('bazaar'), music: 'jazz',
+  const g = { title: '🧺 Bazaar Bargain', help: 'Khách hỏi giá bằng tiếng Anh. Giá từng món ghi trên quầy; cộng lại rồi bấm đáp án đúng (số viết bằng chữ) hoặc phím 1, 2, 3. Khách sau đưa tờ tiền và hỏi "What is my change?": lấy tờ tiền trừ tổng giá để thối lại. ' + prizeNote('bazaar'), music: 'jazz',
     n: 0, right: 0, left: TIME, q: null, shown: null, endT: 0, over: false };
   const btn = (i) => ({ x: 40 + i * 166, y: 468, w: 150, h: 62 });
-  const next = () => { if (g.n >= ROUNDS) { g.over = true; return; } g.q = bazaarRound(g.n, rnd); g.left = TIME; g.shown = null; speak(g.q.ask, true, 0.9); };
+  const next = () => { if (g.n >= ROUNDS) { g.over = true; return; } g.q = bazaarRound(g.n, rnd, grade); g.left = TIME; g.shown = null; speak(g.q.ask, true, 0.9); };
   const answer = (i) => { if (g.over || g.shown || !g.q) return; const ok = i === g.q.a; if (ok) g.right += 1; g.shown = { i, ok, t: ok ? 0.9 : 2.2 }; if (ok) speak(`${g.q.options[g.q.a]} gold`, true); };
   g.info = () => `Khách ${Math.min(g.n + 1, ROUNDS)}/${ROUNDS} · đúng ${g.right} · ⏱ ${Math.max(0, Math.ceil(g.left))} s`;
   g.click = (x, y) => { for (let i = 0; i < 3; i++) if (inBox(x, y, btn(i))) answer(i); };
@@ -40,11 +40,13 @@ export function bazaarGame(rnd = Math.random) {
     g.q.shelf.forEach((gd, i) => { const x = 62 + i * 87, bob = Math.sin(t * 2 + i) * 2; text(c, gd.icon, x, 268 + bob, '44px sans-serif'); rr(c, x - 30, 336, 60, 44, 8); c.fillStyle = '#fff6e0'; c.fill(); c.strokeStyle = '#7a4a1a'; c.lineWidth = 2; c.stroke(); text(c, String(gd.price), x - 6, 352, '800 20px sans-serif'); text(c, '●', x + 16, 352, '16px sans-serif', '#d9a020'); text(c, gd.en, x, 370, '600 10px sans-serif', '#6a4a20'); });
     // the customer and what they ask
     text(c, ['🧕', '👳', '🧔', '👩'][g.n % 4], 70, 84, '64px sans-serif');
+    if (g.q.pay) { rr(c, 30, 128, 80, 40, 8); c.fillStyle = '#bfe8a8'; c.fill(); c.strokeStyle = '#3a7a2a'; c.lineWidth = 2; c.stroke(); text(c, `💵 ${g.q.pay}`, 70, 148, '800 18px sans-serif', '#1e4a14'); }
     rr(c, 120, 30, 420, 104, 16); c.fillStyle = '#fffaf0'; c.fill(); c.strokeStyle = '#7a4a1a'; c.lineWidth = 3; c.stroke();
     const lines = wrap(c, g.q.ask, '800 22px sans-serif', 390); lines.forEach((ln, i) => text(c, ln, 330, 82 - (lines.length - 1) * 14 + i * 28, '800 22px sans-serif'));
     for (let i = 0; i < 3; i++) { const b = btn(i), sh = g.shown, right = sh && i === g.q.a, bad = sh && sh.i === i && !sh.ok; rr(c, b.x, b.y, b.w, b.h, 14); c.fillStyle = right ? '#8fe0a0' : bad ? '#f6a090' : '#ffd98a'; c.fill(); c.strokeStyle = '#7a4a1a'; c.lineWidth = 3; c.stroke(); text(c, `${i + 1}. ${g.q.options[i]}`, b.x + b.w / 2, b.y + b.h / 2, '800 20px sans-serif'); }
-    if (g.shown && !g.shown.ok) text(c, `${g.q.buy.map(([gd, n]) => `${n} × ${gd.price}`).join(' + ')} = ${g.q.total}`, 280, 446, '800 20px sans-serif', '#b0301e');
-    else text(c, 'How much is it? · Tất cả bao nhiêu vàng?', 280, 446, '700 16px sans-serif', '#6a4a20');
+    const sum = g.q.buy.map(([gd, n]) => `${n} × ${gd.price}`).join(' + ');
+    if (g.shown && !g.shown.ok) text(c, g.q.pay ? `${g.q.pay} − (${sum}) = ${g.q.pay} − ${g.q.total} = ${g.q.change}` : `${sum} = ${g.q.total}`, 280, 446, `800 ${g.q.pay ? 17 : 20}px sans-serif`, '#b0301e');
+    else text(c, g.q.pay ? 'What is my change? · Thối lại bao nhiêu vàng?' : 'How much is it? · Tất cả bao nhiêu vàng?', 280, 446, '700 16px sans-serif', '#6a4a20');
     c.fillStyle = '#7a4a1a'; c.fillRect(40, 544, 480 * Math.max(0, g.left / TIME), 6);
     if (g.over) { c.fillStyle = 'rgba(255,244,220,.94)'; c.fillRect(90, 220, 380, 110); text(c, `${g.right} / ${ROUNDS}`, 280, 258, '800 40px sans-serif'); text(c, g.right >= PRIZES.bazaar.score ? 'The bazaar thanks you!' : 'Come back tomorrow!', 280, 302, '700 20px sans-serif'); }
   };
@@ -85,8 +87,9 @@ export function slideGame(rnd = Math.random) {
 // ---------------------------------------------------------------- Gem Mine
 export function mineGame(cards = [], rnd = Math.random) {
   const N = MINE_SIDE, S = 86, X0 = (560 - N * S) / 2, Y0 = 74;
-  const g = { title: '💎 Gem Mine', help: `Có ${MINE_PICKS} nhát cuốc. Bấm vào một tảng đá để đào. Có viên đá quý bị khoá sau một từ tiếng Anh: chọn đúng nghĩa (hoặc phím 1, 2, 3) được 2 viên. ` + prizeNote('mine'), music: 'chiptune',
+  const g = { title: '💎 Gem Mine', help: `Có ${MINE_PICKS} nhát cuốc. Mỗi tảng đã mở có số ✨: bao nhiêu viên đá quý nằm ở 8 tảng xung quanh nó. Đọc số để đoán chỗ đào. Có viên bị khoá sau một từ tiếng Anh: chọn đúng nghĩa (hoặc phím 1, 2, 3) được 2 viên. ` + prizeNote('mine'), music: 'chiptune',
     wall: mineWall(rnd), open: [], picks: MINE_PICKS, gems: 0, q: null, qi: -1, shown: null, pop: [], endT: 0, words: [] };
+  { const s0 = mineStart(g.wall); if (s0 >= 0) g.open[s0] = 'none'; }      // (18/12, turn 130) one empty rock is open from the start: its sparkles are where to begin
   const btn = (i) => ({ x: 60, y: 300 + i * 62, w: 440, h: 52 });
   const answer = (i) => { if (!g.q || g.shown) return; const ok = i === g.q.a; g.shown = { i, ok, t: ok ? 0.8 : 2.0 }; if (ok) { g.gems += mineGems('lock', true); g.open[g.qi] = 'gem2'; } else g.open[g.qi] = 'none'; g.words.push(g.q.card); speak(g.q.card.word, true); };
   g.info = () => `⛏ ${g.picks} nhát · 💎 ${g.gems}`;
@@ -110,7 +113,8 @@ export function mineGame(cards = [], rnd = Math.random) {
     text(c, `⛏ × ${g.picks}`, 110, 38, '800 26px sans-serif', '#ffe9a8'); text(c, `💎 × ${g.gems}`, 450, 38, '800 26px sans-serif', '#9ae8ff');
     for (let i = 0; i < N * N; i++) { const x = X0 + (i % N) * S, y = Y0 + Math.floor(i / N) * S, o = g.open[i];
       rr(c, x + 4, y + 4, S - 8, S - 8, 12); c.fillStyle = o ? '#3a3668' : ['#6e6aa8', '#7a76b4', '#646098'][i % 3]; c.fill(); c.strokeStyle = o ? '#2a2650' : '#9a96d0'; c.lineWidth = 2; c.stroke();
-      if (!o) text(c, '🪨', x + S / 2, y + S / 2, '38px sans-serif'); else if (o === 'gem') text(c, '💎', x + S / 2, y + S / 2 + Math.sin(t * 3 + i) * 2, '40px sans-serif'); else if (o === 'gem2') { text(c, '💎', x + S / 2 - 12, y + S / 2, '34px sans-serif'); text(c, '💎', x + S / 2 + 12, y + S / 2 + 4, '34px sans-serif'); } else if (o === 'lock') text(c, '🔒', x + S / 2, y + S / 2, '38px sans-serif'); }
+      if (!o) text(c, '🪨', x + S / 2, y + S / 2, '38px sans-serif'); else if (o === 'gem') text(c, '💎', x + S / 2, y + S / 2 + Math.sin(t * 3 + i) * 2, '40px sans-serif'); else if (o === 'gem2') { text(c, '💎', x + S / 2 - 12, y + S / 2, '34px sans-serif'); text(c, '💎', x + S / 2 + 12, y + S / 2 + 4, '34px sans-serif'); } else if (o === 'lock') text(c, '🔒', x + S / 2, y + S / 2, '38px sans-serif');
+      if (o && o !== 'lock') { const n = mineHint(g.wall, i); if (o === 'none') text(c, n ? `✨${n}` : '·', x + S / 2, y + S / 2, `800 ${n ? 26 : 30}px sans-serif`, n ? '#ffe98a' : '#8a86c0'); else text(c, `✨${n}`, x + S - 22, y + 20, '800 14px sans-serif', '#ffe98a'); } }
     for (const p of g.pop) text(c, p.s, p.x, p.y - (0.7 - p.t) * 50, '800 24px sans-serif', '#fff');
     if (g.q) { c.fillStyle = 'rgba(20,16,50,.9)'; c.fillRect(30, 190, 500, 310); text(c, '🔒 What does it mean?', 280, 222, '700 18px sans-serif', '#c8c4ff'); text(c, g.q.card.word, 280, 262, '800 34px sans-serif', '#ffffff');
       for (let i = 0; i < 3; i++) { const b = btn(i), sh = g.shown, right = sh && i === g.q.a, bad = sh && sh.i === i && !sh.ok; rr(c, b.x, b.y, b.w, b.h, 12); c.fillStyle = right ? '#8fe0a0' : bad ? '#f6a090' : '#ffe9a8'; c.fill(); const s = `${i + 1}. ${g.q.options[i]}`; text(c, s.length > 44 ? s.slice(0, 43) + '…' : s, b.x + b.w / 2, b.y + b.h / 2, `700 ${s.length > 34 ? 14 : 18}px sans-serif`); } }
