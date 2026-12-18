@@ -81,32 +81,58 @@ export function canGo(profile, from, to) {
 /** Has the child opened this map (can reach it from some built neighbour)? Used to light it on the world map. */
 export const opened = (profile, id) => id === 'village' || neighbours(id).some((n) => canGo(profile, n, id).ok && (n === 'village' || opened(profile, n) )) || false;
 
-/** Where the portals stand. Each lists the maps it leads to (two or more: the child chooses) and where the hero arrives in the other map. */
-export const PORTALS = {
-  village: [{ x: -30, z: -41.4, r: 3.2, yaw: 0, routes: ['forest', 'harbor'] }],
-  forest: [{ x: -30, z: 57.5, r: 3.0, yaw: Math.PI, routes: ['village', 'desert'] }],
-  harbor: [{ x: 46, z: 2, r: 3.0, yaw: -Math.PI / 2, routes: ['village'] }],
-  desert: [{ x: 0, z: 64, r: 3.0, yaw: Math.PI, routes: ['forest', 'mountain'] }],
-  mountain: [{ x: 0, z: 64, r: 3.0, yaw: Math.PI, routes: ['desert', 'ruins', 'sky', 'volcano'] }],
-  ruins: [{ x: 0, z: 64, r: 3.0, yaw: Math.PI, routes: ['mountain', 'sky'] }],
-  sky: [{ x: 0, z: 64, r: 3.0, yaw: Math.PI, routes: ['ruins', 'mountain', 'fairy'] }],
-  fairy: [{ x: 0, z: 64, r: 3.0, yaw: Math.PI, routes: ['sky', 'volcano'] }],
-  volcano: [{ x: 0, z: 64, r: 3.0, yaw: Math.PI, routes: ['fairy', 'mountain', 'crystal'] }],
-  crystal: [{ x: 0, z: 64, r: 3.0, yaw: Math.PI, routes: ['volcano', 'city'] }],
-  city: [{ x: 0, z: 64, r: 3.0, yaw: Math.PI, routes: ['crystal', 'dream'] }],
-  dream: [{ x: 0, z: 64, r: 3.0, yaw: Math.PI, routes: ['city'] }],
-};
-export const portalsOf = (region) => PORTALS[region] || [];
-/** The portal the hero stands at (within its radius), or null. */
 /**
- * (01/12, review bug 25) The camera yaw when the hero arrives at (x, z). The usual view puts the camera `reach` metres south of the hero:
- * in the lands that is exactly inside the portal arch, whose glow then covered the screen. The first of a few side views whose line
- * from the hero to the camera keeps clear of every portal is taken instead. The camera stands at hero + reach * (sin yaw, cos yaw).
+ * (18/12, turn 131, "hướng 2" chosen by the owner: no more portals in the middle of a map) GATES at the edge of every map, one for
+ * each road: the road of the map runs out to an arch at the rim, the board names the land beyond, and the child simply WALKS through
+ * (a short fade, then they stand just inside the gate of the other map that leads back). A locked road says what is still missing.
+ * Maps 4-12: the gate to the land the child comes from is in the south, at the end of the old entrance road (the old portal stood
+ * at 0, 64); the gate to the next land in the north; side roads east or west (spots measured on the rim: walkable, flat once the
+ * gate is kept flat by core/regions/lands.js, far from hunting grounds and landmarks). The first maps keep their places: the forest
+ * gate of the village, the river bank south of the village dock (the dock itself is a fishing spot) and the harbour pier (a boat: E to sail), the forest's gate home and a new trail west to
+ * the desert. Every gate: { to, x, z, r, a: the outward direction (the arch faces it), kind: 'walk' | 'boat', arrive: [x, z] }; own: the map has its own
+ * gate there already (the wooden Forest Gate of the village and of the forest), so no stone arch is drawn.
+ */
+export const RIM = { lands: 76, forest: 86 };
+export const GATE_DEG = {
+  desert: { forest: 0, mountain: -170 }, mountain: { desert: 0, ruins: 180, sky: -100, volcano: 140 }, ruins: { mountain: -10, sky: -160 },
+  sky: { ruins: 0, mountain: 80, fairy: 180 }, fairy: { sky: 0, volcano: 180 }, volcano: { fairy: 0, mountain: -80, crystal: 180 },
+  crystal: { volcano: 0, city: 180 }, city: { crystal: 0, dream: 180 }, dream: { city: 0 }, forest: { desert: -60 },
+};
+const rimGate = (to, deg, rim) => { const a = deg * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), r6 = (v) => Math.round(v * 100) / 100; return { to, x: r6(s * rim), z: r6(c * rim), r: 2.6, a, kind: 'walk', rim: true, arrive: [r6(s * (rim - 8)), r6(c * (rim - 8))] }; };
+export const GATES = {
+  village: [{ to: 'forest', x: -30, z: -41.4, r: 2.6, a: Math.PI, kind: 'walk', own: true, arrive: [-29.5, -36.4] }, { to: 'harbor', x: 17.79, z: 13, r: 2.4, a: Math.PI / 2, kind: 'boat', arrive: [17.79, 13] }],
+  harbor: [{ to: 'village', x: 46, z: 2, r: 2.4, a: Math.PI / 2, kind: 'boat', arrive: [40, 2] }],
+  forest: [{ to: 'village', x: -30, z: 57.5, r: 2.6, a: 0, kind: 'walk', own: true, arrive: [-30, 49] }, rimGate('desert', GATE_DEG.forest.desert, RIM.forest)],
+};
+for (const [id, list] of Object.entries(GATE_DEG)) if (id !== 'forest') GATES[id] = Object.entries(list).map(([to, deg]) => rimGate(to, deg, RIM.lands));
+export const gatesOf = (region) => GATES[region] || [];
+/** The gate of `region` whose road leads to `to`. */
+export const gateTo = (region, to) => gatesOf(region).find((g) => g.to === to) || null;
+/** The gate the hero stands in (within its radius, or past a rim gate on its way out), or null. */
+export function gateAt(region, x, z) {
+  return gatesOf(region).find((g) => {
+    if (Math.hypot(x - g.x, z - g.z) < g.r) return true;
+    if (!g.rim) return false;
+    const out = x * Math.sin(g.a) + z * Math.cos(g.a), side = Math.abs(x * Math.cos(g.a) - z * Math.sin(g.a)), rim = Math.hypot(g.x, g.z);
+    return out > rim && side < g.r;      // walked out through the arch
+  }) || null;
+}
+/** Where the hero stands after coming from `from` into `region`: inside the gate that leads back, facing into the map.
+ *  { x, z, face: the hero's yaw, cam: the camera's yaw (behind the hero, on the gate's side) } or null (no road: the spawn). */
+export function arrivalFrom(region, from) {
+  const g = gateTo(region, from); if (!g) return null;
+  return { x: g.arrive[0], z: g.arrive[1], face: g.a + Math.PI, cam: g.a };
+}
+/** Compatibility (24/11 to 17/12 every map had one portal with a list of routes): a gate as a portal with one route. */
+export const portalsOf = (region) => gatesOf(region).map((g) => ({ ...g, routes: [g.to] }));
+/**
+ * (01/12, review bug 25) The camera yaw when the hero arrives at (x, z) without a gate (a save, the spawn): the first of a few views
+ * whose line from the hero to the camera keeps clear of every gate. The camera stands at hero + reach * (sin yaw, cos yaw).
  */
 export function arrivalYaw(region, x, z, reach = 8.3, yaw0 = 0.25) {
-  const clear = (yaw) => portalsOf(region).every((p) => [0.55, 0.8, 1].every((t) => Math.hypot(x + Math.sin(yaw) * reach * t - p.x, z + Math.cos(yaw) * reach * t - p.z) > p.r + 1.5));
+  const clear = (yaw) => gatesOf(region).every((p) => [0.55, 0.8, 1].every((t) => Math.hypot(x + Math.sin(yaw) * reach * t - p.x, z + Math.cos(yaw) * reach * t - p.z) > p.r + 1.5));
   return [yaw0, 1.1, -0.6, 1.7, -1.3, 2.4, -2.0].find(clear) ?? yaw0;
 }
-export const portalAt = (region, x, z) => portalsOf(region).find((p) => Math.hypot(x - p.x, z - p.z) < p.r) || null;
-/** The routes of a portal as the chooser shows them: { to, map, ok, missing }. */
+export const portalAt = (region, x, z) => { const g = gateAt(region, x, z); return g ? { ...g, routes: [g.to] } : null; };
+/** The road of a gate: { to, map, ok, missing }. */
 export const routesOf = (profile, region, portal) => portal.routes.map((to) => { const c = canGo(profile, region, to); return { to, map: mapById(to), ...c }; });

@@ -56,7 +56,7 @@ export class WorldUI {
     const pos = (m) => `left:${m.at[0] * 100}%;top:${m.at[1] * 100}%`;
     const lines = ROADS.map((r) => { const a = mapById(r.a), b = mapById(r.b), live = a.built && b.built; return `<line x1="${a.at[0] * 100}%" y1="${a.at[1] * 100}%" x2="${b.at[0] * 100}%" y2="${b.at[1] * 100}%" stroke="${live ? '#7a4a1a' : '#8a8478'}" stroke-width="${live ? 4 : 3}" stroke-dasharray="${live ? '' : '7 6'}" stroke-linecap="round" opacity=".85"/>`; }).join('');
     const nodes = MAPS.map((m) => { const st = !m.built ? 'soon' : (m.id === here || neighbours(m.id).some((n) => canGo(p, n, m.id).ok && (n === 'village' || n === here))) || (p && p.admin) ? 'open' : 'lock'; return `<div class="node ${st} ${m.id === here ? 'here' : ''}" data-id="${m.id}" style="${pos(m)}"><i>${m.no}</i><span>${m.vi.split(' · ')[0]}</span></div>`; }).join('');
-    this.el.innerHTML = `<div class="box"><button class="x" data-a="close" title="Đóng">✕</button><h2>🌍 Bản đồ thế giới</h2><div class="sub">Mười vùng đất nối với nhau bằng các cổng dịch chuyển. Bấm vào một vùng để xem.</div>
+    this.el.innerHTML = `<div class="box"><button class="x" data-a="close" title="Đóng">✕</button><h2>🌍 Bản đồ thế giới</h2><div class="sub">Mười hai vùng đất nối với nhau bằng đường đi: mỗi đường có một cổng ở rìa bản đồ, đi bộ qua cổng là sang vùng bên kia. Bấm vào một vùng để xem.</div>
       <div class="world"><img class="bg" src="./assets/ui/world_map.jpg" alt="" onload="this.parentNode.classList.add('pic')" onerror="this.remove()"><svg>${lines}</svg>${nodes}</div><div class="info"></div></div>`;
     this.drawInfo();
   }
@@ -69,8 +69,8 @@ export class WorldUI {
     else if (m.id === here) body = '<div>📍 Con đang ở đây.</div>';
     else { const c = canGo(p, here, m.id); const portal = this.near; const rt = portal && portal.routes.includes(m.id);
       const via = neighbours(m.id).map(mapById).filter((x) => x && x.id !== here && x.no < m.no).sort((a, b) => b.no - a.no)[0], far = !neighbours(m.id).includes(here) && via ? canGo(p, via.id, m.id) : null;      // (27/11) a land that is not next door: say which land the road goes through and what it asks, not "no road"
-      body = c.built && c.ok ? (rt ? `<button class="go" data-a="go" data-v="${m.id}">Đi tới ${m.vi}</button>` : '<div>Đường đã mở. Hãy tới cổng dịch chuyển ở rìa bản đồ để đi.</div>')
-        : far ? (far.ok ? `<div>Đường đã mở: tới cổng dịch chuyển ở ${via.vi} để đi.</div>` : `<div class="need">🔒 Đường tới đây đi qua ${via.vi}. ${far.missing.join(' ')}</div>`) : `<div class="need">🔒 ${c.missing.join(' ')}</div>`; }
+      body = c.built && c.ok ? (rt ? `<button class="go" data-a="go" data-v="${m.id}">Đi tới ${m.vi}</button>` : '<div>Đường đã mở. Đi theo đường tới cổng ở rìa bản đồ (có biển tên vùng) để sang.</div>')
+        : far ? (far.ok ? `<div>Đường đã mở: đi qua ${via.vi}, theo đường tới cổng ở rìa bản đồ.</div>` : `<div class="need">🔒 Đường tới đây đi qua ${via.vi}. ${far.missing.join(' ')}</div>`) : `<div class="need">🔒 ${c.missing.join(' ')}</div>`; }
     box.innerHTML = `<img class="${m.built ? '' : 'soon'}" src="./assets/ui/world_${m.id}.jpg" alt="" onerror="this.remove()"><div><b style="font-size:17px">${m.no}. ${m.vi}</b> <small>(${m.en} · cấp ${levelsOf(m)[0]}–${levelsOf(m)[1]})</small><br>${body}</div>`;
   }
   /** Fades to white, runs the move, fades back. */

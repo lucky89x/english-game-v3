@@ -315,6 +315,11 @@ export function buildCobbles() {
       stones.push({ x, z, s: R(0.25, 0.34), rot: R(0, 6.28), c: rnd() });
     }
   }
+  // (18/12, turn 131) the quality setting draws only the first 50-60 % of the pebbles (world/index.js setDetail): in the order of the
+  // roads that left the LAST roads bare (the ones added late: the roads to the gates, the village's late lanes). Mixed by a hash of the
+  // place (no seeded number drawn, so nothing else moves), the lower settings thin every road evenly instead.
+  const hk = (st) => { const v = Math.sin(st.x * 12.9898 + st.z * 78.233) * 43758.5453; return v - Math.floor(v); };
+  stones.sort((a, b) => hk(a) - hk(b));
   const geo = lumpy(new THREE.IcosahedronGeometry(1, 0), 0.06, 5); geo.scale(1, 0.34, 1);       // 20 triangles a pebble: thousands of them are drawn
   const mesh = instanced(geo, new THREE.MeshStandardMaterial({ roughness: 0.95 }), stones, (st, p, e, s, i, m) => {
     p.set(st.x, L.groundHeight(st.x, st.z) + 0.02, st.z); e.set(0, st.rot, 0); s.set(st.s, st.s * 0.9, st.s * R(0.78, 1.15));

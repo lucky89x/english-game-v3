@@ -48,7 +48,7 @@ import { DexPanel } from './ui/dex.js';
 import { Toolbar } from './ui/toolbar.js';
 import * as WORLD from './core/world.js';
 import { WorldUI } from './ui/worldmap.js';
-import { makePortal } from './world/portal.js';
+import { makeGate } from './world/portal.js';
 import * as Sea from './core/sea.js';
 import * as Family from './core/family.js';
 import { TreasurePanel } from './ui/treasure.js';
@@ -235,8 +235,8 @@ let profile = null, quest = null, story = null, world = null, player = null, cam
 let shopWin = null, walkers = null, talkW = -1, touch = null, quality = localStorage.getItem('eq-quality') || 'medium', perfOn = false, started = false, switching = false, wordIds = {}, jarKey = '';
 const keys = new Set();
 let raceAssets = null;
-const game = { friendsStay: false, noPeek: false, errors, voiceDisable, get reader() { return reader; }, SK, games: { raceGame, raceGame3d, slingGame, candyGame }, goHome: (o, mine) => goHome(o || profile, mine !== false), get room() { return room; }, get homes() { return homes; }, get buddies() { return buddies; }, get crowd() { return crowd; }, get notes() { return notesUI; }, get online() { return online; }, get peers() { return peers; }, get onlineUI() { return onlineUI; }, Farm, get trail() { return guide && guide.trail; }, get tom() { return tom; }, get sam() { return sam; }, get fishing() { return fishing; }, get profile() { return profile; }, get quest() { return quest; }, get story() { return story; }, get player() { return player; }, get cam() { return cam; }, get minimap() { return minimap; }, ui, L, stats: { fps: 0, ms: 0, calls: 0, tris: 0 },
-  teleport(x, z) { player.place(x, z); cam.target.set(x, player.pos.y + 1.25, z); }, cullCheck: () => cullCheck(scene), applyLook, syncPet, get dayNight() { return dayNight; }, get digs() { return digMeshes; }, catchFish, gainItems, cardsOfUnit: (n) => cardsOfUnit(n), get pet() { return petObj; }, get petPanel() { return petPanel; },  setQuality, key: (code) => onKey({ code, preventDefault() {} }), get started() { return started && !switching; }, get worldUI() { return worldUI; }, openPortal, travelTo, get portals() { return portalGroup; }, get region() { return L.NAME; }, chooseProfile, enterRegion, MARKET_JARS, BRIDGE_SPOTS, get mini() { return mini; }, get wild() { return wild; }, get scene() { return scene; }, openShop, get sword() { return swordMesh; }, get armor() { return armorShown; }, setWear, openBag: () => openBag(), get arcade() { return arcade; }, get chests() { return chests; }, get spots() { return spots; }, get admin() { return admin; }, get friends() { return friends; }, get walkers() { return walkers; }, get shopWin() { return shopWin; }, get music() { return music; }, get journal() { return journal; }, get homePanel() { return homePanel; }, get homeGuest() { return homeGuest; }, guestTalk: () => guestTalk(), get packUI() { return packUI; }, get fxGate() { return fxGate; }, get spells() { return spells; }, get floaters() { return floaters; }, get skillUI() { return skillUI; }, get intro() { return intro; }, cardOf: (id) => cardOfFn(id), pause: (on) => renderer.setAnimationLoop(on ? null : frame), renderNow: () => { post.setSun(camera, sunDir); post.render(scene, camera); },      // tests: stop drawing while another page is checked
+const game = { friendsStay: false, noPeek: false, noGates: false, errors, voiceDisable, get reader() { return reader; }, SK, games: { raceGame, raceGame3d, slingGame, candyGame }, goHome: (o, mine) => goHome(o || profile, mine !== false), get room() { return room; }, get homes() { return homes; }, get buddies() { return buddies; }, get crowd() { return crowd; }, get notes() { return notesUI; }, get online() { return online; }, get peers() { return peers; }, get onlineUI() { return onlineUI; }, Farm, get trail() { return guide && guide.trail; }, get tom() { return tom; }, get sam() { return sam; }, get fishing() { return fishing; }, get profile() { return profile; }, get quest() { return quest; }, get story() { return story; }, get player() { return player; }, get cam() { return cam; }, get minimap() { return minimap; }, ui, L, stats: { fps: 0, ms: 0, calls: 0, tris: 0 },
+  teleport(x, z) { player.place(x, z); cam.target.set(x, player.pos.y + 1.25, z); }, cullCheck: () => cullCheck(scene), applyLook, syncPet, get dayNight() { return dayNight; }, get digs() { return digMeshes; }, catchFish, gainItems, cardsOfUnit: (n) => cardsOfUnit(n), get pet() { return petObj; }, get petPanel() { return petPanel; },  setQuality, key: (code) => onKey({ code, preventDefault() {} }), get started() { return started && !switching; }, get worldUI() { return worldUI; }, useGate, travelTo, get portals() { return portalGroup; }, get region() { return L.NAME; }, chooseProfile, enterRegion, MARKET_JARS, BRIDGE_SPOTS, get mini() { return mini; }, get wild() { return wild; }, get scene() { return scene; }, openShop, get sword() { return swordMesh; }, get armor() { return armorShown; }, setWear, openBag: () => openBag(), get arcade() { return arcade; }, get chests() { return chests; }, get spots() { return spots; }, get admin() { return admin; }, get friends() { return friends; }, get walkers() { return walkers; }, get shopWin() { return shopWin; }, get music() { return music; }, get journal() { return journal; }, get homePanel() { return homePanel; }, get homeGuest() { return homeGuest; }, guestTalk: () => guestTalk(), get packUI() { return packUI; }, get fxGate() { return fxGate; }, get spells() { return spells; }, get floaters() { return floaters; }, get skillUI() { return skillUI; }, get intro() { return intro; }, cardOf: (id) => cardOfFn(id), pause: (on) => renderer.setAnimationLoop(on ? null : frame), renderNow: () => { post.setSun(camera, sunDir); post.render(scene, camera); },      // tests: stop drawing while another page is checked
   post, refresh: () => refresh(), refreshGear: () => { setSword(); setWear(); } };
 if (navigator.webdriver || /[?&]debug=1/.test(location.search)) globalThis.__eq = game;      // (26/11) the test hook is not in the children's game (a console line gave gold)
 
@@ -332,15 +332,15 @@ function refresh() {
   shownLevel = profile.stats.level;
   if (map2Ready(profile) && !profile.flags.map2 && !ui.busy && !holdAnnounce) {      // (24/11) never over another talk (the king's farewell and the Compass piece come first); frame() asks again when it is closed.  Slime King beaten, level 5 reached and the owl's review passed -> the sea (Map 2, Unit 2 words)
     profile.flags.map2 = true; save(); sfx('fanfare');
-    ui.dialogue([{ who: 'Tom', en: 'You have grown so strong! A boat is waiting at the dock to take you to Sunny Harbour.', vi: 'Đã mở Biển cả · Cảng Mặt Trời (cấp 5–10): đi qua cổng dịch chuyển ở phía Tây Bắc làng, hoặc ra bến thuyền bên sông. Ở cảng con học từ mới của bài tiếp theo.' }, { who: '🥈 Word Keeper badge', en: 'Rank up: Explorer Word Keeper!', vi: 'Lên hạng Thám hiểm: mạnh hơn (+4 công, +30 máu).' }], () => reloadUnit());
+    ui.dialogue([{ who: 'Tom', en: 'You have grown so strong! A boat is waiting at the dock to take you to Sunny Harbour.', vi: 'Đã mở Biển cả · Cảng Mặt Trời (cấp 5–10): ra bến thuyền bên sông (biển ⛵ Cảng Mặt Trời) rồi bấm E để đi thuyền. Ở cảng con học từ mới của bài tiếp theo.' }, { who: '🥈 Word Keeper badge', en: 'Rank up: Explorer Word Keeper!', vi: 'Lên hạng Thám hiểm: mạnh hơn (+4 công, +30 máu).' }], () => reloadUnit());
   }
   if (map3Ready(profile) && !profile.flags.map3 && !ui.busy && !holdAnnounce) {      // (24/11) same: wait for the Golem's farewell.  the Ancient Golem is beaten and the level-20 exam passed: the forest is finished (the next map, the desert, is still being built)
     profile.flags.map3 = true; save(); sfx('fanfare');
-    ui.dialogue([{ who: 'Tom', en: 'You beat the Ancient Golem! The forest is quiet again. A warm wind from the desert is calling you now.', vi: 'Con đã hoàn thành Rừng Ký Ức! Sa mạc cát vàng (cấp 20–25, Unit 4) đã mở: đi qua cổng dịch chuyển ở lối vào Rừng.' }, { who: '🧭 Word Keeper badge', en: 'Rank up: Pathfinder Word Keeper!', vi: 'Lên hạng Dẫn đường: mạnh hơn (+4 công, +30 máu).' }]);
+    ui.dialogue([{ who: 'Tom', en: 'You beat the Ancient Golem! The forest is quiet again. A warm wind from the desert is calling you now.', vi: 'Con đã hoàn thành Rừng Ký Ức! Sa mạc cát vàng (cấp 20–25, Unit 4) đã mở: đi theo đường mòn phía tây Rừng (qua đường đua) tới cổng có biển Sa mạc.' }, { who: '🧭 Word Keeper badge', en: 'Rank up: Pathfinder Word Keeper!', vi: 'Lên hạng Dẫn đường: mạnh hơn (+4 công, +30 máu).' }]);
   }
   { const nl = pendingLand(); if (nl && !ui.busy && !holdAnnounce) {      // (26/11) maps 5-7 open the same way: the guard beaten and the owl's exam passed
     profile.flags['open_' + nl] = true; save(); sfx('fanfare'); const m = WORLD.mapById(nl);
-    ui.dialogue([{ who: 'Pip', en: `A new land is open: the ${m.en}!`, vi: `Đã mở ${m.vi} (cấp ${Math.max(m.lv[0], WORLD.mapById(LAND[nl].from).lv[1])}–${m.lv[1]}, Unit ${m.no}): đi qua cổng dịch chuyển ở lối vào vùng này.` }, { who: '🧭 Word Keeper badge', en: 'Rank up!', vi: 'Lên một hạng Người Giữ Chữ: mạnh hơn (+4 công, +30 máu).' }]);
+    ui.dialogue([{ who: 'Pip', en: `A new land is open: the ${m.en}!`, vi: `Đã mở ${m.vi} (cấp ${Math.max(m.lv[0], WORLD.mapById(LAND[nl].from).lv[1])}–${m.lv[1]}, Unit ${m.no}): đi theo đường tới cổng có biển ${m.vi.split(' · ').pop()} ở rìa bản đồ.` }, { who: '🧭 Word Keeper badge', en: 'Rank up!', vi: 'Lên một hạng Người Giữ Chữ: mạnh hơn (+4 công, +30 máu).' }]);
   } }
   trophyNews();      // (27/11) a beaten guard's trophy goes to the home
   buddyNews();      // (27/11, turn 66) a friend's job is done
@@ -412,7 +412,7 @@ function huntGoal() {
   if (Save.atCap(profile) || (L.NAME === 'village' && lv >= 4 && !profile.flags.boss1)) {
     const b = wild.mobs.find((m) => m.boss && !m.dead && !profile.flags[m.def.flag] && m.region === L.NAME && lv >= m.def.level);
     if (b) return { x: b.home.x, z: b.home.z, text: 'Trùm: ' + b.def.name };
-    if (Save.atCap(profile)) { const pt = WORLD.portalsOf(L.NAME)[0]; return pt && WORLD.routesOf(profile, L.NAME, pt).some((r) => r.ok && WORLD.mapById(r.to).lv[1] > levelCap(profile)) ? { x: pt.x, z: pt.z, text: 'Cổng sang vùng mới' } : null; }
+    if (Save.atCap(profile)) { const g = WORLD.gatesOf(L.NAME).find((q) => WORLD.canGo(profile, L.NAME, q.to).ok && WORLD.mapById(q.to).lv[1] > levelCap(profile)); return g ? { x: g.x, z: g.z, text: 'Cổng sang ' + WORLD.mapById(g.to).vi.split(' · ').pop() } : null; }      // (18/12, turn 131) the gate at the edge of the map
   }
   if (!zs.length) return null;
   let best = zs[0]; for (const e of zs) if (e.lv <= lv) best = e;
@@ -420,7 +420,7 @@ function huntGoal() {
 }
 function pickGoal(markers) {
   if (Save.gateWaiting(profile) && isLand(L.NAME)) { const ow = friends.find((f) => f.region === L.NAME && f.role === 'owl'); if (ow) return { x: ow.npc.x, z: ow.npc.z, text: 'Cú Mèo' }; }
-  if (Save.gateWaiting(profile)) return L.NAME === 'village' ? { x: OWL.x, z: OWL.z, text: 'Cú Mèo' } : { x: L.EXITS[0].x, z: L.EXITS[0].z, text: 'Về làng gặp Cú Mèo' };      // the owl lives in the village
+  if (Save.gateWaiting(profile)) return L.NAME === 'village' ? { x: OWL.x, z: OWL.z, text: 'Cú Mèo' } : (() => { const g = [...WORLD.gatesOf(L.NAME)].sort((a, b) => WORLD.mapNo(a.to) - WORLD.mapNo(b.to))[0] || L.EXITS[0]; return { x: g.x, z: g.z, text: 'Về làng gặp Cú Mèo' }; })();      // the owl lives in the village
   const story = markers.find((m) => !m.host && !m.color && ['!', '?', '✉', '★'].includes(m.text));
   if (story) return { x: story.x, z: story.z, text: story.text === '✉' ? 'Bức thư' : 'Nhiệm vụ' };
   const job = wild ? wild.guide(player.pos) : null; if (job) return job;
@@ -539,17 +539,17 @@ function nearestWalkable(x, z) {
 /** Loads another region: swaps map data, rebuilds the scenery, moves everyone. at = [x, z] or the region's spawn. */
 /** (26/11) A map that cannot be built (a missing or broken file) no longer leaves the game stuck in "switching" for ever:
  *  the hero goes back to the map they came from and is told; if that fails too, the page says to press F5. */
-async function enterRegion(name, at, back) {
+async function enterRegion(name, at, back, view) {
   if (switching) return;
   const from = L.NAME;
-  try { await enterRegionNow(name, at); }
+  try { await enterRegionNow(name, at, view); }
   catch (e) {
     console.error('enterRegion', name, e); errors.push('enterRegion ' + name + ': ' + String(e && e.message || e)); switching = false;
     if (!back && from && from !== name) { ui.toast('Không tải được vùng mới. Quay lại chỗ cũ…'); return enterRegion(from, null, true); }
     ui.toast('Lỗi khi tải vùng. Bấm F5 để tải lại game (tiến độ đã được lưu).');
   } finally { switching = false; }
 }
-async function enterRegionNow(name, at) {
+async function enterRegionNow(name, at, view = null) {
   switching = true; ui.prompt('');
   if (fishing) fishing.stop();
   if (story) story.leaveMarket();
@@ -574,7 +574,7 @@ async function enterRegionNow(name, at) {
   await warmScene();
   let [x, z] = at || [L.SPAWN.x, L.SPAWN.z];
   if (!L.walkable(x, z, 0.4)) { const o = nearestWalkable(x, z); if (o) [x, z] = o; }      // never arrive in the water or inside a wall
-  game.teleport(x, z); player.yaw = Math.PI; cam.tYaw = cam.yaw = WORLD.arrivalYaw(name, x, z, Math.max(4, cam.tDist * Math.cos(cam.tPitch))); if (petObj) petObj.snap(x, z);
+  game.teleport(x, z); player.yaw = view ? view.face : Math.PI; cam.tYaw = cam.yaw = view ? view.cam : WORLD.arrivalYaw(name, x, z, Math.max(4, cam.tDist * Math.cos(cam.tPitch)));      // (18/12, turn 131) through a gate: facing into the map, the camera on the gate's side if (petObj) petObj.snap(x, z);
   if (quest && quest.step === 'seek') quest.clueStart = performance.now();
   if (profile && Save.unitOf(profile) !== unit0) await reloadUnit();      // (24/11) each map teaches its own unit
   switching = false; save(); refresh();
@@ -1886,23 +1886,44 @@ function owlReview() {
   ui.dialogue([{ who: 'Owl', en: 'Hoo-hoo! Answer my questions and you can grow stronger.', vi: `Ôn ${total} câu${gram.length ? ` (có ${gram.length} câu ngữ pháp)` : ''}, đúng ${total - 1} câu thì lên được cấp ${L0 + 1}.` }], () => teach(order, () => ask(0)));
 }
 const near = (x, z, r) => Math.hypot(player.pos.x - x, player.pos.z - z) < r;
-/** (24/11) Portals and the world map. Arriving: from the harbor to the village on the dock, from the forest at the village gate. */
-let worldUI = null, portalGroup = null;
-function openPortal(pt) { const routes = WORLD.routesOf(profile, L.NAME, pt); sfx('tick'); worldUI.chooser(routes, 'Cổng dịch chuyển · ' + (WORLD.mapById(L.NAME) || {}).vi); }
+/** (24/11) The world map; (18/12, turn 131, "hướng 2") the GATES at the edge of every map (core/world.js GATES): the child walks through
+ *  an arch (or takes the boat at the village dock and the harbour pier, E) and comes out just inside the gate of the other map that
+ *  leads back, facing into the map. A locked road tells what is still missing and the child steps back from the arch. */
+let worldUI = null, portalGroup = null, gateBusy = '', gateHold = null;      // gateHold: the gate the hero just came through or was turned back at: it waits until they walk away from it
 function openWorldMap() { if (!profile || switching) return; sfx('tick'); worldUI.map(WORLD.portalAt(L.NAME, player.pos.x, player.pos.z)); }
 async function travelTo(to) {
-  const from = L.NAME; let at = null;
-  if (to === 'village') at = from === 'harbor' ? VILLAGE_DOCK : [L.REGIONS.village.EXITS[0].x + 0.5, L.REGIONS.village.EXITS[0].z + 5];
+  const from = L.NAME, arr = WORLD.arrivalFrom(to, from); let at = arr ? [arr.x, arr.z] : null;
+  if (!arr && to === 'village') at = from === 'harbor' ? VILLAGE_DOCK : [L.REGIONS.village.EXITS[0].x + 0.5, L.REGIONS.village.EXITS[0].z + 5];
   if (to === 'forest') profile.flags.forest_open = true;      // only reachable when the road is open, or by the admin
   if (to === 'harbor') profile.flags.map2 = true;
-  await enterRegion(to, at);
+  await enterRegion(to, at, false, arr ? { face: arr.face, cam: arr.cam } : null);
+  gateHold = WORLD.gateTo(L.NAME, from);      // the hero arrives beside the gate back: it does nothing until they have walked away from it
 }
-/** Stone arches with their swirl at the edges of this map. */
+/** The road through a gate: open = the fade and the other map (ui/worldmap.js travel); locked = what is missing, one step back. */
+function useGate(g) {
+  const c = WORLD.canGo(profile, L.NAME, g.to), m = WORLD.mapById(g.to);
+  if (c.ok) { gateBusy = g.to; worldUI.travel(g.to).finally(() => { gateBusy = ''; }); return; }
+  sfx('wrong'); gateHold = g;
+  const ox = Math.sin(g.a), oz = Math.cos(g.a); player.place(g.x - ox * 3.2, g.z - oz * 3.2);
+  ui.dialogue([{ who: (g.kind === 'boat' ? '⛵ ' : '🚧 ') + m.vi.split(' · ').pop(), en: c.built ? 'The road is closed for now.' : 'This land is not ready yet.', vi: c.missing.join(' ') }]);
+}
+/** Ten times a second: has the hero walked into a gate? (boats wait for E) */
+function gateStep() {
+  if (!profile || gateBusy || switching || game.noGates) return;      // noGates: picture scripts that put the hero anywhere
+  const g = WORLD.gateAt(L.NAME, player.pos.x, player.pos.z);
+  if (gateHold && (!WORLD.gatesOf(L.NAME).includes(gateHold) || Math.hypot(player.pos.x - gateHold.x, player.pos.z - gateHold.z) > gateHold.r + 2.5)) gateHold = null;
+  if (!g || g.kind !== 'walk' || g === gateHold) return;
+  useGate(g);
+}
+/** The arches at the edges of this map, the board with the land beyond, and a glimpse of that land past the rim. */
 function buildPortals() {
   if (portalGroup) { portalGroup.removeFromParent(); portalGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if (m.map && m.map.isCanvasTexture) m.map.dispose(); m.dispose(); } }); portalGroup = null; }
-  const list = WORLD.portalsOf(L.NAME); if (!list.length) return;
+  const list = WORLD.gatesOf(L.NAME); if (!list.length) return;
   portalGroup = new THREE.Group(); portalGroup.name = 'portals';
-  for (const pt of list) { const names = pt.routes.map((to) => WORLD.mapById(to).vi.split(' · ')[0]).join(' · '); const m = makePortal(pt.x, L.groundHeight(pt.x, pt.z), pt.z, pt.yaw, names); portalGroup.add(m); }
+  for (const g of list) {
+    const m = WORLD.mapById(g.to), open = !profile || WORLD.canGo(profile, L.NAME, g.to).ok, name = (open ? '' : '🔒 ') + m.vi.split(' · ').pop() + ' ›';
+    portalGroup.add(makeGate(g, L.groundHeight(g.x, g.z), name, L.REGIONS[g.to], L.groundHeight));
+  }
   scene.add(portalGroup);
 }
 // (30/11, review bug 3) The people who walk with the child: another explorer, a friend of the online room, Kit and Mai standing near.
@@ -1918,8 +1939,8 @@ function interactTarget() {
   for (const b of buddies) if (!b.follow && b.mode === 'come' && b.npc.root.visible && near(b.npc.x, b.npc.z, 2.6)) return { text: `E · ${b.who} muốn nói chuyện với con`, run: () => buddyTalk(b) };      // (27/11) only a friend who has walked up to the hero comes first; one who just stands near no longer takes E from the owl, a shop or a chest
   if (fishing) { const f = fishing.interact(player.pos); if (f && (fishing.active || !(arcade && arcade.open))) return f; }      // (20/11) fishing spots and the rod in hand
   const p = player.pos;
-  { const pt = WORLD.portalAt(L.NAME, p.x, p.z); if (pt) return { text: 'E · Cổng dịch chuyển', run: () => openPortal(pt) }; }      // (24/11) every map edge is a portal; two roads: the child chooses
-  for (const ex of L.EXITS) if (near(ex.x, ex.z, ex.r) && !WORLD.portalsOf(L.NAME).some((pt) => Math.hypot(pt.x - ex.x, pt.z - ex.z) < 1.5)) {
+  for (const g of WORLD.gatesOf(L.NAME)) if (g.kind === 'boat' && near(g.x, g.z, g.r + 0.6)) return { text: `E · Đi thuyền tới ${WORLD.mapById(g.to).vi.split(' · ').pop()}`, run: () => useGate(g) };      // (18/12, turn 131) the boats; walking gates need no key
+  for (const ex of L.EXITS) if (near(ex.x, ex.z, ex.r) && !WORLD.gatesOf(L.NAME).length) {
     if (ex.flag && !profile.flags[ex.flag]) return { text: 'Cổng rừng còn khóa. Hãy giúp Tom và Ben trước.', run() {} };
     return { text: 'E · ' + ex.label, run: () => { const back = ex.to === 'village' ? (L.NAME === 'harbor' ? VILLAGE_DOCK : [L.REGIONS.village.EXITS[0].x + 0.5, L.REGIONS.village.EXITS[0].z + 5]) : (L.NAME === 'isle' ? [HARBOR.isle.x + 2.2, HARBOR.isle.z - 0.5] : null); enterRegion(ex.to, back); } };
   }
@@ -2345,7 +2366,7 @@ function frame() {
   sky.position.copy(camera.position); dayNight.update(real);
   if (started && !switching) {
     // (30/11, review step 2.1) what E would do is looked up ten times a second, not every frame (the key itself looks again when pressed)
-    promptT -= real; if (promptT <= 0) { promptT = 0.1; const it = ui.modal || room ? null : interactTarget(); ui.prompt(it ? it.text : ''); }
+    promptT -= real; if (promptT <= 0) { promptT = 0.1; const it = ui.modal || room ? null : interactTarget(); ui.prompt(it ? it.text : ''); if (!ui.modal && !room && !ui.busy) gateStep(); }
     mapT += real; const markers = [];
     if (mapT >= 0.08) { mapT = 0;            // minimap and markers 12 times a second, not every frame
     if (L.NAME === 'harbor') {

@@ -44,7 +44,7 @@ export const MAIN = [
     ['crystal', 'Crystal Cave', 'Hang tinh thể', 'Opal', 'hunt10', 'boss11', 'Crystal Dragon', 'Rồng Pha Lê ở Hốc Rồng', 60, 'Map 11'], ['city', 'Future City', 'Thành phố tương lai', 'Nova', 'hunt11', 'boss12', 'Iron Warden', 'Người Máy Canh Gác ở Trung tâm điều khiển', 65, 'Map 12'],
     ['dream', 'Dream Kingdom', 'Vương quốc mộng mơ', 'Luma', 'hunt12', 'boss13', 'Lord Hush', 'Chúa tể Im Lặng trước Lâu đài Ngôi Sao', 70, '']]
     .flatMap(([land, en, vi, keeper, hk, flag, boss, bossVi, top, unlock]) => [
-      { id: `${land}_meet`, en: `Travel to the ${en}`, vi: `Qua cổng dịch chuyển tới ${vi} và nói chuyện với ${keeper} ở thị trấn cạnh cổng.`, done: (p) => !!(p.flags && p.flags['met_' + land]), gold: 150, exp: 300, share: 0.2 },
+      { id: `${land}_meet`, en: `Travel to the ${en}`, vi: `Đi theo đường qua cổng ở rìa bản đồ tới ${vi} và nói chuyện với ${keeper} ở thị trấn.`, done: (p) => !!(p.flags && p.flags['met_' + land]), gold: 150, exp: 300, share: 0.2 },
       { id: `${land}_hunt`, en: `${en} hunter`, vi: `Hoàn thành 2 việc ở bảng săn quái của ${vi}.`, done: (p) => !!(p[hk] && p[hk].done >= 2), gold: 200, exp: 400, share: 0.35 },
       // (01/12, review step 4.3) the land's reading job (core/letters.js); a child who already beat the land's guard is not sent back for it
       { id: `${land}_read`, en: `A letter for ${keeper}`, vi: `Nói chuyện với ${keeper}, chọn "Read the letter": đọc lá thư tiếng Anh rồi trả lời đúng cả 3 câu hỏi về nó (chưa hiểu từ nào thì bấm H).`, done: (p) => !!((p.letters && p.letters[land]) || p.flags[flag]), gold: 200, exp: 400, share: 0.35 },

@@ -61,7 +61,7 @@ export function nextGoal(p) {
   if (!fl.boss2) return 'Lên cấp 19–20 trong Rừng Ký Ức (cấp 10–20) và đánh bại Golem Cổ ở khoảng trống phía Đông Bắc.';
   if (!(p.gates && p.gates[20])) return 'Lên cấp 20 và vượt bài thi của Cú Mèo để lên hạng Dẫn đường.';
   const g = p.gates || {};
-  if (!fl.boss5) return 'Sa mạc cát vàng (cấp 20–25): qua cổng dịch chuyển ở lối vào Rừng, gặp bà Zara, đánh quái trên cồn cát rồi hạ Rồng Cát ở Đền Mặt Trời.';
+  if (!fl.boss5) return 'Sa mạc cát vàng (cấp 20–25): đi theo đường mòn phía tây Rừng (qua đường đua) tới cổng Sa mạc, gặp bà Zara, đánh quái trên cồn cát rồi hạ Rồng Cát ở Đền Mặt Trời.';
   if (!g[25]) return 'Lên cấp 25 và vượt bài thi của Cú Mèo ở Sa mạc để lên hạng Hộ vệ, mở Núi tuyết.';
   if (!fl.boss6) return 'Núi tuyết (cấp 25–30): gặp bác Bjorn ở nhà nghỉ, lên dần theo thung lũng và hạ Rồng Băng ở đỉnh núi.';
   if (!g[30]) return 'Lên cấp 30 và vượt bài thi của Cú Mèo ở Núi tuyết để lên hạng Hiệp sĩ, mở Di tích cổ.';

@@ -29,3 +29,42 @@ export function makePortal(x, y, z, yaw, names) {
   g.position.set(x, y, z); g.rotation.y = yaw; g.userData.update = (t) => { light.intensity = 5 + Math.sin(t * 3) * 1.2; };
   return g;
 }
+
+/**
+ * (18/12, turn 131, "hướng 2") A GATE at the edge of a map (core/world.js GATES): the same stone arch without the swirl and its light
+ * (the road simply goes on through it), the board with the land beyond, and past the rim a glimpse of that land: a few hills and peaks
+ * in its own colours. A boat gate (village dock, harbour pier) is only a signpost. g: { x, z, a (outward), kind }; y: the ground there;
+ * land: the region beyond (its palette and horizon colours); gh(x, z): the ground height of this map.
+ */
+export function makeGate(g, y, name, land, gh) {
+  const root = new THREE.Group(); root.userData.update = () => {};
+  const stone = new THREE.MeshStandardMaterial({ color: 0xb4ada0, roughness: 0.9, flatShading: true }), wood = new THREE.MeshStandardMaterial({ color: 0x8a5a2e, roughness: 0.9 });
+  const box = (grp, w, h, d, m, px, py, pz) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(px, py, pz); o.castShadow = true; grp.add(o); return o; };
+  const g0 = new THREE.Group(); g0.position.set(g.x, y, g.z); g0.rotation.y = g.a; root.add(g0);
+  if (g.own) return root;      // the map's own gate stands there (the wooden Forest Gate)
+  if (g.kind === 'boat') {
+    box(g0, 0.22, 2.4, 0.22, wood, 0, 1.2, 0); box(g0, 1.5, 0.5, 0.1, wood, 0, 2.2, 0);
+    const b = label('⛵ ' + name, { size: 28, scale: 0.85 }); b.position.set(0, 3.2, 0); g0.add(b);
+    return root;
+  }
+  const W = 4.2, H = 4.4;
+  for (const s of [-1, 1]) { box(g0, 0.9, H, 0.9, stone, s * (W / 2 + 0.45), H / 2, 0); box(g0, 1.2, 0.35, 1.2, stone, s * (W / 2 + 0.45), 0.17, 0); }
+  const N = 9; for (let i = 0; i < N; i++) { const a = Math.PI * (i + 0.5) / N, rr = W / 2 + 0.45; box(g0, 0.95, 0.8, 0.95, stone, Math.cos(a) * rr, H + 0.1 + Math.sin(a) * (W / 2 + 0.2), 0).rotation.z = a - Math.PI / 2; }
+  const board = label(name, { size: 30, scale: 1.0 }); board.position.set(0, H + W / 2 + 0.9, 0); g0.add(board);
+  // the glimpse: hills and peaks of the land beyond, 20-45 m past the arch, fanned out (merged colours, flat shaded, no shadows)
+  if (land) {
+    const P = land.palette || {}, hz = land.horizon || {}, C = (c, d) => new THREE.Color(c ?? d);
+    const peak = C(hz.peak && hz.peak[0], P.far ?? 0x6f9a5a), hill = C(P.a, 0x7ac25a), hill2 = C(P.b ?? P.a, 0x9ad852), cap = hz.cap ? C(hz.cap) : null;
+    const ox = Math.sin(g.a), oz = Math.cos(g.a), tx = Math.cos(g.a), tz = -Math.sin(g.a);
+    const parts = [[-14, 24, 'hill', 9, 3.2], [12, 27, 'hill2', 11, 3.8], [-26, 40, 'peak', 9, 14], [2, 44, 'peak', 12, 19], [24, 38, 'peak', 8, 12], [-4, 30, 'hill', 7, 2.6]];
+    for (const [side, out, kind, r, h] of parts) {
+      const x = g.x + ox * out + tx * side, z = g.z + oz * out + tz * side, by = Math.min(gh(x, z), y + 1) - 0.4;
+      const geo = kind === 'peak' ? new THREE.ConeGeometry(r, h, 7) : new THREE.SphereGeometry(r, 9, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+      if (kind !== 'peak') geo.scale(1, h / r, 1);
+      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: kind === 'peak' ? peak : kind === 'hill' ? hill : hill2, roughness: 1, flatShading: true }));
+      m.position.set(x, by + (kind === 'peak' ? h / 2 : 0), z); m.rotation.y = side; root.add(m);
+      if (kind === 'peak' && cap) { const c = new THREE.Mesh(new THREE.ConeGeometry(r * 0.34, h * 0.34, 7), new THREE.MeshStandardMaterial({ color: cap, roughness: 1, flatShading: true })); c.position.set(x, by + h * 0.83, z); c.rotation.y = side; root.add(c); }
+    }
+  }
+  return root;
+}

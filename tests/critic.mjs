@@ -10,14 +10,17 @@ const [out = 'critic', only, quality = 'medium', views] = process.argv.slice(2),
 const ALL = ['village', 'harbor', 'forest', 'desert', 'mountain', 'ruins', 'sky', 'fairy', 'volcano', 'crystal', 'city', 'dream'];
 const regions = only ? only.split(',') : ALL; fs.mkdirSync(out, { recursive: true });
 /** The views of a region: [name, x, z, yaw, pitch, dist]. */
+const W = await import('../src/core/world.js');
 function viewsOf(r) {
   const R = L.REGIONS[r], sp = R.SPAWN, v = [], away = (x, z) => Math.atan2(x, z);      // the camera stands on the outer side and looks towards the middle
   v.push(['air_top', 0, 0, 0, 1.25, 150], ['air_south', 0, 20, 0, 0.9, 70], ['air_north', 0, -20, Math.PI, 0.9, 70], ['air_east', 30, 0, Math.PI / 2, 0.75, 60], ['air_west', -30, 0, -Math.PI / 2, 0.75, 60]);
   v.push(['arrive', sp.x, sp.z, away(sp.x, sp.z), 0.28, 9], ['arrive_back', sp.x, sp.z, away(sp.x, sp.z) + Math.PI, 0.28, 9]);
   for (const z of ZONES[r] || []) v.push(['hunt_' + z.id, z.x, z.z, away(z.x, z.z), 0.34, 13]);
   for (const l of (R.LANDMARKS || []).slice(0, 8)) { const [x, z] = l.spot || [l.x, l.z + 4]; v.push(['at_' + l.id, x, z, away(x - l.x, z - l.z) || 0, 0.26, 11]); }
+  // (18/12, turn 131) the gates at the edge of the map: from the road just inside, looking out through the arch at the land beyond
+  for (const g of W.gatesOf(r)) { const mx = (g.x + g.arrive[0] * 2) / 3, mz = (g.z + g.arrive[1] * 2) / 3; v.push(['gate_' + g.to, mx, mz, g.a + Math.PI, 0.2, 13]); }
   if (process.env.VIEWS) return JSON.parse(process.env.VIEWS);      // [[name, x, z, yaw, pitch, dist], …]: only these views (a name starting with air_ flies free)
-  return v.slice(0, 18).filter((q) => !viewFilter || viewFilter.some((f) => q[0].startsWith(f)));
+  return v.filter((q) => q[0].startsWith('gate_')).concat(v.filter((q) => !q[0].startsWith('gate_')).slice(0, 18)).filter((q) => !viewFilter || viewFilter.some((f) => q[0].startsWith(f)));
 }
 const { server, url } = await serve(); const { browser, page, logs } = await open(url, { width: 960, height: 540 }); page.setDefaultTimeout(900000);
 await page.click('#mnew'); await page.fill('#mname', 'An'); await page.click('[data-g="6"]'); await page.click('#mgo');
@@ -29,7 +32,7 @@ for (const r of regions) {
   await page.evaluate(() => { for (const id of ['clue', 'prompt']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } });
   const files = [];
   for (const [name, x, z, yaw, pitch, dist] of viewsOf(r)) {
-    await page.evaluate(([x, z, yaw, pitch, dist, air]) => { const g = __eq; g.noPeek = air; if (g.ui && g.ui.busy && g.ui.close) g.ui.close(); g.cam.free = air; g.cam.maxPitch = 1.3; for (const id of ['hud', 'mapbox', 'gear', 'skillbar', 'manabar']) { const e = document.getElementById(id); if (e) e.style.visibility = air ? 'hidden' : ''; } g.teleport(x, z); g.player.yaw = yaw + Math.PI; g.cam.yaw = g.cam.tYaw = yaw; g.cam.pitch = g.cam.tPitch = pitch; g.cam.dist = g.cam.tDist = g.cam.cur = dist; }, [x, z, yaw, pitch, dist, name.startsWith('air')]);
+    await page.evaluate(([x, z, yaw, pitch, dist, air]) => { const g = __eq; g.noPeek = air; g.noGates = true; if (g.ui && g.ui.busy && g.ui.close) g.ui.close(); g.cam.free = air; g.cam.maxPitch = 1.3; for (const id of ['hud', 'mapbox', 'gear', 'skillbar', 'manabar']) { const e = document.getElementById(id); if (e) e.style.visibility = air ? 'hidden' : ''; } g.teleport(x, z); g.player.yaw = yaw + Math.PI; g.cam.yaw = g.cam.tYaw = yaw; g.cam.pitch = g.cam.tPitch = pitch; g.cam.dist = g.cam.tDist = g.cam.cur = dist; }, [x, z, yaw, pitch, dist, name.startsWith('air')]);
     await seen(); const f = path.join(out, `${r}_${name}.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 82 }); files.push([name, f]);
   }
   // contact sheets of six (a second page that draws no WebGL)

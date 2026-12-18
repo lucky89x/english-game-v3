@@ -6,10 +6,21 @@
 // a winding valley road, a square of old streets, a ring road round a palace.
 import { makeRegion, P, smooth, gauss } from '../regionkit.js';
 import { ZONES } from '../grounds.js';
+import { GATES, RIM } from '../world.js';
 /** (16/12, Gói 4 D6) 1 in open land, 0 near any of the places given ([x, z, r]: flat inside r, rising over the next 16 m): the landforms
  *  (dunes, slopes, cliffs) grow only away from the hunting grounds, the landmarks and the camps, so nothing that stood flat tilts. */
 // (17/12, turn 126) the game masters of every land stand in a row by the gate (LAND_GAMES below: x ±16 or ±20, z 52): always flat
 const HOST_ROW = [[20, 52, 8], [-20, 52, 8], [16, 52, 8], [-16, 52, 8]];
+/** (18/12, turn 131, gates at the edge of the map) Each gate of a land and the road that leads to it stay flat: [x, z, r] for openLand. */
+const gateFlat = (id) => (GATES[id] || []).flatMap((g) => [[g.x, g.z, 7], [(g.x + g.arrive[0]) / 2, (g.z + g.arrive[1]) / 2, 6]]);
+/** The road to each gate: from the nearest point of the land's own roads out through the arch and on past the rim (the road goes on into
+ *  the next land). Added as late paths, so the seeded trees keep their places and the ones on the new road go. */
+function gateRoads(id, R) {
+  const near = (x, z) => { let best = null, bd = 1e9; for (const p of R.PATHS) for (let i = 0; i < p.pts.length - 1; i++) { const a = p.pts[i], b = p.pts[i + 1], dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / L2)), qx = a.x + dx * t, qz = a.z + dz * t, d = Math.hypot(x - qx, z - qz); if (d < bd) { bd = d; best = [qx, qz]; } } return best; };
+  return (GATES[id] || []).filter((g) => g.kind === 'walk').map((g) => { const q = near(g.arrive[0], g.arrive[1]) || g.arrive, out = (RIM.lands + 14) / RIM.lands; return P(2.6, q, g.arrive, [g.x, g.z], [g.x * out, g.z * out]); });
+}
+/** A land of maps 4-12: makeRegion with the roads to its gates added (turn 131). */
+const makeLand = (cfg) => makeRegion({ ...cfg, latePaths: (R) => [...(cfg.latePaths ? cfg.latePaths(R) : []), ...gateRoads(cfg.name, R)] });
 const openLand = (pts0, w = 16) => { const pts = [...pts0, ...HOST_ROW]; return (x, z) => { let k = 1; for (const [px, pz, r] of pts) { k *= smooth(r, r + w, Math.hypot(x - px, z - pz)); if (k <= 0) return 0; } return k; }; };
 /** The segment distance: how far (x, z) is from the line a → b. */
 const segDist = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
@@ -43,9 +54,9 @@ const DESERT_DECOR = [
 /** (29/11) The pyramids of the open desert south of the town (06/12: Tripo models in DESERT_DECOR; this list keeps their ground clear and solid): [x, z, half width, height].
  *  Places checked free of roads, hunting grounds, chests and the boss; (11, -13) is kept for the sphinx (Tripo G3). */
 const PYRAMIDS = [[-25, -43, 9, 12], [23, -67, 8.5, 11], [-49, -52, 6.5, 8]];
-const DESERT_OPEN = openLand([...ZONES.desert.map((g) => [g.x, g.z, g.r + 4]), [12, 20, 10], [-15, 15, 12], [6.5, 31.5, 8], [0, -46, 12], [46, -6, 6], [-48, -12, 8], [33, 32, 8],
+const DESERT_OPEN = openLand([...gateFlat('desert'), ...ZONES.desert.map((g) => [g.x, g.z, g.r + 4]), [12, 20, 10], [-15, 15, 12], [6.5, 31.5, 8], [0, -46, 12], [46, -6, 6], [-48, -12, 8], [33, 32, 8],
   [-25, -43, 12], [23, -67, 11], [-49, -52, 9], [-22, -66, 8], [-28, 60, 8], [0, -60, 14], [0, 56, 10]], 9);      // sand slopes gently: 9 m from flat to full dune      // grounds, oasis, inn, bazaar, temple, obelisk, ruins, camp, the three pyramids, the dig, the caravan, the arena, the gate
-const desert = makeRegion({
+const desert = makeLand({
   name: 'desert', title: 'Golden Desert', land: true, size: 200, playRadius: 82, seed: 20261126, trees: 0, rocks: 26, roughness: 0.3, ...DRY, rolling: 1.4,
   horizon: { peak: [0xd9b876, 0xe6c98a], cap: null, hill: [0xe2c88a, 0xd6b674], height: 0.45, width: 1.7 }, palette: { a: 0xe8d08c, b: 0xf2dea2, far: 0xdcbc74, patch: 0xc89452, patchK: 0.75, path: 0xd0ac70, dirt: 0xc8a062, sand: 0xf4e4b4, rock: 0xc9a070, rockL: 0xdcb88a }, flora: 'none', sun: 1.1,
   landmarks: [
@@ -86,8 +97,8 @@ const MOUNTAIN_DECOR = [
   D('nat_log_v01', 16, 30, 0.8, 0.7), D('vil_lamp_v01', -3, 40, 0, 0.3), D('vil_lamp_v01', 3, 12, 0, 0.3), D('vil_lamp_v01', 12, -18, 0, 0.3), D('vil_lamp_v01', -3, 52, 0, 0.3),
 ];
 const valley = (z) => 14 * Math.sin((z - 40) * 0.045);      // the road winds up the valley
-const MOUNTAIN_OPEN = openLand([...ZONES.mountain.map((g) => [g.x, g.z, g.r + 4]), [-12, 30, 10], [-26, -4, 12], [40, 8, 8], [-50, -30, 9], [4, -44, 10], [-2, 22, 6], [4, 30, 8], [0, 56, 12], [0, -60, 14]]);
-const mountain = makeRegion({
+const MOUNTAIN_OPEN = openLand([...gateFlat('mountain'), ...ZONES.mountain.map((g) => [g.x, g.z, g.r + 4]), [-12, 30, 10], [-26, -4, 12], [40, 8, 8], [-50, -30, 9], [4, -44, 10], [-2, 22, 6], [4, 30, 8], [0, 56, 12], [0, -60, 14]]);
+const mountain = makeLand({
   name: 'mountain', title: 'Snowy Peaks', land: true, size: 200, playRadius: 82, seed: 20261127, trees: 240, rocks: 60, treeMix: [1, 1], roughness: 0.5, ...DRY, rolling: 3.0,
   horizon: { hill: [0xe8f0fa, 0xd6e2f2] }, palette: { a: 0xf2f6fc, b: 0xe0eaf6, far: 0xcfdcee, patch: 0xb0c8ea, patchK: 0.75, path: 0xbcc8d6, dirt: 0xaab6c4, sand: 0xdde6f0, rock: 0x8f98a8, rockL: 0xb6becb }, flora: 'none', snow: true,
   landmarks: [
@@ -149,9 +160,9 @@ const RUINS_DECOR = [
   D('ruins_column_v01', -5, -38, 0, 0.9), D('ruins_column_v01', 5, -38, 1.2, 0.9), D('nat_rock_c_v01', 20, 14, 0.4, 2.2), D('nat_rock_cluster_v01', -18, -24, 1, 1.4),
   D('@brazier', -3, 42, 0, 0.3), D('@brazier', 3, 18, 0, 0.3), D('@brazier', -3, -20, 0, 0.3), D('map3_chest_v01', -41, -1, 0.6, 0.6),      // (05/12) stone braziers (world/lands.js) instead of the village lamps
 ];
-const RUINS_OPEN = openLand([...ZONES.ruins.map((g) => [g.x, g.z, g.r + 4]), [0, 10, 26], [0, 48, 10], [-14, 24, 9], [42, -24, 9], [-40, 2, 10], [0, -44, 10], [30, 30, 8], [0, -58, 16], [0, -88, 22],
+const RUINS_OPEN = openLand([...gateFlat('ruins'), ...ZONES.ruins.map((g) => [g.x, g.z, g.r + 4]), [0, 10, 26], [0, 48, 10], [-14, 24, 9], [42, -24, 9], [-40, 2, 10], [0, -44, 10], [30, 30, 8], [0, -58, 16], [0, -88, 22],
   [24, 6, 8], [-24, 6, 8], [18, -21, 9], [-18, -15, 7], [18, 22, 6], [-44, 19, 7], [44, 18, 7], [-34.6, 5.6, 5], [37.2, -19.4, 5]], 12);      // grounds, the old city, the landmarks, the arena, the temple, the walls, the two residents
-const ruins = makeRegion({
+const ruins = makeLand({
   name: 'ruins', title: 'Ancient Ruins', land: true, size: 200, playRadius: 82, seed: 20261128, trees: 170, rocks: 70, treeMix: [0.12, 0.8], roughness: 0.45, ...DRY, rolling: 2.2,
   horizon: { peak: [0x8a9e8c, 0x9db09a], cap: null }, palette: { a: 0x9ea06a, b: 0xb7ae7e, far: 0x7f8a58, patch: 0x7c8e50, path: 0xc6b696, dirt: 0xa8977a, sand: 0xcfc2a2, rock: 0x9a9488, rockL: 0xbab3a6 }, flora: 'sparse',      // (05/12) dry olive and old stone, not the village's green
   landmarks: [
@@ -197,8 +208,8 @@ const SKY_DECOR = [
   D('vil_windmill_v01', 33, -66, -0.6, 0, 0.8), D('nat_blossom_v01', 25, -67, 1, 0, 0.45), D('nat_blossom_v01', 37, -59, 2, 0, 0.4), D('yard_bench_v01', 28, -60, 2.6, 0, 0.7), D('yard_bench_v01', 33.5, -60.5, -2.8, 0, 0.7), D('ev_lantern_star_v01', 26, -62, 0, 0, 0.9),
   D('map3_carpet_v01', 30, 60, 0.4, 0, 1.4), D('yard_bench_v01', 34, 62.5, -2.2, 0, 0.7), D('vil_stall_market_v01', 26, 64, 0.6, 0, 0.9), D('ev_lantern_star_v01', 33, 57, 0, 0, 0.9), D('ev_lantern_star_v01', 27, 57.5, 1, 0, 0.9), D('nat_blossom_v01', 35, 66, 0.5, 0, 0.45),
 ];
-const SKY_OPEN = openLand([...ZONES.sky.map((g) => [g.x, g.z, g.r + 4]), [0, 4, 16], [0, 50, 12], [44, 10, 9], [-44, 6, 9], [-30, -36, 9], [30, -34, 8], [0, -58, 16], [0, -30, 6], [30, -62, 8], [30, 61, 8], [8, 44, 10]], 12);      // grounds, palace, gate, landmarks, arena, portal, the two stops, the town
-const sky = makeRegion({
+const SKY_OPEN = openLand([...gateFlat('sky'), ...ZONES.sky.map((g) => [g.x, g.z, g.r + 4]), [0, 4, 16], [0, 50, 12], [44, 10, 9], [-44, 6, 9], [-30, -36, 9], [30, -34, 8], [0, -58, 16], [0, -30, 6], [30, -62, 8], [30, 61, 8], [8, 44, 10]], 12);      // grounds, palace, gate, landmarks, arena, portal, the two stops, the town
+const sky = makeLand({
   name: 'sky', title: 'Sky Kingdom', land: true, size: 200, playRadius: 82, seed: 20261129, trees: 0, rocks: 18, roughness: 0.25, ...DRY,
   palette: { a: 0xb4d2ec, b: 0xe6f0fa, far: 0xc2d6ee, patch: 0xa4c4ea, patchK: 0.5, top: 0xffffff, topH: [1.3, 2.9],      /* (17/12, turn 128) white tops on the cloud mounds */      /* (14/12, Gói 3 D1) more blue in the cloud ground: it was white on white */ path: 0xfff0b8, dirt: 0xf2dc9c, sand: 0xfdf6e0, rock: 0xc9cfe6, rockL: 0xe6eaf6 }, flora: 'none', noFar: true, clouds: true,      // (05/12) an island of cloud, not a mint meadow
   rim: () => 0,      // (05/12) no hills round the edge: the island ends in a cliff over the clouds (hills below)
@@ -248,8 +259,8 @@ const FAIRY_DECOR = [
   D('vil_lantern_hang_v01', -3, 44, 0, 0.3), D('vil_lantern_hang_v01', 3, 22, 0, 0.3), D('vil_lantern_hang_v01', -3, -26, 0, 0.3), D('yard_bench_v01', 6, 36, -1.2, 0.7),
   ...[[9, 42], [10.4, 43.2], [9.2, 44.4], [11.6, 41.8], [11.2, 44.9], [-9.5, 45], [-10.8, 46.2], [-11.9, 44.8], [-10.2, 47.4]].map(([x, z], i) => D('flower_sunflower_v01', x, z, i * 1.3, 0, 0.9 + (i % 3) * 0.08)),      // (06/12, turn 112) Tripo L10 sunflowers in two clumps by the flowerbeds
 ];
-const FAIRY_OPEN = openLand([...ZONES.fairy.map((g) => [g.x, g.z, g.r + 4]), [0, 50, 12], [-14, 36, 9], [0, 4, 13], [-34, -24, 9], [-52, -4, 10], [46, 6, 9], [0, -44, 10], [0, -58, 16], [2, 34, 14]], 12);      // grounds, gate, houses, pond, flower, falls, mill, ring, arena, the town
-const fairy = makeRegion({
+const FAIRY_OPEN = openLand([...gateFlat('fairy'), ...ZONES.fairy.map((g) => [g.x, g.z, g.r + 4]), [0, 50, 12], [-14, 36, 9], [0, 4, 13], [-34, -24, 9], [-52, -4, 10], [46, 6, 9], [0, -44, 10], [0, -58, 16], [2, 34, 14]], 12);      // grounds, gate, houses, pond, flower, falls, mill, ring, arena, the town
+const fairy = makeLand({
   name: 'fairy', title: 'Fairy Isle', land: true, size: 200, playRadius: 82, seed: 20261201, trees: 150, rocks: 30, treeMix: [0.7, 0.95], roughness: 0.4, ...DRY, rolling: 2.4,
   palette: { a: 0x86d67a, b: 0xb4ee98, far: 0x5fb07a, patch: 0x4fae5a, patchK: 0.5, top: 0xe8f8a8, topH: [1.4, 3.4],      /* (17/12, turn 128) sunny tops on the green hills */ path: 0xf2cfe6, dirt: 0xe0b8d2, sand: 0xf8e6f2, rock: 0xa9a4c0, rockL: 0xcfc8e6 }, flora: 'full', noFar: true,
   landmarks: [
@@ -293,7 +304,7 @@ const VOLCANO_DECOR = [
   D('nat_rock_cluster_v01', 36, 34, 0.5, 1.4), D('nat_rock_cluster_v01', -36, 12, 1.5, 1.4), D('nat_rock_cluster_v01', 22, -34, 2.5, 1.4), D('for_woodpile_v01', -18, 40, 0.3, 1.2), D('map3_skeleton_v01', 34, -30, 0.6, 0),
   D('@brazier', -3, 52, 0, 0.3), D('@brazier', 3, 36, 0, 0.3), D('@brazier', -3, -30, 0, 0.3), D('map3_signpost_v01', 2.6, 34, 0, 0.5),      // (05/12) fire bowls instead of the village lamps
 ];
-const volcano = makeRegion({
+const volcano = makeLand({
   name: 'volcano', title: 'Volcano Valley', land: true, size: 200, playRadius: 82, seed: 20261202, trees: 0, rocks: 90, roughness: 0.6, ...DRY, rolling: 2.0,
   horizon: { peak: [0x40302c, 0x52403a], cap: 0xff8a3a, hill: [0x4c3c36, 0x5e4c44] }, palette: { a: 0x7c665a, b: 0x8e7566, far: 0x5c4a42, patch: 0x433634, patchK: 0.75, path: 0xb89070, dirt: 0x90705a, sand: 0x8a766a, rock: 0x4a4040, rockL: 0x645656 }, flora: 'none', hour: 16.8, embers: true,
   landmarks: [
@@ -333,7 +344,7 @@ const CRYSTAL_DECOR = [
 ];
 /** (29/11) "make the crystal cave a mine": loaded carts by the roads [x, z, turn]; rails, timber frames and lamps along the tunnels are drawn in world/lands.js. */
 const MINE_CARTS = [[29, -4, 0.2], [-34, -4, -0.3], [20, 32, 0.8]];
-const crystal = makeRegion({
+const crystal = makeLand({
   name: 'crystal', title: 'Crystal Cave', land: true, size: 200, playRadius: 82, seed: 20261203, trees: 0, rocks: 110, roughness: 0.55, ...DRY, rolling: 1.6,
   horizon: { peak: [0x24204a, 0x302c60], cap: 0x6a5cd8, hill: [0x2a2650, 0x38346a], height: 1.9, width: 1.3 }, palette: { a: 0x4c4776, b: 0x645e98, far: 0x2a2650, patch: 0x7a5cc0, path: 0xa29cd8, dirt: 0x6a64a0, sand: 0x9a94cc, rock: 0x45416e, rockL: 0x6e6aa8 }, flora: 'none', hour: 21.5, lift: { k: 2.3, sun: 1.6, sky: 0xe6dcff, ground: 0x9a8ad0, fog: 0x4a3e88 },      // (16/12, Gói 3 D1) still night in the cave, but lit by the crystals: game/daynight.js
   landmarks: [
@@ -387,7 +398,7 @@ const CITY_DECOR = [      // (05/12, stage 5) '@citylamp': modern street lamps d
   D('city_kiosk_food_v01', 67, 20, -Math.PI / 2, 0, 0.8), D('city_vending_robot_v01', 66.5, 15.5, -1.2, 0, 1.0), D('yard_bench_v01', 62, 18, 1.4, 0, 0.7), D('yard_bench_v01', 62.5, 22.5, 1.8, 0, 0.7), D('city_streetlamp_v01', 63.5, 13.5, 0, 0, 1),
   D('city_tower_terrace_v01', -52, 28, 0.2, 0, 0.55), D('city_dome_mall_v01', 52, 27, -1.4, 0, 0.6), D('city_tower_glass_v01', -52, -26, 0.4, 0, 0.65), D('city_tower_twist_v01', 52, -27, 0, 0, 0.82),
 ];
-const city = makeRegion({
+const city = makeLand({
   name: 'city', title: 'Future City', land: true, size: 200, playRadius: 82, seed: 20261204, trees: 0, rocks: 0, roughness: 0.12, ...DRY,
   horizon: { shape: 'tower', peak: [0x8e88c8, 0xa49ee0], cap: null, hill: null, height: 1.5 }, palette: { a: 0xcfc8ea, b: 0xdcd6f2, far: 0xb4aedc, path: 0x7a74ae, dirt: 0x9690c4, sand: 0xe4def6, rock: 0x8a84b8, rockL: 0xaaa4d0 }, flora: 'none', noCobbles: true,      // (30/11) a lavender plaza with purple lanes, as in the owner's picture      // smooth dark roads, not village cobbles
  
@@ -434,9 +445,9 @@ const seg = (a, b, w = 2.6) => P(w, a, [+((a[0] + b[0]) / 2).toFixed(1), +((a[1]
 /** (29/11) "the dream kingdom is bare: no houses, and its stalls are the village's": fairy-tale cottages drawn in code (world/lands.js):
  *  [x, z, turn, kind]; places checked free of roads, grounds, people, chests and bubbles. */
 const DREAM_HOUSES = [[26, 8, -1.6, 'mushroom'], [-34, 2, 1.5, 'teapot'], [29, 20, -2.2, 'candy'], [-28, -22, 0.8, 'moon'], [23, -22, -0.9, 'candy'], [-34, 17, 1.9, 'mushroom']];
-const DREAM_OPEN = openLand([...ZONES.dream.map((g) => [g.x, g.z, g.r + 4]), [0, 52, 12], [0, 0, 9], [S1[0], S1[1], 10], [20, 14, 8], [S4[0], S4[1], 10], [0, -50, 8], [0, -60, 16], [0, 44, 12],
+const DREAM_OPEN = openLand([...gateFlat('dream'), ...ZONES.dream.map((g) => [g.x, g.z, g.r + 4]), [0, 52, 12], [0, 0, 9], [S1[0], S1[1], 10], [20, 14, 8], [S4[0], S4[1], 10], [0, -50, 8], [0, -60, 16], [0, 44, 12],
   ...DREAM_HOUSES.map(([x, z]) => [x, z, 6]), [-63, 10, 8], [26, 66, 8], [14, -24, 5]], 12);      // grounds, gate, fountain, bridge, toys, garden, door, arena, town, the houses, the two stops, the sweets stall
-const dream = makeRegion({
+const dream = makeLand({
   name: 'dream', title: 'Dream Kingdom', land: true, size: 200, playRadius: 82, seed: 20261205, trees: 0, rocks: 14, roughness: 0.2, ...DRY, rolling: 2.2,
   palette: { a: 0xc6b6f0, b: 0xe0d2fa, far: 0xf4ecff, patch: 0xbfeee0, patchK: 0.6, top: 0xfff2fb, topH: [1.2, 2.8],      /* (17/12, turn 128) pale pink tops on the pillow hills */ path: 0xfff0c2, dirt: 0xeedca8, sand: 0xfaf2ff, rock: 0xd8ccf4, rockL: 0xffffff }, flora: 'none', noFar: true, clouds: true, hour: 16.75,      // (16/12, Gói 3 D1) a golden late afternoon (18.25 before: dusk, "dark and sad" in the review); the stars and the moon are drawn bright anyway
  

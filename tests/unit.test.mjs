@@ -1162,10 +1162,32 @@ test('world (24/11): ten maps, roads between them, what a road needs, portals an
   { const q = { flags: { boss2: true }, stats: { level: 20 }, gates: { 20: true } }; assert.ok(W.canGo(q, 'forest', 'desert').ok); assert.equal(W.canGo(q, 'desert', 'mountain').ok, false); q.flags.boss5 = true; q.stats.level = 25; q.gates[25] = true; assert.ok(W.canGo(q, 'desert', 'mountain').ok); assert.equal(W.canGo(q, 'mountain', 'sky').ok, false, 'the sky needs the ruins first'); assert.equal(W.canGo(q, 'sky', 'fairy').ok, false, 'Fairy Isle is built now but still needs the Sun Dragon'); }
   assert.ok(W.canGo({ admin: true, flags: {} }, 'village', 'harbor').ok && W.canGo({ admin: true, flags: {} }, 'forest', 'desert').ok && W.canGo({ admin: true, flags: {} }, 'sky', 'fairy').ok && !W.canGo({ admin: true, flags: {} }, 'village', 'dream').ok, 'the admin goes anywhere built, along the roads');
   { const q = { flags: { boss8: true }, stats: { level: 45 }, gates: { 45: true } }; assert.ok(W.canGo(q, 'sky', 'fairy').ok); assert.equal(W.canGo(q, 'fairy', 'volcano').ok, false); q.flags.boss12 = true; q.stats.level = 65; q.gates[65] = true; assert.ok(W.canGo(q, 'city', 'dream').ok, 'the last land needs the Iron Warden, level 65 and the exam'); for (let i = 1; i < W.MAPS.length; i++) assert.ok(W.MAPS.find((m) => m.no === i + 1).lv[0] >= W.MAPS.find((m) => m.no === i).lv[0], 'the levels climb with the map number'); assert.equal(W.MAPS.find((m) => m.no === 12).lv[1], 70); }
-  const gate = W.portalsOf('village')[0]; assert.deepEqual(gate.routes, ['forest', 'harbor'], 'two roads from the village gate: the child chooses');
-  assert.equal(W.portalAt('village', gate.x, gate.z + 1), gate); assert.equal(W.portalAt('village', 0, 0), null);
-  for (const region of ['village', 'forest', 'harbor', 'desert', 'mountain', 'ruins', 'sky', 'fairy', 'volcano', 'crystal', 'city', 'dream']) for (const pt of W.portalsOf(region)) { const R = (await import('../src/core/layout.js')).REGIONS[region]; assert.ok(R.walkable(pt.x, pt.z, 0.4), `${region} portal stands on walkable ground`); for (const to of pt.routes) assert.ok(W.roadBetween(region, to), `${region} -> ${to} is a road`); }
-  assert.deepEqual(W.routesOf(p, 'village', gate).map((r) => [r.to, r.ok]), [['forest', true], ['harbor', true]]);
+  // (18/12, turn 131, "hướng 2") one gate at the edge of the map for every road, no portal in the middle and no chooser
+  const Lay = await import('../src/core/layout.js'), N = await import('../src/core/nav.js'), G = await import('../src/core/grounds.js'), { LAND } = await import('../src/core/regions/lands.js');
+  for (const r of W.ROADS) { if (r.need === 'coast') continue; assert.ok(W.gateTo(r.a, r.b) && W.gateTo(r.b, r.a), `the road ${r.a} - ${r.b} has a gate at both ends`); }
+  assert.equal(W.gateTo('harbor', 'forest'), null, 'the coast road is not walkable yet: no gate');
+  for (const region of ['village', 'forest', 'harbor', 'desert', 'mountain', 'ruins', 'sky', 'fairy', 'volcano', 'crystal', 'city', 'dream']) {
+    Lay.setRegion(region); const R = Lay.REGIONS[region], list = W.gatesOf(region);
+    assert.equal(new Set(list.map((g) => g.to)).size, list.length, region + ': one gate per road');
+    for (const g of list) {
+      assert.ok(W.roadBetween(region, g.to), `${region} → ${g.to}: a real road`);
+      assert.ok(R.walkable(g.arrive[0], g.arrive[1], 0.6) && (g.kind === 'boat' || !W.gateAt(region, g.arrive[0], g.arrive[1])), `${region} → ${g.to}: the hero arrives on dry ground, out of a walking gate (a boat waits for E)`);
+      assert.ok(N.findPath(R.SPAWN.x, R.SPAWN.z, g.arrive[0], g.arrive[1]), `${region} → ${g.to}: the gate can be walked to from the spawn`);
+      assert.equal(W.gateAt(region, g.x, g.z), g, `${region} → ${g.to}: standing in the arch is in the gate`);
+      const a = W.arrivalFrom(g.to, region); assert.ok(a, `${g.to} has the gate back to ${region}`); assert.ok(Math.abs(Math.atan2(Math.sin(a.face - a.cam - Math.PI), Math.cos(a.face - a.cam - Math.PI))) < 1e-9, 'the camera behind the hero');
+      if (g.rim) {
+        assert.ok(Math.hypot(g.x, g.z) > R.PLAY_RADIUS - 8, `${region} → ${g.to}: at the edge of the map`);
+        const out = W.gateAt(region, g.x * 1.06, g.z * 1.06); assert.equal(out, g, `${region} → ${g.to}: walking on past the arch also goes through`);
+        const zs = G.ZONES[region] || []; for (const q of zs) assert.ok(Math.hypot(g.x - q.x, g.z - q.z) > q.r + 6, `${region} → ${g.to}: the gate is not in a hunting ground`);
+        const slope = Math.hypot(R.groundHeight(g.x + 1, g.z) - R.groundHeight(g.x - 1, g.z), R.groundHeight(g.x, g.z + 1) - R.groundHeight(g.x, g.z - 1)) / 2; assert.ok(slope < 0.3, `${region} → ${g.to}: flat ground under the arch (${slope.toFixed(2)})`);
+      }
+    }
+  }
+  Lay.setRegion('village');
+  assert.ok(W.gatesOf('desert').every((g) => g.to !== 'forest' || (g.x === 0 && g.z > 70)), 'the gate back to the land before is in the south, at the end of the old entrance road');
+  assert.equal(W.gateTo('village', 'harbor').kind, 'boat'); assert.equal(W.gateTo('harbor', 'village').kind, 'boat'); assert.equal(W.gateTo('village', 'forest').kind, 'walk');
+  assert.equal(W.gateAt('village', 0, 0), null); assert.deepEqual(W.routesOf(p, 'village', W.portalAt('village', -30, -41.4)).map((r) => [r.to, r.ok]), [['forest', true]]);
+  const m = srcOf('main.js'); assert.ok(!m.includes('worldUI.chooser(') && m.includes('function gateStep()') && m.includes('gateStep(); }'), 'no chooser any more; the gates are looked at ten times a second');
   assert.deepEqual(W.MAPS.slice(0, 3).map((m) => m.lv), [[1, 5], [5, 10], [10, 20]], 'the level ranges of the world map picture');
 });
 
@@ -2047,15 +2069,10 @@ test('review bug 18 and 25: six lands have their own horizon; on arrival the cam
   const c = srcOf('world/common.js'), body = c.slice(c.indexOf('export function mountains() {'), c.indexOf('export function critters() {'));
   assert.equal(body.split('R(').length - 1, 7, 'the seeded numbers are drawn as before (five a peak, two a hill): the rest of the scenery does not move');
   assert.ok(body.includes("H.cap === undefined ? 0xf4f8ff : H.cap") && body.includes('if (hill) parts.push'));
-  // the camera: hero + reach * (sin yaw, cos yaw)
-  for (const id of LAND_IDS) {
-    const [x, z] = LAND[id].arrive, yaw = W.arrivalYaw(id, x, z), p = W.portalsOf(id)[0];
-    assert.ok(Math.hypot(x + Math.sin(0.25) * 8.3 - p.x, z + Math.cos(0.25) * 8.3 - p.z) < p.r, id + ': the usual view was inside the arch');
-    assert.notEqual(yaw, 0.25); for (const t of [0.55, 0.8, 1]) assert.ok(Math.hypot(x + Math.sin(yaw) * 8.3 * t - p.x, z + Math.cos(yaw) * 8.3 * t - p.z) > p.r + 1.5, id + ': clear of the arch');
-    assert.ok(Math.cos(yaw) > 0, id + ': the camera still stands on the gate side and looks into the land');
-  }
+  // (18/12, turn 131) no swirl in the arches any more: the camera of a hero coming through a gate stands behind them on the gate's side
+  for (const id of LAND_IDS) for (const g of W.gatesOf(id)) { const a = W.arrivalFrom(id, g.to); assert.ok(Math.abs(Math.sin(a.cam - g.a)) < 1e-9 && Math.cos(a.cam - g.a) > 0, id + ': the camera looks into the land'); }
   assert.equal(W.arrivalYaw('village', L.REGIONS.village.SPAWN.x, L.REGIONS.village.SPAWN.z), 0.25, 'far from a portal: the usual view');
-  assert.ok(srcOf('main.js').includes('cam.tYaw = cam.yaw = WORLD.arrivalYaw(name, x, z,'));
+  assert.ok(srcOf('main.js').includes('cam.tYaw = cam.yaw = view ? view.cam : WORLD.arrivalYaw(name, x, z,'));
 });
 // The parent's three decisions of 02/12: fewer monsters in the lands, a word every 4-5 monsters in several forms, the time counter.
 test('12/12, "phải tư duy khi đặt cây, đá": the village has no wild tree, rock or chest where it should not; willows stand in a row on the banks', async () => {

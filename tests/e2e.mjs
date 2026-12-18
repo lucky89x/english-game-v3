@@ -95,7 +95,9 @@ for (let k = 0; k < 4 && await page.isVisible('#dialog'); k++) { await page.keyb
 const gate = await ev(() => ({ x: __eq.L.EXITS[0].x, z: __eq.L.EXITS[0].z }));
 await ev(() => { const p = __eq.profile; p.stats.level = 10; p.gates = { 5: true, 10: true }; });      // (24/11) the forest opens at level 10 with the owl's exam
 await ev((g) => __eq.teleport(g.x, g.z + 1.2), gate); await wait(450);
-check((await page.textContent('#prompt')).includes('Cổng dịch chuyển') && await ev(() => !__eq.profile.flags.forest_open), 'Forest gate is a portal, and Tom has not opened it yet');      // (24/11) the lock is checked in the map chooser (world.canGo), not in the prompt
+await page.waitForFunction(() => !document.getElementById('dialog').classList.contains('hidden'), null, { timeout: 60000 }).catch(() => {});
+check((await page.textContent('#dialog')).includes('Tom') && await ev(() => !__eq.profile.flags.forest_open && __eq.region === 'village'), 'Forest gate (walked into): Tom has not opened it yet, the gate says so and the hero stays');      // (18/12, turn 131) gates at the edge: walk through, a locked road tells what is missing
+for (let k = 0; k < 6 && await ev(() => !document.getElementById('dialog').classList.contains('hidden')); k++) { await page.keyboard.press('KeyE'); await wait(250); }
 // ---------------------------------------------------------------- Fix the Bridge
 const closeDialog = async () => { for (let k = 0; k < 14 && await page.isVisible('#dialog') && !(await page.$('#dialog .opts')); k++) { await page.keyboard.press('KeyE'); await wait(200); } };
 check(await ev(() => __eq.story.step === 'tom_bridge'), 'After the market Tom has news');
@@ -321,10 +323,9 @@ await view(38, 12, -0.6, 0.35, 13); await wait(1500); await snap('06_orchard');
 await ev(() => { const p = __eq.profile; p.stats.level = Math.max(p.stats.level, 10); p.gates = { 5: true, 10: true }; p.flags.forest_open = true; });      // (24/11) the owl steps above held the village at level 5: the forest asks for level 10 and the review
 await ev((g) => __eq.teleport(g.x, g.z + 1.2), gate); await wait(450);
 console.log('gate state', JSON.stringify(await ev(() => ({ dialog: !!document.querySelector('#dialog:not(.hidden)'), prompt: document.getElementById('prompt').textContent, hp: __eq.profile.stats.hp, pos: __eq.player.pos.toArray().map((v) => +v.toFixed(1)), fishing: __eq.fishing.active, modal: __eq.ui.modal }))));
-await page.keyboard.press('KeyE');
-await page.waitForSelector('#worldwin button[data-a="go"][data-v="forest"]:not([disabled])', { timeout: 60000 }); await page.click('#worldwin button[data-a="go"][data-v="forest"]');      // (24/11) the village portal has two roads: the child chooses
+// (18/12, turn 131) walking into the open gate is enough: no key, no chooser
 try { await page.waitForFunction(() => __eq.region === 'forest' && __eq.started, null, { timeout: 600000 }); } catch (e) { await page.screenshot({ path: '/tmp/e2e_gate_fail.png' }); console.log('gate fail', JSON.stringify(await ev(() => ({ region: __eq.region, started: __eq.started, prompt: document.getElementById('prompt').textContent, dialog: document.getElementById('dialog').className, errors: __eq.errors }))));  throw e; }
-check(true, 'E at the open gate travels to the Forest of Memories');
+check(true, 'Walking through the open gate travels to the Forest of Memories');
 await wait(1200); await snap('07_forest_gate');
 await view(-37, 9.5, -1.57, 0.3, 14); await wait(1200);            // cottage is right behind the camera direction
 check(await ev(() => __eq.cam.cur < 13 && __eq.cam.camera.position.y > __eq.L.groundHeight(__eq.cam.camera.position.x, __eq.cam.camera.position.z)), 'Camera is pulled in front of the cottage and stays above ground');

@@ -409,18 +409,26 @@ await run('voice', async () => {         // (24/11) a word bubble pays only afte
   check(!(await page.isVisible('#readcard:not(.hidden)')), 'Where speech cannot be checked the old flow runs (no reading card)');
   await closeDialogs(); check(await ev(() => __eq.errors.length === 0), 'No script errors in the reading flow ' + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
 });
-await run('world', async () => {         // (24/11) portals at the map edges, the choice card for two roads, the world map
+await run('world', async () => {         // (24/11) the world map; (18/12, turn 131) gates at the map edges
   await ev(() => { const p = __eq.profile; p.flags.forest_open = true; p.flags.map2 = false; delete p.flags.boss2; delete p.flags.boss1; p.stats.level = 10; p.gates = { 10: true }; __eq.enterRegion('village'); }); await page.waitForFunction(() => __eq.region === 'village' && __eq.started, null, { timeout: 480000 }); await wait(800);      // (24/11) the forest needs level 10 and the owl's exam, the sea needs the Slime King and level 5
-  check(await ev(() => !!__eq.portals && __eq.portals.children.length === 1), 'The village has its portal arch');
-  await ev(() => { const pt = { x: -30, z: -41.4 }; __eq.teleport(pt.x, pt.z + 1); }); await wait(500);
-  await page.keyboard.press('KeyE'); await wait(500);
-  check(await page.isVisible('#worldwin .route') && (await page.locator('#worldwin .route').count()) === 2, 'E at the portal lists two roads (forest and harbor)');
-  check(await ev(() => document.querySelectorAll('#worldwin button.go:disabled').length === 1 && document.querySelector('#worldwin .route.lock .need').textContent.includes('Vua Slime')), 'The harbor road is locked and says what is missing (the Slime King, level 5)');
-  await page.click('#worldwin button.go:not(:disabled)'); await page.waitForFunction(() => __eq.region === 'forest' && __eq.started, null, { timeout: 480000 }); await wait(800);
-  check(await ev(() => __eq.portals && __eq.portals.children.length === 1 && __eq.profile.region === 'forest'), 'The forest portal took the hero to the forest, which has its own portal');
-  await ev(() => __eq.teleport(-30, 56)); await wait(400); await page.keyboard.press('KeyE'); await wait(500);
-  check(await page.isVisible('#worldwin .route') && (await page.locator('#worldwin .route').count()) === 2 && await ev(() => document.querySelectorAll('#worldwin button.go:disabled').length === 1 && document.querySelectorAll('#worldwin button.go:not(:disabled)').length === 1), 'The forest portal has two roads: back to the village (open) and on to the desert (locked until the forest is finished)');
-  await page.click('#worldwin button.go:not(:disabled)'); await page.waitForFunction(() => __eq.region === 'village' && __eq.started, null, { timeout: 480000 }); await wait(800);
+  // (18/12, turn 131, "hướng 2") gates at the edge of the map: walk through; a locked road says what is missing; a boat needs E
+  check(await ev(() => !!__eq.portals && __eq.portals.children.length === 2), 'The village has two gates: the forest gate and the boat at the dock');
+  await ev(() => __eq.teleport(17.79, 13)); await wait(600);
+  await page.waitForFunction(() => /thuyền/.test(document.querySelector('#prompt').textContent), null, { timeout: 45000 }).catch(() => {});
+  { const t = await page.textContent('#prompt'); check(t.includes('Đi thuyền tới Cảng'), `At the dock the boat waits for E [${t}]`); }
+  await page.keyboard.press('KeyE'); await page.waitForFunction(() => !document.getElementById('dialog').classList.contains('hidden'), null, { timeout: 60000 });
+  check((await page.textContent('#dialog')).includes('Vua Slime') && await ev(() => __eq.region === 'village'), 'The harbour boat is locked and says what is missing (the Slime King, level 5)');
+  for (let k = 0; k < 6 && await ev(() => !document.getElementById('dialog').classList.contains('hidden')); k++) { await page.keyboard.press('KeyE'); await wait(300); }
+  await ev(() => __eq.teleport(-30, -38)); await wait(400); await ev(() => __eq.teleport(-30, -41.4));
+  await page.waitForFunction(() => __eq.region === 'forest' && __eq.started, null, { timeout: 480000 }); await wait(800);
+  { const at = await ev(() => [__eq.player.pos.x, __eq.player.pos.z]); check(await ev(() => __eq.portals && __eq.portals.children.length === 2 && __eq.profile.region === 'forest') && Math.hypot(at[0] + 30, at[1] - 49) < 2, `Walking through the forest gate took the hero into the forest, by its gate home (${at.map((v) => v.toFixed(1))})`); }
+  await wait(1500); check(await ev(() => __eq.region === 'forest'), 'Arriving beside the gate home does not send the hero back');
+  await ev(() => __eq.teleport(-67.5, 39)); await wait(400); await ev(() => __eq.teleport(-74.48, 43));
+  await page.waitForFunction(() => !document.getElementById('dialog').classList.contains('hidden'), null, { timeout: 60000 });
+  check((await page.textContent('#dialog')).includes('Golem') && await ev(() => __eq.region === 'forest' && Math.hypot(__eq.player.pos.x + 74.48, __eq.player.pos.z - 43) > 2.6), 'The desert gate at the west edge of the forest is locked until the forest is finished, and the hero steps back');
+  for (let k = 0; k < 6 && await ev(() => !document.getElementById('dialog').classList.contains('hidden')); k++) { await page.keyboard.press('KeyE'); await wait(300); }
+  await ev(() => __eq.teleport(-30, 52)); await wait(400); await ev(() => __eq.teleport(-30, 57.5));
+  await page.waitForFunction(() => __eq.region === 'village' && __eq.started, null, { timeout: 480000 }); await wait(800);
   await page.keyboard.press('KeyO'); await wait(500);
   check(await page.locator('#worldwin .node').count() === 12 && await page.locator('#worldwin .node.soon').count() === 0 && await page.locator('#worldwin .node.lock').count() >= 9, 'O opens the world map: twelve maps, all built, the far ones locked');
   await page.click('#worldwin .node[data-id="desert"]'); await wait(200);
@@ -480,7 +488,7 @@ await run('lands', async () => {         // (27/11) the nine lands of maps 4-12,
     check(st.saved === land && st.own && st.vis === st.mine && st.mine >= 20 && st.kinds >= 4, `${land}: the land loads and only its own monsters are out (${st.vis} of ${st.mine}, ${st.kinds} kinds)`);
     check(st.cards >= 8 && st.unit.startsWith(`g${st.grade}_u${pad(d.no)}:`), `${land}: the words are Unit ${d.no} of the child's grade (${st.cards} cards, ${st.unit})`);
     check(st.boss.length === 1 && st.boss[0].shown, `${land}: its guard is there at the top level (${st.boss.map((b) => b.name + (b.shown ? '' : ' HIDDEN')).join(', ') || 'none'})`);
-    check(st.buddies === 2 && st.crowd && st.portals >= 1, `${land}: Kit and Mai, the other explorers and a portal arch are there (${st.buddies} friends, crowd ${st.crowd}, ${st.portals} arch)`);
+    check(st.buddies === 2 && st.crowd && st.portals >= 1, `${land}: Kit and Mai, the other explorers and the gates are there (${st.buddies} friends, crowd ${st.crowd}, ${st.portals} gates)`);
     { const RS = await import(new URL('../src/core/residents.js', import.meta.url)), want = (RS.RESIDENTS[land] || []).map((r) => r.id);      // (14/12, Gói 3 B1) the people at the far landmarks
       if (want.length) { const got = await ev((ids) => ids.map((i) => { const f = __eq.friends.find((x) => x.resident === i); return f && f.npc.x < 1e5 ? i : null; }).filter(Boolean), want); check(got.length === want.length, `${land}: its residents stand at their landmarks (${got.join(', ')})`); } }
     // the keeper and the daily lesson: five words (one of them typed again), two sentences of the unit's grammar and one sentence put in order (13/12, turn 115)
@@ -509,7 +517,7 @@ await run('lands', async () => {         // (27/11) the nine lands of maps 4-12,
     { const t = await prompt(/[Rr]ương/); check(/[Rr]ương/.test(t), `${land}: a chest stands where the map says [${t}]`); }
     await ev(([x, z]) => __eq.teleport(x + 0.6, z + 0.5), d.spots[0]);
     { const t = await prompt(/bong bóng chữ/); check(t.includes('bong bóng chữ'), `${land}: a word bubble floats where the map says [${t}]`); }
-    const pt = W.portalsOf(land)[0]; if (pt) { await ev(([x, z]) => __eq.teleport(x, z), [pt.x, pt.z]); const t = await prompt(/Cổng dịch chuyển/); check(t.includes('Cổng dịch chuyển'), `${land}: the portal answers E [${t}]`); } else check(false, `${land}: has a portal in core/world.js`);
+    check(await ev((n) => __eq.portals && __eq.portals.children.length === n, W.gatesOf(land).length) && W.gatesOf(land).length >= 1, `${land}: its gates stand at the edge of the map (${W.gatesOf(land).map((g) => g.to).join(', ')})`);      // (18/12, turn 131) walking through them: tests/quick.mjs 'world'
     check(await ev(() => __eq.errors.length === 0), `${land}: no script errors (${((Date.now() - t0) / 1000).toFixed(0)} s)` + (await ev(() => (__eq.errors.length ? ' ' + __eq.errors.join(' | ').slice(0, 300) : ''))));
   }
 });
