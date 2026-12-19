@@ -55,8 +55,11 @@ export function makeRegion(cfg) {
     if (!cfg.land) return 7.0 * smooth(R.PLAY_RADIUS + 2, R.PLAY_RADIUS + 16, d);
     const a = Math.atan2(z, x), peaks = 1 + 0.55 * Math.sin(a * 3 + ph) + 0.3 * Math.sin(a * 7 + ph * 2.1) + 0.18 * Math.sin(a * 13 - ph);
     const start = R.PLAY_RADIUS + 2 + 2 * (1 + Math.sin(a * 5 + ph * 1.7)), k = smooth(start, start + 6 + 2 * (1 + Math.sin(a * 4 - ph)), d);      // full height by the edge of the ground (r 98)
-    return 7.0 * Math.max(0.7, peaks) * k + 3.0 * k * Math.max(0, Math.sin(x * 0.09 + ph) * Math.cos(z * 0.08 - ph));      // knobbly crests
+    return (7.0 * Math.max(0.7, peaks) * k + 3.0 * k * Math.max(0, Math.sin(x * 0.09 + ph) * Math.cos(z * 0.08 - ph))) * passK(x, z);      // knobbly crests
   };
+  // (19/12, turn 132) passes: [sin a, cos a] of the gates at the edge (core/world.js GATES): the rim range dips to a low saddle behind each
+  // gate, so the land beyond (the hills drawn past the arch) shows through it. Only beyond the play area: nothing inside moves.
+  function passK(x, z) { let k = 1; for (const [s, c] of cfg.passes || []) { if (x * s + z * c <= 0) continue; k = Math.min(k, 0.12 + 0.88 * smooth(7, 24, Math.abs(x * c - z * s))); } return k; }
   const roll = (x, z) => Math.max(0, Math.sin(x * 0.075 + ph) * Math.cos(z * 0.062 - ph * 0.7) + 0.45 * Math.sin((x + z) * 0.041 + ph * 1.3) + 0.15);
   const clear = [...(cfg.keepClear || []), ...((cfg.landmarks || []).map((l) => ({ x: l.x, z: l.z, r: 5 }))), ...(cfg.entrance ? [{ ...cfg.entrance, r: 8 }] : []), ...R.PONDS.map((p) => ({ x: p.x, z: p.z, r: (p.r || 4) + 2 }))];
   const clearMask = (x, z) => { let m = 1; for (const c of clear) { const d = Math.hypot(x - c.x, z - c.z); if (d < c.r + 8) m *= smooth(c.r, c.r + 8, d); } return m; };

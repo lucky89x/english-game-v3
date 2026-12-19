@@ -4,6 +4,7 @@ import * as L from '../core/layout.js';
 import { findPath, snap } from '../core/nav.js';
 import { ZONES } from '../core/zones.js';
 import { MONSTERS } from '../core/rules.js';
+import { gatesOf, mapById } from '../core/world.js';
 
 const BASE = 2;                     // px per metre in the pre-rendered map image
 const GOALS = new Set(['★', '!', '?', '♛', '✉', '🏁', '🦉']);      // (13/12) marks that say "go here": kept at the edge of the map when they are far; every other mark is drawn only when it is on the map
@@ -70,6 +71,8 @@ export class Minimap {
       const near = !this.level || Math.abs(lv - this.level) <= 2;
       ctx.lineWidth = mine ? 2.5 : near ? 1.5 : 1; ctx.strokeStyle = mine ? '#ffc21a' : near ? 'rgba(200,40,40,.75)' : 'rgba(200,40,40,.4)'; ctx.fillStyle = mine ? 'rgba(255,200,40,.18)' : near ? 'rgba(220,60,60,.10)' : 'rgba(220,60,60,.05)'; ctx.beginPath(); ctx.arc(mx, my, Math.max(5, r), 0, 7); ctx.fill(); ctx.stroke();
       labels.push({ x: mx, y: my + 3, text: `${z.icon} Lv ${lv}`, color: '#7a1a1a', rank: mine ? 0 : near ? 1 : 3, d: Math.hypot(z.x - player.x, z.z - player.z) }); }
+    // (19/12, turn 132) the gates at the edge of the map (core/world.js GATES): where the road to the next land goes out
+    for (const g of gatesOf(L.NAME)) { const [mx, my] = this.toMap(g.x, g.z); if (mx < -30 || my < -10 || mx > w + 30 || my > h + 10) continue; labels.push({ x: mx, y: my + 3, text: `${g.kind === 'boat' ? '⛵' : '🚪'} ${(mapById(g.to) || { vi: g.to }).vi.split(' · ').pop()}`, color: '#1a3a6a', rank: 1.5, d: Math.hypot(g.x - player.x, g.z - player.z) }); }
     for (const l of L.LANDMARKS) { const [mx, my] = this.toMap(l.x, l.z); if (mx < -30 || my < -10 || mx > w + 30 || my > h + 10) continue; labels.push({ x: mx, y: my + 3, text: l.label, color: '#3a2410', rank: 2, d: Math.hypot(l.x - player.x, l.z - player.z) }); }
     ctx.font = '700 10px system-ui, sans-serif'; ctx.textAlign = 'center'; const boxes = [];
     for (const lb of labels.sort((a, c) => a.rank - c.rank || a.d - c.d)) {

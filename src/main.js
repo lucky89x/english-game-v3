@@ -1939,7 +1939,7 @@ function interactTarget() {
   for (const b of buddies) if (!b.follow && b.mode === 'come' && b.npc.root.visible && near(b.npc.x, b.npc.z, 2.6)) return { text: `E · ${b.who} muốn nói chuyện với con`, run: () => buddyTalk(b) };      // (27/11) only a friend who has walked up to the hero comes first; one who just stands near no longer takes E from the owl, a shop or a chest
   if (fishing) { const f = fishing.interact(player.pos); if (f && (fishing.active || !(arcade && arcade.open))) return f; }      // (20/11) fishing spots and the rod in hand
   const p = player.pos;
-  for (const g of WORLD.gatesOf(L.NAME)) if (g.kind === 'boat' && near(g.x, g.z, g.r + 0.6)) return { text: `E · Đi thuyền tới ${WORLD.mapById(g.to).vi.split(' · ').pop()}`, run: () => useGate(g) };      // (18/12, turn 131) the boats; walking gates need no key
+  for (const g of WORLD.gatesOf(L.NAME)) if (g.kind === 'boat' && near(g.x, g.z, g.r)) return { text: `E · Đi thuyền tới ${WORLD.mapById(g.to).vi.split(' · ').pop()}`, run: () => useGate(g) };      // (18/12, turn 131) the boats; walking gates need no key
   for (const ex of L.EXITS) if (near(ex.x, ex.z, ex.r) && !WORLD.gatesOf(L.NAME).length) {
     if (ex.flag && !profile.flags[ex.flag]) return { text: 'Cổng rừng còn khóa. Hãy giúp Tom và Ben trước.', run() {} };
     return { text: 'E · ' + ex.label, run: () => { const back = ex.to === 'village' ? (L.NAME === 'harbor' ? VILLAGE_DOCK : [L.REGIONS.village.EXITS[0].x + 0.5, L.REGIONS.village.EXITS[0].z + 5]) : (L.NAME === 'isle' ? [HARBOR.isle.x + 2.2, HARBOR.isle.z - 0.5] : null); enterRegion(ex.to, back); } };

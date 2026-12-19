@@ -56,7 +56,8 @@ export function makeGate(g, y, name, land, gh) {
     const P = land.palette || {}, hz = land.horizon || {}, C = (c, d) => new THREE.Color(c ?? d);
     const peak = C(hz.peak && hz.peak[0], P.far ?? 0x6f9a5a), hill = C(P.a, 0x7ac25a), hill2 = C(P.b ?? P.a, 0x9ad852), cap = hz.cap ? C(hz.cap) : null;
     const ox = Math.sin(g.a), oz = Math.cos(g.a), tx = Math.cos(g.a), tz = -Math.sin(g.a);
-    const parts = [[-14, 24, 'hill', 9, 3.2], [12, 27, 'hill2', 11, 3.8], [-26, 40, 'peak', 9, 14], [2, 44, 'peak', 12, 19], [24, 38, 'peak', 8, 12], [-4, 30, 'hill', 7, 2.6]];
+    // (19/12, turn 132) inside the saddle the rim now leaves behind each gate (core/regionkit.js passes): near hills, then three peaks
+    const parts = [[-9, 22, 'hill', 8, 3.4], [9, 24, 'hill2', 9, 4], [0, 28, 'hill', 6, 2.6], [-15, 38, 'peak', 9, 17], [1, 44, 'peak', 12, 23], [15, 37, 'peak', 8, 15]];
     for (const [side, out, kind, r, h] of parts) {
       const x = g.x + ox * out + tx * side, z = g.z + oz * out + tz * side, by = Math.min(gh(x, z), y + 1) - 0.4;
       const geo = kind === 'peak' ? new THREE.ConeGeometry(r, h, 7) : new THREE.SphereGeometry(r, 9, 6, 0, Math.PI * 2, 0, Math.PI / 2);

@@ -20,7 +20,7 @@ function gateRoads(id, R) {
   return (GATES[id] || []).filter((g) => g.kind === 'walk').map((g) => { const q = near(g.arrive[0], g.arrive[1]) || g.arrive, out = (RIM.lands + 14) / RIM.lands; return P(2.6, q, g.arrive, [g.x, g.z], [g.x * out, g.z * out]); });
 }
 /** A land of maps 4-12: makeRegion with the roads to its gates added (turn 131). */
-const makeLand = (cfg) => makeRegion({ ...cfg, latePaths: (R) => [...(cfg.latePaths ? cfg.latePaths(R) : []), ...gateRoads(cfg.name, R)] });
+const makeLand = (cfg) => makeRegion({ ...cfg, passes: (GATES[cfg.name] || []).filter((g) => g.rim).map((g) => [Math.sin(g.a), Math.cos(g.a)]), latePaths: (R) => [...(cfg.latePaths ? cfg.latePaths(R) : []), ...gateRoads(cfg.name, R)] });
 const openLand = (pts0, w = 16) => { const pts = [...pts0, ...HOST_ROW]; return (x, z) => { let k = 1; for (const [px, pz, r] of pts) { k *= smooth(r, r + w, Math.hypot(x - px, z - pz)); if (k <= 0) return 0; } return k; }; };
 /** The segment distance: how far (x, z) is from the line a → b. */
 const segDist = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
