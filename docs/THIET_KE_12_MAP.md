@@ -40,7 +40,7 @@ Hiện mỗi vùng mới dùng lại một trò có sẵn dưới tên của vù
 | 6 | Rune Decoder | Xếp các phiến đá thành câu đúng thứ tự | trật tự từ trong câu | mở rương cổ: giấy dán tường chủ đề di tích | nhỏ |
 | 7 | Balloon Ride | Lái khinh khí cầu hứng chữ cái theo thứ tự | đánh vần | vé vào; sao đổi diều, đèn trời treo nhà | vừa |
 | 8 | Fairy Games | Ba môn: chạy theo lệnh, ném vòng, nhảy nấm theo nhịp | câu mệnh lệnh, quá khứ đơn kể lại kết quả | huy chương treo tường nhà | lớn |
-| 9 | Rescue Run | Đọc cảnh báo, chọn việc đúng rồi chạy tới chỗ an toàn | từ vựng thảm hoạ, quá khứ tiếp diễn | vé vào; cứu được dân nhận quà | vừa |
+| 9 | Rescue Run | Đọc cảnh báo, chọn việc đúng rồi chạy tới chỗ an toàn | từ vựng thảm hoạ, quá khứ tiếp diễn | vé vào; cứu được dân nhận quà | vừa · **đã làm ở lượt 133 (20/12)**: đọc cảnh báo, chọn chỗ an toàn trong ba; quà chuông cứu hộ; phần quá khứ tiếp diễn CHƯA có |
 | 10 | Gem Mine | Trả vàng đào 5 ô; ô khoá bằng câu hỏi | will / might, lời nhắn | đá quý đổi đèn, bàn ghế pha lê cho nhà | vừa |
 | 11 | Robot Builder | Lắp robot theo lời chỉ dẫn | giới từ, câu điều kiện loại 1 | robot lắp xong về nhà làm robot giúp việc | lớn |
 | 12 | Dream Weaver | Nối các mảnh câu thành một truyện ngắn | câu tường thuật | truyện thành bức tranh treo ở nhà | vừa |

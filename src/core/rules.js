@@ -195,6 +195,7 @@ export const ITEMS = {
   gm_runestone: { en: 'Rune Pillar', vi: 'cột đá cổ', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'rune' },
   gm_starlamp: { en: 'Star Lantern', vi: 'đèn ngôi sao', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'balloon' },
   gm_robot: { en: 'Helper Robot', vi: 'robot giúp việc', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'robot' },
+  gm_rescuebell: { en: 'Rescue Bell', vi: 'chuông cứu hộ', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'rescue' },      // (20/12, turn 133) Rescue Run, the Volcano Valley
   // (25/11) "more kinds of furniture, so every child's home is different": 22 more pieces, from cheap toys to a statue
   armchair: { en: 'Armchair', vi: 'ghế bành', slot: 'home', cost: 140, level: 2, seller: 'home' },
   coffee_table: { en: 'Coffee Table', vi: 'bàn trà', slot: 'home', cost: 90, level: 1, seller: 'home' },

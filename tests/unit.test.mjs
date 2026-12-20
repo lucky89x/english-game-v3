@@ -1299,7 +1299,7 @@ test('lands (maps 4-12): every place can be walked to, the grounds are full, eac
   }
   assert.ok(PRG.killsPerLevel(30) === PRG.LAND_KILLS && PRG.killsPerLevel(44) === PRG.LAND_KILLS && PRG.LAND_KILLS < PRG.KILLS_CAP, 'the later lands do not get longer and longer (02/12: and shorter than the forest)');
   // (26/11, turn 63) a game master in every land, on ground the hero can stand on, away from the people and the board, running a game that exists
-  const STARTS = (await import('../src/core/regions/lands.js')).LAND_GAMES, GAMES = ['candy', 'blocks', 'sling', 'race2', 'fireflies', 'vault', 'courier', 'workshop', 'bazaar', 'slide', 'mine', 'rune', 'balloon', 'robot'];
+  const STARTS = (await import('../src/core/regions/lands.js')).LAND_GAMES, GAMES = ['candy', 'blocks', 'sling', 'race2', 'fireflies', 'vault', 'courier', 'workshop', 'bazaar', 'slide', 'mine', 'rune', 'balloon', 'robot', 'rescue'];
   for (const id of LAND_IDS) {
     const mine = STARTS.filter((s) => s.region === id), R = LY.REGIONS[id], d = LAND[id]; assert.ok(mine.length >= 1, `${id} has a mini game`);
     for (const s of mine) { assert.ok(GAMES.includes(s.game) && s.host && s.board && s.sign, `${s.id}: a game of the arcade with a host`); assert.ok(R.walkable(s.x, s.z, 1.2), `${s.id} stands on free ground`);
@@ -1414,7 +1414,10 @@ test('land games (27/11): the bazaar sums are right, the slide has one right for
   const cards = Array.from({ length: 8 }, (_, i) => ({ id: 'c' + i, word: 'word' + i, vi: 'nghĩa ' + i })); for (let i = 0; i < 30; i++) { const q = G.mineQuestion(cards, rnd); assert.equal(q.options[q.a], q.card.vi); assert.equal(new Set(q.options).size, 3); }
   assert.ok(G.PRIZES.mine.score <= G.MINE_GEMS + G.MINE_LOCKS * 2 && G.PRIZES.mine.score > 6, 'the mine prize needs reading the sparkles and right words, and can be won');
   for (const [id, pz] of Object.entries(G.PRIZES)) { const it = RU.ITEMS[pz.item]; assert.ok(it && it.prize === id && it.cost === 0 && it.seller === 'prize' && HS.GAME_PRIZES.includes(pz.item) && HS.GROUPS.living.includes(pz.item), id); assert.ok(hexists(new URL(`../assets/models/${HS.SHOW_FILE[pz.item]}_v01.glb`, import.meta.url)), pz.item + ' has a model'); assert.ok(LAND_GAMES.some((s) => s.game === id), id + ' has a game master in a land'); assert.ok(G.wonPrize(id, pz.score) && !G.wonPrize(id, pz.score - 1)); }
-  assert.equal(G.wonPrize('candy', 999), false, 'only the lands\' own games have prizes'); assert.ok(RU.shopList('prize').length === 6 && RU.buy(Object.assign(S.newProfile('P', 6), { home: { items: ['gm_carpet'] } }), 'gm_carpet').ok === false);
+  // (20/12, turn 133) Rescue Run: one safe place of three, grade 8-9 read the longer warning, the wrong places are named in the warning or near it
+  { const order = G.rescueOrder(rnd); assert.equal(new Set(order).size, G.RESCUE.length); for (const [easy, hard, right, w1, w2] of G.RESCUE) { assert.equal(new Set([right, w1, w2]).size, 3); for (const id of [right, w1, w2]) assert.ok(G.PLACES[id], id); assert.ok(hard.length > easy.length && /[.!]$/.test(easy) && /[.!]$/.test(hard)); }
+    for (let k = 0; k < 24; k++) { const r6 = G.rescueRound(k, order, 6, rnd), r8 = G.rescueRound(k, order, 8, rnd); assert.equal(r6.places[r6.a], r6.id); assert.equal(r6.places.length, 3); assert.ok(r8.text.length > r6.text.length, 'grade 8 reads the longer warning'); } }
+  assert.equal(G.wonPrize('candy', 999), false, 'only the lands\' own games have prizes'); assert.ok(RU.shopList('prize').length === 7 && RU.buy(Object.assign(S.newProfile('P', 6), { home: { items: ['gm_carpet'] } }), 'gm_carpet').ok === false);
 });
 test('explorers\' favours (27/11): one small favour for each land, fewer than Kit and Mai, counted from the moment it is taken', async () => {
   const C = await import('../src/core/crowd.js'), B = await import('../src/core/buddies.js');
@@ -1797,7 +1800,7 @@ test('review bug 8 and 20: Esc closes the world map and nothing runs behind it; 
   assert.deepEqual(['KeyE', 'Digit0', 'Numpad0', 'NumpadEnter', '', undefined].map((c) => K.pickIndex(c)), [-1, -1, -1, -1, -1, -1]);
   assert.equal(K.pickIndex('Numpad4', 3), -1, 'a game with three answers ignores 4'); assert.equal(K.pickIndex('Numpad3', 3), 2);
   assert.ok(srcOf('ui/ui.js').includes('const i = pickIndex(e.code); if (i >= 0) this.pick(i)'));
-  assert.equal(srcOf('ui/landgames.js').split('pickIndex(code, 3)').length - 1, 3);
+  assert.equal(srcOf('ui/landgames.js').split('pickIndex(code, 3)').length - 1, 4);      // (20/12, turn 133) Rescue Run too
   const m = srcOf('main.js'), k = m.slice(m.indexOf('\nfunction onKey(e) {'));
   const w = k.indexOf("if (worldUI && worldUI.open) {"); assert.ok(w > 0, 'the world map has its own key line');
   assert.ok(k.slice(w, w + 300).includes("e.code === 'Escape' || e.code === 'KeyO'") && k.slice(w, w + 300).includes('e.preventDefault(); return; }'));

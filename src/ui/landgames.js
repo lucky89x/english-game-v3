@@ -3,7 +3,7 @@
 // A game is { title, help, info(), update(dt, held), draw(ctx, w, h, t), click(x, y), key(code), done() -> result | null }.
 import { speak } from './speech.js';
 import { pickIndex } from '../core/keys.js';
-import { PRIZES, bazaarRound, slideGate, slideOrder, MINE_SIDE, MINE_PICKS, mineWall, mineGems, mineQuestion, mineHint, mineStart, RUNE_ROUNDS, runeRound, runeOrder, BALLOON_COLS, balloonWords, balloonRow, ROBOT_COLOURS, ROBOT_PARTS, ROBOT_ROUNDS, robotOrder, robotRight } from '../core/landgames.js';
+import { PRIZES, bazaarRound, slideGate, slideOrder, MINE_SIDE, MINE_PICKS, mineWall, mineGems, mineQuestion, mineHint, mineStart, RUNE_ROUNDS, runeRound, runeOrder, BALLOON_COLS, balloonWords, balloonRow, ROBOT_COLOURS, ROBOT_PARTS, ROBOT_ROUNDS, robotOrder, robotRight, PLACES, RESCUE_ROUNDS, rescueRound, rescueOrder } from '../core/landgames.js';
 
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
 const text = (c, s, x, y, font, col = '#3a2008', align = 'center') => { c.font = font; c.fillStyle = col; c.textAlign = align; c.textBaseline = 'middle'; c.fillText(s, x, y); };
@@ -238,6 +238,52 @@ export function robotGame(rnd = Math.random) {
     if (g.shown) text(c, g.shown.ok ? '✔ Perfect!' : '✘ This is the right robot', 280, 500, '800 20px sans-serif', g.shown.ok ? '#8fe0a0' : '#ffb0a0');
     c.fillStyle = '#5ad0ff'; c.fillRect(40, 544, 480 * Math.max(0, g.left / g.time), 6);
     if (g.over) { c.fillStyle = 'rgba(240,248,255,.95)'; c.fillRect(90, 220, 380, 110); text(c, `${g.right} / ${ROUNDS}`, 280, 258, '800 40px sans-serif', '#1e2a4a'); text(c, g.right >= PRIZES.robot.score ? 'The workshop loves you!' : 'Read the order again!', 280, 302, '700 20px sans-serif', '#1e2a4a'); }
+  };
+  return g;
+}
+
+// ---------------------------------------------------------------- (20/12, turn 133) Rescue Run (the Volcano Valley)
+export function rescueGame(rnd = Math.random, grade = 6) {
+  const ROUNDS = RESCUE_ROUNDS, TIME = grade >= 8 ? 22 : 18, order = rescueOrder(rnd);
+  const g = { title: '🚨 Rescue Run', help: 'Đọc lời cảnh báo bằng tiếng Anh rồi đưa dân làng tới chỗ AN TOÀN: bấm vào một trong ba chỗ hoặc phím 1, 2, 3. Đọc tới hết câu: có câu dặn tránh xa một chỗ. ' + prizeNote('rescue'), music: 'race',
+    n: 0, saved: 0, left: TIME, q: null, shown: null, endT: 0, over: false, walkers: [] };
+  const btn = (i) => ({ x: 30 + i * 172, y: 380, w: 156, h: 132 });
+  const next = () => { if (g.n >= ROUNDS) { g.over = true; return; } g.q = rescueRound(g.n, order, grade, rnd); g.left = TIME; g.shown = null; speak(g.q.text, true, 0.9); };
+  const answer = (i) => { if (g.over || g.shown || !g.q) return; const ok = i === g.q.a; if (ok) { g.saved += 1; g.walkers.push({ to: i, t: 0 }); } g.shown = { i, ok, t: ok ? 1.1 : 2.6 }; speak(ok ? `Everyone is safe at ${PLACES[g.q.id][1]}!` : `No! Go to ${PLACES[g.q.id][1]}.`, true); };
+  g.info = () => `Lượt ${Math.min(g.n + 1, ROUNDS)}/${ROUNDS} · cứu được ${g.saved} · ⏱ ${Math.max(0, Math.ceil(g.left))} s`;
+  g.click = (x, y) => { for (let i = 0; i < 3; i++) if (inBox(x, y, btn(i))) answer(i); };
+  g.key = (code) => { const i = pickIndex(code, 3); if (i >= 0) answer(i); };
+  g.update = (dt) => {
+    for (const w of g.walkers) w.t = Math.min(1, w.t + dt * 1.4);
+    if (!g.q && !g.over) next();
+    if (g.over) { g.endT += dt; return; }
+    if (g.shown) { g.shown.t -= dt; if (g.shown.t <= 0) { g.n += 1; g.walkers = []; next(); } return; }
+    g.left -= dt; if (g.left <= 0) { g.shown = { i: -1, ok: false, t: 2.6 }; speak(`Too late! The safe place was ${PLACES[g.q.id][1]}.`, true); }
+  };
+  g.done = () => (g.over && g.endT > 1.2 ? { id: 'rescue', score: g.saved, text: `Rescue Run: ${g.saved} of ${ROUNDS} villages are safe!` } : null);
+  g.draw = (c, w, h, t) => {
+    const sky = c.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#3a2230'); sky.addColorStop(0.55, '#8a3a2a'); sky.addColorStop(1, '#4a3028'); c.fillStyle = sky; c.fillRect(0, 0, w, h);
+    // the volcano behind, smoking and glowing
+    c.fillStyle = '#2a1e22'; c.beginPath(); c.moveTo(150, 360); c.lineTo(250, 190); c.lineTo(310, 190); c.lineTo(410, 360); c.closePath(); c.fill();
+    c.fillStyle = `rgba(255,${120 + Math.round(40 * Math.sin(t * 4))},40,.85)`; c.beginPath(); c.ellipse(280, 192, 30, 7, 0, 0, 7); c.fill();
+    for (let i = 0; i < 5; i++) { const k = (t * 0.35 + i / 5) % 1; c.fillStyle = `rgba(90,80,90,${0.5 * (1 - k)})`; c.beginPath(); c.arc(280 + Math.sin(i * 2 + t) * 20 * k, 180 - k * 150, 14 + k * 30, 0, 7); c.fill(); }
+    // the warning board
+    rr(c, 20, 18, 520, 150, 14); c.fillStyle = '#fff6e8'; c.fill(); c.strokeStyle = '#c0301e'; c.lineWidth = 4; c.stroke();
+    text(c, '🚨 WARNING', 280, 40, '800 18px sans-serif', '#c0301e');
+    if (g.q) { const font = `700 ${g.q.text.length > 110 ? 17 : 19}px sans-serif`, lines = wrap(c, g.q.text, font, 490); lines.forEach((ln, i) => text(c, ln, 280, 68 + i * 24, font, '#2a1a10')); }
+    // the three places
+    if (g.q) for (let i = 0; i < 3; i++) {
+      const b = btn(i), id = g.q.places[i], [icon, en] = PLACES[id], sh = g.shown, right = sh && i === g.q.a, bad = sh && sh.i === i && !sh.ok;
+      rr(c, b.x, b.y, b.w, b.h, 16); c.fillStyle = right ? '#9ee0a8' : bad ? '#f6a090' : '#ffe9c0'; c.fill(); c.strokeStyle = '#5a2a10'; c.lineWidth = 3; c.stroke();
+      text(c, icon, b.x + b.w / 2, b.y + 44, '46px sans-serif'); const words = wrap(c, en, '800 16px sans-serif', b.w - 12); words.forEach((ln, k) => text(c, ln, b.x + b.w / 2, b.y + 90 + k * 18, '800 16px sans-serif'));
+      text(c, String(i + 1), b.x + 14, b.y + 16, '800 14px sans-serif', '#8a5a30');
+    }
+    // the villagers: a little crowd that walks to the chosen place when it is safe
+    const crowd = ['🧑‍🌾', '👵', '👦', '👧', '🐕'];
+    crowd.forEach((p, k) => { let x = 120 + k * 32, y = 340; const wk = g.walkers[0]; if (wk) { const b = btn(wk.to); x += (b.x + b.w / 2 - 20 - x) * wk.t; y += (b.y - 8 - y) * wk.t; } text(c, p, x, y + Math.sin(t * 8 + k) * 2, '26px sans-serif'); });
+    if (g.shown && !g.shown.ok) text(c, `✔ ${PLACES[g.q.id][1]} · ${PLACES[g.q.id][2]}`, 280, 524, '800 18px sans-serif', '#ffe0a0');
+    c.fillStyle = '#ffd27a'; c.fillRect(30, 540, 500 * Math.max(0, g.left / TIME), 6);
+    if (g.over) { c.fillStyle = 'rgba(255,246,232,.95)'; c.fillRect(90, 210, 380, 120); text(c, `🏠 × ${g.saved} / ${ROUNDS}`, 280, 252, '800 38px sans-serif'); text(c, g.saved >= PRIZES.rescue.score ? 'You saved the valley!' : 'Read the warnings again tomorrow!', 280, 298, '700 20px sans-serif'); }
   };
   return g;
 }

@@ -17,6 +17,7 @@ export const PRIZES = {
   rune: { item: 'gm_runestone', score: 5, of: 6 },
   balloon: { item: 'gm_starlamp', score: 4, of: 5 },
   robot: { item: 'gm_robot', score: 5, of: 6 },
+  rescue: { item: 'gm_rescuebell', score: 5, of: 6 },      // (20/12, turn 133) Rescue Run, the Volcano Valley
 };
 
 // ---------------------------------------------------------------- Bazaar Bargain
@@ -163,3 +164,33 @@ export function robotOrder(k, rnd = Math.random) {
   return { text: `The head is ${head}. If the head is ${head}, the body is ${body}. If the head is ${other}, the body is ${wrong}. The legs are not ${head}: they are ${legs}.`, want: { head, body, legs } };
 }
 export const robotRight = (want, got) => ROBOT_PARTS.every((p) => want[p] === got[p]);
+
+// ---------------------------------------------------------------- (20/12, turn 133) Rescue Run (the Volcano Valley)
+// A warning is read out and written on the board; the child sends the villagers to the one safe place of three. The warnings are
+// written for the game (natural disasters, the theme of the Volcano Valley); grade 6-7 hear short orders, grade 8-9 longer sentences
+// with the harder words (erupt, landslide, evacuate). The wrong places are the ones a child might pick without reading to the end.
+/** The places: id, picture, English word, Vietnamese. */
+export const PLACES = {
+  hill: ['⛰️', 'the high hill', 'đồi cao'], river: ['🏞️', 'the river', 'con sông'], cave: ['🕳️', 'the cave', 'hang động'], shelter: ['🛖', 'the stone shelter', 'hầm trú bằng đá'],
+  field: ['🌾', 'the open field', 'cánh đồng trống'], tower: ['🗼', 'the tall tower', 'tháp cao'], lake: ['💧', 'the lake', 'cái hồ'], forest: ['🌲', 'the forest', 'khu rừng'],
+  roof: ['🏫', 'the school roof', 'mái trường'], table: ['🪑', 'under a strong table', 'dưới gầm bàn chắc'], beach: ['🏖️', 'the beach', 'bãi biển'], hut: ['🏠', 'the warm hut', 'túp lều ấm'],
+  bridge: ['🌉', 'the bridge', 'cây cầu'], road: ['🛣️', 'the wide road', 'con đường rộng'],
+};
+/** [the order for grade 6-7, the order for grade 8-9, the safe place, two wrong places]. */
+export const RESCUE = [
+  ['The volcano is erupting! Go to the high hill. Stay away from the river of lava.', 'The volcano has started to erupt. Everyone must climb to the high hill and keep away from the river, because the lava is flowing into it.', 'hill', 'river', 'cave'],
+  ['A big storm is coming. Go into the stone shelter.', 'A violent storm is coming tonight. The wind could break the windows, so everyone should wait inside the stone shelter.', 'shelter', 'field', 'tower'],
+  ['The river is flooding! Go up to the school roof.', 'Heavy rain has made the river flood the village. Do not cross the bridge: wait on the school roof until the boats arrive.', 'roof', 'bridge', 'field'],
+  ['The ground is shaking! Get under a strong table.', 'An earthquake is shaking the houses. Stay inside and get under a strong table. Do not run to the tower.', 'table', 'tower', 'bridge'],
+  ['There is a fire in the forest! Run to the lake.', 'A forest fire is spreading quickly towards the village. Leave the forest and wait by the lake, where the fire cannot reach you.', 'lake', 'forest', 'cave'],
+  ['Rocks are falling from the mountain! Go to the wide road.', 'A landslide is coming down the mountain. Move away from the cave and the cliffs, and evacuate along the wide road.', 'road', 'cave', 'hill'],
+  ['A giant wave is coming! Go up the tall tower.', 'A tsunami is moving towards the coast. Leave the beach at once and climb the tall tower in the middle of the town.', 'tower', 'beach', 'river'],
+  ['There is a snowstorm! Stay in the warm hut.', 'A snowstorm has started and it is getting dark. Do not walk across the open field: stay in the warm hut until morning.', 'hut', 'field', 'lake'],
+];
+export const RESCUE_ROUNDS = 6;
+/** Round k: { text, places (three place ids, mixed), a (index of the safe one), id (the place) }. */
+export function rescueRound(k, order, grade = 6, rnd = Math.random) {
+  const [easy, hard, right, w1, w2] = RESCUE[order[k % order.length]], places = shuffle([right, w1, w2], rnd);
+  return { text: grade >= 8 ? hard : easy, places, a: places.indexOf(right), id: right };
+}
+export const rescueOrder = (rnd = Math.random) => shuffle(RESCUE.map((_, i) => i), rnd);
