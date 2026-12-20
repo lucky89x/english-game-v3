@@ -1299,7 +1299,7 @@ test('lands (maps 4-12): every place can be walked to, the grounds are full, eac
   }
   assert.ok(PRG.killsPerLevel(30) === PRG.LAND_KILLS && PRG.killsPerLevel(44) === PRG.LAND_KILLS && PRG.LAND_KILLS < PRG.KILLS_CAP, 'the later lands do not get longer and longer (02/12: and shorter than the forest)');
   // (26/11, turn 63) a game master in every land, on ground the hero can stand on, away from the people and the board, running a game that exists
-  const STARTS = (await import('../src/core/regions/lands.js')).LAND_GAMES, GAMES = ['candy', 'blocks', 'sling', 'race2', 'fireflies', 'vault', 'courier', 'workshop', 'bazaar', 'slide', 'mine', 'rune', 'balloon', 'robot', 'rescue'];
+  const STARTS = (await import('../src/core/regions/lands.js')).LAND_GAMES, GAMES = ['candy', 'blocks', 'sling', 'race2', 'fireflies', 'vault', 'courier', 'workshop', 'bazaar', 'slide', 'mine', 'rune', 'balloon', 'robot', 'rescue', 'dream'];
   for (const id of LAND_IDS) {
     const mine = STARTS.filter((s) => s.region === id), R = LY.REGIONS[id], d = LAND[id]; assert.ok(mine.length >= 1, `${id} has a mini game`);
     for (const s of mine) { assert.ok(GAMES.includes(s.game) && s.host && s.board && s.sign, `${s.id}: a game of the arcade with a host`); assert.ok(R.walkable(s.x, s.z, 1.2), `${s.id} stands on free ground`);
@@ -1417,7 +1417,10 @@ test('land games (27/11): the bazaar sums are right, the slide has one right for
   // (20/12, turn 133) Rescue Run: one safe place of three, grade 8-9 read the longer warning, the wrong places are named in the warning or near it
   { const order = G.rescueOrder(rnd); assert.equal(new Set(order).size, G.RESCUE.length); for (const [easy, hard, right, w1, w2] of G.RESCUE) { assert.equal(new Set([right, w1, w2]).size, 3); for (const id of [right, w1, w2]) assert.ok(G.PLACES[id], id); assert.ok(hard.length > easy.length && /[.!]$/.test(easy) && /[.!]$/.test(hard)); }
     for (let k = 0; k < 24; k++) { const r6 = G.rescueRound(k, order, 6, rnd), r8 = G.rescueRound(k, order, 8, rnd); assert.equal(r6.places[r6.a], r6.id); assert.equal(r6.places.length, 3); assert.ok(r8.text.length > r6.text.length, 'grade 8 reads the longer warning'); } }
-  assert.equal(G.wonPrize('candy', 999), false, 'only the lands\' own games have prizes'); assert.ok(RU.shopList('prize').length === 7 && RU.buy(Object.assign(S.newProfile('P', 6), { home: { items: ['gm_carpet'] } }), 'gm_carpet').ok === false);
+  // (20/12, turn 134) Dream Weaver: every step of every story has three different lines, the right one is the next line of the story
+  for (const grade of [6, 8]) { const set = G.dreamSet(grade); assert.equal(set.length, 4); for (const st of set) assert.equal(st.length, 6, st[0]); for (let s2 = 0; s2 < set.length; s2++) for (let k = 1; k < 5; k++) for (let n = 0; n < 6; n++) { const r = G.dreamRound(s2, k, grade, rnd); assert.equal(new Set(r.options).size, 3, `${set[s2][0]} ${k}`); assert.equal(r.options[r.a], set[s2][k + 1]); assert.deepEqual(r.so, set[s2].slice(1, k + 1)); } }
+  assert.ok(G.DREAMS8.every((st) => st.some((l) => / (said|told|asked|announced|promised|admitted) /.test(l))), 'every grade 8-9 story tells what someone said'); assert.equal(new Set(G.dreamStories(6, rnd)).size, 2);
+  assert.equal(G.wonPrize('candy', 999), false, 'only the lands\' own games have prizes'); assert.ok(RU.shopList('prize').length === 8 && RU.buy(Object.assign(S.newProfile('P', 6), { home: { items: ['gm_carpet'] } }), 'gm_carpet').ok === false);
 });
 test('explorers\' favours (27/11): one small favour for each land, fewer than Kit and Mai, counted from the moment it is taken', async () => {
   const C = await import('../src/core/crowd.js'), B = await import('../src/core/buddies.js');
@@ -1800,7 +1803,7 @@ test('review bug 8 and 20: Esc closes the world map and nothing runs behind it; 
   assert.deepEqual(['KeyE', 'Digit0', 'Numpad0', 'NumpadEnter', '', undefined].map((c) => K.pickIndex(c)), [-1, -1, -1, -1, -1, -1]);
   assert.equal(K.pickIndex('Numpad4', 3), -1, 'a game with three answers ignores 4'); assert.equal(K.pickIndex('Numpad3', 3), 2);
   assert.ok(srcOf('ui/ui.js').includes('const i = pickIndex(e.code); if (i >= 0) this.pick(i)'));
-  assert.equal(srcOf('ui/landgames.js').split('pickIndex(code, 3)').length - 1, 4);      // (20/12, turn 133) Rescue Run too
+  assert.equal(srcOf('ui/landgames.js').split('pickIndex(code, 3)').length - 1, 5);      // (20/12, turns 133-134) Rescue Run and Dream Weaver too
   const m = srcOf('main.js'), k = m.slice(m.indexOf('\nfunction onKey(e) {'));
   const w = k.indexOf("if (worldUI && worldUI.open) {"); assert.ok(w > 0, 'the world map has its own key line');
   assert.ok(k.slice(w, w + 300).includes("e.code === 'Escape' || e.code === 'KeyO'") && k.slice(w, w + 300).includes('e.preventDefault(); return; }'));

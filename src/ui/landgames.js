@@ -3,7 +3,7 @@
 // A game is { title, help, info(), update(dt, held), draw(ctx, w, h, t), click(x, y), key(code), done() -> result | null }.
 import { speak } from './speech.js';
 import { pickIndex } from '../core/keys.js';
-import { PRIZES, bazaarRound, slideGate, slideOrder, MINE_SIDE, MINE_PICKS, mineWall, mineGems, mineQuestion, mineHint, mineStart, RUNE_ROUNDS, runeRound, runeOrder, BALLOON_COLS, balloonWords, balloonRow, ROBOT_COLOURS, ROBOT_PARTS, ROBOT_ROUNDS, robotOrder, robotRight, PLACES, RESCUE_ROUNDS, rescueRound, rescueOrder } from '../core/landgames.js';
+import { PRIZES, bazaarRound, slideGate, slideOrder, MINE_SIDE, MINE_PICKS, mineWall, mineGems, mineQuestion, mineHint, mineStart, RUNE_ROUNDS, runeRound, runeOrder, BALLOON_COLS, balloonWords, balloonRow, ROBOT_COLOURS, ROBOT_PARTS, ROBOT_ROUNDS, robotOrder, robotRight, PLACES, RESCUE_ROUNDS, rescueRound, rescueOrder, DREAM_STORIES, dreamStories, dreamRound } from '../core/landgames.js';
 
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
 const text = (c, s, x, y, font, col = '#3a2008', align = 'center') => { c.font = font; c.fillStyle = col; c.textAlign = align; c.textBaseline = 'middle'; c.fillText(s, x, y); };
@@ -284,6 +284,51 @@ export function rescueGame(rnd = Math.random, grade = 6) {
     if (g.shown && !g.shown.ok) text(c, `✔ ${PLACES[g.q.id][1]} · ${PLACES[g.q.id][2]}`, 280, 524, '800 18px sans-serif', '#ffe0a0');
     c.fillStyle = '#ffd27a'; c.fillRect(30, 540, 500 * Math.max(0, g.left / TIME), 6);
     if (g.over) { c.fillStyle = 'rgba(255,246,232,.95)'; c.fillRect(90, 210, 380, 120); text(c, `🏠 × ${g.saved} / ${ROUNDS}`, 280, 252, '800 38px sans-serif'); text(c, g.saved >= PRIZES.rescue.score ? 'You saved the valley!' : 'Read the warnings again tomorrow!', 280, 298, '700 20px sans-serif'); }
+  };
+  return g;
+}
+
+// ---------------------------------------------------------------- (20/12, turn 134) Dream Weaver (the Dream Kingdom)
+export function dreamGame(rnd = Math.random, grade = 6) {
+  const STEPS = 4, TOTAL = DREAM_STORIES * STEPS, stories = dreamStories(grade, rnd);
+  const g = { title: '🌙 Dream Weaver', help: 'Câu đầu của truyện đã có. Chọn câu TIẾP THEO cho truyện liền mạch (bấm vào câu hoặc phím 1, 2, 3): có một câu đến quá sớm và một câu của truyện khác. ' + prizeNote('dream'), music: 'lofi',
+    si: 0, k: 1, right: 0, q: null, shown: null, endT: 0, over: false, pause: 0 };
+  const btn = (i) => ({ x: 24, y: 352 + i * 62, w: 512, h: 54 });
+  const next = () => {
+    if (g.k > STEPS) { g.si += 1; g.k = 1; if (g.si >= DREAM_STORIES) { g.over = true; return; } g.pause = 1.2; }
+    g.q = dreamRound(stories[g.si], g.k, grade, rnd); g.shown = null;
+    if (g.k === 1) speak(g.q.so[0], true, 0.9);
+  };
+  const answer = (i) => { if (g.over || g.shown || !g.q || g.pause > 0) return; const ok = i === g.q.a; if (ok) g.right += 1; g.shown = { i, ok, t: ok ? 1.0 : 2.4 }; speak(g.q.right, true, 0.95); };
+  g.info = () => `Truyện ${Math.min(g.si + 1, DREAM_STORIES)}/${DREAM_STORIES} · câu ${Math.min(g.k, STEPS)}/${STEPS} · đúng ${g.right}/${TOTAL}`;
+  g.click = (x, y) => { for (let i = 0; i < 3; i++) if (inBox(x, y, btn(i))) answer(i); };
+  g.key = (code) => { const i = pickIndex(code, 3); if (i >= 0) answer(i); };
+  g.update = (dt) => {
+    if (!g.q && !g.over) next();
+    if (g.over) { g.endT += dt; return; }
+    if (g.pause > 0) { g.pause -= dt; return; }
+    if (g.shown) { g.shown.t -= dt; if (g.shown.t <= 0) { g.k += 1; next(); } }
+  };
+  g.done = () => (g.over && g.endT > 1.4 ? { id: 'dream', score: g.right, text: `Dream Weaver: ${g.right} of ${TOTAL} lines in the right place!` } : null);
+  g.draw = (c, w, h, t) => {
+    const sky = c.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#2a2458'); sky.addColorStop(0.6, '#6a4aa0'); sky.addColorStop(1, '#d98ac0'); c.fillStyle = sky; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 30; i++) { const x = (i * 97) % w, y = (i * 53) % 160, k = 0.5 + 0.5 * Math.sin(t * 2 + i); c.fillStyle = `rgba(255,250,220,${0.3 + 0.6 * k})`; c.fillRect(x, y, 2, 2); }
+    c.fillStyle = '#fff3c0'; c.beginPath(); c.arc(500, 46, 22, 0, 7); c.fill(); c.fillStyle = '#2a2458'; c.beginPath(); c.arc(510, 40, 20, 0, 7); c.fill();
+    // the page of the story so far
+    rr(c, 20, 14, 520, 326, 16); c.fillStyle = 'rgba(255,250,240,.96)'; c.fill(); c.strokeStyle = '#7a5aa8'; c.lineWidth = 3; c.stroke();
+    if (g.q) {
+      text(c, `📖 ${g.q.title}`, 280, 38, '800 19px sans-serif', '#4a2a78');
+      const lines = [...g.q.so, ...(g.shown ? [g.q.right] : [])]; let y = 66;
+      for (let li = 0; li < lines.length; li++) { const fresh = g.shown && li === lines.length - 1, font = '600 15px sans-serif'; for (const ln of wrap(c, lines[li], font, 490)) { text(c, ln, 32, y, font, fresh ? (g.shown.ok ? '#1e7a3a' : '#b0301e') : '#2a1a40', 'left'); y += 19; } y += 5; }
+      if (!g.shown && g.pause <= 0) text(c, '… ?', 32, y + 4, '800 18px sans-serif', '#7a5aa8', 'left');
+      if (g.pause > 0) text(c, '✨ A new story begins… ✨', 280, 300, '800 18px sans-serif', '#7a5aa8');
+    }
+    if (g.q && g.pause <= 0) for (let i = 0; i < 3; i++) {
+      const b = btn(i), sh = g.shown, right = sh && i === g.q.a, bad = sh && sh.i === i && !sh.ok, s = `${i + 1}. ${g.q.options[i]}`, font = `700 ${s.length > 70 ? 13 : 15}px sans-serif`;
+      rr(c, b.x, b.y, b.w, b.h, 12); c.fillStyle = right ? '#9ee0a8' : bad ? '#f6a090' : '#f3e8ff'; c.fill(); c.strokeStyle = '#5a3a88'; c.lineWidth = 2; c.stroke();
+      const ls = wrap(c, s, font, b.w - 20); ls.slice(0, 2).forEach((ln, k) => text(c, ln, b.x + 10, b.y + b.h / 2 - (ls.length > 1 ? 9 : 0) + k * 18, font, '#2a1a40', 'left'));
+    }
+    if (g.over) { c.fillStyle = 'rgba(255,250,240,.96)'; c.fillRect(90, 210, 380, 120); text(c, `🌙 ${g.right} / ${TOTAL}`, 280, 252, '800 38px sans-serif', '#4a2a78'); text(c, g.right >= PRIZES.dream.score ? 'Your story became a painting!' : 'Weave again tomorrow!', 280, 298, '700 20px sans-serif', '#4a2a78'); }
   };
   return g;
 }

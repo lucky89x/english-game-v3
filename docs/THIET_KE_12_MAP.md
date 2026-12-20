@@ -43,7 +43,7 @@ Hiện mỗi vùng mới dùng lại một trò có sẵn dưới tên của vù
 | 9 | Rescue Run | Đọc cảnh báo, chọn việc đúng rồi chạy tới chỗ an toàn | từ vựng thảm hoạ, quá khứ tiếp diễn | vé vào; cứu được dân nhận quà | vừa · **đã làm ở lượt 133 (20/12)**: đọc cảnh báo, chọn chỗ an toàn trong ba; quà chuông cứu hộ; phần quá khứ tiếp diễn CHƯA có |
 | 10 | Gem Mine | Trả vàng đào 5 ô; ô khoá bằng câu hỏi | will / might, lời nhắn | đá quý đổi đèn, bàn ghế pha lê cho nhà | vừa |
 | 11 | Robot Builder | Lắp robot theo lời chỉ dẫn | giới từ, câu điều kiện loại 1 | robot lắp xong về nhà làm robot giúp việc | lớn |
-| 12 | Dream Weaver | Nối các mảnh câu thành một truyện ngắn | câu tường thuật | truyện thành bức tranh treo ở nhà | vừa |
+| 12 | Dream Weaver | Nối các mảnh câu thành một truyện ngắn | câu tường thuật | truyện thành bức tranh treo ở nhà | vừa · **đã làm ở lượt 134 (20/12)**: chọn câu tiếp theo, hai truyện mỗi lần, quà bức tranh giấc mơ |
 
 Nguyên tắc tiêu vàng: vé vào tăng theo cấp (đã có), phần thưởng là **đồ trang trí nhà** chứ không phải vàng hay EXP, nên vàng chảy từ đánh quái sang nhà. Không làm trò may rủi kiểu quay thưởng.
 

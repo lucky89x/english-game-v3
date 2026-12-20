@@ -18,6 +18,7 @@ export const PRIZES = {
   balloon: { item: 'gm_starlamp', score: 4, of: 5 },
   robot: { item: 'gm_robot', score: 5, of: 6 },
   rescue: { item: 'gm_rescuebell', score: 5, of: 6 },      // (20/12, turn 133) Rescue Run, the Volcano Valley
+  dream: { item: 'gm_dreampainting', score: 6, of: 8 },      // (20/12, turn 134) Dream Weaver, the Dream Kingdom
 };
 
 // ---------------------------------------------------------------- Bazaar Bargain
@@ -194,3 +195,32 @@ export function rescueRound(k, order, grade = 6, rnd = Math.random) {
   return { text: grade >= 8 ? hard : easy, places, a: places.indexOf(right), id: right };
 }
 export const rescueOrder = (rnd = Math.random) => shuffle(RESCUE.map((_, i) => i), rnd);
+
+// ---------------------------------------------------------------- (20/12, turn 134) Dream Weaver (the Dream Kingdom)
+// A short story is woven line by line: the first line is given, then for each next line the child picks the one of three that carries
+// the story on. The wrong ones are a line that comes too early (a later line of the same story) and a line of another story. Stories
+// written for the game; grade 8-9 stories tell what people said (reported speech, the grammar of the last units of grade 8).
+export const DREAMS6 = [
+  ['The Lost Star', 'A little star fell from the sky into the Dream Kingdom.', 'It landed softly in a field of candy flowers.', 'A kind rabbit found the star and gave it a warm blanket.', 'Together they climbed the tallest pillow hill.', 'From the top, the star jumped back into the sky and smiled.'],
+  ['The Sleepy Dragon', 'Every night, a small dragon could not fall asleep.', 'He counted sheep, but the sheep were too noisy.', 'So his grandmother sang him a quiet song about the sea.', 'Slowly his eyes closed and he began to dream.', 'In the morning, the dragon felt happy and full of energy.'],
+  ['The Moon Boat', 'Ella found an old boat shaped like a moon.', 'She painted it silver and filled it with lanterns.', 'When night came, the boat lifted up into the air.', 'It carried her over the sleeping towns and quiet lakes.', 'At sunrise, it landed gently back in her garden.'],
+  ['The Cloud Bakery', 'Mr Puff has a bakery on a white cloud.', 'Every morning he bakes bread that is as soft as snow.', 'Birds fly up to buy his warm rolls.', 'One day the wind blew his cloud far away.', 'The birds pulled the cloud home with long ribbons.'],
+];
+export const DREAMS8 = [
+  ['The Clock That Stopped', 'One evening, all the clocks in the Dream Kingdom stopped at seven.', 'The queen asked the owl why time had stopped.', 'The owl said that the Time Keeper had lost his golden key.', 'Ella offered to search the castle, and she found the key under a carpet.', 'The Time Keeper thanked her and said that the night could finally begin.'],
+  ['The Painter of Dreams', 'Nico painted dreams for children who could not sleep.', 'One night a boy told him that he had never seen the sea.', 'Nico promised that he would paint a dream full of waves and shells.', 'The boy slept deeply and dreamed of swimming with dolphins.', 'The next morning, he told his mother that he had visited the ocean.'],
+  ['The Lantern Festival', 'The Dream Kingdom was getting ready for its lantern festival.', 'The mayor announced that every family should make one lantern.', 'Mia made a small lantern, and her brother said that it would never fly.', 'That night, her little lantern rose higher than all the others.', 'Her brother admitted that he had been wrong and gave her a hug.'],
+  ['The Shy Moon', 'The moon was too shy to come out on the night of the party.', 'The stars told her that everyone was waiting for her light.', 'She said that she was afraid people would laugh at her.', 'A small cloud stayed beside her and helped her feel brave.', 'At last the moon appeared, and the whole kingdom cheered.'],
+];
+export const DREAM_STORIES = 2;
+export const dreamSet = (grade = 6) => (grade >= 8 ? DREAMS8 : DREAMS6);
+/** The stories of one play: two different ones (indices into dreamSet(grade)). */
+export const dreamStories = (grade = 6, rnd = Math.random) => shuffle(dreamSet(grade).map((_, i) => i), rnd).slice(0, DREAM_STORIES);
+/** Step k (1-4) of story s: { title, so: the lines already woven, options: three lines (mixed), a: index of the right one }. */
+export function dreamRound(s, k, grade = 6, rnd = Math.random) {
+  const set = dreamSet(grade), st = set[s], lines = st.slice(1), others = set.filter((_, i) => i !== s);
+  const early = k + 1 < lines.length ? lines[k + 1] : others[Math.floor(rnd() * others.length) % others.length].slice(1)[Math.max(0, k - 1)];
+  const away = others.find((o) => o.slice(1)[k] !== early) || others[0], wrong = away.slice(1)[k];
+  const options = shuffle([lines[k], early, wrong], rnd);
+  return { title: st[0], so: lines.slice(0, k), options, a: options.indexOf(lines[k]), right: lines[k] };
+}
