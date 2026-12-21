@@ -1299,7 +1299,7 @@ test('lands (maps 4-12): every place can be walked to, the grounds are full, eac
   }
   assert.ok(PRG.killsPerLevel(30) === PRG.LAND_KILLS && PRG.killsPerLevel(44) === PRG.LAND_KILLS && PRG.LAND_KILLS < PRG.KILLS_CAP, 'the later lands do not get longer and longer (02/12: and shorter than the forest)');
   // (26/11, turn 63) a game master in every land, on ground the hero can stand on, away from the people and the board, running a game that exists
-  const STARTS = (await import('../src/core/regions/lands.js')).LAND_GAMES, GAMES = ['candy', 'blocks', 'sling', 'race2', 'fireflies', 'vault', 'courier', 'workshop', 'bazaar', 'slide', 'mine', 'rune', 'balloon', 'robot', 'rescue', 'dream'];
+  const STARTS = (await import('../src/core/regions/lands.js')).LAND_GAMES, GAMES = ['candy', 'blocks', 'sling', 'race2', 'fireflies', 'vault', 'courier', 'workshop', 'bazaar', 'slide', 'mine', 'rune', 'balloon', 'robot', 'rescue', 'dream', 'fairygames'];
   for (const id of LAND_IDS) {
     const mine = STARTS.filter((s) => s.region === id), R = LY.REGIONS[id], d = LAND[id]; assert.ok(mine.length >= 1, `${id} has a mini game`);
     for (const s of mine) { assert.ok(GAMES.includes(s.game) && s.host && s.board && s.sign, `${s.id}: a game of the arcade with a host`); assert.ok(R.walkable(s.x, s.z, 1.2), `${s.id} stands on free ground`);
@@ -1429,7 +1429,22 @@ test('land games (27/11): the bazaar sums are right, the slide has one right for
     if (/with an? (\w+) on it/.test(q.np)) assert.equal(m.animal, /with an? (\w+) on it/.exec(q.np)[1]); }
   for (let i = 0; i < 30; i++) { const p = G.shroomPlan(rnd); assert.equal(p.length, G.SHROOM_ROUNDS); assert.equal(p.filter((x) => !x).length, 2); assert.equal(p[0], true); }
   { const row = [{ colour: 'red', size: 'big', animal: '' }]; assert.ok(G.PRIZES.shroom.score <= G.SHROOM_ROUNDS && G.PRIZES.shroom.of === G.SHROOM_ROUNDS && row); }
-  assert.equal(G.wonPrize('candy', 999), false, 'only the lands\' own games have prizes'); assert.ok(RU.shopList('prize').length === 9 && RU.buy(Object.assign(S.newProfile('P', 6), { home: { items: ['gm_carpet'] } }), 'gm_carpet').ok === false);
+  // (21/12, turn 136) Fairy Games: four different race orders with one jump and one crawl to retell; grade 8-9 hear a two-move order and a "Don't" one;
+  // the toss names one peg; hops never repeat a mushroom in a row; the retelling's right answer is the one in the past simple that really happened
+  for (const grade of [6, 8]) for (let i = 0; i < 300; i++) { const race = G.fairyRace(grade, rnd), moves = race.flatMap((st) => st.said.map(([m]) => m));
+    assert.equal(race.length, G.FAIRY_RACE); assert.equal(new Set(race.map((st) => st.text)).size, G.FAIRY_RACE, race.map((st) => st.text).join(' | ')); assert.ok(moves.includes('jump') && moves.includes('crawl'));
+    for (const st of race) { assert.ok(st.moves.every((m) => G.FAIRY_MOVES[m]) && /[!]$/.test(st.text), st.text); for (const [m, w] of st.said) assert.ok(st.text.includes(w), st.text); }
+    if (grade >= 8) { assert.ok(race.some((st) => st.moves.length === 2 && st.text.includes(', then '))); assert.ok(race.some((st) => /^Don't (jump over|crawl under) the rope: (crawl under|jump over) it!$/.test(st.text))); }
+    else assert.ok(race.every((st) => st.moves.length === 1 && !/Don't/.test(st.text)));
+    const t = G.fairyToss(grade, rnd); assert.equal(new Set(t.pegs.map((p) => p.h)).size, 4); assert.ok(t.a >= 0 && t.a < 4 && t.text.includes(t.np));
+    if (t.np === 'the tallest peg') assert.equal(t.pegs[t.a].h, 4); else if (t.np === 'the shortest peg') assert.equal(t.pegs[t.a].h, 1); else if (/between/.test(t.np)) { const [, a, b] = /between the (\w+) one and the (\w+) one/.exec(t.np); assert.deepEqual([t.pegs[t.a - 1].colour, t.pegs[t.a + 1].colour].sort(), [a, b].sort()); } else assert.ok(t.np.includes(t.pegs[t.a].colour));
+    const h = G.fairyHop(grade, rnd); assert.equal(h.seq.length, grade >= 8 ? 4 : 3); assert.ok(h.seq.every((x, k) => k === 0 || x !== h.seq[k - 1])); for (const x of h.seq) assert.ok(h.text.includes(G.HOP_COLOURS[x]));
+    const rings = i % 5, tell = G.fairyRetell(race, rings, h, rnd); assert.equal(tell.length, G.FAIRY_RETELL);
+    for (const q of tell) { assert.equal(new Set(q.options).size, 3, q.options.join(' / ')); assert.ok(/\?$/.test(q.ask) && q.options.every((o) => /\.$/.test(o))); }
+    const [q1, q2, q3] = tell, r1 = q1.options[q1.a], m1 = /^I (jumped over|crawled under) the (\w+(?: \w+)?)\.$/.exec(r1); assert.ok(m1 && race.some((st) => st.said.some(([m, w]) => w === m1[2] && (m === 'jump') === (m1[1] === 'jumped over'))), r1);
+    assert.ok(q2.options[q2.a].startsWith(['Zero rings', 'One ring', 'Two rings', 'Three rings', 'Four rings'][rings] + ' landed')); assert.equal(q3.options[q3.a], `I hopped on the ${G.HOP_COLOURS[h.seq[0]]} one first.`); }
+  assert.equal(G.FAIRY_TOTAL, 14); assert.ok(G.PRIZES.fairygames.score <= G.FAIRY_TOTAL && G.PRIZES.fairygames.of === G.FAIRY_TOTAL);
+  assert.equal(G.wonPrize('candy', 999), false, 'only the lands\' own games have prizes'); assert.ok(RU.shopList('prize').length === 10 && RU.buy(Object.assign(S.newProfile('P', 6), { home: { items: ['gm_carpet'] } }), 'gm_carpet').ok === false);
 });
 test('explorers\' favours (27/11): one small favour for each land, fewer than Kit and Mai, counted from the moment it is taken', async () => {
   const C = await import('../src/core/crowd.js'), B = await import('../src/core/buddies.js');
@@ -1812,7 +1827,7 @@ test('review bug 8 and 20: Esc closes the world map and nothing runs behind it; 
   assert.deepEqual(['KeyE', 'Digit0', 'Numpad0', 'NumpadEnter', '', undefined].map((c) => K.pickIndex(c)), [-1, -1, -1, -1, -1, -1]);
   assert.equal(K.pickIndex('Numpad4', 3), -1, 'a game with three answers ignores 4'); assert.equal(K.pickIndex('Numpad3', 3), 2);
   assert.ok(srcOf('ui/ui.js').includes('const i = pickIndex(e.code); if (i >= 0) this.pick(i)'));
-  assert.equal(srcOf('ui/landgames.js').split('pickIndex(code, 3)').length - 1, 5);      // (20/12, turns 133-134) Rescue Run and Dream Weaver too
+  assert.equal(srcOf('ui/landgames.js').split('pickIndex(code, 3)').length - 1, 6);      // (20/12, turns 133-134) Rescue Run and Dream Weaver too
   const m = srcOf('main.js'), k = m.slice(m.indexOf('\nfunction onKey(e) {'));
   const w = k.indexOf("if (worldUI && worldUI.open) {"); assert.ok(w > 0, 'the world map has its own key line');
   assert.ok(k.slice(w, w + 300).includes("e.code === 'Escape' || e.code === 'KeyO'") && k.slice(w, w + 300).includes('e.preventDefault(); return; }'));

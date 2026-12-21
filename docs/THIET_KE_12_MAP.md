@@ -26,7 +26,7 @@ Map N dạy Unit N của lớp bé. Mỗi vùng bị Gió Đen lấy mất một
 - Ngữ pháp: Unit 1–12 lớp 6 và lớp 8 đã soạn (10 câu + 1 thẻ ghi nhớ mỗi Unit, `src/core/grammar_units.js`). Khung chủ đề lấy theo trí nhớ về mục lục sách, **cần giáo viên đối chiếu**; ba chỗ còn nghi: lớp 6 Unit 12 (so sánh nhất tính từ dài, can/could), lớp 8 Unit 5 (mạo từ), lớp 8 Unit 10 (by/for). Lớp 7, 9 mới có Unit 1–2.
 - Ảnh bản đồ thế giới (`assets/ui/world_map.jpg`) mới vẽ 10 vùng: cần anh tạo lại ảnh có thêm Thành phố tương lai và Vương quốc mộng mơ (hai huy hiệu đang đặt tạm ở góc phải và góc trên).
 
-## 2. Mini game riêng cho từng map (6 trò ĐÃ LÀM ở lượt 68, 4 trò còn ĐỀ XUẤT)
+## 2. Mini game riêng cho từng map (6 trò ĐÃ LÀM ở lượt 68, 4 trò đề xuất đã làm ở lượt 133–136)
 
 **Đã làm (27/11, lượt 68; bản đầu, cải tiến sau):** Bazaar Bargain (map 4), Snow Slide (5), Rune Decoder (6), Balloon Ride (7), Gem Mine (10), Robot Builder (11). Luật ở `src/core/landgames.js`, hình ở `src/ui/landgames.js`, chủ trò trong `LAND_GAMES`. Mỗi trò có một **giải thưởng là đồ trang trí cho nhà**, nhận một lần khi đạt điểm (`PRIZES`): thảm chợ phiên, người tuyết, cột đá cổ, đèn ngôi sao, rương đá quý, robot giúp việc (mỗi món +6 Ấm cúng; mô hình mượn tạm đồ có sẵn). Khác với bảng dưới ở vài chỗ: Bazaar hỏi tổng tiền (đáp án là số viết bằng chữ) chứ chưa có tiền thối; Gem Mine đào 10 nhát trên tường 25 ô, ô khoá hỏi nghĩa của từ; Robot Builder là đọc đơn đặt hàng rồi tô màu đầu, thân, chân (có câu "the same colour as", "not", "If…"), chưa có robot về nhà làm việc. Còn đề xuất: Mushroom Says (3), Fairy Games (8), Rescue Run (9), Dream Weaver (12).
 
@@ -39,7 +39,7 @@ Hiện mỗi vùng mới dùng lại một trò có sẵn dưới tên của vù
 | 5 | Snow Slide | Trượt tuyết 3 làn, mỗi cổng có 3 đáp án | so sánh hơn, nhất | vé vào; kỷ lục đổi ván trượt màu mới | vừa |
 | 6 | Rune Decoder | Xếp các phiến đá thành câu đúng thứ tự | trật tự từ trong câu | mở rương cổ: giấy dán tường chủ đề di tích | nhỏ |
 | 7 | Balloon Ride | Lái khinh khí cầu hứng chữ cái theo thứ tự | đánh vần | vé vào; sao đổi diều, đèn trời treo nhà | vừa |
-| 8 | Fairy Games | Ba môn: chạy theo lệnh, ném vòng, nhảy nấm theo nhịp | câu mệnh lệnh, quá khứ đơn kể lại kết quả | huy chương treo tường nhà | lớn |
+| 8 | Fairy Games | Ba môn: chạy theo lệnh, ném vòng, nhảy nấm theo nhịp | câu mệnh lệnh, quá khứ đơn kể lại kết quả | huy chương treo tường nhà | lớn · **đã làm ở lượt 136 (21/12)**: chạy theo lệnh, ném vòng, nhảy nấm, rồi 3 câu kể lại thì quá khứ; quà huy chương trên giá gỗ |
 | 9 | Rescue Run | Đọc cảnh báo, chọn việc đúng rồi chạy tới chỗ an toàn | từ vựng thảm hoạ, quá khứ tiếp diễn | vé vào; cứu được dân nhận quà | vừa · **đã làm ở lượt 133 (20/12)**: đọc cảnh báo, chọn chỗ an toàn trong ba; quà chuông cứu hộ; phần quá khứ tiếp diễn CHƯA có |
 | 10 | Gem Mine | Trả vàng đào 5 ô; ô khoá bằng câu hỏi | will / might, lời nhắn | đá quý đổi đèn, bàn ghế pha lê cho nhà | vừa |
 | 11 | Robot Builder | Lắp robot theo lời chỉ dẫn | giới từ, câu điều kiện loại 1 | robot lắp xong về nhà làm robot giúp việc | lớn |

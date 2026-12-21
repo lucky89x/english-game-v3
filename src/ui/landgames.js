@@ -3,7 +3,7 @@
 // A game is { title, help, info(), update(dt, held), draw(ctx, w, h, t), click(x, y), key(code), done() -> result | null }.
 import { speak } from './speech.js';
 import { pickIndex } from '../core/keys.js';
-import { PRIZES, bazaarRound, slideGate, slideOrder, MINE_SIDE, MINE_PICKS, mineWall, mineGems, mineQuestion, mineHint, mineStart, RUNE_ROUNDS, runeRound, runeOrder, BALLOON_COLS, balloonWords, balloonRow, ROBOT_COLOURS, ROBOT_PARTS, ROBOT_ROUNDS, robotOrder, robotRight, PLACES, RESCUE_ROUNDS, rescueRound, rescueOrder, DREAM_STORIES, dreamStories, dreamRound, SHROOM_N, SHROOM_ROUNDS, shroomPlan, shroomRound, shroomRight } from '../core/landgames.js';
+import { PRIZES, bazaarRound, slideGate, slideOrder, MINE_SIDE, MINE_PICKS, mineWall, mineGems, mineQuestion, mineHint, mineStart, RUNE_ROUNDS, runeRound, runeOrder, BALLOON_COLS, balloonWords, balloonRow, ROBOT_COLOURS, ROBOT_PARTS, ROBOT_ROUNDS, robotOrder, robotRight, PLACES, RESCUE_ROUNDS, rescueRound, rescueOrder, DREAM_STORIES, dreamStories, dreamRound, SHROOM_N, SHROOM_ROUNDS, shroomPlan, shroomRound, shroomRight, FAIRY_MOVES, FAIRY_RACE, FAIRY_TOSS, FAIRY_HOP, FAIRY_TOTAL, fairyRace, fairyToss, fairyHop, fairyRetell, HOP_COLOURS } from '../core/landgames.js';
 
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
 const text = (c, s, x, y, font, col = '#3a2008', align = 'center') => { c.font = font; c.fillStyle = col; c.textAlign = align; c.textBaseline = 'middle'; c.fillText(s, x, y); };
@@ -388,6 +388,113 @@ export function shroomGame(rnd = Math.random, grade = 6) {
     if (sh && !sh.ok) text(c, g.q.says ? `✔ ${g.q.np}` : '✔ No "Mushroom says": stay still!', 280, 530, '800 17px sans-serif', '#fff6c0');
     c.fillStyle = '#ffe27a'; c.fillRect(30, 546, 500 * Math.max(0, g.left / TIME), 6);
     if (g.over) { c.fillStyle = 'rgba(255,251,234,.96)'; c.fillRect(90, 200, 380, 120); text(c, `🍄 ${g.right} / ${ROUNDS}`, 280, 242, '800 38px sans-serif'); text(c, g.right >= PRIZES.shroom.score ? 'You listened so well!' : 'Listen again tomorrow!', 280, 288, '700 20px sans-serif'); }
+  };
+  return g;
+}
+
+// ---------------------------------------------------------------- (21/12, turn 136) Fairy Games (the Fairy Isle)
+const PEG_PAINT = { red: '#e0402e', blue: '#3a7ae0', yellow: '#f2c832', green: '#3aa850' }, HOP_PAINT = { red: '#e0402e', blue: '#3a7ae0', yellow: '#f2c832', purple: '#9a5ad8' };
+const MOVE_KEYS = { ArrowUp: 'jump', KeyW: 'jump', ArrowDown: 'crawl', KeyS: 'crawl', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+const PHASES = [['race', '🏃 Fairy Race', 'Listen and move!'], ['toss', '💍 Ring Toss', 'Throw at the right peg!'], ['hop', '🍄 Mushroom Hop', 'Hop in the right order!'], ['retell', '📜 Tell the story', 'What happened? Answer in the past!']];
+export function fairyGame(rnd = Math.random, grade = 6) {
+  const hard = grade >= 8, race = fairyRace(grade, rnd), tosses = Array.from({ length: FAIRY_TOSS }, () => fairyToss(grade, rnd)), hops = Array.from({ length: FAIRY_HOP }, () => fairyHop(grade, rnd));
+  const g = { title: '🧚 Fairy Games', help: 'Ba môn của tiên Bluebell. 1) Chạy: nghe lệnh rồi bấm ⬆ nhảy qua (W), ⬇ bò dưới (S), ⬅ rẽ trái (A), ➡ rẽ phải (D); lệnh có hai việc thì bấm đủ hai phím theo thứ tự. 2) Ném vòng: bấm Space (hoặc chuột) khi vạch ở trên đúng cái cọc. 3) Nhảy nấm: bấm phím 1–4 theo đúng thứ tự trong lệnh. Cuối trò trả lời 3 câu kể lại bằng thì quá khứ (phím 1–3). ' + prizeNote('fairygames'), music: 'chiptune',
+    ph: 0, k: 0, right: 0, rings: 0, q: null, shown: null, pause: 1.6, left: 0, endT: 0, over: false, got: [], aim: 0, aimV: hard ? 0.95 : 0.75, fly: null, at: -1, retell: null };
+  const LIMIT = { race: hard ? 11 : 9, hop: hard ? 18 : 14 }, phase = () => (PHASES[g.ph] || ['end'])[0];      // after the last stage: 'end' (reading past the list stopped the board from closing)
+  const btnMove = (i) => ({ x: 60 + i * 115, y: 452, w: 100, h: 60 }), ORDER = ['left', 'jump', 'crawl', 'right'];
+  const shroom = (i) => ({ x: 70 + i * 120, y: 300, w: 90, h: 110 }), opt = (i) => ({ x: 24, y: 300 + i * 70, w: 512, h: 60 });
+  const PEG_X = 110, PEG_W = 85, pegAt = (x) => Math.max(0, Math.min(3, Math.floor((x - PEG_X) / PEG_W)));
+  const start = () => {
+    const p = phase(); g.shown = null; g.got = []; g.at = -1;
+    if (p === 'race') { g.q = race[g.k]; g.left = LIMIT.race; }
+    else if (p === 'toss') { g.q = tosses[g.k]; g.aim = 0; g.fly = null; }
+    else if (p === 'hop') { g.q = hops[g.k]; g.left = LIMIT.hop; }
+    else { if (!g.retell) g.retell = fairyRetell(race, g.rings, hops[hops.length - 1], rnd); g.q = g.retell[g.k]; }
+    speak(g.q.text || g.q.ask, true, 0.9);
+  };
+  const count = () => [FAIRY_RACE, FAIRY_TOSS, FAIRY_HOP, 3][Math.min(g.ph, 3)];
+  const finish = (ok, t) => { if (ok) g.right += 1; g.shown = { ok, t: t ?? (ok ? 1.0 : 2.4) }; };
+  const move = (m) => {
+    if (g.over || g.pause > 0 || g.shown || phase() !== 'race') return; const want = g.q.moves[g.got.length]; g.got.push(m); g.anim = { m, t: 0 };
+    if (m !== want) { finish(false); speak('No! ' + g.q.moves.map((x) => FAIRY_MOVES[x][1]).join(', then '), true); return; }
+    if (g.got.length === g.q.moves.length) { finish(true); speak('Great!', true); }
+  };
+  const toss = () => { if (g.over || g.pause > 0 || g.shown || g.fly || phase() !== 'toss') return; const x = PEG_X + g.aim * PEG_W * 4; g.fly = { to: pegAt(x), x, t: 0 }; };
+  const hop = (i) => {
+    if (g.over || g.pause > 0 || g.shown || phase() !== 'hop') return; g.at = i; const want = g.q.seq[g.got.length]; g.got.push(i);
+    if (i !== want) { finish(false, 2.6); speak('Oops! ' + g.q.seq.map((x) => HOP_COLOURS[x]).join(', '), true); return; }
+    if (g.got.length === g.q.seq.length) { finish(true); speak('Hop hop hooray!', true); }
+  };
+  const answer = (i) => { if (g.over || g.pause > 0 || g.shown || phase() !== 'retell') return; g.pick = i; const ok = i === g.q.a; finish(ok, ok ? 1.0 : 2.6); speak(g.q.options[g.q.a], true, 0.95); };
+  g.info = () => `${PHASES[Math.min(g.ph, 3)][1]} ${Math.min(g.k + 1, count())}/${count()} · đúng ${g.right}/${FAIRY_TOTAL}` + (['race', 'hop'].includes(phase()) && !g.over ? ` · ⏱ ${Math.max(0, Math.ceil(g.left))} s` : '');
+  g.click = (x, y) => {
+    const p = phase();
+    if (p === 'race') { for (let i = 0; i < 4; i++) if (inBox(x, y, btnMove(i))) move(ORDER[i]); }
+    else if (p === 'toss') toss();
+    else if (p === 'hop') { for (let i = 0; i < 4; i++) if (inBox(x, y, shroom(i))) hop(i); }
+    else for (let i = 0; i < 3; i++) if (inBox(x, y, opt(i))) answer(i);
+  };
+  g.key = (code) => {
+    const p = phase();
+    if (p === 'race' && MOVE_KEYS[code]) move(MOVE_KEYS[code]);
+    else if (p === 'toss' && (code === 'Space' || code === 'Enter')) toss();
+    else if (p === 'hop') { const i = pickIndex(code, 4); if (i >= 0) hop(i); }
+    else if (p === 'retell') { const i = pickIndex(code, 3); if (i >= 0) answer(i); }
+  };
+  g.update = (dt) => {
+    if (g.anim) g.anim.t += dt;
+    if (g.over) { g.endT += dt; return; }
+    if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) start(); return; }
+    if (g.shown) { g.shown.t -= dt; if (g.shown.t <= 0) { g.k += 1; g.anim = null; if (g.k >= count()) { g.ph += 1; g.k = 0; if (g.ph >= PHASES.length) { g.over = true; return; } g.pause = 1.6; g.q = null; return; } start(); } return; }
+    const p = phase();
+    if (p === 'toss') {
+      if (g.fly) { g.fly.t += dt * 1.6; if (g.fly.t >= 1) { const ok = g.fly.to === g.q.a; if (ok) g.rings += 1; g.landed = g.fly.to; g.fly = null; finish(ok); speak(ok ? 'Ring on!' : `It is ${g.q.np}.`, true); } }
+      else { g.aim += g.aimV * dt * 0.5; if (g.aim > 1) { g.aim = 1; g.aimV = -Math.abs(g.aimV); } if (g.aim < 0) { g.aim = 0; g.aimV = Math.abs(g.aimV); } }
+      return;
+    }
+    if (p === 'race' || p === 'hop') { g.left -= dt; if (g.left <= 0) { finish(false); speak('Too slow!', true); } }
+  };
+  g.done = () => (g.over && g.endT > 1.4 ? { id: 'fairygames', score: g.right, text: `Fairy Games: ${g.right} of ${FAIRY_TOTAL} points!` } : null);
+  g.draw = (c, w, h, t) => {
+    const sky = c.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#ffd9f0'); sky.addColorStop(0.5, '#d8c8ff'); sky.addColorStop(1, '#a8e0b8'); c.fillStyle = sky; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 18; i++) { const x = (i * 131 + t * 12) % w, y = 150 + ((i * 47) % 120), k = 0.5 + 0.5 * Math.sin(t * 3 + i); c.fillStyle = `rgba(255,255,220,${0.25 + 0.5 * k})`; c.beginPath(); c.arc(x, y, 2.2, 0, 7); c.fill(); }
+    c.fillStyle = '#8fd39a'; c.fillRect(0, 250, w, h - 250);
+    if (g.pause > 0 && !g.over) { const [, title, sub] = PHASES[g.ph]; rr(c, 90, 200, 380, 130, 18); c.fillStyle = 'rgba(255,250,255,.96)'; c.fill(); c.strokeStyle = '#a05ac0'; c.lineWidth = 4; c.stroke(); text(c, title, 280, 245, '800 32px sans-serif', '#5a2a80'); text(c, sub, 280, 292, '700 18px sans-serif', '#5a2a80'); return; }
+    if (g.over) { rr(c, 90, 190, 380, 140, 18); c.fillStyle = 'rgba(255,250,255,.96)'; c.fill(); text(c, `🏅 ${g.right} / ${FAIRY_TOTAL}`, 280, 240, '800 38px sans-serif', '#5a2a80'); text(c, g.right >= PRIZES.fairygames.score ? 'You won the fairy medal!' : 'Play again tomorrow!', 280, 290, '700 20px sans-serif', '#5a2a80'); return; }
+    if (!g.q) return;
+    const p = phase(), board = (s) => { rr(c, 20, 16, 520, 104, 14); c.fillStyle = '#fffaff'; c.fill(); c.strokeStyle = '#a05ac0'; c.lineWidth = 4; c.stroke(); text(c, '🧚 Bluebell says…', 38, 34, '800 14px sans-serif', '#7a3aa0', 'left'); const font = `800 ${s.length > 80 ? 16 : 20}px sans-serif`, ls = wrap(c, s, font, 490); ls.forEach((ln, i) => text(c, ln, 280, 64 + i * 24 - (ls.length - 1) * 8, font, '#2a1040')); };
+    if (p === 'race') {
+      board(g.q.text);
+      c.fillStyle = '#e8d2a0'; c.beginPath(); c.moveTo(200, 430); c.lineTo(360, 430); c.lineTo(310, 150); c.lineTo(250, 150); c.closePath(); c.fill();
+      g.q.things.forEach(([icon], i) => text(c, icon, 280, 210 + i * 60, `${44 - i * 6}px sans-serif`));
+      const a = g.anim, k = a ? Math.min(1, a.t * 2) : 0, dy = a && a.m === 'jump' ? -Math.sin(k * Math.PI) * 60 : a && a.m === 'crawl' ? 18 : 0, dx = a && a.m === 'left' ? -90 * k : a && a.m === 'right' ? 90 * k : 0;
+      text(c, '🧚', 280 + dx, 380 + dy, `${a && a.m === 'crawl' ? 30 : 44}px sans-serif`);
+      for (let i = 0; i < 4; i++) { const b = btnMove(i), m = ORDER[i], [icon, word] = FAIRY_MOVES[m], good = g.shown && !g.shown.ok && g.q.moves.includes(m); rr(c, b.x, b.y, b.w, b.h, 12); c.fillStyle = good ? '#9ee0a8' : '#fff0fa'; c.fill(); c.strokeStyle = '#7a3aa0'; c.lineWidth = 2; c.stroke(); text(c, icon, b.x + b.w / 2, b.y + 20, '800 20px sans-serif', '#5a2a80'); text(c, word, b.x + b.w / 2, b.y + 44, '700 13px sans-serif', '#5a2a80'); }
+      if (g.q.moves.length > 1) text(c, g.q.moves.map((_, i) => (i < g.got.length ? '●' : '○')).join(' '), 280, 520, '800 18px sans-serif', '#5a2a80');
+    } else if (p === 'toss') {
+      board(g.q.text);
+      for (let i = 0; i < 4; i++) { const pg = g.q.pegs[i], x = PEG_X + i * PEG_W + PEG_W / 2, top = 400 - pg.h * 45; c.fillStyle = '#7a5030'; c.fillRect(x - 30, 400, 60, 14); c.fillStyle = PEG_PAINT[pg.colour]; rr(c, x - 9, top, 18, 400 - top, 6); c.fill(); c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 2; c.stroke();
+        if (g.shown && g.landed === i) text(c, '💍', x, top + 8, '30px sans-serif'); if (g.shown && !g.shown.ok && i === g.q.a) { c.strokeStyle = '#1e9a3a'; c.lineWidth = 4; rr(c, x - 36, top - 24, 72, 400 - top + 44, 12); c.stroke(); } }
+      const ax = PEG_X + g.aim * PEG_W * 4; c.fillStyle = 'rgba(120,40,160,.85)'; c.beginPath(); c.moveTo(ax - 10, 140); c.lineTo(ax + 10, 140); c.lineTo(ax, 160); c.closePath(); c.fill(); c.fillRect(ax - 1, 160, 2, 30);
+      if (g.fly) { const tx = PEG_X + g.fly.to * PEG_W + PEG_W / 2, k = g.fly.t, x = 280 + (tx - 280) * k, y = 470 - Math.sin(k * Math.PI) * 260 - (470 - (400 - g.q.pegs[g.fly.to].h * 45)) * k; text(c, '💍', x, y, '30px sans-serif'); }
+      else if (!g.shown) text(c, '💍', 280, 470, '30px sans-serif');
+      text(c, `Space · ${g.rings} 💍`, 280, 530, '800 16px sans-serif', '#5a2a80');
+    } else if (p === 'hop') {
+      board(g.q.text);
+      for (let i = 0; i < 4; i++) { const b = shroom(i), col = HOP_PAINT[HOP_COLOURS[i]], beat = 1 + 0.06 * Math.max(0, Math.sin(t * 6)), cx = b.x + b.w / 2, wrong = g.shown && !g.shown.ok && g.at === i;
+        c.fillStyle = '#f4ecd8'; c.fillRect(cx - 12, b.y + 45, 24, 50); c.fillStyle = col; c.beginPath(); c.ellipse(cx, b.y + 48, 44 * beat, 36 * beat, 0, Math.PI, 0); c.closePath(); c.fill();
+        if (wrong) { c.strokeStyle = '#c0301e'; c.lineWidth = 4; rr(c, b.x - 4, b.y - 4, b.w + 8, b.h + 8, 12); c.stroke(); }
+        rr(c, cx - 13, b.y + 98, 26, 22, 6); c.fillStyle = '#fffaff'; c.fill(); text(c, String(i + 1), cx, b.y + 109, '800 15px sans-serif', '#4a2060'); }
+      if (g.at >= 0) { const b = shroom(g.at); text(c, '🧚', b.x + b.w / 2, b.y + 4 - Math.abs(Math.sin(t * 8)) * 8, '34px sans-serif'); }
+      text(c, g.q.seq.map((_, i) => (i < g.got.length ? '●' : '○')).join(' '), 280, 460, '800 18px sans-serif', '#5a2a80');
+      if (g.shown && !g.shown.ok) text(c, '✔ ' + g.q.seq.map((i) => HOP_COLOURS[i]).join(' → '), 280, 500, '800 17px sans-serif', '#2a6a30');
+    } else {
+      rr(c, 20, 16, 520, 120, 14); c.fillStyle = '#fffaff'; c.fill(); c.strokeStyle = '#a05ac0'; c.lineWidth = 4; c.stroke();
+      text(c, '📜 Tell the story', 280, 40, '800 16px sans-serif', '#7a3aa0'); wrap(c, g.q.ask, '800 20px sans-serif', 490).forEach((ln, i) => text(c, ln, 280, 78 + i * 26, '800 20px sans-serif', '#2a1040'));
+      for (let i = 0; i < 3; i++) { const b = opt(i), sh = g.shown, ok = sh && i === g.q.a, bad = sh && !sh.ok && g.pick === i; rr(c, b.x, b.y, b.w, b.h, 12); c.fillStyle = ok ? '#9ee0a8' : bad ? '#f6a090' : '#f6eaff'; c.fill(); c.strokeStyle = '#7a3aa0'; c.lineWidth = 2; c.stroke(); text(c, `${i + 1}. ${g.q.options[i]}`, b.x + 14, b.y + b.h / 2, '700 17px sans-serif', '#2a1040', 'left'); }
+    }
+    if ((p === 'race' || p === 'hop') && !g.shown) { c.fillStyle = '#c070e0'; c.fillRect(30, 546, 500 * Math.max(0, g.left / LIMIT[p]), 6); }
+    if (g.shown && p !== 'retell') text(c, g.shown.ok ? '✔' : '✘', 500, 200, '800 40px sans-serif', g.shown.ok ? '#1e7a3a' : '#c0301e');
   };
   return g;
 }

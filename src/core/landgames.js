@@ -20,6 +20,7 @@ export const PRIZES = {
   rescue: { item: 'gm_rescuebell', score: 5, of: 6 },      // (20/12, turn 133) Rescue Run, the Volcano Valley
   dream: { item: 'gm_dreampainting', score: 6, of: 8 },      // (20/12, turn 134) Dream Weaver, the Dream Kingdom
   shroom: { item: 'gm_mushroomlamp', score: 6, of: 8 },      // (21/12, turn 135) Mushroom Says, the Forest of Memories
+  fairygames: { item: 'gm_fairymedal', score: 10, of: 14 },      // (21/12, turn 136) Fairy Games, the Fairy Isle
 };
 
 // ---------------------------------------------------------------- Bazaar Bargain
@@ -276,3 +277,72 @@ export function shroomRound(says, grade = 6, rnd = Math.random) {
 }
 /** Was the child right? pick: a mushroom index, or -1 for "stay still" (the button, or the time ran out). */
 export const shroomRight = (q, pick) => (q.says ? pick === q.a : pick === -1);
+
+// ---------------------------------------------------------------- (21/12, turn 136) Fairy Games (the Fairy Isle)
+// Three events and a short retelling, run by the fairy Bluebell:
+//  - FAIRY RACE: an order is read out ("Crawl under the rope!", "Turn left at the fountain!") and the child presses the move
+//    (arrows or WASD). The same rope can be jumped over or crawled under, the fountain stands in the middle: only the words tell.
+//    Grade 8-9 also hear two moves in one order ("Turn left at the fountain, then jump over the log!") and "Don't …: …".
+//  - RING TOSS: "Throw the ring onto the blue peg!" (grade 8-9: "the tallest peg", "the peg between the red one and the green one");
+//    a marker swings over four pegs and the child throws at the right moment (Space or a click).
+//  - MUSHROOM HOP: "Hop on the red mushroom, then the blue one, then the yellow one!": the child hops in that order (keys 1-4).
+//  - RETELL: three questions about what happened, answered in the past simple ("I jumped over the log.", "I threw two rings…").
+export const FAIRY_MOVES = { jump: ['⬆', 'jump'], crawl: ['⬇', 'crawl'], left: ['⬅', 'turn left'], right: ['➡', 'turn right'] };
+/** [move, the order's words, the thing on the track (picture, word)]. */
+export const FAIRY_ORDERS = [
+  ['jump', 'Jump over the rope!', '🪢', 'rope'], ['jump', 'Jump over the log!', '🪵', 'log'], ['jump', 'Jump over the puddle!', '💧', 'puddle'],
+  ['crawl', 'Crawl under the rope!', '🪢', 'rope'], ['crawl', 'Crawl under the branch!', '🌿', 'branch'], ['crawl', 'Crawl under the table!', '🪑', 'table'],
+  ['left', 'Turn left at the fountain!', '⛲', 'fountain'], ['left', 'Turn left at the big tree!', '🌳', 'big tree'], ['left', 'Turn left at the bridge!', '🌉', 'bridge'],
+  ['right', 'Turn right at the fountain!', '⛲', 'fountain'], ['right', 'Turn right at the big tree!', '🌳', 'big tree'], ['right', 'Turn right at the bridge!', '🌉', 'bridge'],
+];
+export const FAIRY_RACE = 4, FAIRY_TOSS = 4, FAIRY_HOP = 3, FAIRY_RETELL = 3, FAIRY_TOTAL = FAIRY_RACE + FAIRY_TOSS + FAIRY_HOP + FAIRY_RETELL;
+const lower = (s) => s[0].toLowerCase() + s.slice(1);
+/** The race: four steps { text, moves: [move, …], things: [[icon, word], …], said: [[move, word], …] }. One jump and one crawl always,
+ *  so the retelling can ask about them. Grade 8-9: one step with two moves and one "Don't …" step. */
+export function fairyRace(grade = 6, rnd = Math.random) {
+  const used = new Set(), key = (o) => (o[0] === 'left' || o[0] === 'right' ? o[3] : o[1]);      // every order of one race is different, and a turn is never twice at the same place
+  const pick = (move, not) => { const all = FAIRY_ORDERS.filter((o) => o[0] === move && o[3] !== not), fresh = all.filter((o) => !used.has(key(o))), a = fresh.length ? fresh : all; const o = a[Math.floor(rnd() * a.length)]; used.add(key(o)); return o; };
+  const turn = () => (rnd() < 0.5 ? 'left' : 'right'), hard = grade >= 8, kinds = shuffle(['jump', 'crawl', turn(), hard || rnd() < 0.5 ? turn() : rnd() < 0.5 ? 'jump' : 'crawl'], rnd);      // grade 8-9: one jump, one crawl and two turns (one turn gets a second move)
+  const dont = hard ? kinds.findIndex((k) => k === 'jump' || k === 'crawl') : -1, two = hard ? kinds.findIndex((k) => k === 'left' || k === 'right') : -1;
+  return kinds.map((k, i) => {
+    if (i === dont) { used.add('Jump over the rope!'); used.add('Crawl under the rope!'); return { text: k === 'crawl' ? 'Don\'t jump over the rope: crawl under it!' : 'Don\'t crawl under the rope: jump over it!', moves: [k], things: [['🪢', 'rope']], said: [[k, 'rope']] }; }      // grade 8-9: the rope can be jumped over or crawled under, only the second half of the order tells
+    const o = pick(k, hard ? 'rope' : '');
+    if (i !== two) return { text: o[1], moves: [k], things: [[o[2], o[3]]], said: [[k, o[3]]] };
+    const free = (m) => FAIRY_ORDERS.some((x) => x[0] === m && x[3] !== 'rope' && !used.has(key(x))), k2 = shuffle(['jump', 'crawl'], rnd).find(free) || 'jump', o2 = pick(k2, 'rope');      // grade 8-9: two moves in one order
+    return { text: `${o[1].slice(0, -1)}, then ${lower(o2[1])}`, moves: [k, k2], things: [[o[2], o[3]], [o2[2], o2[3]]], said: [[k, o[3]], [k2, o2[3]]] };
+  });
+}
+export const PEG_COLOURS = ['red', 'blue', 'yellow', 'green'];
+/** One throw: { pegs: [{ colour, h }], text, a: the index of the right peg }. h: 1-4, all different. */
+export function fairyToss(grade = 6, rnd = Math.random) {
+  const cols = shuffle(PEG_COLOURS, rnd), hs = shuffle([1, 2, 3, 4], rnd), pegs = cols.map((colour, i) => ({ colour, h: hs[i] }));
+  const ways = grade >= 8 ? ['colour', 'tallest', 'shortest', 'between', 'between'] : ['colour', 'colour', 'tallest', 'shortest'], way = ways[Math.floor(rnd() * ways.length)];
+  let a = Math.floor(rnd() * 4), np = `the ${pegs[a].colour} peg`;
+  if (way === 'tallest') { a = pegs.findIndex((p) => p.h === 4); np = 'the tallest peg'; }
+  else if (way === 'shortest') { a = pegs.findIndex((p) => p.h === 1); np = 'the shortest peg'; }
+  else if (way === 'between') { a = 1 + Math.floor(rnd() * 2); const [l, r] = rnd() < 0.5 ? [a - 1, a + 1] : [a + 1, a - 1]; np = `the peg between the ${pegs[l].colour} one and the ${pegs[r].colour} one`; }
+  return { pegs, text: `Throw the ring onto ${np}!`, a, np };
+}
+export const HOP_COLOURS = ['red', 'blue', 'yellow', 'purple'];
+/** One hop: { text, seq: [mushroom index, …] } (3 hops; grade 8-9: 4, said with "first", "after that" and "finally"). Never the same mushroom twice in a row. */
+export function fairyHop(grade = 6, rnd = Math.random) {
+  const n = grade >= 8 ? 4 : 3, seq = [];
+  while (seq.length < n) { const i = Math.floor(rnd() * 4); if (i !== seq[seq.length - 1]) seq.push(i); }
+  const c = seq.map((i) => HOP_COLOURS[i]);
+  const text = n === 3 ? `Hop on the ${c[0]} mushroom, then the ${c[1]} one, then the ${c[2]} one!` : `First hop on the ${c[0]} mushroom. Then hop on the ${c[1]} one. After that, hop on the ${c[2]} one. Finally, hop on the ${c[3]} one!`;
+  return { text, seq };
+}
+const PAST = { jump: ['jumped', 'over'], crawl: ['crawled', 'under'] }, NOPAST = { jump: 'jump', crawl: 'crawl' };
+const WORDS = ['zero', 'one', 'two', 'three', 'four'];
+/** The retelling: three questions { ask, options, a } from what happened. race: the steps, rings: how many landed right, hop: the last hop. */
+export function fairyRetell(race, rings, hop, rnd = Math.random) {
+  const out = [], done = race.flatMap((s) => s.said), act = done.filter(([k]) => k === 'jump' || k === 'crawl'), [k, word] = act[Math.floor(rnd() * act.length)];
+  const otherThing = ['rope', 'log', 'puddle', 'branch', 'table'].filter((w) => !done.some(([, x]) => x === w))[0] || 'bench';
+  const q = (ask, right, w1, w2) => { const options = shuffle([right, w1, w2], rnd); out.push({ ask, options, a: options.indexOf(right) }); };
+  q(`What did you ${k} ${PAST[k][1]}?`, `I ${PAST[k][0]} ${PAST[k][1]} the ${word}.`, `I ${NOPAST[k]} ${PAST[k][1]} the ${word}.`, `I ${PAST[k][0]} ${PAST[k][1]} the ${otherThing}.`);
+  const n = Math.max(0, Math.min(4, rings)), ring = (m) => `${WORDS[m][0].toUpperCase()}${WORDS[m].slice(1)} ${m === 1 ? 'ring' : 'rings'}`;
+  q('How many rings landed on the right peg?', `${ring(n)} landed on the right peg.`, `${ring(n === 4 ? 3 : n + 1)} landed on the right peg.`, `${ring(n)} land on the right peg.`);
+  const first = HOP_COLOURS[hop.seq[0]], other = HOP_COLOURS.find((c) => c !== first && c !== HOP_COLOURS[hop.seq[1]]);
+  q('In the last hop, which mushroom did you hop on first?', `I hopped on the ${first} one first.`, `I hoped on the ${first} one first.`, `I hopped on the ${other} one first.`);
+  return out;
+}
