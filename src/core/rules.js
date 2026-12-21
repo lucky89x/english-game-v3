@@ -196,6 +196,7 @@ export const ITEMS = {
   gm_starlamp: { en: 'Star Lantern', vi: 'đèn ngôi sao', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'balloon' },
   gm_robot: { en: 'Helper Robot', vi: 'robot giúp việc', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'robot' },
   gm_dreampainting: { en: 'Dream Painting', vi: 'bức tranh giấc mơ', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'dream' },      // (20/12, turn 134) Dream Weaver, the Dream Kingdom
+  gm_mushroomlamp: { en: 'Mushroom Lamp', vi: 'đèn cây nấm', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'shroom' },      // (21/12, turn 135) Mushroom Says, the Forest of Memories
   gm_rescuebell: { en: 'Rescue Bell', vi: 'chuông cứu hộ', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'rescue' },      // (20/12, turn 133) Rescue Run, the Volcano Valley
   // (25/11) "more kinds of furniture, so every child's home is different": 22 more pieces, from cheap toys to a statue
   armchair: { en: 'Armchair', vi: 'ghế bành', slot: 'home', cost: 140, level: 2, seller: 'home' },

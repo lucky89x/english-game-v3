@@ -19,6 +19,7 @@ export const PRIZES = {
   robot: { item: 'gm_robot', score: 5, of: 6 },
   rescue: { item: 'gm_rescuebell', score: 5, of: 6 },      // (20/12, turn 133) Rescue Run, the Volcano Valley
   dream: { item: 'gm_dreampainting', score: 6, of: 8 },      // (20/12, turn 134) Dream Weaver, the Dream Kingdom
+  shroom: { item: 'gm_mushroomlamp', score: 6, of: 8 },      // (21/12, turn 135) Mushroom Says, the Forest of Memories
 };
 
 // ---------------------------------------------------------------- Bazaar Bargain
@@ -224,3 +225,54 @@ export function dreamRound(s, k, grade = 6, rnd = Math.random) {
   const options = shuffle([lines[k], early, wrong], rnd);
   return { title: st[0], so: lines.slice(0, k), options, a: options.indexOf(lines[k]), right: lines[k] };
 }
+
+// ---------------------------------------------------------------- (21/12, turn 135) Mushroom Says (the Forest of Memories)
+// A game of "Simon says" in a row of six mushrooms: Clover calls an order ("Mushroom says: jump on the second red mushroom from the
+// left!") and the child taps that mushroom. Some orders do NOT start with "Mushroom says": then the child must stay still (the button,
+// key 0 or Space, or simply wait). Colours, sizes, the animals sitting on the caps, first/second/third, left/right, next to; grade 8-9
+// also hear "between", "that is not" and "just to the left of". Every order is checked to point at exactly one mushroom.
+export const SHROOM_COLOURS = ['red', 'blue', 'yellow', 'purple'], SHROOM_ANIMALS = ['frog', 'snail', 'butterfly', 'ladybird'];
+export const SHROOM_N = 6, SHROOM_ROUNDS = 8, SHROOM_VERBS = ['Jump on', 'Touch', 'Run to', 'Point to'];
+const ORD = ['first', 'second', 'third'];
+/** A row of six mushrooms: [{ colour, size: 'big'|'small', animal: '' | one of SHROOM_ANIMALS }]; two of them carry an animal. */
+export function shroomRow(rnd = Math.random) {
+  const row = Array.from({ length: SHROOM_N }, () => ({ colour: SHROOM_COLOURS[Math.floor(rnd() * SHROOM_COLOURS.length)], size: rnd() < 0.5 ? 'big' : 'small', animal: '' }));
+  const animals = shuffle(SHROOM_ANIMALS, rnd).slice(0, 2), spots = shuffle(row.map((_, i) => i), rnd).slice(0, 2);
+  spots.forEach((s, k) => { row[s].animal = animals[k]; });
+  return row;
+}
+const nth = (row, test, k, fromRight) => { const idx = row.map((m, i) => (test(m) ? i : -1)).filter((i) => i >= 0); if (fromRight) idx.reverse(); return idx[k] ?? -1; };
+/** The ways of naming one mushroom: each (row, rnd) -> { np: the noun phrase, test(i) } or null. */
+const EASY = [
+  (row, rnd) => { const c = row[Math.floor(rnd() * SHROOM_N)].colour; return { np: `the ${c} mushroom`, test: (i) => row[i].colour === c }; },
+  (row, rnd) => { const m = row[Math.floor(rnd() * SHROOM_N)]; return { np: `the ${m.size} ${m.colour} mushroom`, test: (i) => row[i].size === m.size && row[i].colour === m.colour }; },
+  (row, rnd) => { const a = row.filter((m) => m.animal)[Math.floor(rnd() * 2)].animal; return { np: `the mushroom with a ${a} on it`, test: (i) => row[i].animal === a }; },
+  (row, rnd) => { const k = Math.floor(rnd() * 3), right = rnd() < 0.5, at = right ? SHROOM_N - 1 - k : k; return { np: `the ${ORD[k]} mushroom from the ${right ? 'right' : 'left'}`, test: (i) => i === at }; },
+  (row, rnd) => { const a = row.map((m, i) => (m.animal ? i : -1)).filter((i) => i >= 0)[Math.floor(rnd() * 2)], c = row[Math.floor(rnd() * SHROOM_N)].colour; return { np: `the ${c} mushroom next to the ${row[a].animal}`, test: (i) => row[i].colour === c && Math.abs(i - a) === 1 }; },
+];
+const HARD = [
+  (row, rnd) => { const c = row[Math.floor(rnd() * SHROOM_N)].colour, k = Math.floor(rnd() * 2) + 1, right = rnd() < 0.5, at = nth(row, (m) => m.colour === c, k, right); return at < 0 ? null : { np: `the ${ORD[k]} ${c} mushroom from the ${right ? 'right' : 'left'}`, test: (i) => i === at }; },
+  (row, rnd) => { const at = 1 + Math.floor(rnd() * (SHROOM_N - 2)), a = row[at - 1].colour, b = row[at + 1].colour; return { np: `the mushroom between the ${a} one and the ${b} one`, test: (i) => i > 0 && i < SHROOM_N - 1 && ((row[i - 1].colour === a && row[i + 1].colour === b) || (row[i - 1].colour === b && row[i + 1].colour === a)) }; },
+  (row, rnd) => { const s = rnd() < 0.5 ? 'big' : 'small', c = SHROOM_COLOURS[Math.floor(rnd() * SHROOM_COLOURS.length)]; return { np: `the ${s} mushroom that is not ${c}`, test: (i) => row[i].size === s && row[i].colour !== c }; },
+  (row, rnd) => { const a = row.filter((m) => m.animal)[Math.floor(rnd() * 2)].animal, at = row.findIndex((m) => m.animal === a), left = rnd() < 0.5; return { np: `the mushroom just to the ${left ? 'left' : 'right'} of the ${a}`, test: (i) => i === at + (left ? -1 : 1) }; },
+];
+/** The orders of one play: true = it starts with "Mushroom says". Two of eight are traps, never the first. */
+export function shroomPlan(rnd = Math.random) {
+  const traps = shuffle([1, 2, 3, 4, 5, 6, 7], rnd).slice(0, 2);
+  return Array.from({ length: SHROOM_ROUNDS }, (_, k) => !traps.includes(k));
+}
+/** One round: { row, text (the whole order), says, a: index of the mushroom (also on a trap round, for the drawing), np }. */
+export function shroomRound(says, grade = 6, rnd = Math.random) {
+  const ways = grade >= 8 ? [...HARD, ...HARD, ...EASY] : EASY;
+  const first = Math.floor(rnd() * ways.length);
+  for (let tries = 0; tries < 400; tries++) {
+    const way = ways[(first + Math.floor(tries / 40)) % ways.length];      // one way of naming is tried on forty rows before the next: the easy "third from the left" must not win every time
+    const row = shroomRow(rnd), w = way(row, rnd); if (!w) continue;
+    const hits = row.map((_, i) => i).filter((i) => w.test(i)); if (hits.length !== 1) continue;
+    const verb = SHROOM_VERBS[Math.floor(rnd() * SHROOM_VERBS.length)], order = `${verb} ${w.np}!`;
+    return { row, text: says ? `Mushroom says: ${order[0].toLowerCase()}${order.slice(1)}` : order, says, a: hits[0], np: w.np };
+  }
+  throw new Error('no mushroom order');
+}
+/** Was the child right? pick: a mushroom index, or -1 for "stay still" (the button, or the time ran out). */
+export const shroomRight = (q, pick) => (q.says ? pick === q.a : pick === -1);

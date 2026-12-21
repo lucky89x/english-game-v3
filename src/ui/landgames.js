@@ -3,7 +3,7 @@
 // A game is { title, help, info(), update(dt, held), draw(ctx, w, h, t), click(x, y), key(code), done() -> result | null }.
 import { speak } from './speech.js';
 import { pickIndex } from '../core/keys.js';
-import { PRIZES, bazaarRound, slideGate, slideOrder, MINE_SIDE, MINE_PICKS, mineWall, mineGems, mineQuestion, mineHint, mineStart, RUNE_ROUNDS, runeRound, runeOrder, BALLOON_COLS, balloonWords, balloonRow, ROBOT_COLOURS, ROBOT_PARTS, ROBOT_ROUNDS, robotOrder, robotRight, PLACES, RESCUE_ROUNDS, rescueRound, rescueOrder, DREAM_STORIES, dreamStories, dreamRound } from '../core/landgames.js';
+import { PRIZES, bazaarRound, slideGate, slideOrder, MINE_SIDE, MINE_PICKS, mineWall, mineGems, mineQuestion, mineHint, mineStart, RUNE_ROUNDS, runeRound, runeOrder, BALLOON_COLS, balloonWords, balloonRow, ROBOT_COLOURS, ROBOT_PARTS, ROBOT_ROUNDS, robotOrder, robotRight, PLACES, RESCUE_ROUNDS, rescueRound, rescueOrder, DREAM_STORIES, dreamStories, dreamRound, SHROOM_N, SHROOM_ROUNDS, shroomPlan, shroomRound, shroomRight } from '../core/landgames.js';
 
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
 const text = (c, s, x, y, font, col = '#3a2008', align = 'center') => { c.font = font; c.fillStyle = col; c.textAlign = align; c.textBaseline = 'middle'; c.fillText(s, x, y); };
@@ -329,6 +329,65 @@ export function dreamGame(rnd = Math.random, grade = 6) {
       const ls = wrap(c, s, font, b.w - 20); ls.slice(0, 2).forEach((ln, k) => text(c, ln, b.x + 10, b.y + b.h / 2 - (ls.length > 1 ? 9 : 0) + k * 18, font, '#2a1a40', 'left'));
     }
     if (g.over) { c.fillStyle = 'rgba(255,250,240,.96)'; c.fillRect(90, 210, 380, 120); text(c, `🌙 ${g.right} / ${TOTAL}`, 280, 252, '800 38px sans-serif', '#4a2a78'); text(c, g.right >= PRIZES.dream.score ? 'Your story became a painting!' : 'Weave again tomorrow!', 280, 298, '700 20px sans-serif', '#4a2a78'); }
+  };
+  return g;
+}
+
+// ---------------------------------------------------------------- (21/12, turn 135) Mushroom Says (the Forest of Memories)
+const SHROOM_PAINT = { red: ['#e0402e', '#9a2416'], blue: ['#3a7ae0', '#1e4a9a'], yellow: ['#f2c832', '#a8841a'], purple: ['#9a5ad8', '#5e2e94'] };
+const SHROOM_ICON = { frog: '🐸', snail: '🐌', butterfly: '🦋', ladybird: '🐞' };
+export function shroomGame(rnd = Math.random, grade = 6) {
+  const ROUNDS = SHROOM_ROUNDS, TIME = grade >= 8 ? 13 : 11, plan = shroomPlan(rnd);
+  const g = { title: '🍄 Mushroom Says', help: 'Nghe lệnh của cô Clover. Lệnh bắt đầu bằng "Mushroom says" thì bấm đúng cây nấm (hoặc phím 1–6). Lệnh KHÔNG có "Mushroom says" thì đứng yên: bấm 🙅 Stay still (phím 0 hoặc Space) hay chờ hết giờ. ' + prizeNote('shroom'), music: 'acoustic',
+    n: 0, right: 0, left: TIME, q: null, shown: null, endT: 0, over: false };
+  const cap = (i) => ({ x: 52 + i * 91, y: 330 });
+  const hit = (i) => { const m = g.q.row[i], c = cap(i), r = m.size === 'big' ? 40 : 28; return { x: c.x - 44, y: c.y - (m.size === 'big' ? 120 : 84) - r, w: 88, h: (m.size === 'big' ? 120 : 84) + r + 26 }; };
+  const stay = { x: 170, y: 456, w: 220, h: 54 };
+  const next = () => { if (g.n >= ROUNDS) { g.over = true; return; } g.q = shroomRound(plan[g.n], grade, rnd); g.left = TIME; g.shown = null; speak(g.q.text, true, 0.9); };
+  const answer = (pick) => {
+    if (g.over || g.shown || !g.q) return; const ok = shroomRight(g.q, pick); if (ok) g.right += 1;
+    g.shown = { pick, ok, t: ok ? 1.0 : 2.6 };
+    speak(ok ? (g.q.says ? 'Well done!' : 'Good! Mushroom did not say it.') : g.q.says ? `No, ${g.q.np}.` : 'Oops! Mushroom did not say it!', true);
+  };
+  g.info = () => `Lệnh ${Math.min(g.n + 1, ROUNDS)}/${ROUNDS} · đúng ${g.right} · ⏱ ${Math.max(0, Math.ceil(g.left))} s`;
+  g.click = (x, y) => { if (!g.q) return; if (inBox(x, y, stay)) { answer(-1); return; } for (let i = 0; i < SHROOM_N; i++) if (inBox(x, y, hit(i))) { answer(i); return; } };
+  g.key = (code) => { if (code === 'Space' || code === 'Digit0' || code === 'Numpad0') { answer(-1); return; } const i = pickIndex(code, SHROOM_N); if (i >= 0) answer(i); };
+  g.update = (dt) => {
+    if (!g.q && !g.over) next();
+    if (g.over) { g.endT += dt; return; }
+    if (g.shown) { g.shown.t -= dt; if (g.shown.t <= 0) { g.n += 1; next(); } return; }
+    g.left -= dt; if (g.left <= 0) answer(-1);      // time is up: the child stayed still (right on a trap, too late on a real order)
+  };
+  g.done = () => (g.over && g.endT > 1.2 ? { id: 'shroom', score: g.right, text: `Mushroom Says: ${g.right} of ${ROUNDS} orders done right!` } : null);
+  g.draw = (c, w, h, t) => {
+    const sky = c.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#bfe6c0'); sky.addColorStop(0.55, '#7ab878'); sky.addColorStop(1, '#3e7a40'); c.fillStyle = sky; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9; i++) { const x = 20 + i * 66, k = (i * 37) % 5; c.fillStyle = '#2e5e34'; c.beginPath(); c.moveTo(x, 250); c.lineTo(x + 30, 130 + k * 8); c.lineTo(x + 60, 250); c.closePath(); c.fill(); c.fillStyle = '#4a3020'; c.fillRect(x + 26, 250, 8, 16); }
+    c.fillStyle = '#5a9a4a'; c.fillRect(0, 262, w, h - 262); c.fillStyle = '#6aaa58'; for (let i = 0; i < 40; i++) c.fillRect((i * 73) % w, 270 + ((i * 29) % 260), 3, 7);
+    // the order board
+    rr(c, 20, 16, 520, 112, 14); c.fillStyle = '#fffbea'; c.fill(); c.strokeStyle = '#6a4a20'; c.lineWidth = 4; c.stroke();
+    text(c, '🧝‍♀️ Clover says…', 40, 36, '800 15px sans-serif', '#6a4a20', 'left');
+    if (g.q) { const font = `800 ${g.q.text.length > 70 ? 18 : 21}px sans-serif`, lines = wrap(c, g.q.text, font, 490); lines.forEach((ln, i) => text(c, ln, 280, 66 + i * 26 - (lines.length - 1) * 6, font, '#2a1a08')); }
+    if (!g.q) return;
+    // the row of mushrooms
+    for (let i = 0; i < SHROOM_N; i++) {
+      const m = g.q.row[i], { x, y } = cap(i), big = m.size === 'big', r = big ? 40 : 28, stem = big ? 120 : 84, [col, dark] = SHROOM_PAINT[m.colour], sh = g.shown;
+      const good = sh && g.q.says && i === g.q.a && !sh.ok, picked = sh && sh.pick === i, bob = picked && sh.ok ? -Math.abs(Math.sin(t * 9)) * 10 : 0;
+      c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(x, y + 4, r * 0.9, 7, 0, 0, 7); c.fill();
+      c.fillStyle = '#f4ecd8'; rr(c, x - r * 0.32, y - stem + bob, r * 0.64, stem, 8); c.fill(); c.strokeStyle = '#b8a888'; c.lineWidth = 2; c.stroke();
+      c.fillStyle = col; c.beginPath(); c.ellipse(x, y - stem + bob, r, r * 0.78, 0, Math.PI, 0); c.closePath(); c.fill(); c.strokeStyle = dark; c.lineWidth = 3; c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.85)'; for (const [dx, dy, s] of [[-0.45, -0.35, 0.16], [0.2, -0.55, 0.12], [0.5, -0.2, 0.1]]) { c.beginPath(); c.arc(x + dx * r, y - stem + bob + dy * r, s * r, 0, 7); c.fill(); }
+      if (m.animal) text(c, SHROOM_ICON[m.animal], x, y - stem - r * 0.9 + bob, `${big ? 30 : 26}px sans-serif`);
+      if (good || (picked && !sh.ok)) { c.strokeStyle = good ? '#1e9a3a' : '#c0301e'; c.lineWidth = 5; rr(c, x - 44, y - stem - r - 10, 88, stem + r + 36, 14); c.stroke(); }
+      if (picked && sh.ok) text(c, '✔', x, y - stem - r - 22, '800 26px sans-serif', '#1e7a3a');
+      rr(c, x - 13, y + 12, 26, 22, 6); c.fillStyle = '#fffbea'; c.fill(); text(c, String(i + 1), x, y + 23, '800 15px sans-serif', '#4a3010');
+    }
+    // the "stay still" button
+    const sh = g.shown, stayGood = sh && !g.q.says, stayBad = sh && sh.pick === -1 && g.q.says;
+    rr(c, stay.x, stay.y, stay.w, stay.h, 14); c.fillStyle = stayGood ? (sh.ok ? '#9ee0a8' : '#c8f0c8') : stayBad ? '#f6a090' : '#fff0c8'; c.fill(); c.strokeStyle = '#6a4a20'; c.lineWidth = 3; c.stroke();
+    text(c, '🙅 Stay still  (0)', stay.x + stay.w / 2, stay.y + stay.h / 2, '800 19px sans-serif', '#3a2008');
+    if (sh && !sh.ok) text(c, g.q.says ? `✔ ${g.q.np}` : '✔ No "Mushroom says": stay still!', 280, 530, '800 17px sans-serif', '#fff6c0');
+    c.fillStyle = '#ffe27a'; c.fillRect(30, 546, 500 * Math.max(0, g.left / TIME), 6);
+    if (g.over) { c.fillStyle = 'rgba(255,251,234,.96)'; c.fillRect(90, 200, 380, 120); text(c, `🍄 ${g.right} / ${ROUNDS}`, 280, 242, '800 38px sans-serif'); text(c, g.right >= PRIZES.shroom.score ? 'You listened so well!' : 'Listen again tomorrow!', 280, 288, '700 20px sans-serif'); }
   };
   return g;
 }

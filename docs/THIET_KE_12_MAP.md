@@ -34,7 +34,7 @@ Hiện mỗi vùng mới dùng lại một trò có sẵn dưới tên của vù
 
 | Map | Trò đề xuất | Cách chơi | Tiếng Anh lồng vào | Tiêu vàng / phần thưởng | Công |
 |---|---|---|---|---|---|
-| 3 | Mushroom Says | Pip hô lệnh, bé chạy tới đúng cây nấm trước khi hết giờ | nghe lệnh + màu, số, vị trí | vé vào; điểm cao mở nấm trang trí cho nhà | nhỏ |
+| 3 | Mushroom Says | Pip hô lệnh, bé chạy tới đúng cây nấm trước khi hết giờ | nghe lệnh + màu, số, vị trí | vé vào; điểm cao mở nấm trang trí cho nhà | nhỏ · **đã làm ở lượt 135 (21/12)**: hàng 6 cây nấm, 2 lệnh bẫy không có "Mushroom says", quà đèn cây nấm |
 | 4 | Bazaar Bargain | Khách hỏi giá, bé nghe rồi chọn đúng món và tiền thối | How much…? số đếm, câu hỏi (Unit 4) | trả lời đúng được mua đồ hiếm giá rẻ | vừa |
 | 5 | Snow Slide | Trượt tuyết 3 làn, mỗi cổng có 3 đáp án | so sánh hơn, nhất | vé vào; kỷ lục đổi ván trượt màu mới | vừa |
 | 6 | Rune Decoder | Xếp các phiến đá thành câu đúng thứ tự | trật tự từ trong câu | mở rương cổ: giấy dán tường chủ đề di tích | nhỏ |

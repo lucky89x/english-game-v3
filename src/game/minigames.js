@@ -28,6 +28,8 @@ export const STARTS = [
   // (24/11) the race on the other maps: a different circuit, a higher tier, another host
   { id: 'race2h', region: 'harbor', x: -65, z: 40, text: 'E · Đua xe ven biển với cô Marina', sign: '🏎 Coast Race', board: true, host: { name: 'Marina', file: 'npc_ben_merchant_v02', tint: [0.8, 1.0, 1.2], hello: 'The coast road is waiting!' } },
   { id: 'race2f', region: 'forest', x: -81, z: 20, text: 'E · Đua xe trong rừng với bác Rowan', sign: '🏎 Forest Rally', board: true, host: { name: 'Rowan', file: 'npc_forest_herbalist', tint: [1.05, 0.95, 0.85], hello: 'Mind the bends in the trees!' } },
+  // (21/12, turn 135) the Forest of Memories' own game, by the Giant Mushrooms (core/landgames.js shroomRound, ui/landgames.js shroomGame)
+  { id: 'g_shroom', game: 'shroom', region: 'forest', x: 31, z: 20, text: 'E · Nghe lệnh nấm với cô Clover', sign: '🍄 Mushroom Says', board: true, host: { name: 'Clover', file: 'npc_hana_orchard_v01', tint: [0.92, 1.15, 0.9], hello: 'Listen carefully! Only move when Mushroom says!' } },
   ...LAND_GAMES,      // (26/11, turn 63) the game masters of maps 4-12: core/regions/lands.js
 ];
 /** The landmark of the race places on the other maps (the solids are in each region's file). */
