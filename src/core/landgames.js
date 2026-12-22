@@ -178,7 +178,7 @@ export const robotRight = (want, got) => ROBOT_PARTS.every((p) => want[p] === go
 export const PLACES = {
   hill: ['⛰️', 'the high hill', 'đồi cao', 'on the high hill'], river: ['🏞️', 'the river', 'con sông'], cave: ['🕳️', 'the cave', 'hang động'], shelter: ['🛖', 'the stone shelter', 'nhà trú ẩn bằng đá', 'in the stone shelter'],
   field: ['🌾', 'the open field', 'cánh đồng trống'], tower: ['🗼', 'the tall tower', 'tháp cao', 'in the tall tower'], lake: ['lake', 'the lake', 'cái hồ', 'by the lake'], forest: ['🌲', 'the forest', 'khu rừng'],
-  roof: ['🏫', 'the school roof', 'mái nhà của trường học', 'on the school roof'], table: ['table', 'under a strong table', 'dưới gầm bàn chắc', 'under a strong table'], beach: ['🏖️', 'the beach', 'bãi biển'], hut: ['🏠', 'the warm hut', 'túp lều ấm', 'in the warm hut'],
+  roof: ['🏫', 'the school roof', 'mái nhà của trường học', 'on the school roof'], table: ['table', 'under a strong table', 'dưới gầm một cái bàn chắc chắn', 'under a strong table'], beach: ['🏖️', 'the beach', 'bãi biển'], hut: ['🏠', 'the warm hut', 'túp lều ấm', 'in the warm hut'],
   bridge: ['🌉', 'the bridge', 'cây cầu'], road: ['🛣️', 'the wide road', 'con đường rộng', 'on the wide road'],
 };
 /** [the order for grade 6-7, the order for grade 8-9, the safe place, two wrong places]. (22/12, turn 137) Every warning also names a wrong
@@ -209,7 +209,7 @@ export const rescueOrder = (rnd = Math.random) => shuffle(RESCUE.map((_, i) => i
 // the story on. Stories written for the game; grade 8-9 stories tell what people said (reported speech, the grammar of the last units of
 // grade 8). (22/12, turn 137) The wrong ones used to be the line after the next one, which often followed just as well; now every line is
 // tied to the one before it, and the first wrong line is written by hand for each step (DREAM_WRONG): the same people and things, good
-// English, but it cannot be true after what was just told. The second is a line of another story; every line names its own story's people
+// English, but it cannot be true after what was just told; most of them say it without not, never or nobody, so those words tell nothing. The second is a line of another story; every line names its own story's people
 // or things, so a line of another story never fits by its pronoun alone.
 export const DREAMS6 = [
   ['The Lost Star', 'A little star fell from the sky into the Dream Kingdom.', 'The star landed softly in a field of sugar flowers.', 'A kind rabbit saw it among the flowers and gave it a warm blanket.', 'When the star felt warm again, they climbed the tallest pillow hill together.', 'From the top, the star jumped back into the sky and smiled.'],
@@ -218,7 +218,7 @@ export const DREAMS6 = [
   ['The Cloud Bakery', 'Mr Puff has a bakery on a white cloud.', 'Every morning Mr Puff bakes bread that is as soft as snow.', 'Birds fly up to buy this bread while it is still warm.', 'One day, while the birds were eating, the wind blew the cloud far away.', 'So the birds tied long ribbons to the cloud and pulled it home.'],
 ];
 export const DREAMS8 = [
-  ['The Clock That Stopped', 'One evening, all the clocks in the Dream Kingdom stopped at seven.', 'The queen asked the owl why time had stopped.', 'The owl answered that the Time Keeper had lost his golden key.', 'Ella offered to look for the key, and she found it under a carpet in the castle.', 'The Time Keeper thanked her and said that the night could finally begin.'],
+  ['The Clock That Stopped', 'One evening, the queen saw that all the clocks in the Dream Kingdom had stopped at seven.', 'The queen asked the owl why time had stopped.', 'The owl answered that the Time Keeper had lost his golden key.', 'Ella offered to look for the key, and she found it under a carpet in the castle.', 'The Time Keeper thanked her and said that the night could finally begin.'],
   ['The Painter of Dreams', 'Nico painted dreams for children who could not sleep.', 'One night a boy told Nico that he had never seen the sea.', 'Nico promised the boy that he would paint a dream full of waves and shells.', "That night the boy slept under Nico's new picture and dreamed of swimming with dolphins.", 'The next morning, the boy told his mother that he had visited the ocean.'],
   ['The Lantern Festival', 'The Dream Kingdom was getting ready for its lantern festival.', 'The mayor announced that every family should make one lantern.', 'For her family, Mia made a very small one, and her brother said that it would never fly.', "That night, Mia's little lantern rose higher than all the others.", "Mia's brother admitted that he had been wrong and gave her a hug."],
   ['The Shy Moon', 'The moon was too shy to come out on the night of the party.', 'The stars told the moon that everyone was waiting for her light.', 'The moon answered that she was afraid they would laugh at her.', 'A small cloud promised the moon that nobody would laugh and stayed beside her.', 'With the cloud by her side, the moon appeared at last, and the whole kingdom cheered.'],
@@ -227,16 +227,16 @@ export const DREAMS8 = [
 const NEAR = ['The Lantern Festival', 'The Shy Moon'];
 /** The hand-written wrong line of each step (1-4) of each story, in the order of DREAMS6 and DREAMS8. */
 export const DREAM_WRONG6 = [
-  ['The star stayed up in the sky and never came down.', 'A kind rabbit pulled the star out of the deep sea and dried it.', 'The star was all alone in the cold, and nobody came to help it.', 'The star was too tired to climb, so they stayed in the field.'],
-  ['The dragon slept so deeply that he did not hear the rain.', 'The sheep were so quiet that the dragon fell asleep at once.', "His grandmother's song was so loud that it woke the whole village.", 'All night long, the dragon sat awake and looked at the clock.'],
-  ['Ella was sad because she could not find a boat anywhere.', 'There were no lanterns on the boat, so it stayed completely dark.', 'The boat was too heavy to leave the ground, so Ella walked home.', 'Ella could not see anything because the boat was under the water.'],
-  ['His bakery is at the bottom of the sea, so nobody can find it.', 'The birds go home hungry because Mr Puff never makes any bread.', 'No birds ever visit Mr Puff, so his bread always gets cold.', 'The cloud stayed in the same place, so the birds went on eating.'],
+  ['The star stayed high up in the sky all night long.', 'A kind rabbit pulled the star out of the deep sea and dried it.', 'The star was cold all night because the rabbit kept the only blanket.', 'The star was too tired to climb, so they stayed in the field.'],
+  ['The dragon went to bed and fell asleep in one minute.', 'The sheep were so quiet that the dragon fell asleep at once.', "His grandmother's song was so loud that it woke the whole village.", 'All night long, the dragon sat awake and looked at the clock.'],
+  ['The boat was new, and it looked just like a big fish.', 'The boat was dark because all the lanterns were still in her house.', 'The boat stayed on the ground all night, so Ella walked home.', 'Ella could not see anything because the boat was under the water.'],
+  ['His bakery is in a small village at the bottom of a hill.', 'The bread is as hard as a stone, so the birds leave it on the plate.', 'The birds always come in the evening, when the bread is old and cold.', 'The cloud stayed in the same place, so the birds went on eating.'],
 ];
 export const DREAM_WRONG8 = [
-  ['The queen looked at her clock and said that it was already nine.', 'The owl answered that all the clocks were working perfectly.', 'The queen thanked the owl for finding the golden key so quickly.', 'The Time Keeper was angry because nobody had found his key.'],
-  ['Nico said that he had never painted anything in his life.', 'The boy said that he swam in the sea every day.', 'The boy was sad because Nico had refused to paint anything for him.', 'The next morning, the boy complained that he had not slept at all.'],
-  ['Nobody in the kingdom had ever heard of a lantern festival.', 'Mia asked why the mayor had told every family to buy two lanterns.', 'Everyone was surprised because Mia had made the biggest lantern of all.', 'Mia cried because her little lantern had not left the ground.'],
-  ['The moon was already dancing with the stars in the middle of the sky.', 'The moon was sad because nobody had noticed that she was missing.', 'The stars were surprised that the moon was not afraid of anything.', 'The moon was alone because the cloud had refused to help her.'],
+  ['An hour later, the queen said that all the clocks were showing eight.', 'The owl answered that all the clocks were working perfectly.', "The queen was happy because the golden key was safe in the Time Keeper's pocket.", 'The Time Keeper was sad because his golden key was still missing.'],
+  ['Nico said that he had never painted anything in his life.', 'The boy said that he swam in the sea every day.', 'The boy was surprised that Nico had promised him a dream about snow and mountains.', 'The next morning, the boy said that he had been awake all night.'],
+  ['The mayor announced that the lantern festival had ended the week before.', 'Mia asked why the mayor had told every family to buy two lanterns.', 'Everyone was surprised because Mia had made the biggest lantern of all.', 'Mia cried because her little lantern had stayed on the ground.'],
+  ['The moon was already dancing with the stars in the middle of the sky.', 'The moon was sad because nobody had noticed that she was missing.', 'The stars were surprised because the moon had said that she felt brave.', 'The moon was alone because the cloud had refused to help her.'],
 ];
 export const DREAM_STORIES = 2;
 export const dreamSet = (grade = 6) => (grade >= 8 ? DREAMS8 : DREAMS6), dreamWrong = (grade = 6) => (grade >= 8 ? DREAM_WRONG8 : DREAM_WRONG6);

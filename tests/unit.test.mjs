@@ -1432,6 +1432,8 @@ test('land games (27/11): the bazaar sums are right, the slide has one right for
     for (let s2 = 0; s2 < 4; s2++) { assert.equal(bad[s2].length, 4); for (let k = 1; k < 5; k++) { const right = set[s2][k + 1], w = bad[s2][k - 1], far = new Set(); assert.ok(/^[A-Z].*\.$/.test(w) && w.length <= 90 && right.length <= 90, w); assert.ok(w.length / right.length > 0.6 && w.length / right.length < 1.7, `length does not tell: ${w}`);
       assert.ok((w.match(/[A-Za-z]{4,}/g) || []).some((x) => set[s2].slice(1, k + 1).join(' ').toLowerCase().includes(x.toLowerCase())), 'about the same story: ' + w);
       for (let n = 0; n < 60; n++) { const o = G.dreamRound(s2, k, grade, rnd).options; assert.ok(o.includes(w)); const f = o.find((x) => x !== w && x !== right); assert.ok(set.some((st, i) => i !== s2 && st.includes(f))); far.add(f); } assert.ok(far.size >= 2, 'the line of another story changes'); } } }
+  // the little words of saying no do not point at the wrong line: they stand in a few lines of both kinds
+  for (const grade of [6, 8]) { const no = (ls) => ls.filter((l) => /\b(not|never|no|nobody|too|refused|without)\b/.test(l)).length, right = no(G.dreamSet(grade).flatMap((st) => st.slice(2))), bad = no(G.dreamWrong(grade).flat()); assert.ok(bad <= 4 && bad - right <= 2, `grade ${grade}: ${bad} wrong lines say no, ${right} right ones`); }
   assert.ok(G.DREAMS8.every((st) => st.some((l) => / (said|told|asked|announced|promised|admitted) /.test(l))), 'every grade 8-9 story tells what someone said'); assert.equal(new Set(G.dreamStories(6, rnd)).size, 2);
   // (21/12, turn 135) Mushroom Says: every order names exactly one mushroom of the row, three orders of eight are traps (never the first), grade 6-7 hear the easy ways only
   for (const grade of [6, 8]) for (let i = 0; i < 300; i++) { const says = i % 4 > 0, q = G.shroomRound(says, grade, rnd), w = q.text.toLowerCase();
@@ -1524,6 +1526,19 @@ test('turn 137: the four story games played on a made-up board (results, double 
   for (const g of [L4.bazaarGame(), L4.slideGame(), L4.runeGame(), L4.robotGame()]) assert.equal(g.learn, 'reading', g.title); assert.equal(L4.mineGame().learn, undefined); assert.equal(L4.balloonGame().learn, undefined);
   { const g = L4.slideGame(rnd); run(g, 60); assert.ok(g.over); const r = g.done(); assert.ok(r.asked >= 3 && r.asked <= 12 && r.right <= r.asked); }
   const m = srcOf('main.js'); assert.ok(m.includes('Save.recordGame(profile,') && m.includes('study: !!(arcade && arcade.game && arcade.game.learn)') && m.includes('arcade?.game?.tap') && m.includes('record && res.score > 0'));
+});
+test('turn 137: the second press of a double click on an answer read aloud does not answer the next question', async () => {
+  const L4 = await import('../src/ui/landgames.js'), run = (g, sec) => { for (let t = 0; t < sec - 1e-9; t += 0.05) g.update(0.05); };
+  const read = (g) => { assert.ok(g.shown && !g.shown.ok); g.shown.t = g.shown.min + 2; run(g, g.shown.min + 0.1); };      // two seconds more than the minimum, as when the sentence is being read aloud
+  const twoClicks = (g, press, name) => { const n = () => [g.ph, g.k, g.n].join(); assert.ok(g.shown.min <= 0 && g.shown.t > 0, name + ': still being read'); const at = n(); press(); run(g, 0.1); assert.notEqual(n(), at, name + ': the click goes on'); assert.equal(g.shown, null); press(); assert.equal(g.shown, null, name + ': the second click answers nothing'); assert.ok(!g.fly && !(g.got && g.got.length)); };
+  for (const grade of [6, 8]) {
+    { const g = L4.rescueGame(Math.random, grade), at = (i) => [30 + i * 172 + 70, 440]; run(g, 0.05); const w = (g.q.a + 1) % 3; g.click(...at(w)); read(g); twoClicks(g, () => g.click(...at(w)), 'rescue'); run(g, 0.6); g.click(...at(g.q.a)); assert.ok(g.shown && g.shown.ok, 'half a second later a press counts again');
+      const g2 = L4.rescueGame(Math.random, grade), k2 = () => 'Digit' + ((g2.q.a + 1) % 3 + 1); run(g2, 0.05); g2.key(k2()); read(g2); while (g2.shown) run(g2, 0.05); assert.equal(g2.n, 1); g2.key(k2()); assert.equal(g2.shown, null, 'a click that comes just after the answer has gone by itself is not an answer');
+      const g3 = L4.rescueGame(Math.random, grade); run(g3, 0.05); g3.key('Digit' + (g3.q.a + 1)); run(g3, 1.2); g3.key('Digit' + (g3.q.a + 1)); assert.equal(g3.saved, 2, 'without a reader nothing waits'); }
+    { const g = L4.dreamGame(Math.random, grade), at = (i) => [280, 352 + i * 62 + 27]; run(g, 0.05); for (let k = 1; k < 4; k++) { const w = (g.q.a + 1) % 3; g.click(...at(w)); read(g); twoClicks(g, () => g.click(...at(w)), 'dream'); assert.equal(g.k, k + 1); run(g, 0.6); } }
+    { const g = L4.shroomGame(Math.random, grade), bad = () => g.key(g.q.says ? 'Space' : 'Digit' + (g.q.a + 1)); run(g, 0.05); bad(); read(g); twoClicks(g, bad, 'shroom'); }
+    { const g = L4.fairyGame(Math.random, grade); run(g, 1.7); while (g.ph < 1) { for (const m of g.q.moves) g.key({ jump: 'ArrowUp', crawl: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }[m]); while (g.shown) run(g, 0.05); } run(g, 1.7); g.aim = ((g.q.a + 1) % 4 + 0.5) / 4; g.click(280, 300); run(g, 0.7); read(g); twoClicks(g, () => g.click(280, 300), 'ring toss'); run(g, 0.6); g.click(280, 300); assert.ok(g.fly); }
+  }
 });
 test('turn 137: the voice (the switch rules what the game reads by itself, an answer waits for its sentence, no Vietnamese voice reads English, a closed board is silent)', async () => {
   const was = { s: globalThis.speechSynthesis, u: globalThis.SpeechSynthesisUtterance }, log = []; let voices = [];

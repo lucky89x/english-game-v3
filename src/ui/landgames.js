@@ -32,10 +32,13 @@ function pic(c, icon, x, y, size) {
   c.fillStyle = '#a8703a'; c.fillRect(x0, lip, w, h * 0.14);
 }
 // The answers of the four story games stay on screen until their sentence has been read aloud: `min` seconds always, the rest can be
-// skipped with a key or a click. Without a voice (switched off, none on the machine, tests) only `min` counts.
+// skipped with a key or a click. Without a voice (switched off, none on the machine, tests) only `min` counts. After an answer that could be
+// skipped, presses do nothing for CALM seconds: the second click of a double click must not answer the next question before it is read.
+const CALM = 0.5;
 const hold = (min, line, max = 6) => ({ min, t: Math.max(min, Math.min(max, readTime(line))) });
-const skip = (g) => { if (!g.shown) return false; if (g.shown.min <= 0) g.shown.t = 0; return true; };
-const wane = (g, dt) => { g.shown.t -= dt; g.shown.min -= dt; return g.shown.t <= 0; };
+const skip = (g) => { if (!g.shown) return g.calm > 0; if (g.shown.min <= 0) { g.shown.t = 0; g.shown.min = -1; } return true; };
+const wane = (g, dt) => { g.shown.t -= dt; g.shown.min -= dt; if (g.shown.t > 0) return false; if (g.shown.min < g.shown.t - 0.01) g.calm = CALM; return true; };
+const rest = (g, dt) => { if (g.calm > 0) g.calm -= dt; };
 /** Seconds to answer: the usual limit, or the time to hear the order and six seconds more. */
 const room = (limit, line) => Math.max(limit, readTime(line) + 6);
 const say = (g, line, rate = 0.9) => { g.line = line; speak(line, false, rate); };
@@ -315,7 +318,7 @@ export function rescueGame(rnd = Math.random, grade = 6) {
   g.click = (x, y) => { if (inBox(x, y, HEAR_HIT)) { again(g); return; } if (skip(g)) return; for (let i = 0; i < 3; i++) if (inBox(x, y, btn(i))) answer(i); };
   g.key = (code) => { if (skip(g)) return; const i = pickIndex(code, 3); if (i >= 0) answer(i); };
   g.update = (dt) => {
-    for (const w of g.walkers) w.t = Math.min(1, w.t + dt * 1.4);
+    rest(g, dt); for (const w of g.walkers) w.t = Math.min(1, w.t + dt * 1.4);
     if (!g.q && !g.over) next();
     if (g.over) { g.endT += dt; return; }
     if (g.shown) { if (wane(g, dt)) { g.n += 1; g.walkers = []; next(); } return; }
@@ -381,7 +384,7 @@ export function dreamGame(rnd = Math.random, grade = 6) {
   g.click = (x, y) => { if (inBox(x, y, HEAR_HIT)) { g.hear(); return; } if (g.hold > 0) { if (g.held > 0.5 && inBox(x, y, NEXT)) turn(); return; } if (skip(g)) return; for (let i = 0; i < 3; i++) if (inBox(x, y, btn(i))) answer(i); };
   g.key = (code) => { if (g.hold > 0) { if (g.held > 0.5 && (code === 'Space' || code === 'Enter' || code === 'NumpadEnter')) turn(); return; } if (skip(g)) return; const i = pickIndex(code, 3); if (i >= 0) answer(i); };
   g.update = (dt) => {
-    if (!g.q && !g.over) ask();
+    rest(g, dt); if (!g.q && !g.over) ask();
     if (g.hold > 0) { g.held += dt; g.hold -= dt; if (g.hold <= 0) turn(); return; }
     if (g.over) { g.endT += dt; return; }
     if (g.pause > 0) { g.pause -= dt; return; }
@@ -434,7 +437,7 @@ export function shroomGame(rnd = Math.random, grade = 6) {
   g.click = (x, y) => { if (!g.q) return; if (inBox(x, y, HEAR_HIT)) { again(g); return; } if (skip(g)) return; if (inBox(x, y, stay)) { answer(-1); return; } for (let i = 0; i < SHROOM_N; i++) if (inBox(x, y, hit(i))) { answer(i); return; } };
   g.key = (code) => { if (skip(g)) return; if (code === 'Space' || code === 'Digit0' || code === 'Numpad0') { answer(-1); return; } const i = pickIndex(code, SHROOM_N); if (i >= 0) answer(i); };
   g.update = (dt) => {
-    if (!g.q && !g.over) next();
+    rest(g, dt); if (!g.q && !g.over) next();
     if (g.over) { g.endT += dt; return; }
     if (g.shown) { if (wane(g, dt)) { g.n += 1; next(); } return; }
     g.left -= dt; if (g.left <= 0) answer(-1);      // time is up: the child stayed still (right on a trap, too late on a real order)
@@ -531,7 +534,7 @@ export function fairyGame(rnd = Math.random, grade = 6) {
     else if (p === 'retell') { const i = pickIndex(code, 3); if (i >= 0) answer(i); }
   };
   g.update = (dt) => {
-    if (g.anim) g.anim.t += dt;
+    rest(g, dt); if (g.anim) g.anim.t += dt;
     if (g.over) { g.endT += dt; return; }
     if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) start(); return; }
     if (g.shown) { if (wane(g, dt)) { g.k += 1; g.anim = null; if (g.k >= count()) { g.ph += 1; g.k = 0; if (g.ph >= PHASES.length) { g.over = true; return; } g.pause = 1.6; g.q = null; g.shown = null; g.line = ''; g.help = helpOf(g.ph); return; } start(); } return; }
