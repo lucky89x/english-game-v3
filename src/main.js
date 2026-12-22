@@ -112,7 +112,7 @@ import { cullCheck, cullShadows } from './render/cull.js';
 import { Minimap } from './ui/minimap.js';
 import { initTouch, touchWanted } from './ui/touch.js';
 import { sfx, setSound, soundOn, unlock, setMusic, musicOn, playMusic } from './audio.js';
-import { voiceOn, setVoice, speak, speakThen, paceOf, nextPace } from './ui/speech.js';
+import { voiceOn, voiceWanted, setVoice, speak, speakThen, paceOf, nextPace, noEnglishVoice, VOICE_STEPS } from './ui/speech.js';
 import { ReadAloud, disable as voiceDisable } from './ui/voice.js';
 import { relaxArms, thicken, isPerson } from './game/relax.js';
 import { QuestMarks } from './game/marks.js';
@@ -292,8 +292,8 @@ function renderGear() {
   const un = profile && gradeUnits[Save.unitOf(profile) - 1];      // (21/11) each map teaches one Global Success unit
   g.innerHTML = `<b style="flex-basis:100%">Cài đặt <button id="gclose" style="float:right">✕</button></b>${un ? `<span style="flex-basis:100%;font-size:13px">📘 Đang học: Global Success ${profile.grade} · Unit ${Save.unitOf(profile)} — ${un.title} (Map ${Save.unitOf(profile)} ↔ Unit ${Save.unitOf(profile)})</span>` : ''}
     Đồ họa: <select id="gq">${Object.entries(QUALITY).map(([k, v]) => `<option value="${k}" ${k === quality ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
-    <button id="gs">Âm thanh: ${soundOn() ? 'bật' : 'tắt'}</button><button id="gv" title="Đọc to lời thoại tiếng Anh">Đọc to: ${voiceOn() ? 'bật' : 'tắt'}</button><button id="gp" title="Tốc độ giọng đọc tiếng Anh">Giọng đọc: ${paceOf().vi}</button><button id="gm" title="Nhạc nền nhẹ">Nhạc nền: ${musicOn() ? 'bật' : 'tắt'}</button><button id="gc" title="Phép thuật loé sáng thưa hơn, nhẹ hơn và máy quay rung ít hơn (nên để bật cho trẻ em)">Giảm chớp và rung: ${fxGate.calm ? 'bật' : 'tắt'}</button><button id="gx" title="Hình chiêu phép mới (thư viện 00GameDevs); tắt thì dùng hình cũ">Hiệu ứng chiêu mới: ${spells && spells.lib && spells.lib.on ? 'bật' : 'tắt'}</button><button id="gb" title="Xem lại các từ đã gặp (phím B)">📖 Sổ từ</button>
-    <button id="gk" title="Các phím điều khiển">⌨ Phím</button><button id="ge">Xuất hồ sơ</button><button id="gsw">Đổi người chơi</button><span style="color:#9a8060">F3: hiệu năng</span>`;
+    <button id="gs">Âm thanh: ${soundOn() ? 'bật' : 'tắt'}</button><button id="gv" title="Đọc to lời thoại tiếng Anh">Đọc to: ${!voiceWanted() ? 'tắt' : noEnglishVoice() ? 'thiếu giọng' : 'bật'}</button><button id="gp" title="Tốc độ giọng đọc tiếng Anh">Giọng đọc: ${paceOf().vi}</button><button id="gm" title="Nhạc nền nhẹ">Nhạc nền: ${musicOn() ? 'bật' : 'tắt'}</button><button id="gc" title="Phép thuật loé sáng thưa hơn, nhẹ hơn và máy quay rung ít hơn (nên để bật cho trẻ em)">Giảm chớp và rung: ${fxGate.calm ? 'bật' : 'tắt'}</button><button id="gx" title="Hình chiêu phép mới (thư viện 00GameDevs); tắt thì dùng hình cũ">Hiệu ứng chiêu mới: ${spells && spells.lib && spells.lib.on ? 'bật' : 'tắt'}</button><button id="gb" title="Xem lại các từ đã gặp (phím B)">📖 Sổ từ</button>
+    <button id="gk" title="Các phím điều khiển">⌨ Phím</button><button id="ge">Xuất hồ sơ</button><button id="gsw">Đổi người chơi</button><span style="color:#9a8060">F3: hiệu năng</span>${noEnglishVoice() ? `<span style="flex-basis:100%;font-size:13px;color:#a03a1a">🔇 Máy này chưa có giọng đọc tiếng Anh nên game không đọc to được. Cách thêm: ${VOICE_STEPS}</span>` : ''}`;      // (22/12, turn 137) no English voice on this machine: how to add one
   const done = (e) => { if (e && e.target) e.target.blur(); };          // a focused list would eat W/S and the arrows
   $('gclose').onclick = () => { gearOpen = false; renderGear(); };
   $('gk').onclick = () => { gearOpen = false; renderGear(); showKeys(); };
@@ -303,7 +303,7 @@ function renderGear() {
   $('gm').onclick = () => { setMusic(!musicOn()); renderGear(); };
   $('gx').onclick = () => { if (!spells) return; spells.lib.set(!spells.lib.on); spells.warm(); warmScene(true); renderGear(); ui.toast(spells.lib.on ? (spells.lib.failed ? 'Hiệu ứng chiêu mới không nạp được: vẫn dùng hình cũ' : 'Hiệu ứng chiêu mới: BẬT') : 'Hiệu ứng chiêu mới: TẮT (dùng hình chiêu cũ)'); };
   $('gc').onclick = () => { fxGate.calm = !fxGate.calm; writeCalm(localStorage, fxGate.calm); renderGear(); ui.toast(fxGate.calm ? 'Giảm chớp và rung: BẬT (phép thuật loé sáng thưa và nhẹ hơn)' : 'Giảm chớp và rung: TẮT (hiệu ứng mạnh hơn; vẫn không quá 3 lần loé mỗi giây)'); };
-  $('gv').onclick = () => { setVoice(!voiceOn()); renderGear(); };
+  $('gv').onclick = () => { setVoice(!voiceWanted()); renderGear(); };
   $('gb').onclick = () => { gearOpen = false; renderGear(); wordBook(); };
   $('ge').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Save.exportProfile(profile)], { type: 'application/json' })); a.download = `english-quest-${profile.name}.json`; a.click(); };
   $('gsw').onclick = () => { gearOpen = false; save(); ui.showMenu(store, chooseProfile); renderGear(); };      // (24/11) was a second id="gp": the button did nothing and the pace button switched player
@@ -312,7 +312,8 @@ let saveWarned = false;
 function save() { if (!profile) return; store.last = profile.id; profile.region = L.NAME; try { Save.persist(store); saveWarned = false; } catch (e) { console.warn('save failed', e); if (!saveWarned) { saveWarned = true; ui.toast('⚠ Chưa lưu được tiến độ (bộ nhớ trình duyệt đầy hoặc bị chặn). Báo bố mẹ nhé!'); } } }
 addEventListener('beforeunload', () => { if (started && !(tailor && tailor.open)) save(); });
 // (02/12, review step 4.1) the last key, click or mouse move: time without any is not counted as play (core/playtime.js)
-let inputAt = performance.now(), timeSaveT = 0, fairSaid = false;
+let inputAt = performance.now(), timeSaveT = 0, fairSaid = false, voiceSaid = false;
+try { voiceSaid = localStorage.getItem('eq-voice-told') === '1'; } catch { /* private window */ }
 for (const ev of ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart']) addEventListener(ev, () => { inputAt = performance.now(); }, { passive: true, capture: true });
 
 const NOTES = {      // short English objectives for the village chain
@@ -2186,15 +2187,17 @@ async function boot() {
   letterProp.position.set(hall[0] + 1.2, L.REGIONS.village.groundHeight(hall[0] + 1.2, hall[1]) + 0.5, hall[1]); letterProp.visible = false; scene.add(letterProp);
   for (const id of ['rope', 'chain', 'log', 'boulder']) { const [x, z] = BRIDGE_SPOTS[id], m = bridgeItem(id); m.position.set(x, L.REGIONS.village.groundHeight(x, z), z); m.visible = false; scene.add(m); itemProps[id] = m; }
   cam = new OrbitCamera(camera, canvas);
-  if (touchWanted()) touch = initTouch({ keys, press: (code) => onKey({ code, preventDefault() {} }), cam, canvas, state: () => ({ playing: started && !switching && !arcade?.game?.directTouch, arcade: !!(arcade && arcade.open) }) });
+  if (touchWanted()) touch = initTouch({ keys, press: (code) => onKey({ code, preventDefault() {} }), cam, canvas, state: () => ({ playing: started && !switching && !(arcade?.game?.directTouch || arcade?.game?.tap), arcade: !!(arcade && arcade.open) }) });
   arcade = new Arcade((g, res) => {       // (24/11) a finished board game keeps the record only; quitting does nothing
     if (!res) return;
     if (g.onResult) return g.onResult(res);
     const best = mini.data.best, record = best[res.id] === undefined || res.score > best[res.id]; if (record) best[res.id] = res.score;
+    if (g.learn && res.asked) Save.recordGame(profile, g.learn === 'listening' && !voiceOn() ? 'reading' : g.learn, res.right, res.asked);      // (22/12, turn 137) the answers of a language game are in the parent's week; still no EXP and no gold
     let prize = ''; if (LandGames.wonPrize(res.id, res.score)) { const id = LandGames.PRIZES[res.id].item, h = profile.home || (profile.home = { items: [] }); if (ITEMS[id] && !h.items.includes(id)) { h.items.push(id); prize = `🎁 Giải thưởng: ${ITEMS[id].en} (${ITEMS[id].vi}) đã được đặt trong nhà của con, +${HomePlay.PRIZE_POINTS} Ấm cúng!`; sfx('fanfare'); } }      // (27/11, turn 68) a land's own game pays with a thing for the home
+    const won = LandGames.PRIZES[res.id] && ITEMS[LandGames.PRIZES[res.id].item], gap = won ? LandGames.prizeGap(res.id, res.score, ((profile.home && profile.home.items) || []).includes(LandGames.PRIZES[res.id].item), won.vi) : '';      // (22/12, turn 137) how many points were missing for the prize
     save(); refresh();      // (24/11) no gold and no EXP for a mini game: the child paid to enter
     track('mini'); if (['style', 'cafe', 'salon'].includes(res.id)) track('sea_game'); if (res.fish) catchFish(res.fish); if (res.unlock && res.unlock.length) gainItems(res.unlock); for (const c of res.words || []) (profile.seen || (profile.seen = {}))[c.id] = Review.today();      // words met inside the game count as seen
-    ui.dialogue([{ who: 'Ngọc', en: res.text, vi: [prize, record ? 'Kỷ lục mới của con!' : '', prize ? '' : payNote()].filter(Boolean).join(' ') }],
+    ui.dialogue([{ who: 'Ngọc', en: res.text, vi: [prize, record && res.score > 0 ? 'Kỷ lục mới của con!' : '', prize ? '' : gap || payNote()].filter(Boolean).join(' ') }],
       () => { if (prize) comfortNews(); if (res.words && res.words.length >= 2 && !LandGames.PRIZES[res.id]) hostQuiz(res.id === 'blocks' ? 'Max' : 'Leo', res.words); });
   });
   spots = new WordSpots({ scene, profile: () => profile, cards: () => unitCards, learn: learnWord });
@@ -2291,8 +2294,12 @@ function frame() {
   if (hiddenWin) return;
   // (02/12, review step 4.1) what the child is doing, second by second, for the parent's table in the admin panel; saved once a minute
   if (profile && started && !switching && !profile.admin && !(intro && intro.active)) {
-    const kind = Playtime.activity({ asking: ui.busy && !!ui.onPick, talking: ui.busy && !ui.onPick, board: !!(arcade && arcade.open), fighting: !!(wild && wild.fighting), room: !!room, idle: (now - inputAt) / 1000 });
+    const kind = Playtime.activity({ asking: ui.busy && !!ui.onPick, talking: ui.busy && !ui.onPick, board: !!(arcade && arcade.open), study: !!(arcade && arcade.game && arcade.game.learn), fighting: !!(wild && wild.fighting), room: !!room, idle: (now - inputAt) / 1000 });
     if (kind) { Playtime.tick(profile, kind, real, Playtime.dayKey()); timeSaveT += real; if (timeSaveT > 60 && !ui.busy) { timeSaveT = 0; save(); } }
+    if (!voiceSaid && !ui.busy && TIME.value > 8 && !frozenNow && !(wild && wild.fighting) && noEnglishVoice()) {      // (22/12, turn 137) once on each machine; the gear panel keeps the steps
+      voiceSaid = true; try { localStorage.setItem('eq-voice-told', '1'); } catch { /* ignore */ }
+      ui.dialogue([{ who: 'Pip', en: 'I cannot find an English voice on this computer.', vi: `Máy này chưa có giọng đọc tiếng Anh nên mình không đọc to được. Con nhờ bố mẹ thêm giọng đọc: ${VOICE_STEPS} (Xem lại ở nút ⚙.)` }]);
+    }
     if (!fairSaid && !ui.busy && TIME.value > 6) { fairSaid = true; if (fair() > 1) ui.toast('🎪 Weekend Word Fair! · Hội chợ chữ cuối tuần: hôm nay mọi việc học được EXP gấp rưỡi.'); }
   }
   hitStopGap -= real; if (hitStopT > 0) { const cut = Math.min(hitStopT, real); hitStopT -= cut; real = Math.max(1e-4, real - cut); }      // hit stop: that much time simply does not pass (on a slow machine a frame is only shortened)      // (26/11) the desktop window is minimised: nothing to draw, nothing moves

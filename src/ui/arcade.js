@@ -5,7 +5,7 @@ import { rule, TIER_NAME } from '../core/tiers.js';
 import { N, KINDS, idx, newBoard, move, hasMove, candyReward, matches, groups, shapeBonus, collapseWithFall, adjacent } from '../core/match3.js';
 import * as BL from '../core/blocks.js';
 import * as SP from '../core/spell.js';
-import { speak } from './speech.js';
+import { speak, stop } from './speech.js';
 
 export class Arcade {
   constructor(onFinish) {
@@ -21,19 +21,23 @@ export class Arcade {
     this.cv.addEventListener('pointermove', (e) => { if (this.game && this.game.drag) this.game.drag(...at(e)); });
     this.cv.addEventListener('pointerup', (e) => { if (this.game && this.game.up) this.game.up(...at(e)); });
     this.cv.addEventListener('pointercancel', (e) => { this.game?.up?.(...at(e)); });
-    el.querySelector('#arcquit').addEventListener('click', () => this.close(null));
+    el.querySelector('#arcquit').addEventListener('click', () => this.quit());
   }
   get open() { return !!this.game; }
   start(game) { const tune = game.music || [['🍬', 'candy'], ['🧱', 'blocks'], ['🎯', 'sling'], ['🏎', 'race'], ['🍳', 'jazz'], ['💇', 'lofi'], ['👗', 'synthwave'], ['🎣', 'fish'], ['🔒', 'chiptune']].find(([k]) => game.title.startsWith(k))?.[1]; if (tune) gameMusic(tune);      // (21/11) each mini game has its own tune
-    this.H = this.W / (game.aspect || 1); this.el.style.setProperty('--ar', String(game.aspect || 1)); this.game = game; this.t = 0; this.cv.style.touchAction = game.directTouch ? 'none' : ''; this.el.classList.toggle('big', !!game.big); this.el.classList.remove('hidden'); this.el.querySelector('#arctitle').textContent = game.title; this.el.querySelector('#archelp').textContent = game.help; if (game.directTouch) this.update(0); }
-  close(result) { const g = this.game; this.game = null; endMusic(); stopEngine(); if (g && g.dispose) g.dispose(); this.el.classList.add('hidden'); if (g) this.onFinish(g, result); }
-  key(code) { if (!this.game) return false; if (code === 'Escape') this.close(null); else if (this.game.key) this.game.key(code); return true; }
+    this.H = this.W / (game.aspect || 1); this.el.style.setProperty('--ar', String(game.aspect || 1)); this.game = game; this.t = 0; this.cv.style.touchAction = game.directTouch ? 'none' : ''; this.el.classList.toggle('big', !!game.big); this.el.classList.remove('hidden'); this.el.querySelector('#arctitle').textContent = game.title; const help = this.el.querySelector('#archelp'); help.style.minHeight = ''; help.textContent = this.helpText = game.help; if (game.directTouch) this.update(0); }
+  /** (22/12, turn 137) Esc or the button. A game that is over keeps its result even when the child leaves while the score is still showing
+   *  (the prize and the record used to be lost); a game in the middle ends with nothing, as before. */
+  quit() { const g = this.game; if (g && (g.over || g.endT > 0)) { g.endT = 99; g.hold = 0; const r = g.done(); if (r) { this.close(r); return; } } this.close(null); }
+  close(result) { const g = this.game; this.game = null; endMusic(); stopEngine(); stop(); if (g && g.dispose) g.dispose(); this.el.classList.add('hidden'); if (g) this.onFinish(g, result); }
+  key(code) { if (!this.game) return false; if (code === 'Escape') this.quit(); else if (code === 'KeyR' && this.game.hear) this.game.hear(); else if (this.game.key) this.game.key(code); return true; }
   update(dt, held = new Set()) {
     const g = this.game; if (!g) return;
     this.t += dt;
     try { g.update(dt, held); this.sharp(); this.ctx.setTransform(this.k, 0, 0, this.k, 0, 0); this.ctx.imageSmoothingQuality = 'high'; g.draw(this.ctx, this.W, this.H, this.t); }
     catch (e) { console.error('arcade game failed', e); this.close(null); return; }      // a broken game closes instead of freezing the screen (18/11)
     this.el.querySelector('#arcinfo').textContent = g.info();
+    if (g.help !== this.helpText) { const help = this.el.querySelector('#archelp'); help.style.minHeight = help.offsetHeight + 'px'; help.textContent = this.helpText = g.help; }      // (22/12, turn 137) a game of several stages shows the help of the stage it is in; the card never gets shorter, so the board stays where it is
     const res = g.done(); if (res) this.close(res);
   }
 }
@@ -141,7 +145,7 @@ export function blocksGame(rnd = Math.random, cards = [], tier = 1) {
   const speed = () => Math.max(0.07, R.fall - Math.floor(g.lines / 3) * 0.04);      // faster again (18/11: "still a bit slow")
   const land = () => {
     const n = BL.lock(g.board, g.piece); g.lines += n; g.score += BL.LINE_SCORE[n] + 5; if (n) g.flash = 0.25;
-    if (n && pool.length) { const c = pool[g.words.length % pool.length]; if (!g.words.includes(c)) g.words.push(c); g.word = c; g.wordT = 3.5; speak(c.word, true, 0.8); }      // a word for every clear
+    if (n && pool.length) { const c = pool[g.words.length % pool.length]; if (!g.words.includes(c)) g.words.push(c); g.word = c; g.wordT = 3.5; speak(c.word, false, 0.8); }      // a word for every clear
     g.piece = BL.spawn(g.nextK); g.nextK = next(); if (!BL.fits(g.board, g.piece)) g.over = true;
   };
   g.info = () => `Điểm ${g.score} · Hàng ${g.lines}`;
@@ -352,7 +356,7 @@ export function raceGame(rnd = Math.random, cards = [], tier = 1) {
         t.hit = true;
         if (t.kind === 'coin') { g.coins += 1; g.bonus += 6; raceSfx('coin'); }
         else if (t.kind === 'letter') {
-          if (t.ch === need()) { g.got += 1; g.bonus += 5; if (g.got >= SP.letters(word().word).length) { g.done_.push(word()); g.bonus += 40; speak(word().word, true, 0.85); g.wi += 1; g.got = 0; g.flash = 0.8; raceSfx('boost'); g.speed += 80; } }
+          if (t.ch === need()) { g.got += 1; g.bonus += 5; if (g.got >= SP.letters(word().word).length) { g.done_.push(word()); g.bonus += 40; speak(word().word, false, 0.85); g.wi += 1; g.got = 0; g.flash = 0.8; raceSfx('boost'); g.speed += 80; } }
           else { g.bad += 1; g.speed *= 0.8; g.hurt = 0.3; raceSfx('skid'); }
         } else if (g.hurt <= 0) { raceSfx(t.kind === 'rock' ? 'bump' : 'skid'); if (t.kind === 'rock') { g.hearts -= 1; g.shake = 1; } g.hurt = t.kind === 'rock' ? 1.0 : 0.6; g.speed *= t.kind === 'rock' ? 0.5 : 0.65; }
       }

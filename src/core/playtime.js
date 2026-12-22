@@ -1,21 +1,22 @@
 // (02/12, review step 4.1; the parent asked for it) How the child's time in the game is REALLY spent: seconds a day for each kind of
 // activity, kept in the profile (profile.time) and shown to the parent in the admin panel. Pure rules, no DOM.
-//   learn: a question or a choice is on screen (word drops, lessons, exams, chests, letters, the owl)
+//   learn: a question or a choice is on screen (word drops, lessons, exams, chests, letters, the owl), or a mini game made of English
+//          (22/12, turn 137: Rescue Run, Dream Weaver, Mushroom Says, Fairy Games, Rune Decoder, Robot Builder, Bazaar Bargain, Snow Slide)
 //   read : a talk in English is on screen (story pages, a board, a letter being read)
 //   fight: a monster is after the hero
-//   game : a mini game board is open
+//   game : any other mini game board is open
 //   home : inside the hero's house (nothing of the above)
 //   walk : everything else (walking, exploring, shops and bags)
 // Time without any key, click or mouse move for IDLE_AFTER seconds is not counted at all: the child has left the keyboard.
 export const KINDS = ['learn', 'read', 'fight', 'game', 'home', 'walk'];
 export const KIND_VI = { learn: 'Trả lời câu hỏi', read: 'Đọc lời thoại tiếng Anh', fight: 'Đánh quái', game: 'Mini game', home: 'Trong nhà', walk: 'Đi lại, khám phá, mua sắm' };
 export const IDLE_AFTER = 75, KEEP_DAYS = 35;
-/** What the child is doing right now, or null when nobody is at the keyboard. */
-export function activity({ asking = false, talking = false, board = false, fighting = false, room = false, idle = 0 } = {}) {
+/** What the child is doing right now, or null when nobody is at the keyboard. study: the open board is a language game (its `learn`). */
+export function activity({ asking = false, talking = false, board = false, study = false, fighting = false, room = false, idle = 0 } = {}) {
   if (idle >= IDLE_AFTER) return null;
   if (asking) return 'learn';
   if (talking) return 'read';
-  if (board) return 'game';
+  if (board) return study ? 'learn' : 'game';
   if (fighting) return 'fight';
   if (room) return 'home';
   return 'walk';
