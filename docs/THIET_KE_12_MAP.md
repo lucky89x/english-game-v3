@@ -67,6 +67,9 @@ Có **16 nhóm trò** (23 trò nếu tính riêng 4 trò chữ của Hội Đèn
 | **Balloon Ride** (hứng chữ cái theo thứ tự) | nghe, nhớ và đánh vần từ của Unit | 10 / 50 / 150 | Trời (chú Felix) |
 | **Gem Mine** (đào 10 nhát trên tường 25 ô) | ô khoá hỏi nghĩa của từ | 10 / 50 / 150 | Hang tinh thể (bác Garnet) |
 | **Robot Builder** (đọc đơn, tô màu robot) | màu sắc, the same as, not, câu If | 10 / 50 / 150 | Thành phố (kỹ sư Nova) |
+| **Quayside Crane** (22/12: lái cần cẩu, thả món đồ đung đưa đúng chỗ) | giới từ, sở hữu cách; lớp 8–9 so sánh | 10 / 50 / 150 | Biển (chú Gus, cạnh cần cẩu) |
+| **Torchlight Tag** (22/12: trốn tìm bằng đèn pin) | ngoại hình, hiện tại tiếp diễn; lớp 8–9 từ nối | 10 / 50 / 150 | Rừng (bạn Robin, cạnh trại) |
+| **Camels Can Read** (22/12: cắm biển chữ cho lạc đà) | chỉ đường, giới từ, so sánh; lớp 8–9 few/little, many/much | 10 / 50 / 150 | Sa mạc (bác Salim, gần cổng) |
 | **Đào kho báu** | đọc chỉ dẫn | 2 lần mỗi ngày | Đảo Kho Báu (đi thuyền từ cảng) |
 | **Trong nhà**: Find it!, Home words, tiếp khách | nghe lệnh, tên đồ vật, ngữ pháp | không mất phí | nhà của bé (vào được từ cổng mọi vùng) |
 
@@ -77,17 +80,17 @@ Ngoài ra có **phòng nhạc của Anna** ở Làng (nghe và học lời bài 
 | Map | Mini game đang có |
 |---|---|
 | 1 Làng | Hội Đèn (4 trò chữ), Xếp kẹo, Xếp hình, Bắn ná, Đua xe, Hứng táo, Câu cá, phòng nhạc |
-| 2 Biển | Đua ven biển, Style, Café, Salon, Câu cá; Đảo Kho Báu: đào kho báu |
-| 3 Rừng | Đua trong rừng |
-| 4 Sa mạc | Dune Rally (đua), **Bazaar Bargain** |
+| 2 Biển | Đua ven biển, Style, Café, Salon, Câu cá, **Quayside Crane**; Đảo Kho Báu: đào kho báu |
+| 3 Rừng | Đua trong rừng, **Mushroom Says**, **Torchlight Tag** |
+| 4 Sa mạc | Dune Rally (đua), **Bazaar Bargain**, **Camels Can Read** |
 | 5 Núi tuyết | Snowball Shot (bắn), **Snow Slide** |
 | 6 Di tích | Rune Blocks (xếp hình), **Rune Decoder** |
 | 7 Trời | Cloud Candy (xếp kẹo), **Balloon Ride** |
-| 8 Đảo tiên | Firefly Path (nối chữ) |
-| 9 Núi lửa | Lava Shot (bắn) |
+| 8 Đảo tiên | Firefly Path (nối chữ), **Fairy Games** |
+| 9 Núi lửa | Lava Shot (bắn), **Rescue Run** |
 | 10 Hang tinh thể | Crystal Vault (mở khoá chữ), **Gem Mine** |
 | 11 Thành phố | Neon Grand Prix (đua), Robot Workshop (điều tra), **Robot Builder** |
-| 12 Mộng mơ | Dream Candy (xếp kẹo), Star Race (đua) |
+| 12 Mộng mơ | Dream Candy (xếp kẹo), Star Race (đua), **Dream Weaver** |
 
 **Nhận xét (viết ở lượt 67; lượt 68 đã xử lý ý 2 và ý 4 cho sáu vùng, map 3, 8, 9, 12 vẫn như cũ):**
 - Làng có 8 trò, các map 3–10 mỗi map chỉ 1 trò: bé rời Làng là ít chỗ chơi hẳn.
