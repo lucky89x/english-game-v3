@@ -1,4 +1,7 @@
 // node --test tests/unit.test.mjs
+import './game_crane.test.mjs';
+import './game_torch.test.mjs';
+import './game_camels.test.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../src/core/layout.js';
@@ -1339,7 +1342,7 @@ test('lands (maps 4-12): every place can be walked to, the grounds are full, eac
   }
   assert.ok(PRG.killsPerLevel(30) === PRG.LAND_KILLS && PRG.killsPerLevel(44) === PRG.LAND_KILLS && PRG.LAND_KILLS < PRG.KILLS_CAP, 'the later lands do not get longer and longer (02/12: and shorter than the forest)');
   // (26/11, turn 63) a game master in every land, on ground the hero can stand on, away from the people and the board, running a game that exists
-  const STARTS = (await import('../src/core/regions/lands.js')).LAND_GAMES, GAMES = ['candy', 'blocks', 'sling', 'race2', 'fireflies', 'vault', 'courier', 'workshop', 'bazaar', 'slide', 'mine', 'rune', 'balloon', 'robot', 'rescue', 'dream', 'fairygames'];
+  const STARTS = (await import('../src/core/regions/lands.js')).LAND_GAMES, GAMES = ['candy', 'blocks', 'sling', 'race2', 'fireflies', 'vault', 'courier', 'workshop', 'bazaar', 'slide', 'mine', 'rune', 'balloon', 'robot', 'rescue', 'dream', 'fairygames', 'camels'];
   for (const id of LAND_IDS) {
     const mine = STARTS.filter((s) => s.region === id), R = LY.REGIONS[id], d = LAND[id]; assert.ok(mine.length >= 1, `${id} has a mini game`);
     for (const s of mine) { assert.ok(GAMES.includes(s.game) && s.host && s.board && s.sign, `${s.id}: a game of the arcade with a host`); assert.ok(R.walkable(s.x, s.z, 1.2), `${s.id} stands on free ground`);
@@ -1509,7 +1512,7 @@ test('land games (27/11): the bazaar sums are right, the slide has one right for
   assert.equal(G.mineGems('gem'), 1); assert.equal(G.mineGems('lock', true), 2); assert.equal(G.mineGems('lock', false), 0); assert.equal(G.mineGems('none'), 0); assert.equal(G.mineQuestion([{ id: 1, word: 'a', vi: 'b' }]), null);
   const cards = Array.from({ length: 8 }, (_, i) => ({ id: 'c' + i, word: 'word' + i, vi: 'nghĩa ' + i })); for (let i = 0; i < 30; i++) { const q = G.mineQuestion(cards, rnd); assert.equal(q.options[q.a], q.card.vi); assert.equal(new Set(q.options).size, 3); }
   assert.ok(G.PRIZES.mine.score <= G.MINE_GEMS + G.MINE_LOCKS * 2 && G.PRIZES.mine.score > 6, 'the mine prize needs reading the sparkles and right words, and can be won');
-  for (const [id, pz] of Object.entries(G.PRIZES)) { const it = RU.ITEMS[pz.item]; assert.ok(it && it.prize === id && it.cost === 0 && it.seller === 'prize' && HS.GAME_PRIZES.includes(pz.item) && HS.GROUPS.living.includes(pz.item), id); assert.ok(hexists(new URL(`../assets/models/${HS.SHOW_FILE[pz.item]}_v01.glb`, import.meta.url)), pz.item + ' has a model'); assert.ok(LAND_GAMES.some((s) => s.game === id) || srcOf('game/minigames.js').includes(`game: '${id}', region: 'forest'`), id + ' has a game master in a land'); assert.ok(G.wonPrize(id, pz.score) && !G.wonPrize(id, pz.score - 1));
+  for (const [id, pz] of Object.entries(G.PRIZES)) { const it = RU.ITEMS[pz.item]; assert.ok(it && it.prize === id && it.cost === 0 && it.seller === 'prize' && HS.GAME_PRIZES.includes(pz.item) && HS.GROUPS.living.includes(pz.item), id); assert.ok(hexists(new URL(`../assets/models/${HS.SHOW_FILE[pz.item]}_v01.glb`, import.meta.url)), pz.item + ' has a model'); assert.ok(LAND_GAMES.some((s) => s.game === id) || new RegExp(`game: '${id}', region: '(harbor|forest)'`).test(srcOf('game/minigames.js')), id + ' has a game master in a land'); assert.ok(G.wonPrize(id, pz.score) && !G.wonPrize(id, pz.score - 1));
     assert.ok(/^[A-Z][A-Za-z ]+ ở .+$/.test(pz.where) && MAPS.some((mp) => mp.vi.includes(pz.where.split(' ở ')[1])), id + ' is named with its land in the list of prizes: ' + pz.where); }
   assert.ok(srcOf('ui/home.js').includes('PRIZES[it.prize]') && !srcOf('ui/home.js').includes('GAME['), 'the home reads the names of the games from the prize table');
   assert.equal(G.prizeGap('fairygames', 3, false, 'huy chương'), 'Đạt 10/14 để nhận huy chương cho nhà: con còn thiếu 7 điểm.'); assert.equal(G.prizeGap('mine', 4, false, 'rương'), 'Đạt 10 để nhận rương cho nhà: con còn thiếu 6 điểm.');
@@ -1576,7 +1579,7 @@ test('land games (27/11): the bazaar sums are right, the slide has one right for
   assert.deepEqual(Object.keys(kinds).sort(), ['0', '1', '2'], 'three patterns of wrong options'); assert.ok(near / asks < 0.6, 'the option most like the others is not always the right one: ' + near / asks);
   for (const w of ['rope', 'log', 'branch']) assert.equal(new Set(G.FAIRY_ORDERS.filter((o) => o[3] === w).map((o) => o[0])).size, 2, w + ' is jumped over or crawled under: the words must be read');
   assert.equal(G.FAIRY_TOTAL, 14); assert.ok(G.PRIZES.fairygames.score <= G.FAIRY_TOTAL && G.PRIZES.fairygames.of === G.FAIRY_TOTAL);
-  assert.equal(G.wonPrize('candy', 999), false, 'only the lands\' own games have prizes'); assert.ok(RU.shopList('prize').length === 10 && RU.buy(Object.assign(S.newProfile('P', 6), { home: { items: ['gm_carpet'] } }), 'gm_carpet').ok === false);
+  assert.equal(G.wonPrize('candy', 999), false, 'only the lands\' own games have prizes'); assert.ok(RU.shopList('prize').length === 13 && RU.buy(Object.assign(S.newProfile('P', 6), { home: { items: ['gm_carpet'] } }), 'gm_carpet').ok === false);
 });
 test('explorers\' favours (27/11): one small favour for each land, fewer than Kit and Mai, counted from the moment it is taken', async () => {
   const C = await import('../src/core/crowd.js'), B = await import('../src/core/buddies.js');

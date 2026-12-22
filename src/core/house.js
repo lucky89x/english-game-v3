@@ -31,7 +31,7 @@ export function buyUpgrade(profile, id) {
 export const SOUVENIRS = ['sv_cactus', 'sv_snowglobe', 'sv_vase', 'sv_cloudlamp', 'sv_mushroom', 'sv_lavalamp', 'sv_crystal', 'sv_toyrobot', 'sv_nightlight'];
 export const TROPHIES = Array.from({ length: 13 }, (_, i) => 'trophy_boss' + (i + 1));
 /** (27/11, turn 68) Prizes of the lands' mini games (29/11: their own Tripo models E11-E16, home_gm_*). */
-export const GAME_PRIZES = ['gm_carpet', 'gm_snowman', 'gm_gemchest', 'gm_runestone', 'gm_starlamp', 'gm_robot', 'gm_rescuebell', 'gm_dreampainting', 'gm_mushroomlamp', 'gm_fairymedal'];      // (20/12, turn 133) the rescue bell of Rescue Run (tools/lands/build_rescue_bell.py)
+export const GAME_PRIZES = ['gm_carpet', 'gm_snowman', 'gm_gemchest', 'gm_runestone', 'gm_starlamp', 'gm_robot', 'gm_rescuebell', 'gm_dreampainting', 'gm_mushroomlamp', 'gm_fairymedal', 'gm_toycrane', 'gm_fireflyjar', 'gm_camelsign'];      // (20/12, turn 133) the rescue bell of Rescue Run (tools/lands/build_rescue_bell.py)
 /** How big each prize stands in the room. (29/11) The Tripo prizes are made at room size, so none is scaled now. */
 export const PRIZE_SCALE = {};
 export const SHOW_FILE = { ...Object.fromEntries(SOUVENIRS.map((id) => [id, 'home_' + id])), ...Object.fromEntries(TROPHIES.map((id) => [id, 'home_trophy'])), ...Object.fromEntries(GAME_PRIZES.map((id) => [id, 'home_' + id])) };

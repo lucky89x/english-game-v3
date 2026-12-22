@@ -88,6 +88,9 @@ import * as Residents from './core/residents.js';
 import * as Readings from './core/readings.js';
 import * as LandGames from './core/landgames.js';
 import { bazaarGame, slideGame, mineGame, runeGame, balloonGame, robotGame, rescueGame, dreamGame, shroomGame, fairyGame } from './ui/landgames.js';
+import { craneGame } from './ui/crane.js';
+import { torchGame } from './ui/torch.js';
+import { camelsGame } from './ui/camels.js';
 import { Crowd, stepTo, faceTo, spotNear } from './game/crowd.js';
 import * as CrowdRules from './core/crowd.js';
 import { Peers } from './game/peers.js';
@@ -2304,7 +2307,7 @@ async function boot() {
   mini = new MiniGames({ scene, player, ui, sfx, track, gate: (who, game, go) => gameGate(who, game, go), profile: () => profile, save, onNote: refresh, board: (id, st) => {
     if (st && st.game) {      // (26/11, turn 63) the game masters of maps 4-12: a game of the arcade under the land's own name
       const who = st.host.name, k = st.game, tr = tierOf(profile.stats.level), lantern = { fireflies, vault, courier, workshop }[k];
-      const own = { bazaar: () => bazaarGame(Math.random, profile.grade), slide: () => slideGame(), mine: () => mineGame(unitCards), rune: () => runeGame(), balloon: () => balloonGame(unitCards), robot: () => robotGame(), rescue: () => rescueGame(Math.random, profile.grade, !!st.guest), dream: () => dreamGame(Math.random, profile.grade, !!st.guest), shroom: () => shroomGame(Math.random, profile.grade, !!st.guest), fairygames: () => fairyGame(Math.random, profile.grade, !!st.guest) }[k];      // (27/11, turn 68) games made for a land
+      const own = { bazaar: () => bazaarGame(Math.random, profile.grade), slide: () => slideGame(), mine: () => mineGame(unitCards), rune: () => runeGame(), balloon: () => balloonGame(unitCards), robot: () => robotGame(), rescue: () => rescueGame(Math.random, profile.grade, !!st.guest), dream: () => dreamGame(Math.random, profile.grade, !!st.guest), shroom: () => shroomGame(Math.random, profile.grade, !!st.guest), fairygames: () => fairyGame(Math.random, profile.grade, !!st.guest), crane: () => craneGame(Math.random, profile.grade, !!st.guest), torch: () => torchGame(Math.random, profile.grade, !!st.guest), camels: () => camelsGame(Math.random, profile.grade, !!st.guest) }[k];      // (27/11, turn 68) games made for a land
       if (own) { const land = st.guest ? st.land : null; gameGate(who, k, () => arcade.start(Object.assign(own(), { guest: land }))); return; }      // (22/12, turn 138) guest: the land a visiting game comes from
       if (lantern) { gameGate(who, 'lantern_fair', () => arcade.start(lantern(unitCards))); return; }
       gameGate(who, k === 'race2' ? 'race' : k, async () => { let g; if (k === 'race2') { try { raceAssets = raceAssets || await loadRaceAssets(gltf); g = raceGame3d({ assets: raceAssets, cards: unitCards, tier: tr, variant: st.variant }); } catch (e) { console.warn('race3d: ' + e.message); g = raceGame(Math.random, [], tr); } } else g = ({ candy: () => candyGame(Math.random, tr), blocks: () => blocksGame(Math.random, unitCards, tr), sling: () => slingGame(Math.random, tr) })[k](); arcade.start(withTier(g, tr)); });

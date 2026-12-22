@@ -211,6 +211,26 @@ await run('guest', async () => {        // (22/12, turn 138) the guest game of t
   check(seen.size === 4, 'Four weeks, four hosts: ' + [...seen].join(', ')); await ev(async (w) => { delete __eq.guestWeek; await __eq.mini.newGuest(w); }, week);
 });
 
+await run('three', async () => {        // (22/12, turn 139) the own games of maps 2, 3 and 4: the host in the land, a real E, the board, the prize of the home; SHOTS=<dir> takes pictures
+  const G = await import('../src/core/landgames.js'), mg = await ev(async () => (await import('./src/game/minigames.js')).STARTS.map((x) => ({ id: x.id, game: x.game, x: x.x, z: x.z, region: x.region, text: x.text, name: x.host && x.host.name })));
+  for (const [id, region] of [['crane', 'harbor'], ['torch', 'forest'], ['camels', 'desert']]) {
+    const s = mg.find((x) => x.game === id && x.region === region), pz = G.PRIZES[id]; check(!!s, `${id}: stands in the list of places`); if (!s) continue;
+    await closeDialogs(); await ev((r) => { const p = __eq.profile; p.god = true; p.flags.map2 = p.flags.forest_open = true; p.stats.level = 22; p.stats.hp = 99999; p.stats.gold = 9000; p.gates = Object.fromEntries([5, 10, 15, 20, 25, 30].map((g) => [g, true])); p.home = { items: [] }; __eq.dayNight.force = 13; return __eq.enterRegion(r); }, region);
+    await page.waitForFunction((r) => __eq.region === r && __eq.started, region, { timeout: 480000 }); await wait(800); await closeDialogs();
+    await ev(([x, z]) => { __eq.teleport(x + 0.9, z + 1.2); __eq.cam.yaw = __eq.cam.tYaw = Math.atan2(0.9, 1.2); }, [s.x, s.z]);
+    await page.waitForFunction((t) => { const e = document.getElementById('prompt'); return !e.classList.contains('hidden') && e.textContent === t; }, s.text, { timeout: 120000 }).catch(() => {}); await wait(900);
+    const st = await ev((gid) => { const h = __eq.mini.hosts.find((x) => x.s.id === gid); let n = 0, on = !!h; if (h) { h.root.traverse((o) => { if (o.isMesh) n += 1; }); for (let o = h.root; o; o = o.parent) { on = on && o.visible; if (!o.parent && o !== __eq.scene) on = false; } } return { n, on, prompt: document.getElementById('prompt').textContent }; }, s.id);
+    check(st.n > 0 && st.on && st.prompt === s.text, `${region}: ${s.name} stands there and answers E [${st.prompt}]`); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/host_${id}.png` });
+    for (const grade of [6, 8]) {
+      const g0 = await ev((g) => { const o = __eq.profile.grade; __eq.profile.grade = g; return o; }, grade); await page.keyboard.press('KeyE'); await wait(500); await answerGate(); await page.waitForFunction(() => __eq.arcade.open, null, { timeout: 120000 }); await wait(1500);
+      const open = await ev(() => ({ title: __eq.arcade.game.title, help: document.getElementById('archelp').textContent })); check(open.help.includes(`${pz.score}/${pz.of}`), `${id}, grade ${grade}: the board opens and tells of the prize [${open.title}]`); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/board_${id}_${grade}.png` });
+      const score = grade === 6 ? pz.score - 1 : pz.score; await ev(([id, score]) => { const g = __eq.arcade.game; __eq.arcade.close({ id, score, right: score, asked: 8, text: `${g.title}: ${score} points!` }); }, [id, score]); await wait(600);
+      const has = await ev((it) => __eq.profile.home.items.includes(it), pz.item); check(has === (grade === 8), `${id}: ${score} points ${grade === 8 ? 'win' : 'do not win'} the ${pz.item}`); await closeDialogs(); await ev((g) => { __eq.profile.grade = g; }, g0);
+    }
+    check(await ev(() => __eq.errors.length === 0), `${id}: no script errors ` + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
+  }
+});
+
 await run('map2', async () => {        // the forest (Map 3, levels 10-20, 24/11): its monsters, board, chests, bubbles, the Queen and the Golem
   await ev(() => { const p = __eq.profile; p.flags.forest_open = true; delete p.flags.boss2; p.stats.level = 12; p.stats.hp = 9999; __eq.enterRegion('forest'); });
   await page.waitForFunction(() => __eq.region === 'forest' && __eq.started, null, { timeout: 480000 });
@@ -702,6 +722,9 @@ await run('home', async () => {          // (22/12, turn 137) furniture is pulle
   check(await ev(() => __eq.room.inHand && __eq.room.inHand.f === 1), 'A piece in hand goes up the stairs with the hero'); await page.keyboard.press('Escape'); await frames(1); check((await at('gm_robot')).f === 0, 'and Escape sends it back to the floor it came from');
   // a piece nobody has moved makes room for one the child has placed; a new visit starts with the help line
   { await page.keyboard.press('KeyB'); await ev(() => __eq.room.pickUp('gm_robot')); await page.keyboard.press('Escape'); await frames(1); const old = (await state()).hint; await enter({ place: { sofa: { f: 0, x: -11.9, z: -5.4, ry: 0 } } }, ['sofa', 'armchair']); const s = await at('sofa'), a = await at('armchair'), h = (await state()).hint; check(s.x === -11.9 && s.z === -5.4 && (Math.abs(a.x - s.x) > 1 || Math.abs(a.z - s.z) > 1.6), `The armchair nobody moved stands beside the sofa the child put on its place [${a.x.toFixed(1)}, ${a.z.toFixed(1)}]`); check(/WASD/.test(h) && h !== old, 'Coming in again: the line at the bottom shows the keys, not the last message [' + old + ']'); }
+  // (22/12, turn 139) all thirteen prizes of the mini games in the smallest home: each one stands there; SHOTS keeps a picture
+  { const all = await ev(async () => (await import('./src/core/house.js')).GAME_PRIZES); await enter({}, all); const got = await ev(() => __eq.room.list().map((q) => q.id)); check(all.length === 13 && all.every((id) => got.includes(id)), `Every mini game prize has its place in the smallest home [${got.length}]`);
+    if (process.env.SHOTS) { await ev(() => Object.assign(__eq.room.me, { x: 0, z: 7 })); await frames(8); await page.screenshot({ path: `${process.env.SHOTS}/home_prizes.png` }); await ev(() => { const c = __eq.cam; Object.assign(__eq.room.me, { x: 4.4, z: 5.4 }); c.dist = c.tDist = 6; }); await frames(10); await page.screenshot({ path: `${process.env.SHOTS}/home_prizes_near.png` }); } }
   await ev((k) => { __eq.homePanel.close(); const p = __eq.profile, o = JSON.parse(k); p.house = o.house; p.home = o.home; p.guestDay = o.guestDay; }, keep); await wait(500); check(await ev(() => !__eq.room && !__eq.cam.lock && __eq.errors.length === 0), 'Home: no script errors ' + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
 });
 

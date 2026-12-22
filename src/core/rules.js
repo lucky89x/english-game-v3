@@ -198,6 +198,10 @@ export const ITEMS = {
   gm_dreampainting: { en: 'Dream Painting', vi: 'bức tranh giấc mơ', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'dream' },      // (20/12, turn 134) Dream Weaver, the Dream Kingdom
   gm_fairymedal: { en: 'Fairy Medal', vi: 'huy chương hội thao tiên', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'fairygames' },      // (21/12, turn 136) Fairy Games, the Fairy Isle
   gm_mushroomlamp: { en: 'Forest Lamp', vi: 'đèn nấm rừng', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'shroom' },      // (21/12, turn 135) Mushroom Says, the Forest of Memories
+  // (22/12, turn 139) Quayside Crane (the Sunny Harbour), Torchlight Tag (the Forest of Memories), Camels Can Read (the Golden Desert)
+  gm_toycrane: { en: 'Toy Crane', vi: 'cần cẩu đồ chơi', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'crane' },
+  gm_fireflyjar: { en: 'Firefly Lantern', vi: 'đèn lồng đom đóm', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'torch' },
+  gm_camelsign: { en: 'Camel Signpost', vi: 'biển chỉ đường lạc đà', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'camels' },
   gm_rescuebell: { en: 'Rescue Bell', vi: 'chuông cứu hộ', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'rescue' },      // (20/12, turn 133) Rescue Run, the Volcano Valley
   // (25/11) "more kinds of furniture, so every child's home is different": 22 more pieces, from cheap toys to a statue
   armchair: { en: 'Armchair', vi: 'ghế bành', slot: 'home', cost: 140, level: 2, seller: 'home' },

@@ -22,6 +22,9 @@ export const PRIZES = {
   dream: { item: 'gm_dreampainting', score: 6, of: 8, where: 'Dream Weaver ở Vương quốc mộng mơ' },      // (20/12, turn 134) Dream Weaver, the Dream Kingdom
   shroom: { item: 'gm_mushroomlamp', score: 6, of: 8, where: 'Mushroom Says ở Rừng Ký Ức' },      // (21/12, turn 135) Mushroom Says, the Forest of Memories
   fairygames: { item: 'gm_fairymedal', score: 10, of: 14, where: 'Fairy Games ở Đảo thần tiên' },      // (21/12, turn 136) Fairy Games, the Fairy Isle
+  crane: { item: 'gm_toycrane', score: 6, of: 8, where: 'Quayside Crane ở Cảng Mặt Trời' },      // (22/12, turn 139) core/crane.js, the Sunny Harbour
+  torch: { item: 'gm_fireflyjar', score: 7, of: 8, where: 'Torchlight Tag ở Rừng Ký Ức' },      // (22/12, turn 139) core/torch.js, the Forest of Memories
+  camels: { item: 'gm_camelsign', score: 7, of: 9, where: 'Camels Can Read ở Sa mạc cát vàng' },      // (22/12, turn 139) core/camels.js, the Golden Desert
 };
 
 // ---------------------------------------------------------------- Bazaar Bargain

@@ -32,6 +32,9 @@ export const STARTS = [
   { id: 'race2f', region: 'forest', x: -81, z: 20, text: 'E · Đua xe trong rừng với bác Rowan', sign: '🏎 Forest Rally', board: true, host: { name: 'Rowan', file: 'npc_forest_herbalist', tint: [1.05, 0.95, 0.85], hello: 'Mind the bends in the trees!' } },
   // (21/12, turn 135) the Forest of Memories' own game, by the Giant Mushrooms (core/landgames.js shroomRound, ui/landgames.js shroomGame)
   { id: 'g_shroom', game: 'shroom', region: 'forest', x: 31, z: 20, text: 'E · Nghe lệnh nấm với cô Clover', sign: '🍄 Mushroom Says', board: true, host: { name: 'Clover', file: 'npc_hana_orchard_v01', tint: [0.92, 1.15, 0.9], hello: 'Listen carefully! Only move when Mushroom says!' } },
+  // (22/12, turn 139) the harbour's own game beside the real quay crane, and hide-and-seek by torchlight at the forest camp
+  { id: 'g_crane', game: 'crane', region: 'harbor', x: 10, z: -2, text: 'E · Lái cần cẩu với chú Gus', sign: '🏗 Quayside Crane', board: true, host: { name: 'Gus', file: 'npc_sam_fisherman_v03', tint: [1.15, 0.95, 0.75], hello: 'Easy now! Stop the swing, then let it go!' } },
+  { id: 'g_torch', game: 'torch', region: 'forest', x: 27, z: 41, text: 'E · Trốn tìm đèn pin với bạn Robin', sign: '🔦 Torchlight Tag', board: true, host: { name: 'Robin', file: 'npc_little_red_hood_v01', tint: [1, 1, 1], hello: 'My friends are hiding in the dark. Take my torch!' } },
   ...LAND_GAMES,      // (26/11, turn 63) the game masters of maps 4-12: core/regions/lands.js
 ];
 // (22/12, turn 138) the guest of the week in the village square: one of the four newest games with its own host (core/landgames.js GUESTS)

@@ -46,6 +46,8 @@ const again = (g) => { if (!g.line) return; speak(g.line, true, 0.85); if (g.sho
 const HEAR = { x: 484, y: 22, w: 48, h: 28 }, HEAR_HIT = { x: 474, y: 12, w: 72, h: 48 };
 const drawHear = (c, line) => { rr(c, HEAR.x, HEAR.y, HEAR.w, HEAR.h, 9); c.fillStyle = '#ffe9a8'; c.fill(); c.strokeStyle = line; c.lineWidth = 2; c.stroke(); text(c, `${noEnglishVoice() ? '🔇' : '🔊'} R`, HEAR.x + HEAR.w / 2, HEAR.y + HEAR.h / 2 + 1, '800 15px sans-serif', '#3a2008'); };
 const drawSkip = (c, g, col) => { if (g.shown && g.shown.min <= 0 && g.shown.t > 0.3) text(c, 'bấm để đi tiếp ▶', 548, 549, '700 12px sans-serif', col, 'right'); };
+// (22/12, turn 139) shared with the games that have their own files: ui/crane.js, ui/torch.js, ui/camels.js
+export { rr, text, wrap, inBox, prizeNote, hold, skip, wane, rest, room, say, again, HEAR_HIT, drawHear, drawSkip };
 // The colours of the caps and the pegs (22/12, turn 137): light blue and dark purple, and a pattern for each colour, so a colour-blind
 // child can tell them apart too (red: dots, blue: arches or bands, yellow: a zigzag, purple: rays, green: slanting stripes).
 const CAP_PAINT = { red: ['#e0402e', '#9a2416'], blue: ['#5ab0ff', '#1e5a9a'], yellow: ['#f2c832', '#a8841a'], purple: ['#5a2a90', '#2e1250'] };
