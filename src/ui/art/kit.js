@@ -242,7 +242,7 @@ export function button(c, b, s, o = {}) {
   at(c, x + b.w / 2, b.y + b.h / 2, { s: state === 'right' && k < 1 ? 1 + Math.sin(k * Math.PI) * 0.06 : 1 }, () => { const X = -b.w / 2, Y = y - b.y - b.h / 2;
     box(c, X, Y + deep - down, b.w, h, r, foot, state === 'off' ? '#a89c80' : INK, 2.4); box(c, X, Y, b.w, h, r, state === 'hover' ? lighter(face0, 0.35) : face0, state === 'off' ? '#a89c80' : INK, 2.4); box(c, X + 5, Y + 3.5, b.w - 10, Math.max(3, h * 0.16), 4, 'rgba(255,255,255,.42)', null);
     if (left) keycap(c, key, X + 19, Y + h / 2, 11, state === 'off'); if (icon) icon(c, X + left + iconW / 2 + 8, Y + h / 2, h * 0.8); const x0 = X + left + (icon ? iconW + 6 : 0) + 8, w = X + b.w - 8 - x0;
-    if (s) para(c, s, x0, Y + (under ? 2 : 4), w, h - (under ? 20 : 7), { max: px, col: ink, align }); if (under) label(c, key, 0, Y + h - 12, 13, ink, { weight: 700 });
+    if (s) para(c, s, x0, Y + (under ? 5 : 4), w, h - (under ? 21 : 7), { max: px, col: ink, align }); if (under) label(c, key, 0, Y + h - 10, 13, ink, { weight: 700 });
     if (state === 'right') tick(c, X + b.w - 7, Y + 5, 11, true, k); if (state === 'wrong') cross(c, X + b.w - 7, Y + 5, 11, true, k); });
 }
 /** A key of the keyboard with its letter; (x, y) is the middle, s half its height. Long names make it wider. */

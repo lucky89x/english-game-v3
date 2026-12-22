@@ -1990,6 +1990,7 @@ function buildPortals() {
 // They answer E LAST, in EVERY region: the harbor, the forest and the nine lands used to return before these lines were reached,
 // so outside the village E beside Kit, Mai or an explorer did nothing.
 function friendTarget() {
+  if (mini && mini.active && mini.active.deep) return null;      // (22/12, turn 142) in Hana's Harvest E hands over the basket, whoever stands near
   { const c = crowd && crowd.interact(player.pos); if (c) return c; }
   { const fp = peers && online && online.on && peers.near(player.pos); if (fp) return { text: `E · Chào ${fp.n} (Hello!)`, run: () => online.say(0) }; }
   for (const b of buddies) if (b.npc.root.visible && near(b.npc.x, b.npc.z, 2.6)) return { text: `E · Nói chuyện với ${b.who}`, run: () => buddyTalk(b) };
@@ -2012,6 +2013,7 @@ function spyStep(dt) {
 }
 const AIM = new THREE.Vector3();
 function interactTarget() {
+  if (mini && mini.active && mini.active.deep) return mini.interact(player.pos);
   for (const b of buddies) if (!b.follow && b.mode === 'come' && b.npc.root.visible && near(b.npc.x, b.npc.z, 2.6)) return { text: `E · ${b.who} muốn nói chuyện với con`, run: () => buddyTalk(b) };      // (27/11) only a friend who has walked up to the hero comes first; one who just stands near no longer takes E from the owl, a shop or a chest
   if (fishing) { const f = fishing.interact(player.pos); if (f && (fishing.active || !(arcade && arcade.open))) return f; }      // (20/11) fishing spots and the rod in hand
   const p = player.pos;

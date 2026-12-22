@@ -28,9 +28,9 @@ function sign(s) {
   const cv = document.createElement('canvas'), c = cv.getContext('2d'); cv.width = 256; cv.height = 64; c.font = '800 34px sans-serif'; const w = Math.min(250, c.measureText(s).width + 36); c.fillStyle = '#fff6dc'; c.strokeStyle = '#7a4a20'; c.lineWidth = 5; c.beginPath(); c.roundRect(128 - w / 2, 6, w, 52, 16); c.fill(); c.stroke(); c.fillStyle = '#4a2a10'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, 128, 34, w - 20);
   const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthWrite: false })); sp.scale.set(2, 0.5, 1); sp.renderOrder = 5; return sp;
 }
-/** How high the head of the hero is over the feet: the body as it stands, without a sword or a pet. */
+/** How high the head of the hero is over the feet: the body as it stands (through its bones: the file of a hero may be of another size), without a sword or a pet. */
 function headOf(root) {
-  let top = 0; const b = new THREE.Box3(); if (root) { root.updateWorldMatrix(true, true); const y0 = root.getWorldPosition(new THREE.Vector3()).y; root.traverse((o) => { if (!o.isSkinnedMesh || !o.visible) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); top = Math.max(top, b.max.y - y0); }); } return top > 0.8 && top < 2.6 ? top : 1.65;
+  let top = 0; const b = new THREE.Box3(); if (root) { root.updateWorldMatrix(true, true); const y0 = root.getWorldPosition(new THREE.Vector3()).y; root.traverse((o) => { if (!o.isSkinnedMesh || !o.visible) return; o.computeBoundingBox(); b.copy(o.boundingBox).applyMatrix4(o.matrixWorld); o.boundingBox = null; top = Math.max(top, b.max.y - y0); }); } return top > 0.8 && top < 2.6 ? top : 1.65;
 }
 /** Everything of one visit. root: the group of the village, pool: the falling things of the game ({ m, live, x, y, z, kind }), ground(x, z), hero: the model of the player. */
 export class HarvestArt {
