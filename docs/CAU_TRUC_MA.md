@@ -107,3 +107,14 @@ Mỗi mục là nguyên văn một dòng của mục Cấu trúc trong CLAUDE.md
 - `g.theme` = tên vùng, `main.js` đặt trước khung hình đầu cho candy (sky, dream), blocks (ruins), sling (mountain, volcano).
 - Công cụ: `node tests/boards_look.mjs <thư mục> [id,…]` chụp ba ảnh của mỗi bàn (id ghi ở đầu file).
 - Chưa vẽ lại (đã đẹp sẵn): bốn trò đèn lồng `ui/lantern/`, Crane, Torch, Camels, đua xe 3D.
+
+## Pyramid Doors, trò kim tự tháp ở Sa mạc (lượt 141, 22/12)
+- `core/pyramid.js` (thuần, không nhập gì): `ROOMS` (30 phòng), `roomFor(n, grade)`, `pyramidRound`, `newState`, `step(st, move)` (trả `kind`: step, cannot, hug, forbidden, shut, out), `view`, `tap`, `hint`, `alive`, `rescue`, `undo`, `careless` (người chơi bỏ qua chữ trên tường), `NEW_WORDS` (nạp vào `explain.js`). Phòng 31 trở đi sinh từ 60 khuôn đã kiểm.
+- `ui/pyramid.js` `pyramidGame(rnd, grade, progress, guest)`: bàn chơi, bản đồ tầng, hàng đợi 4 phím; `ui/pyramid_art.js`: hình. Tiến độ ở `profile.mini.pyramid` = `{ room, stars, more }`, lưu trong `g.onProgress` ngay khi qua mỗi cửa (`main.js`, bảng `own`); bản lưu cũ bắt đầu từ phòng 1.
+- Chủ trò `g_pyramid` (`regions/lands.js`), quà `gm_pyramidlamp` (`tools/lands/build_prize_pyramid.py`), `PRIZES.pyramid` có `unit: 'phòng'` (câu "còn thiếu … phòng"). Bài thử: `tests/game_pyramid.test.mjs` (giải lại mọi phòng, 36 bài), quick `three`.
+
+## Các trò có màn (lượt 142, 22/12)
+- Luật chung `core/levels.js` (`lvOf`, `finish`, `pickFresh`, `Again`, `helperDue`, `bots`, `botFaults`), giao diện `ui/levels.js` (`levelMap`, `withLevel`, thẻ ý mới, `sayCard`, `levelEnd`). Lưu ở `profile.mini.lv.<id>` = `{ top, stars, got, pts, seen, miss, … }` (KHÔNG dùng `mini.stars`: đó là sao ẩn của Làng).
+- Mỗi trò: `core/deep/<id>.js` (`LEVELS`, `WORDS`, `NAMES`, câu và luật) và `ui/deep/<id>.js` (`deepGame`, `MAP`), hình thêm ở `ui/deep/<id>_art.js`; đăng ký ở hai file `deep/index.js`. `LEVELS` rỗng thì trò chạy như cũ. Vào trò qua `main.js` `playLevels`, `chooseLevel`.
+- Bài thử: `tests/game_<id>.test.mjs` (`VISITS=2000` để chạy đủ), in câu không kèm đáp án cho người khác giải: `node tests/deep_print.mjs <id> <màn> <lớp> <seed>`; quick `levels`; ảnh: `node tests/boards_look.mjs <thư mục> candy1,candy2,…`.
+- Bài thử trình duyệt mở trò có màn: lần đầu phải bấm Enter đóng thẻ (`closeCard` trong e2e), lần sau có thể gặp bản đồ màn (`__eq.arcade.game.isMap`).

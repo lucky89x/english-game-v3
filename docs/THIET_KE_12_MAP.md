@@ -70,6 +70,7 @@ Có **16 nhóm trò** (23 trò nếu tính riêng 4 trò chữ của Hội Đèn
 | **Quayside Crane** (22/12: lái cần cẩu, thả món đồ đung đưa đúng chỗ) | giới từ, sở hữu cách; lớp 8–9 so sánh | 10 / 50 / 150 | Biển (chú Gus, cạnh cần cẩu) |
 | **Torchlight Tag** (22/12: trốn tìm bằng đèn pin) | ngoại hình, hiện tại tiếp diễn; lớp 8–9 từ nối | 10 / 50 / 150 | Rừng (bạn Robin, cạnh trại) |
 | **Camels Can Read** (22/12: cắm biển chữ cho lạc đà) | chỉ đường, giới từ, so sánh; lớp 8–9 few/little, many/much | 10 / 50 / 150 | Sa mạc (bác Salim, gần cổng) |
+| **Pyramid Doors** (22/12: đẩy đá, tránh xác ướp để mở cửa; 30 phòng) | đọc chỉ dẫn: giới từ, must/mustn't, only when; lớp 8–9 unless, mệnh đề quan hệ, bị động | 10 / 50 / 150 | Sa mạc (giáo sư Digby, cửa kim tự tháp lớn) |
 | **Đào kho báu** | đọc chỉ dẫn | 2 lần mỗi ngày | Đảo Kho Báu (đi thuyền từ cảng) |
 | **Trong nhà**: Find it!, Home words, tiếp khách | nghe lệnh, tên đồ vật, ngữ pháp | không mất phí | nhà của bé (vào được từ cổng mọi vùng) |
 
@@ -82,7 +83,7 @@ Ngoài ra có **phòng nhạc của Anna** ở Làng (nghe và học lời bài 
 | 1 Làng | Hội Đèn (4 trò chữ), Xếp kẹo, Xếp hình, Bắn ná, Đua xe, Hứng táo, Câu cá, phòng nhạc |
 | 2 Biển | Đua ven biển, Style, Café, Salon, Câu cá, **Quayside Crane**; Đảo Kho Báu: đào kho báu |
 | 3 Rừng | Đua trong rừng, **Mushroom Says**, **Torchlight Tag** |
-| 4 Sa mạc | Dune Rally (đua), **Bazaar Bargain**, **Camels Can Read** |
+| 4 Sa mạc | Dune Rally (đua), **Bazaar Bargain**, **Camels Can Read**, **Pyramid Doors** |
 | 5 Núi tuyết | Snowball Shot (bắn), **Snow Slide** |
 | 6 Di tích | Rune Blocks (xếp hình), **Rune Decoder** |
 | 7 Trời | Cloud Candy (xếp kẹo), **Balloon Ride** |
