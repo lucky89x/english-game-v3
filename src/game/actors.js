@@ -192,10 +192,11 @@ export class OrbitCamera {
    *  (houses, cliffs) pull the camera in. Tree crowns no longer do: the constant zooming in and out among trees made
    *  children dizzy (feedback 17/11). */
   clearDistance(dir, want) {
+    const R = L.REGIONS[L.NAME];
     for (let d = 1.0; d <= want; d += 0.35) {
       const x = this.target.x + dir.x * d, y = this.target.y + dir.y * d, z = this.target.z + dir.z * d;
-      if (y < L.groundHeight(x, z) + 0.35) return Math.max(3.0, d - 0.4);
-      if (y < 4.5) for (const s of L.solidsNear(x, z)) if (s.r > 2.0 && Math.hypot(x - s.x, z - s.z) < s.r + 0.2) return Math.max(3.0, d - 0.4);
+      if (y < R.camFloor(x, z) + 0.35) return Math.max(R.plateAt(x, z) ? 1.4 : 3.0, d - 0.4);
+      for (const s of L.solidsNear(x, z)) if (y < (s.top || 4.5) && (s.top || s.r > 2.0) && Math.hypot(x - s.x, z - s.z) < s.r + 0.2) return Math.max(s.top ? 1.4 : 3.0, d - 0.4);      // (22/12) top: a wall as tall as that, on high ground (the lighthouse)
     }
     return want;
   }

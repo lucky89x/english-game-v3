@@ -21,6 +21,9 @@ function segDist(px, pz, a, b) {
   const t = Math.max(0, Math.min(1, ((px - a.x) * abx + (pz - a.z) * abz) / (abx * abx + abz * abz || 1)));
   return Math.hypot(px - (a.x + abx * t), pz - (a.z + abz * t));
 }
+/** Is (x, z) inside the polygon [[x, z], ...]? How far is it from its edge? (the plates below) */
+export function inPoly(p, x, z) { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; }
+export function polyDist(p, x, z) { let d = 1e9; for (let i = 0, j = p.length - 1; i < p.length; j = i++) d = Math.min(d, segDist(x, z, { x: p[j][0], z: p[j][1] }, { x: p[i][0], z: p[i][1] })); return d; }
 export const P = (w, ...pts) => ({ w, pts: pts.map(([x, z]) => ({ x, z })) });
 
 /** cfg: { name, title, size, playRadius, riverX(z), riverHalf(z), riverStart, riverEnd, bridges:[{id,z,name}], stonesZ|null,
@@ -81,8 +84,23 @@ export function makeRegion(cfg) {
     }
     return h;
   };
+  // (22/12, turn 137) plates: a model of rock one can climb (the lighthouse islet). foot: its outline on the ground, deck: where the hero may
+  // stand on it (the deck reaches past the foot at the stairs, the only way up), holes: walls on the deck, top(x, z, ground): the height of
+  // its surface. Whatever stands over the foot stands ON the rock, never inside it. A region without plates walks exactly as before.
+  R.PLATES = (cfg.plates || []).map((p) => { const all = [...p.foot, ...p.deck], xs = all.map((q) => q[0]), zs = all.map((q) => q[1]); return { ...p, x0: Math.min(...xs) - 1, x1: Math.max(...xs) + 1, z0: Math.min(...zs) - 1, z1: Math.max(...zs) + 1 }; });
+  const byPlate = (x, z) => R.PLATES.find((p) => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1);
+  const nearPlate = (x, z) => R.PLATES.some((p) => x > p.x0 - 5 && x < p.x1 + 5 && z > p.z0 - 5 && z < p.z1 + 5);
+  R.plateAt = (x, z) => { const p = byPlate(x, z); return p && (inPoly(p.foot, x, z) || inPoly(p.deck, x, z)) ? p : null; };
+  const plateBlocks = (x, z, r) => {
+    const p = byPlate(x, z); if (!p) return false;
+    const at = [[x, z], [x - r, z], [x + r, z], [x, z - r], [x, z + r]], on = (q) => ([a, b]) => inPoly(q, a, b);      // her middle and four sides: she slides along the walls beside the stairs instead of catching on a round corner
+    return (at.some(on(p.foot)) && !at.every(on(p.deck))) || (p.holes || []).some((h) => at.some(on(h)));
+  };
+  /** What the camera must stay above: the ground, or the rock of a plate. */
+  R.camFloor = (x, z) => { const p = R.plateAt(x, z); return p ? p.top(x, z, R.groundHeight(x, z)) : R.groundHeight(x, z); };
   R.onBridge = (x, z) => openBridges().some((b) => Math.abs(z - b.z) < 1.45 * R.BRIDGE_WIDE && Math.abs(x - b.x) < R.BRIDGE_LEN / 2 + 0.9);
   R.walkHeight = (x, z) => {
+    const pl = R.plateAt(x, z); if (pl) return pl.top(x, z, R.groundHeight(x, z));
     for (const b of openBridges()) {
       const dx = x - b.x;
       if (Math.abs(z - b.z) < 1.45 * R.BRIDGE_WIDE && Math.abs(dx) < R.BRIDGE_LEN / 2 + 0.9) {
@@ -194,11 +212,14 @@ export function makeRegion(cfg) {
     // a band beside the deck is blocked, so the hero stays on the planks and cannot step off sideways onto the low bank or the water.
     for (const b of openBridges()) { const dz = Math.abs(z - b.z); if (dz > 1.0 * R.BRIDGE_WIDE && dz < 2.8 * R.BRIDGE_WIDE && Math.abs(x - b.x) < R.BRIDGE_LEN / 2 - 0.2) return false; }
     for (const s of R.solidsNear(x, z)) if (Math.hypot(x - s.x, z - s.z) < s.r + r) return false;
-    return true;
+    return !plateBlocks(x, z, r);
   };
   R.canStep = (ax, az, bx, bz, r = 0.38) => {
     if (!R.walkable(bx, bz, r)) return false;
     const d = Math.hypot(bx - ax, bz - az) || 1e-6;
+    // (22/12) round a plate a long step (the grid of core/nav.js: 1 m) is tried in quarters, as the hero walks it: the hill below the lighthouse
+    // is steep in the middle of some cells, and the way found over it stopped her half way up. Only there: over the whole map every search took four times as long.
+    if (d > 0.7 && nearPlate(bx, bz)) { for (let k = 0; k < 4; k++) { const q = k / 4, w = (k + 1) / 4; if (!R.canStep(ax + (bx - ax) * q, az + (bz - az) * q, ax + (bx - ax) * w, az + (bz - az) * w, r)) return false; } return true; }
     return (R.walkHeight(bx, bz) - R.walkHeight(ax, az)) / d < 1.15 || R.onBridge(bx, bz);
   };
   return R;

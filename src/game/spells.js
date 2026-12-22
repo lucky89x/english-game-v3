@@ -160,7 +160,7 @@ export class Spells {
   // ---------------------------------------------------------------- building blocks (each effect: update(f) -> false when done)
   add(o, update) { if (o) this.root.add(o); this.fx.push({ o, update, t: 0, dt: 0, scope: this.scope }); }
   later(sec, fn) { this.add(null, (f) => (f.t >= sec ? (fn(), false) : true)); }
-  y(x, z) { return L.groundHeight(x, z); }
+  y(x, z) { return L.REGIONS[L.NAME].camFloor(x, z); }      // the ground, or the top of the lighthouse rock: a mark drawn at the hill under it could not be seen
   /** Plays an object built from the vfx materials for `life` seconds: their clocks run, step(k, f) shapes it (k = 0..1 of the life). */
   play(o, mats, life, step) {
     o.traverse((c) => { if (c.isMesh) { c.frustumCulled = false; if (!c.renderOrder) c.renderOrder = 9; } });

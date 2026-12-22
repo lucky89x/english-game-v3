@@ -50,6 +50,7 @@
   #dialog .why .wds { display:flex; flex-wrap:wrap; gap:4px; } #dialog .why .wd { font:13px system-ui, sans-serif; border:1px solid #b9d6f2; border-radius:8px; background:#fff; padding:2px 7px; cursor:pointer; color:#23415e; text-align:left; }
   #dialog .why .wd.unit { background:#fff4cc; border-color:#e0b84a; } #dialog .why .wd.name { opacity:.75; } #dialog .why .pat { margin:2px 0; }
   #dialog .why button[data-say]:not(.wd) { font:12px system-ui; border-radius:7px; border:1px solid #7aa6d8; background:#fff; cursor:pointer; }
+  body.spying :is(#hud, #clue, #mapbox, #prompt, #gear, #jbtn, #xbar, #hotbar, #swimbar, #saybar, #adminbtn) { visibility:hidden; } body.spying #touch { opacity:.35; }
   body.inroom #shopwin, body.inroom #music, body.inroom #journal { background:transparent; justify-content:flex-end; }
   body.inroom #shopwin .room, body.inroom #music .room, body.inroom #journal .book { width:min(640px, 60vw); margin-right:12px; }
   #dialog .tools { position:absolute; right:12px; top:8px; display:flex; gap:6px; }

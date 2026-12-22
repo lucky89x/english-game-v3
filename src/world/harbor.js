@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import * as L from '../core/layout.js';
 import { PIERS, HARBOR } from '../core/regions/harbor.js';
+import { ISLET, stairLine } from '../core/regions/islet.js';
+import { inPoly, polyDist } from '../core/regionkit.js';
 import { waterMaterial, bake, label } from './common.js';
 import { hangSign } from './village.js';
 import { campStall } from './stall.js';
@@ -24,16 +26,58 @@ const tint = (m, f) => m.traverse((c) => { if (c.isMesh) f(c); });
 /** Lighthouse on its rocky islet (29/11: Tripo D1, before that a Blender tower) with the turning beam kept from the code version (the lamp sits near the top of the tower). */
 async function lighthouse(add, loadModel, shadowed) {
   const { x, z } = HARBOR.lighthouse, y = L.groundHeight(x, z) - 0.2, g = new THREE.Group();
-  let m = null, top = 12.2 * 1.6; try { m = shadowed(await loadModel('lighthouse_isle_v01')); m.scale.setScalar(1.125); top = 14.3; } catch { try { m = shadowed(await loadModel('harbor_lighthouse_v01')); m.scale.setScalar(1.6); } catch { /* the beam alone */ } }      // the islet model is 16 m tall: 18 m in the harbor, lamp at ~80 % of it
+  let m = null, top = 12.2 * 1.6, ax = 0, az = 0; try { m = shadowed(await loadModel('lighthouse_isle_v01')); m.scale.setScalar(1.125); top = 14.8; ax = 0.75; az = -0.5; } catch { try { m = shadowed(await loadModel('harbor_lighthouse_v01')); m.scale.setScalar(1.6); } catch { /* the beam alone */ } }      // the islet model is 16 m tall: 18 m in the harbor, lamp at ~80 % of it; (22/12) ax, az: the middle of its lamp room, so the beam leaves through the glass
   if (m) { m.position.set(x, y, z); g.add(m); }
   const lampY = y + top;
-  const lamp = mesh(g, new THREE.SphereGeometry(0.01, 4, 3), M(0xfff2b0, 0.3, { emissive: 0xffd060, emissiveIntensity: 2.4 }), x, lampY, z);
-  const pivot = new THREE.Group(); pivot.position.set(x, lampY, z); g.add(pivot);
+  const lx = x + ax, lz = z + az, lamp = mesh(g, new THREE.SphereGeometry(0.01, 4, 3), M(0xfff2b0, 0.3, { emissive: 0xffd060, emissiveIntensity: 2.4 }), lx, lampY, lz);
+  const pivot = new THREE.Group(); pivot.position.set(lx, lampY, lz); g.add(pivot);
   const geo = new THREE.ConeGeometry(5, 50, 20, 1, true); geo.translate(0, -25, 0); geo.rotateZ(Math.PI / 2);      // apex at the lamp, opening along +x
   const beam = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }));
   beam.rotation.z = -Math.atan2(lampY - L.WATER_LEVEL, 50) - 0.02; pivot.add(beam);      // tilted so the far end lands on the water
   g.userData.update = (t) => { pivot.rotation.y = t * 0.45; lamp.material.emissiveIntensity = 2.2 + Math.sin(t * 3) * 0.3; };
   add(g);
+}
+/** (22/12, turn 137) What the lighthouse rock needed to be climbed and to stand on its hill: two more steps from the sand to the red stairs
+ *  (the model's lowest tread hangs 60 cm up), a few planks from the boardwalk to them, boulders packed under the overhanging north and east
+ *  side (the model's flat underside floated up to 4 m above the slope), and the telescope on the grass top. One baked mesh. */
+function islet(add) {
+  const g = new THREE.Group(), rnd = L.mulberry32(22127), gh = (x, z) => L.groundHeight(x, z), wood = [M(0xb5522c), M(0xa84a28)], v = new THREE.Vector3();
+  for (let k = 0; k < 2; k++) {      // the stairs go on down to the sand, each step a little wider
+    const x = 32.36 - k * 0.09, z = -32.36 + k * 0.36, top = stairLine(x, z).y + 0.02, s = mesh(g, new THREE.BoxGeometry(1.95 + k * 0.22, 0.5, 0.44), wood[k % 2], x, top - 0.25, z); s.rotation.y = -0.245;
+  }
+  const way = [[26.4, -33.9], [27.4, -32.8], [28.8, -31.9], [30.4, -31.3], [31.7, -31.0]], plank = [M(0x9a6b3e), M(0x8a5d34)]; let left = 0, n = 0;
+  for (let i = 1; i < way.length; i++) {
+    const [ax, az] = way[i - 1], [bx, bz] = way[i], len = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bx - ax, bz - az);
+    for (let rise = 0; left < len; left += 0.62 / Math.hypot(1, rise)) { const x = ax + (bx - ax) * left / len, z = az + (bz - az) * left / len, e = 0.3; rise = (gh(x + Math.sin(yaw) * e, z + Math.cos(yaw) * e) - gh(x - Math.sin(yaw) * e, z - Math.cos(yaw) * e)) / (2 * e); const p = mesh(g, new THREE.BoxGeometry(1.5 + rnd() * 0.2, 0.08, 0.34), plank[n++ % 2], x, gh(x, z) + 0.05, z); p.rotation.order = 'YXZ'; p.rotation.y = yaw + (rnd() - 0.5) * 0.12; p.rotation.x = -Math.atan(rise); }
+    left -= len;
+  }
+  // the boulders: warm stone on the sunny east side, blue-grey on the others, as the model has them; big ones with a few small ones at their feet
+  const warm = [M(0xb9a693, 0.95), M(0xa89a8c, 0.95), M(0x9a9088, 0.95)], cold = [M(0x77757a, 0.95), M(0x686b76, 0.95), M(0x858083, 0.95)], cx = 34.3, cz = -40.8, w = new THREE.Vector3();
+  const boulder = (x, y, z, r, tall) => {
+    const geo = new THREE.IcosahedronGeometry(1, r > 0.7 ? 2 : 1), p = geo.attributes.position, sx = rnd() * 9, turn = rnd() * 6.28, list = x > 37.5 - rnd() * 2 ? warm : cold;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 0.88 + 0.13 * Math.sin(v.x * 2.6 + sx) * Math.cos(v.y * 2.2 + v.z * 1.9 + sx) + 0.05 * Math.sin(v.y * 6 + v.x * 5 + sx); p.setXYZ(i, v.x * k * r, v.y * k * tall, v.z * k * r); }
+    geo.computeVertexNormals(); const nor = geo.attributes.normal; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); w.fromBufferAttribute(nor, i).multiplyScalar(0.7).add(v.set(v.x / r, v.y / tall, v.z / r).normalize()).normalize(); nor.setXYZ(i, w.x, w.y, w.z); }      // rounded like the rocks of the model
+    mesh(g, geo, list[Math.floor(rnd() * 3)], x, y, z).rotation.y = turn;
+  };
+  const F = ISLET.foot; let walk = 0.7;
+  for (let i = 0; i < F.length; i++) {
+    const [ax, az] = F[i], [bx, bz] = F[(i + 1) % F.length], len = Math.hypot(bx - ax, bz - az);
+    for (; walk < len; walk += 1.35 + rnd() * 0.7) {
+      const ex = ax + (bx - ax) * walk / len, ez = az + (bz - az) * walk / len, d = Math.hypot(cx - ex, cz - ez), r = 1.0 + rnd() * 0.65;
+      if (inPoly(ISLET.deck, ex, ez) || polyDist(ISLET.deck, ex, ez) < 0.6 && ez > -36) continue;      // not on the stairs
+      const at = (k) => [ex + (cx - ex) / d * k, ez + (cz - ez) / d * k], [x, z] = at(r * 0.92), low = gh(x, z), gap = 9.2 - low; if (gap < 0.45) continue;
+      const m = Math.max(1, Math.round(gap / 1.55)); for (let k = 0; k < m; k++) { const q = r * (1.05 - rnd() * 0.3), [px, pz] = at(r * (0.85 + rnd() * 0.35)); boulder(px, low + (k + 0.38 + rnd() * 0.12) * gap / m, pz, q, Math.max(0.7, gap / m * 0.72)); }
+      if (gap > 1.2 && rnd() < 0.6) { const q = 0.32 + rnd() * 0.22, [sx, sz] = at(q * 0.8); boulder(sx, gh(sx, sz) + q * 0.12, sz, q, q * 0.8); }
+    }
+    walk -= len;
+  }
+  mesh(g, new THREE.CylinderGeometry(5.4, 5.6, 5.4, 20), cold[1], cx, 6.4, cz);      // the dark heart of the rock, seen only between the boulders
+  { const [x, z] = HARBOR.lookout.glass, y = L.walkHeight(x, z), t = new THREE.Group(), brass = M(0xd9a441, 0.35), dark = M(0x4a3222), ship = HARBOR.ship; t.position.set(x, y, z); t.rotation.y = Math.atan2(ship.x - x, ship.z - z);
+    for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.5, l = mesh(t, new THREE.CylinderGeometry(0.03, 0.045, 1.02, 6), dark, Math.sin(a) * 0.17, 0.5, Math.cos(a) * 0.17); l.rotation.set(-Math.cos(a) * 0.34, 0, Math.sin(a) * 0.34, 'XYZ'); }
+    const tube = new THREE.Group(); tube.position.y = 1.1; tube.rotation.x = Math.PI / 2 + 0.1; t.add(tube);
+    mesh(tube, new THREE.CylinderGeometry(0.12, 0.1, 0.5, 12), brass, 0, 0.3, 0); mesh(tube, new THREE.CylinderGeometry(0.08, 0.075, 0.4, 12), M(0xb5452c, 0.5), 0, -0.1, 0); mesh(tube, new THREE.CylinderGeometry(0.095, 0.095, 0.06, 12), brass, 0, -0.32, 0); mesh(tube, new THREE.CylinderGeometry(0.14, 0.14, 0.07, 12), brass, 0, 0.56, 0);
+    g.add(t); }
+  add(bake(g));
 }
 /** The big Blender cargo ship at anchor off the main pier (hull lies along z, bottom 2 m under the deck line). */
 async function ship(add, loadModel, shadowed) {
@@ -188,7 +232,7 @@ export async function harborExtras(add, loadModel, shadowed) {
   }
   add(bake(still));
   await props(add, loadModel, shadowed);
-  await lighthouse(add, loadModel, shadowed); await ship(add, loadModel, shadowed);
+  await lighthouse(add, loadModel, shadowed); islet(add); await ship(add, loadModel, shadowed);
   // (06/12, turn 111) Tripo H6 shell piles and H7 rowboats pulled up on the sand, beside some of the palms
   try { const sh = await loadModel('harbor_shells_v01'), rb = await loadModel('harbor_rowboat_v02');
     palmSpots.forEach(([x, z, k]) => { if (k % 3 === 0) { const s = shadowed(sh.clone(true)), a = k * 2.3; s.position.set(x + Math.sin(a) * 1.6, L.groundHeight(x, z) + 0.02, z + Math.cos(a) * 1.6); s.rotation.y = k; add(s); }
