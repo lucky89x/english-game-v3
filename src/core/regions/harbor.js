@@ -5,6 +5,7 @@
 // café, salon). A lighthouse stands on the rocky point in the north-east.
 import { makeRegion, P, smooth, gauss } from '../regionkit.js';
 import { outerSolids } from './outer.js';
+import { ISLET, ISLET_SOLIDS } from './islet.js';
 
 /** x of the shoreline at z: the sea is east of it. */
 export const coastX = (z) => 20 + 5 * Math.sin(z * 0.06) + 3 * Math.sin(z * 0.17 + 1);
@@ -18,6 +19,7 @@ export const HARBOR = {
   salon: { x: -12, z: -24, door: [-12, -19.4] },
   market: { x: 2, z: 16 },
   lighthouse: { x: 34, z: -40 },
+  lookout: { x: 35.2, z: -35.3, glass: [35.2, -34.65] },      // (22/12) the telescope on the grass top of the lighthouse rock: E to look out over the sea (LOOKOUT below)
   ship: { x: 60, z: 14 },
   isle: { x: 22, z: 28.6 },      // the boat to Treasure Isle waits at the west end of the fishing pier (19/11)
   fishing: { x: 34, z: 28 },      // the end of the fishing pier: E to fish (19/11)
@@ -31,6 +33,23 @@ export const PLAY = {
   board: { x: -3.2, z: -1.6 }, boss: { x: -18, z: -46 },      // (29/11) out on open ground: by the lighthouse it hid behind the tower
   chests: [[2, 31], [-3, -20], [-40, -26], [16, 36], [-34, 20], [22, -38]],      // (12/12) the first two stood by the crab and pirate grounds
   spots: [[-16, 6], [-20, -9], [-20, 12], [-12, -14], [3, 13], [22, 2], [12, 36], [26, 28], [1, -26], [28, -34]],
+};
+/** (22/12, turn 137) What the child sees through the telescope beside the lighthouse: [English, Vietnamese] pages, short for grades 6-7,
+ *  longer for grades 8-9. Everything named is really there: the ship at anchor, the main pier with the boat, the rocks, the lamp. */
+export const LOOKOUT = {
+  aim: [[52, 0, 8, 46, 1], [59, 4, 13, 26, 1], [44, 0, 2, 26, 1], [34.8, 25, -40.5, 52, 0]],      // what each page looks at: x, y, z, the angle of view, seen through the glass or not
+  easy: [
+    ['You are on the lighthouse rock. Look through the telescope!', 'Con đang đứng trên mỏm đá hải đăng. Nhìn qua kính viễn vọng (telescope) nhé!'],
+    ['Can you see the big ship? It is carrying a lot of boxes.', 'Con có thấy con tàu lớn (ship) không? Nó đang chở rất nhiều thùng hàng.'],
+    ['Look at the long pier. Your boat is waiting there.', 'Nhìn cầu tàu (pier) dài kia. Thuyền của con đang đợi ở đó.'],
+    ['At night, the big lamp turns and helps the ships.', 'Ban đêm, ngọn đèn lớn (lamp) quay và giúp các con tàu. Từ mới: telescope · pier · lamp.'],
+  ],
+  hard: [
+    ['From this rock you can see the whole harbour. Look through the telescope!', 'Từ mỏm đá này con nhìn thấy cả bến cảng. Nhìn qua kính viễn vọng (telescope) nhé!'],
+    ['The big ship cannot come closer because the water near the beach is not deep enough.', 'Con tàu lớn không vào gần hơn được, vì nước gần bãi biển không đủ sâu (deep enough).'],
+    ['If you walk to the end of the long pier, you will find the boat that goes back to the village.', 'Nếu đi tới cuối cầu tàu (pier) dài, con sẽ thấy chiếc thuyền chở về làng.'],
+    ['When it gets dark, the big lamp turns round and round, so the ships do not hit the rocks.', 'Khi trời tối, ngọn đèn lớn (lamp) quay tròn, nhờ vậy tàu không đâm vào đá. Từ mới: telescope · pier · lamp.'],
+  ],
 };
 const onPier = (x, z) => PIERS.some((p) => Math.abs(z - p.z) < p.half && x > p.x0 - 2 && x < p.x1 + 1);
 
@@ -79,11 +98,12 @@ export default makeRegion({
        // (30/11) "more houses and roads": a fishermen's lane west of the square and a lane past the salon
   thinTrees: 0.45, thinOuter: 0.3,      // (30/11) "too many trees" on a harbour island
   lateClear: (x, z) => onPier(x, z) || x > coastX(z) - 7 || Math.hypot(x + 7.5, z - 9.5) < 3.6,              // no trees on the piers or the sand
+  plates: [ISLET],
   lateSolids: outerSolids('harbor'),      // (24/11) the new cottages round the outer ring
   keepClear: [{ x: -12, z: 2, r: 10 }, { x: -30, z: -8, r: 7 }, { x: -30, z: 14, r: 7 }, { x: -12, z: -24, r: 7 }, { x: 2, z: 16, r: 6 }, { x: 34, z: -40, r: 6 }, { x: 5, z: -9, r: 9 }, { x: 14, z: 40, r: 9 }],
   solids: [
     { x: -30, z: -8, r: 4.6 }, { x: -30, z: 14, r: 4.6 }, { x: -12, z: -24, r: 4.6 },      // the three shops
-    { x: 34, z: -40, r: 3.6 },                                            // lighthouse tower: (29/11) the foot of the new tower, so its stairs can be climbed
+    ...ISLET_SOLIDS,                                                      // the lighthouse: (22/12) its stairs are climbed for real, see islet.js
     { x: 0, z: -8.5, r: 3.4 }, { x: 6.5, z: -8.5, r: 3.4 }, { x: 12, z: -8.5, r: 2.4 },      // container yard
     { x: 14.5, z: -15, r: 2.6 }, { x: 14.5, z: -5, r: 2.6 },              // quay crane legs
     { x: -1, z: 18, r: 1.6 }, { x: 5, z: 18, r: 1.6 },                    // fish market stalls

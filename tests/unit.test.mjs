@@ -666,6 +666,39 @@ test('harbor: monsters, boss, hunt board, chests and word bubbles all stand on g
     assert.ok(Math.hypot(H.PLAY.boss.x - 34, H.PLAY.boss.z + 40) > 5, 'the boss stands clear of the lighthouse');
   } finally { L.setRegion('forest'); }
 });
+// (22/12, turn 137, HOME-7) the parent: the last stairs up to the lighthouse could not be climbed, the hero walked into the rock and vanished
+test('harbor: the lighthouse stairs are climbed onto the grass top, the rock is entered from no side, the old places stay reachable', async () => {
+  const H = await import('../src/core/regions/harbor.js'), { ISLET, stairLine } = await import('../src/core/regions/islet.js'), { inPoly } = await import('../src/core/regionkit.js'), R = L.REGIONS.harbor;
+  L.setRegion('harbor');
+  try {
+    const way = findPath(40, 2, 32.5, -35.5); assert.ok(way, 'a way from the pier up the stairs');
+    assert.ok(way.some((p) => p.x === 32.5 && p.z === -33.5), 'over the treads'); assert.ok(L.walkHeight(32.5, -35.5) > 10.8, 'onto the top');
+    for (const [x, z, what] of [[H.HARBOR.lookout.x, H.HARBOR.lookout.z, 'the telescope'], [39.5, -40.5, 'the east side'], [29.5, -35.5, 'in front of the house'], [28, -35, 'the landmark spot'], [28, -34, 'the word bubble'], [30, -34, 'the foot of the rock'], [22, -38, 'the chest'], [H.PLAY.boss.x, H.PLAY.boss.z, 'the cove']]) assert.ok(findPath(40, 2, x, z), what);
+    // the hero's own small steps, straight up from the sand with one key: never blocked, never a jump, feet on the treads (model: 9.39 at the lowest, 10.98 at the top)
+    let z = -30, last = L.walkHeight(32.6, z); while (z > -35.6) { assert.ok(L.canStep(32.6, z, 32.6, z - 0.05), 'step at ' + z.toFixed(2)); z -= 0.05; const h = L.walkHeight(32.6, z); assert.ok(Math.abs(h - last) < 0.06, 'no jump at ' + z.toFixed(2)); last = h; }
+    assert.ok(Math.abs(L.walkHeight(32.5, -32.75) - 9.39) < 0.12 && Math.abs(L.walkHeight(32.8, -34.85) - 10.98) < 0.12); assert.ok(stairLine(32.6, -34).off === 0);
+    // the hero's walk as game/actors.js does it (a step, or its x part, or its z part): the automatic way up is really walked, at 60 and at 10 frames a second, and W held from the sand slides into the stairs
+    const step = (h, mx, mz, s) => { for (const [a, b] of [[mx * s, mz * s], [mx * s, 0], [0, mz * s]]) if ((Math.abs(a) > 1e-6 || Math.abs(b) > 1e-6) && L.canStep(h.x, h.z, h.x + a, h.z + b)) { h.x += a; h.z += b; return true; } return false; };
+    for (const dt of [1 / 60, 0.1]) for (const [ax, az, bx, bz] of [[40, 2, 35.2, -35.5], [24.5, -29.5, 39.5, -40.5], [38, -31.5, 29.5, -35.5], [39.5, -40.5, 40, 2]]) {
+      const h = { x: ax, z: az }; for (const t of findPath(ax, az, bx, bz)) for (let i = 0; Math.hypot(t.x - h.x, t.z - h.z) >= 0.45; i++) { const d = Math.hypot(t.x - h.x, t.z - h.z); assert.ok(i < 400 && step(h, (t.x - h.x) / d, (t.z - h.z) / d, 6.3 * dt), `stuck at ${h.x.toFixed(2)}, ${h.z.toFixed(2)} on the way to ${bx}, ${bz}`); }
+    }
+    for (let ax = 30.6; ax < 34.8; ax += 0.4) for (const tx of [32.3, 32.7, 33.1]) { const h = { x: ax, z: -30.6 }, d = Math.hypot(tx - ax, 2.4); for (let i = 0; i < 1500 && h.z > -35.2; i++) assert.ok(step(h, (tx - ax) / d, -2.4 / d, 0.1), `W from ${ax.toFixed(1)} to ${tx}: caught at ${h.x.toFixed(2)}, ${h.z.toFixed(2)}`); assert.ok(L.walkHeight(h.x, h.z) > 10.7); }
+    // from every side: walking straight at the tower one never gets under the grass top; the stairs are the only way up
+    for (let k = 0; k < 120; k++) {
+      const a = k / 120 * Math.PI * 2; let x = 34.5 + Math.sin(a) * 13, q = -40.5 + Math.cos(a) * 13, up = false;
+      for (let i = 0; i < 260; i++) { const nx = x - Math.sin(a) * 0.05, nz = q - Math.cos(a) * 0.05; if (!L.canStep(x, q, nx, nz)) break; x = nx; q = nz; if (inPoly(ISLET.foot, x, q)) { up = true; assert.ok(L.walkHeight(x, q) > 9.2, `inside the rock at ${x.toFixed(1)}, ${q.toFixed(1)}`); } }
+      assert.ok(!up || Math.abs(Math.atan2(Math.sin(a), Math.cos(a)) + 0.2) < 0.25, 'on the rock only by the stairs, angle ' + a.toFixed(2)); assert.ok(Math.hypot(x - 34.75, q + 40.5) > 3.3, 'not in the tower');
+    }
+    for (let x = 25; x < 43; x += 0.25) for (let q = -49; q < -31; q += 0.25) if (inPoly(ISLET.foot, x, q)) { assert.ok(L.walkHeight(x, q) >= 9, 'what stands over the rock (a pet) stands on it'); if (L.walkable(x, q)) assert.ok(inPoly(ISLET.deck, x, q)); }
+  } finally { L.setRegion('forest'); }
+  // nothing else moved: the seeded trees and rocks of the harbour, and the ground of the regions without a plate
+  const sum = (list) => Math.round(list.reduce((a, t, i) => a + (t.x * 7 + t.z * 13 + t.rot) * (i % 5 + 1), 0) * 100) / 100;
+  assert.deepEqual([R.TREES.length, sum(R.TREES), R.ROCKS.length, sum(R.ROCKS)], [47,-72783.35,24,-20185.11]);
+  for (const [id, g] of Object.entries(L.REGIONS)) { assert.equal(g.PLATES.length, id === 'harbor' ? 1 : 0, id); if (id !== 'harbor') { assert.equal(g.camFloor(3, 5), g.groundHeight(3, 5)); for (let x = -60; x <= 60; x += 7) for (let z = -60; z <= 60; z += 7) if (!g.onBridge(x, z) && !g.STONES.some((s) => Math.hypot(x - s.x, z - s.z) < s.r)) assert.equal(g.walkHeight(x, z), g.groundHeight(x, z), id); } }
+  for (const k of ['easy', 'hard']) assert.ok(H.LOOKOUT[k].length === 4 && H.LOOKOUT[k].every(([en, vi]) => en.length > 20 && vi.length > 20), k);
+  assert.equal(H.LOOKOUT.aim.length, 4, 'one view for each page');
+  assert.ok(H.LOOKOUT.hard.join().length > H.LOOKOUT.easy.join().length + 60, 'the longer version for grades 8-9');
+});
 test('Map 2 (harbor, levels 5-10): own hunt board, Captain Octopus wakes at level 9, kills count for the right board only', async () => {
   const R = await import('../src/core/rules.js'), p = S.newProfile('An', 8);
   const h = R.hunt(p, 'harbor'); assert.ok(p.hunt3 && h === p.hunt3); assert.notEqual(h, R.hunt(p, 'forest'));
