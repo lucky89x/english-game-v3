@@ -100,3 +100,10 @@ Mỗi mục là nguyên văn một dòng của mục Cấu trúc trong CLAUDE.md
 - **Camels**: `makeTown`/`townMaker` (sinh thị trấn chắc chắn giải được, `solve`), `walk` (lạc đà đi theo biển), `fits/halfFits`, `runTown`, `points`, `blame`/`why` (tìm tấm biển gây lỗi), `SILLY` (cảnh đùa).
 - Nối vào game: `core/landgames.js PRIZES` (điểm nhận quà lấy từ đây, đừng ghi cứng trong trò), `rules.js ITEMS`, `house.js GAME_PRIZES`, `homespots.js` (`FOOT`, hàng quà thứ hai), chủ trò `g_crane`, `g_torch` (`game/minigames.js STARTS`), `g_camels` (`core/regions/lands.js LAND_GAMES`), `main.js` bảng `own`. Mô hình quà: `tools/lands/build_prizes_234.py`.
 - Công cụ: `tests/board_look.mjs` mở MỘT bàn chơi trong ~2 giây, không cần cả game (`node tests/board_look.mjs <file ui> <hàm> <lớp> <seed> <giây> <ảnh.png>`, hoặc nhập `openBoard`); nhóm quick `three` (đi tới ba chủ trò, bấm E, mở bàn lớp 6 và 8, kiểm quà; `SHOTS=<thư mục>`).
+
+## Hình vẽ của các bàn chơi (lượt 140, 22/12)
+- `src/ui/art/kit.js`: bộ hình dùng chung (đọc chú thích đầu file): bảng màu, `layer` (nền vẽ một lần rồi chép), `sky/hills/tree`, `speech`, `button`, `item` (đồ vật), `person/face/animal`, `Fx` (hạt), thẻ cuối trò. Xem tất cả: `tests/art_sheet.mjs`.
+- Mỗi bàn một file cảnh, trò chỉ giữ trạng thái và gọi hàm vẽ: `market.js` (Bazaar, Rune), `sky.js` (Slide, Balloon), `works.js`, `works_robot.js` (Mine, Robot), `rescue.js`, `story.js` + `story_pictures.js` (Dream), `shroom.js`, `fairy.js`, `classic.js` (Blocks, Candy), `range.js` (Archery), `cave.js` (Word Chest), `pier.js` (Fishing), `boutique.js`, `cafe_room.js`, `salon_room.js`, `shops.js`.
+- `g.theme` = tên vùng, `main.js` đặt trước khung hình đầu cho candy (sky, dream), blocks (ruins), sling (mountain, volcano).
+- Công cụ: `node tests/boards_look.mjs <thư mục> [id,…]` chụp ba ảnh của mỗi bàn (id ghi ở đầu file).
+- Chưa vẽ lại (đã đẹp sẵn): bốn trò đèn lồng `ui/lantern/`, Crane, Torch, Camels, đua xe 3D.

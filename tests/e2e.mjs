@@ -87,8 +87,11 @@ check((await page.textContent('#clue .en')).includes('I need') && await ev(() =>
 for (let n = 0; n < 5; n++) {
   const i = await ev(() => { const c = __eq.story.customer; return c ? c.options.findIndex((o) => o.id === c.target.id) : -1; });
   if (i < 0) break;
+  const was = await ev(() => __eq.story.customer.index);
   await ev((i) => { const [x, z] = __eq.MARKET_JARS[i]; __eq.teleport(x + 1.0, z); }, i); await wait(450);
-  await page.keyboard.press('KeyE'); await wait(350);
+  // (22/12, turn 140) a busy machine draws one frame a second or less: wait for the prompt, then for the next traveller, not for a number of milliseconds
+  await page.waitForFunction(() => !document.querySelector('#prompt').classList.contains('hidden'), null, { timeout: 60000 }).catch(() => {});
+  await page.keyboard.press('KeyE'); await page.waitForFunction((k) => !__eq.story.customer || __eq.story.customer.index !== k, was, { timeout: 60000 }).catch(() => {}); await wait(350);
 }
 check(await ev(() => !__eq.story.market && __eq.story.step === 'tom_bridge' && Object.keys(__eq.profile.words).length === 5), 'Five travellers served; words stored for review');
 for (let k = 0; k < 4 && await page.isVisible('#dialog'); k++) { await page.keyboard.press('KeyE'); await wait(200); }
