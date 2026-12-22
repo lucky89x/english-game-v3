@@ -393,3 +393,18 @@ export function prizeGap(id, score, owned, vi) {
   const p = PRIZES[id]; if (!p || owned || !vi || score >= p.score) return '';
   return `Đạt ${p.score}${p.of ? '/' + p.of : ''} để nhận ${vi} cho nhà: con còn thiếu ${p.score - score} điểm.`;
 }
+
+// ---------------------------------------------------------------- (22/12, turn 138) the guest game of the week
+// Three of the four newest games stand in lands of level 45 and more, so the children would wait weeks to meet them. Every week one of the
+// four visits the village square with its own host: same game, same fee and questions; the prize for the home is still won only in its land.
+export const GUESTS = ['shroom', 'rescue', 'fairygames', 'dream'], GUEST_AT = [-4, 17];
+export const GUEST_LAND = { shroom: 'forest', rescue: 'volcano', fairygames: 'fairy', dream: 'dream' };
+/** The number of a week on the computer's own calendar; a new one starts on Monday (day 0 of the count was a Thursday). */
+export const weekNo = (d = new Date()) => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5 + 3) / 7);
+export const guestOf = (week = weekNo()) => GUESTS[((week % GUESTS.length) + GUESTS.length) % GUESTS.length];
+/** What the result of a guest game says about the prize ('' when it is already in the home). vi: the prize, land: a row of world.js MAPS. */
+export function guestNote(id, score, owned, vi, land) {
+  if (owned || !vi || !land) return '';
+  const at = `${land.vi.split(' · ').pop()} (từ cấp ${land.lv[0]})`;
+  return wonPrize(id, score) ? `Giỏi quá, con đã đủ điểm! Tới ${at} chơi lại như thế là nhận được ${vi} cho nhà.` : `Đây là trò khách. Quà ${vi} nhận ở ${at}: cần ${PRIZES[id].score}/${PRIZES[id].of} điểm, con được ${score}.`;
+}

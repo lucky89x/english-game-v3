@@ -13,7 +13,7 @@ import { natureLight } from './world/naturefx.js';
 import { Player, OrbitCamera, Npc, Pip, Crystals } from './game/actors.js';
 import { ForestQuest, landmark } from './game/quest.js';
 import { VillageStory } from './game/village.js';
-import { MiniGames, STARS, STARTS } from './game/minigames.js';
+import { MiniGames, STARS, STARTS, GUEST } from './game/minigames.js';
 import { AdminPanel } from './ui/admin.js';
 import { MusicRoom } from './ui/music.js';
 import { Journal } from './ui/journal.js';
@@ -316,7 +316,7 @@ let saveWarned = false;
 function save() { if (!profile) return; store.last = profile.id; profile.region = L.NAME; try { Save.persist(store); saveWarned = false; } catch (e) { console.warn('save failed', e); if (!saveWarned) { saveWarned = true; ui.toast('⚠ Chưa lưu được tiến độ (bộ nhớ trình duyệt đầy hoặc bị chặn). Báo bố mẹ nhé!'); } } }
 addEventListener('beforeunload', () => { if (started && !(tailor && tailor.open)) save(); });
 // (02/12, review step 4.1) the last key, click or mouse move: time without any is not counted as play (core/playtime.js)
-let inputAt = performance.now(), timeSaveT = 0, fairSaid = false, voiceSaid = false;
+let inputAt = performance.now(), timeSaveT = 0, fairSaid = false, voiceSaid = false, guestT = 0;
 try { voiceSaid = localStorage.getItem('eq-voice-told') === '1'; } catch { /* private window */ }
 for (const ev of ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart']) addEventListener(ev, () => { inputAt = performance.now(); }, { passive: true, capture: true });
 
@@ -2239,8 +2239,8 @@ async function boot() {
     if (g.onResult) return g.onResult(res);
     const best = mini.data.best, record = best[res.id] === undefined || res.score > best[res.id]; if (record) best[res.id] = res.score;
     if (g.learn && res.asked) Save.recordGame(profile, g.learn === 'listening' && !voiceOn() ? 'reading' : g.learn, res.right, res.asked);      // (22/12, turn 137) the answers of a language game are in the parent's week; still no EXP and no gold
-    let prize = ''; if (LandGames.wonPrize(res.id, res.score)) { const id = LandGames.PRIZES[res.id].item, h = profile.home || (profile.home = { items: [] }); if (ITEMS[id] && !h.items.includes(id)) { h.items.push(id); prize = `🎁 Giải thưởng: ${ITEMS[id].en} (${ITEMS[id].vi}) đã được đặt trong nhà của con, +${HomePlay.PRIZE_POINTS} Ấm cúng!`; sfx('fanfare'); } }      // (27/11, turn 68) a land's own game pays with a thing for the home
-    const won = LandGames.PRIZES[res.id] && ITEMS[LandGames.PRIZES[res.id].item], gap = won ? LandGames.prizeGap(res.id, res.score, ((profile.home && profile.home.items) || []).includes(LandGames.PRIZES[res.id].item), won.vi) : '';      // (22/12, turn 137) how many points were missing for the prize
+    let prize = ''; if (!g.guest && LandGames.wonPrize(res.id, res.score)) { const id = LandGames.PRIZES[res.id].item, h = profile.home || (profile.home = { items: [] }); if (ITEMS[id] && !h.items.includes(id)) { h.items.push(id); prize = `🎁 Giải thưởng: ${ITEMS[id].en} (${ITEMS[id].vi}) đã được đặt trong nhà của con, +${HomePlay.PRIZE_POINTS} Ấm cúng!`; sfx('fanfare'); } }      // (27/11, turn 68) a land's own game pays with a thing for the home
+    const won = LandGames.PRIZES[res.id] && ITEMS[LandGames.PRIZES[res.id].item], owned = won && ((profile.home && profile.home.items) || []).includes(LandGames.PRIZES[res.id].item), gap = !won ? '' : g.guest ? LandGames.guestNote(res.id, res.score, owned, won.vi, g.guest) : LandGames.prizeGap(res.id, res.score, owned, won.vi);      // (22/12, turn 137) how many points were missing for the prize
     save(); refresh();      // (24/11) no gold and no EXP for a mini game: the child paid to enter
     track('mini'); if (['style', 'cafe', 'salon'].includes(res.id)) track('sea_game'); if (res.fish) catchFish(res.fish); if (res.unlock && res.unlock.length) gainItems(res.unlock); for (const c of res.words || []) (profile.seen || (profile.seen = {}))[c.id] = Review.today();      // words met inside the game count as seen
     ui.dialogue([{ who: 'Ngọc', en: res.text, vi: [prize, record && res.score > 0 ? 'Kỷ lục mới của con!' : '', prize ? '' : gap || payNote()].filter(Boolean).join(' ') }],
@@ -2303,8 +2303,8 @@ async function boot() {
   mini = new MiniGames({ scene, player, ui, sfx, track, gate: (who, game, go) => gameGate(who, game, go), profile: () => profile, save, onNote: refresh, board: (id, st) => {
     if (st && st.game) {      // (26/11, turn 63) the game masters of maps 4-12: a game of the arcade under the land's own name
       const who = st.host.name, k = st.game, tr = tierOf(profile.stats.level), lantern = { fireflies, vault, courier, workshop }[k];
-      const own = { bazaar: () => bazaarGame(Math.random, profile.grade), slide: () => slideGame(), mine: () => mineGame(unitCards), rune: () => runeGame(), balloon: () => balloonGame(unitCards), robot: () => robotGame(), rescue: () => rescueGame(Math.random, profile.grade), dream: () => dreamGame(Math.random, profile.grade), shroom: () => shroomGame(Math.random, profile.grade), fairygames: () => fairyGame(Math.random, profile.grade) }[k];      // (27/11, turn 68) games made for a land
-      if (own) { gameGate(who, k, () => arcade.start(own())); return; }
+      const own = { bazaar: () => bazaarGame(Math.random, profile.grade), slide: () => slideGame(), mine: () => mineGame(unitCards), rune: () => runeGame(), balloon: () => balloonGame(unitCards), robot: () => robotGame(), rescue: () => rescueGame(Math.random, profile.grade, !!st.guest), dream: () => dreamGame(Math.random, profile.grade, !!st.guest), shroom: () => shroomGame(Math.random, profile.grade, !!st.guest), fairygames: () => fairyGame(Math.random, profile.grade, !!st.guest) }[k];      // (27/11, turn 68) games made for a land
+      if (own) { const land = st.guest ? st.land : null; gameGate(who, k, () => arcade.start(Object.assign(own(), { guest: land }))); return; }      // (22/12, turn 138) guest: the land a visiting game comes from
       if (lantern) { gameGate(who, 'lantern_fair', () => arcade.start(lantern(unitCards))); return; }
       gameGate(who, k === 'race2' ? 'race' : k, async () => { let g; if (k === 'race2') { try { raceAssets = raceAssets || await loadRaceAssets(gltf); g = raceGame3d({ assets: raceAssets, cards: unitCards, tier: tr, variant: st.variant }); } catch (e) { console.warn('race3d: ' + e.message); g = raceGame(Math.random, [], tr); } } else g = ({ candy: () => candyGame(Math.random, tr), blocks: () => blocksGame(Math.random, unitCards, tr), sling: () => slingGame(Math.random, tr) })[k](); arcade.start(withTier(g, tr)); });
       return;
@@ -2346,6 +2346,8 @@ function frame() {
       voiceSaid = true; try { localStorage.setItem('eq-voice-told', '1'); } catch { /* ignore */ }
       ui.dialogue([{ who: 'Pip', en: 'I cannot find an English voice on this computer.', vi: `Máy này chưa có giọng đọc tiếng Anh nên mình không đọc to được. Con nhờ bố mẹ thêm giọng đọc: ${VOICE_STEPS} (Xem lại ở nút ⚙.)` }]);
     }
+    // (22/12, turn 138) the guest game of the week: told once a week to each child, a while after the other news; a new week brings the next guest
+    guestT += real; if (guestT > 20 && !ui.busy && !(arcade && arcade.open) && !room) { guestT = 0; if (mini) mini.newGuest(game.guestWeek); if (profile.guestSeen !== GUEST.week) { profile.guestSeen = GUEST.week; ui.toast(`🎪 Trò khách tuần này ở quảng trường Làng: ${GUEST.sign} của ${GUEST.host.name}, chơi được ngay!`); save(); } }
     if (!fairSaid && !ui.busy && TIME.value > 6) { fairSaid = true; if (fair() > 1) ui.toast('🎪 Weekend Word Fair! · Hội chợ chữ cuối tuần: hôm nay mọi việc học được EXP gấp rưỡi.'); }
   }
   hitStopGap -= real; if (hitStopT > 0) { const cut = Math.min(hitStopT, real); hitStopT -= cut; real = Math.max(1e-4, real - cut); }      // hit stop: that much time simply does not pass (on a slow machine a frame is only shortened)      // (26/11) the desktop window is minimised: nothing to draw, nothing moves

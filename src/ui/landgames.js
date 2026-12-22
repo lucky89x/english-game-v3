@@ -13,7 +13,7 @@ const text = (c, s, x, y, font, col = '#3a2008', align = 'center') => { c.font =
 /** Words wrapped to a width: the lines. */
 function wrap(c, s, font, max) { c.font = font; const out = []; let line = ''; for (const w of s.split(' ')) { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > max && line) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; }
 const inBox = (x, y, b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
-const prizeNote = (id) => (PRIZES[id].of ? `Đúng ${PRIZES[id].score}/${PRIZES[id].of} trở lên lần đầu: nhận một món đồ trang trí cho nhà.` : `Được ${PRIZES[id].score} viên trở lên lần đầu: nhận một món đồ trang trí cho nhà.`);
+const prizeNote = (id, guest) => (guest ? `Trò khách ở Làng: chơi cho vui và để luyện; quà nhận khi chơi ${PRIZES[id].where}.` : PRIZES[id].of ? `Đúng ${PRIZES[id].score}/${PRIZES[id].of} trở lên lần đầu: nhận một món đồ trang trí cho nhà.` : `Được ${PRIZES[id].score} viên trở lên lần đầu: nhận một món đồ trang trí cho nhà.`);
 
 /** A picture sign, or a table, a lake or a puddle drawn by hand (there are no such signs; a chair and a drop of water stood for them). */
 function pic(c, icon, x, y, size) {
@@ -305,9 +305,9 @@ export function robotGame(rnd = Math.random) {
 /** (22/12, turn 137) The sky of each warning (top, middle, bottom), under the id of its safe place: the picture no longer shows an
  *  erupting volcano when the warning is about snow. */
 const RESCUE_SKY = { hill: ['#3a2230', '#8a3a2a', '#4a3028'], shelter: ['#262e3c', '#4e5a6a', '#343a40'], roof: ['#37475a', '#6a7f90', '#2c4250'], table: ['#7a6a54', '#b0946a', '#54422e'], lake: ['#4a2e26', '#c0622a', '#46291c'], road: ['#55524e', '#8c8272', '#48402f'], tower: ['#234252', '#4a8a98', '#1f4854'], hut: ['#66788e', '#a4b6c8', '#4c5e74'] };
-export function rescueGame(rnd = Math.random, grade = 6) {
+export function rescueGame(rnd = Math.random, grade = 6, guest = false) {
   const ROUNDS = RESCUE_ROUNDS, TIME = grade >= 8 ? 22 : 18, order = rescueOrder(rnd);
-  const g = { title: '🚨 Rescue Run', help: 'Đọc lời cảnh báo bằng tiếng Anh rồi đưa dân làng tới chỗ AN TOÀN: bấm vào một trong ba chỗ hoặc phím 1, 2, 3 (phím R: nghe lại). Đọc tới hết câu: có câu dặn tránh xa một chỗ. ' + prizeNote('rescue'), music: 'race', learn: 'reading', tap: true,
+  const g = { title: '🚨 Rescue Run', help: 'Đọc lời cảnh báo bằng tiếng Anh rồi đưa dân làng tới chỗ AN TOÀN: bấm vào một trong ba chỗ hoặc phím 1, 2, 3 (phím R: nghe lại). Đọc tới hết câu: có câu dặn tránh xa một chỗ. ' + prizeNote('rescue', guest), music: 'race', learn: 'reading', tap: true,
     n: 0, saved: 0, left: TIME, limit: TIME, q: null, shown: null, endT: 0, over: false, walkers: [] };
   const btn = (i) => ({ x: 30 + i * 172, y: 380, w: 156, h: 132 });
   const next = () => { if (g.n >= ROUNDS) { g.over = true; return; } g.q = rescueRound(g.n, order, grade, rnd); g.left = g.limit = room(TIME, g.q.text); g.shown = null; say(g, g.q.text); };
@@ -368,9 +368,9 @@ export function rescueGame(rnd = Math.random, grade = 6) {
 }
 
 // ---------------------------------------------------------------- (20/12, turn 134) Dream Weaver (the Dream Kingdom)
-export function dreamGame(rnd = Math.random, grade = 6) {
+export function dreamGame(rnd = Math.random, grade = 6, guest = false) {
   const STEPS = 4, TOTAL = DREAM_STORIES * STEPS, stories = dreamStories(grade, rnd);
-  const g = { title: '🌙 Dream Weaver', help: 'Câu đầu của truyện đã có. Chọn câu TIẾP THEO cho truyện liền mạch (bấm vào câu hoặc phím 1, 2, 3; phím R: nghe lại). Hai câu kia nói ngược với điều vừa kể hoặc thuộc truyện khác. ' + prizeNote('dream'), music: 'lofi', learn: 'reading', tap: true,
+  const g = { title: '🌙 Dream Weaver', help: 'Câu đầu của truyện đã có. Chọn câu TIẾP THEO cho truyện liền mạch (bấm vào câu hoặc phím 1, 2, 3; phím R: nghe lại). Hai câu kia nói ngược với điều vừa kể hoặc thuộc truyện khác. ' + prizeNote('dream', guest), music: 'lofi', learn: 'reading', tap: true,
     si: 0, k: 1, right: 0, q: null, shown: null, endT: 0, over: false, pause: 0, hold: 0, held: 0 };
   const btn = (i) => ({ x: 24, y: 352 + i * 62, w: 512, h: 54 }), NEXT = { x: 180, y: 424, w: 200, h: 56 };
   const ask = () => { g.q = dreamRound(stories[g.si], g.k, grade, rnd); g.shown = null; if (g.k === 1) say(g, g.q.so[0]); };
@@ -412,16 +412,16 @@ export function dreamGame(rnd = Math.random, grade = 6) {
       const ls = wrap(c, `${i + 1}. ${g.q.options[i]}`, font, b.w - 20); ls.slice(0, 2).forEach((ln, k) => text(c, ln, b.x + 10, b.y + b.h / 2 - (ls.length > 1 ? 9 : 0) + k * 18, font, '#2a1a40', 'left'));
     }
     drawSkip(c, g, '#ffffff');
-    if (g.over && g.hold <= 0) { c.fillStyle = 'rgba(255,250,240,.98)'; rr(c, 90, 416, 380, 120, 16); c.fill(); c.strokeStyle = '#7a5aa8'; c.lineWidth = 3; c.stroke(); text(c, `🌙 ${g.right} / ${TOTAL}`, 280, 458, '800 38px sans-serif', '#4a2a78'); text(c, g.right >= PRIZES.dream.score ? 'Your story became a painting!' : 'Weave again tomorrow!', 280, 504, '700 20px sans-serif', '#4a2a78'); }
+    if (g.over && g.hold <= 0) { c.fillStyle = 'rgba(255,250,240,.98)'; rr(c, 90, 416, 380, 120, 16); c.fill(); c.strokeStyle = '#7a5aa8'; c.lineWidth = 3; c.stroke(); text(c, `🌙 ${g.right} / ${TOTAL}`, 280, 458, '800 38px sans-serif', '#4a2a78'); text(c, g.right >= PRIZES.dream.score ? (guest ? 'What a lovely story!' : 'Your story became a painting!') : 'Weave again tomorrow!', 280, 504, '700 20px sans-serif', '#4a2a78'); }
   };
   return g;
 }
 
 // ---------------------------------------------------------------- (21/12, turn 135) Mushroom Says (the Forest of Memories)
 const SHROOM_ICON = { frog: '🐸', snail: '🐌', butterfly: '🦋', ladybird: '🐞' };
-export function shroomGame(rnd = Math.random, grade = 6) {
+export function shroomGame(rnd = Math.random, grade = 6, guest = false) {
   const ROUNDS = SHROOM_ROUNDS, TIME = grade >= 8 ? 13 : 11, plan = shroomPlan(rnd);
-  const g = { title: '🍄 Mushroom Says', help: 'Nghe lệnh của cô Clover (phím R: nghe lại). Có "Mushroom says": bấm đúng cây nấm (phím 1–6). KHÔNG có "Mushroom says": đứng yên, bấm Stay still (phím 0, Space) hoặc chờ hết giờ. ' + prizeNote('shroom'), music: 'acoustic', learn: 'listening', tap: true,
+  const g = { title: '🍄 Mushroom Says', help: 'Nghe lệnh của cô Clover (phím R: nghe lại). Có "Mushroom says": bấm đúng cây nấm (phím 1–6). KHÔNG có "Mushroom says": đứng yên, bấm Stay still (phím 0, Space) hoặc chờ hết giờ. ' + prizeNote('shroom', guest), music: 'acoustic', learn: 'listening', tap: true,
     n: 0, right: 0, left: TIME, limit: TIME, q: null, shown: null, endT: 0, over: false };
   const cap = (i) => ({ x: 52 + i * 91, y: 330 });
   const hit = (i) => { const m = g.q.row[i], c = cap(i), r = m.size === 'big' ? 40 : 28; return { x: c.x - 44, y: c.y - (m.size === 'big' ? 120 : 84) - r, w: 88, h: (m.size === 'big' ? 120 : 84) + r + 26 }; };
@@ -485,9 +485,9 @@ const PHASES = [
   ['hop', '🍄 Mushroom Hop', 'Hop in the right order!', '🍄', '3) Nhảy nấm: bấm phím 1–4 (hoặc bấm vào cây nấm) theo đúng thứ tự trong lệnh.'],
   ['retell', '📜 Tell the story', 'What happened? Answer in the past!', '📜', '4) Kể lại: chọn câu đúng với chuyện con vừa làm, ở thì quá khứ đơn (phím 1–3 hoặc bấm vào câu).'],
 ];
-export function fairyGame(rnd = Math.random, grade = 6) {
+export function fairyGame(rnd = Math.random, grade = 6, guest = false) {
   const hard = grade >= 8, race = fairyRace(grade, rnd), tosses = Array.from({ length: FAIRY_TOSS }, () => fairyToss(grade, rnd)), hops = Array.from({ length: FAIRY_HOP }, () => fairyHop(grade, rnd));
-  const helpOf = (ph) => `${PHASES[ph][4]} Phím R: nghe lại. 🎁 Đạt ${PRIZES.fairygames.score}/${PRIZES.fairygames.of} lần đầu: quà cho nhà.`;
+  const helpOf = (ph) => `${PHASES[ph][4]} Phím R: nghe lại. ${guest ? '🎪 Trò khách: quà nhận ở Đảo thần tiên.' : `🎁 Đạt ${PRIZES.fairygames.score}/${PRIZES.fairygames.of} lần đầu: quà cho nhà.`}`;
   const g = { title: '🧚 Fairy Games', help: helpOf(0), music: 'chiptune', learn: 'listening', tap: true,
     ph: 0, k: 0, right: 0, rings: 0, q: null, shown: null, pause: 1.6, left: 0, limit: 1, endT: 0, over: false, got: [], aim: 0, aimV: hard ? 0.95 : 0.75, fly: null, at: -1, retell: null, did: { moves: [], first: -1 } };
   const LIMIT = { race: hard ? 11 : 9, hop: hard ? 18 : 14 }, phase = () => (PHASES[g.ph] || ['end'])[0];      // after the last stage: 'end' (reading past the list stopped the board from closing)
@@ -552,7 +552,7 @@ export function fairyGame(rnd = Math.random, grade = 6) {
     for (let i = 0; i < 18; i++) { const x = (i * 131 + t * 12) % w, y = 150 + ((i * 47) % 120), k = 0.5 + 0.5 * Math.sin(t * 3 + i); c.fillStyle = `rgba(255,255,220,${0.25 + 0.5 * k})`; c.beginPath(); c.arc(x, y, 2.2, 0, 7); c.fill(); }
     c.fillStyle = '#8fd39a'; c.fillRect(0, 250, w, h - 250);
     if (g.pause > 0 && !g.over) { const [, title, sub] = PHASES[g.ph]; rr(c, 90, 200, 380, 130, 18); c.fillStyle = 'rgba(255,250,255,.96)'; c.fill(); c.strokeStyle = '#a05ac0'; c.lineWidth = 4; c.stroke(); text(c, title, 280, 245, '800 32px sans-serif', '#5a2a80'); text(c, sub, 280, 292, '700 18px sans-serif', '#5a2a80'); return; }
-    if (g.over) { rr(c, 90, 190, 380, 140, 18); c.fillStyle = 'rgba(255,250,255,.96)'; c.fill(); text(c, `🏅 ${g.right} / ${FAIRY_TOTAL}`, 280, 240, '800 38px sans-serif', '#5a2a80'); text(c, g.right >= PRIZES.fairygames.score ? 'You won the fairy medal!' : 'Play again tomorrow!', 280, 290, '700 20px sans-serif', '#5a2a80'); return; }
+    if (g.over) { rr(c, 90, 190, 380, 140, 18); c.fillStyle = 'rgba(255,250,255,.96)'; c.fill(); text(c, `🏅 ${g.right} / ${FAIRY_TOTAL}`, 280, 240, '800 38px sans-serif', '#5a2a80'); text(c, g.right >= PRIZES.fairygames.score ? (guest ? 'You played like a champion!' : 'You won the fairy medal!') : 'Play again tomorrow!', 280, 290, '700 20px sans-serif', '#5a2a80'); return; }
     if (!g.q) return;
     const p = phase(), sh = g.shown, board = (s) => { rr(c, 20, 16, 520, 108, 14); c.fillStyle = '#fffaff'; c.fill(); c.strokeStyle = '#a05ac0'; c.lineWidth = 4; c.stroke(); text(c, '🧚 Bluebell says…', 38, 34, '800 14px sans-serif', '#7a3aa0', 'left'); drawHear(c, '#a05ac0'); const font = `800 ${s.length > 80 ? 16 : 20}px sans-serif`, ls = wrap(c, s, font, 490); ls.forEach((ln, i) => text(c, ln, 280, 84 + i * 22 - (ls.length - 1) * 11, font, '#2a1040')); };
     // a dot for each move of the order: full when done, a red cross for the wrong one

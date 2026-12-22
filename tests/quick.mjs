@@ -192,6 +192,25 @@ await run('arcade', async () => {        // (24/11) a mini game costs gold, asks
   check(await ev(() => !__eq.wild.bosses.some((b) => b.def.flag === 'boss2' && b.g.visible)), 'The Ancient Golem belongs to the forest, not the village');
 });
 
+await run('guest', async () => {        // (22/12, turn 138) the guest game of the week in the village square: a real E, all four weeks, no prize here
+  await ev(() => { const p = __eq.profile; p.region = 'village'; p.stats.gold = 900; p.stats.level = 4; p.home = { items: [] }; __eq.dayNight.force = 13; }); await closeDialogs();
+  const G = await import('../src/core/landgames.js'), week = G.weekNo(), seen = new Set();
+  await page.waitForFunction((w) => __eq.profile.guestSeen === w, week, { timeout: 240000 }).catch(() => {}); check(await ev((w) => __eq.profile.guestSeen === w, week), 'The child is told once about the guest of this week');
+  for (let k = 1; k <= 4; k++) {
+    const id = G.guestOf(week + k); await ev(async (w) => { __eq.guestWeek = w; await __eq.mini.newGuest(w); __eq.teleport(-3.2, 18.6); __eq.cam.yaw = __eq.cam.tYaw = Math.atan2(1.5, 1.4); }, week + k);
+    await page.waitForFunction((n) => __eq.mini.hosts.filter((h) => h.s.id === 'guest').length === 1 && !document.getElementById('prompt').classList.contains('hidden') && document.getElementById('prompt').textContent.includes('Trò khách tuần này'), null, { timeout: 120000 }).catch(() => {}); await wait(900);
+    const st = await ev(() => { const h = __eq.mini.hosts.filter((x) => x.s.id === 'guest'); let n = 0, on = true; for (const x of h) { x.root.traverse((o) => { if (o.isMesh) n += 1; }); for (let o = x.root; o; o = o.parent) { on = on && o.visible; if (!o.parent && o !== __eq.scene) on = false; } } return { hosts: h.length, n, on, name: h[0] && h[0].s.host.name, prompt: document.getElementById('prompt').textContent, home: __eq.mini.hosts.length }; });
+    check(st.hosts === 1 && st.n > 0 && st.on && st.prompt.includes(`(${st.name})`), `Week +${k}: ${id}, its host stands in the square alone [${st.prompt}]`); seen.add(st.name); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/guest_${id}.png` });
+    await page.keyboard.press('KeyE'); await wait(500); await answerGate(); await page.waitForFunction(() => __eq.arcade.open, null, { timeout: 120000 }); await wait(400);
+    const open = await ev(() => ({ help: document.getElementById('archelp').textContent, guest: __eq.arcade.game.guest && __eq.arcade.game.guest.id })); check(open.guest === G.GUEST_LAND[id] && open.help.includes('Trò khách'), `The board says the prize is won in the ${open.guest} land`);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/board_${id}.png` });
+    const pz = G.PRIZES[id], score = k % 2 ? pz.score : pz.score - 1; await ev(([id, score]) => { const g = __eq.arcade.game; __eq.arcade.close({ id, score, text: `${g.title}: ${score} points!` }); }, [id, score]); await wait(600);
+    const vi = await page.textContent('#dialog'); check(vi.includes('từ cấp') && vi.includes(k % 2 ? 'đã đủ điểm' : 'Đây là trò khách') && !(await ev((it) => __eq.profile.home.items.includes(it), pz.item)), `${id}: no prize in the village, the child hears where to win it [${vi.slice(0, 170)}]`);
+    if (process.env.SHOTS && k < 3) await page.screenshot({ path: `${process.env.SHOTS}/end_${id}.png` }); await closeDialogs();
+  }
+  check(seen.size === 4, 'Four weeks, four hosts: ' + [...seen].join(', ')); await ev(async (w) => { delete __eq.guestWeek; await __eq.mini.newGuest(w); }, week);
+});
+
 await run('map2', async () => {        // the forest (Map 3, levels 10-20, 24/11): its monsters, board, chests, bubbles, the Queen and the Golem
   await ev(() => { const p = __eq.profile; p.flags.forest_open = true; delete p.flags.boss2; p.stats.level = 12; p.stats.hp = 9999; __eq.enterRegion('forest'); });
   await page.waitForFunction(() => __eq.region === 'forest' && __eq.started, null, { timeout: 480000 });

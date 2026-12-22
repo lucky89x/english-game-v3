@@ -7,6 +7,8 @@ import { today } from '../core/review.js';
 import { gameMusic, endMusic } from '../audio.js';
 import { addGood } from '../core/goods.js';
 import { LAND_GAMES } from '../core/regions/lands.js';
+import { GUEST_AT, GUEST_LAND, guestOf, weekNo } from '../core/landgames.js';
+import { mapById } from '../core/world.js';
 import { ORCHARD_TREES, ORCHARD_CROWN, ORCHARD_R, MINI_BUILDINGS } from '../core/regions/village.js';
 import { siteBuilding } from '../world/arcade_sites.js';
 /** (24/11) A mini game pays no gold and no EXP any more: the child pays to enter, EXP comes only from quests and monsters. */
@@ -32,6 +34,13 @@ export const STARTS = [
   { id: 'g_shroom', game: 'shroom', region: 'forest', x: 31, z: 20, text: 'E · Nghe lệnh nấm với cô Clover', sign: '🍄 Mushroom Says', board: true, host: { name: 'Clover', file: 'npc_hana_orchard_v01', tint: [0.92, 1.15, 0.9], hello: 'Listen carefully! Only move when Mushroom says!' } },
   ...LAND_GAMES,      // (26/11, turn 63) the game masters of maps 4-12: core/regions/lands.js
 ];
+// (22/12, turn 138) the guest of the week in the village square: one of the four newest games with its own host (core/landgames.js GUESTS)
+export const GUEST = { id: 'guest', guest: true, board: true, x: GUEST_AT[0], z: GUEST_AT[1] };
+export function setGuest(week = weekNo()) {
+  const game = guestOf(week), s = STARTS.find((x) => x.game === game && !x.guest), land = mapById(GUEST_LAND[game]), name = s.sign.replace(/^\S+\s/, '');
+  return Object.assign(GUEST, { week, game, land, sign: s.sign, text: `E · Trò khách tuần này: ${name} (${s.host.name})`, host: { ...s.host, hello: `Hello from ${land.en}! I am here all week.` } });
+}
+setGuest(); STARTS.push(GUEST);
 /** The landmark of the race places on the other maps (the solids are in each region's file). */
 export const OTHER_BUILDINGS = [{ region: 'harbor', kind: 'arch', x: -61, z: 40, yaw: -Math.PI / 2 }, { region: 'forest', kind: 'arch', x: -77, z: 20, yaw: -Math.PI / 2 }];
 export const ORCHARD = { x: 40, z: 11, r: 8 };
@@ -42,6 +51,15 @@ export const fishGold = (caught) => caught * 2;
 export const appleGold = (score) => Math.min(15, Math.floor(score / 2));
 export const raceGold = (seconds) => (seconds < 30 ? 12 : seconds < 40 ? 8 : 5);
 export const fishBar = (pos, centre, width, n = 23) => { let s = ''; const m = Math.round(pos * (n - 1)); for (let i = 0; i < n; i++) { const x = i / (n - 1); s += i === m ? '◆' : Math.abs(x - centre) <= width / 2 ? '█' : '─'; } return s; };
+
+/** The board of a mini game; the guest of the week has a second line. A long name gets smaller letters (they ran over the edge). */
+function signCanvas(s) {
+  const cv = document.createElement('canvas'), h = s.guest ? 108 : 72; cv.width = 256; cv.height = h; const c = cv.getContext('2d');
+  c.fillStyle = s.guest ? '#ffe9f4' : '#fff4dc'; c.strokeStyle = s.guest ? '#c0568a' : '#b98a52'; c.lineWidth = 6; c.beginPath(); c.roundRect(4, 4, 248, h - 8, 14); c.fill(); c.stroke();
+  let px = 30; do c.font = `700 ${px}px sans-serif`; while (c.measureText(s.sign).width > 226 && (px -= 1) > 18);
+  c.fillStyle = '#4a2a10'; c.textAlign = 'center'; c.fillText(s.sign, 128, 47); if (s.guest) { c.font = '700 21px sans-serif'; c.fillStyle = '#a03a70'; c.fillText('🎪 Trò khách tuần này', 128, 84); }
+  return cv;
+}
 
 export class MiniGames {
   /** api: { scene, player, ui, sfx(name), profile() -> profile, save(), onNote(), board(id) -> opens an arcade board game } */
@@ -70,24 +88,30 @@ export class MiniGames {
     // start signs
     for (const s of STARTS) {
       const RG = L.REGIONS[s.region || 'village'], RT = this.roots[s.region || 'village'], y = RG.groundHeight(s.x, s.z), post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 1.9, 6), new THREE.MeshStandardMaterial({ color: 0x8a5a30 })); post.position.set(s.x + 0.9, y + 0.95, s.z - 0.9); post.castShadow = true; RT.add(post);
-      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 72; const c = cv.getContext('2d'); c.fillStyle = '#fff4dc'; c.strokeStyle = '#b98a52'; c.lineWidth = 6; c.beginPath(); c.roundRect(4, 4, 248, 64, 14); c.fill(); c.stroke(); c.fillStyle = '#4a2a10'; c.font = '700 30px sans-serif'; c.textAlign = 'center'; c.fillText(s.sign, 128, 47);
-      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex })); sp.scale.set(2.3, 0.65, 1); sp.position.set(s.x + 0.9, y + 2.25, s.z - 0.9); RT.add(sp);
+      const tex = new THREE.CanvasTexture(signCanvas(s)); tex.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex })), tall = tex.image.height / 72; sp.scale.set(2.3, 0.65 * tall, 1); sp.position.set(s.x + 0.9, y + 1.925 + 0.325 * tall, s.z - 0.9); RT.add(sp); if (s.guest) this.guestSign = sp;
     }
     for (const b of [...MINI_BUILDINGS.map((x) => ({ ...x, region: 'village' })), ...OTHER_BUILDINGS]) { const m = siteBuilding(b.kind); m.position.set(b.x, L.REGIONS[b.region].groundHeight(b.x, b.z), b.z); m.rotation.y = b.yaw; this.roots[b.region].add(m); }      // (24/11) the landmark of each game
     this.setRegion(L.NAME);
   }
   /** Puts each game's host by its sign. load(name) -> Promise<gltf>, a fresh copy each call. */
   async addHosts(load) {
-    this.hosts = [];
-    for (const s of STARTS) if (s.host) {
-      const gltf = await load(s.host.file), root = gltf.scene, mixer = new THREE.AnimationMixer(root), act = {};
-      for (const c of gltf.animations) act[c.name] = mixer.clipAction(c);
-      root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(...s.host.tint)); } });
-      const y = L.REGIONS[s.region || 'village'].walkHeight(s.x, s.z); root.position.set(s.x - 0.6, y, s.z + 0.4); root.rotation.y = 0.6; this.roots[s.region || 'village'].add(root);
-      if (act.Idle) act.Idle.play();
-      cullable(root, gltf.animations);
-      this.hosts.push({ s, root, mixer, act, cur: 'Idle' });
-    }
+    this.hosts = []; this.load = load;
+    for (const s of STARTS) if (s.host) await this.addHost(s);
+  }
+  async addHost(s) {
+    const gltf = await this.load(s.host.file), root = gltf.scene, mixer = new THREE.AnimationMixer(root), act = {};
+    for (const c of gltf.animations) act[c.name] = mixer.clipAction(c);
+    root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(...s.host.tint)); } });
+    const y = L.REGIONS[s.region || 'village'].walkHeight(s.x, s.z); root.position.set(s.x - 0.6, y, s.z + 0.4); root.rotation.y = 0.6; this.roots[s.region || 'village'].add(root);
+    if (act.Idle) act.Idle.play();
+    cullable(root, gltf.animations);
+    this.hosts.push({ s, root, mixer, act, cur: 'Idle' });
+  }
+  /** (22/12, turn 138) Monday has come while the game was open (or a test asks for another week): the next guest takes the place. */
+  async newGuest(week = weekNo()) {
+    if (GUEST.week === week || !this.load) return false; setGuest(week);
+    const i = this.hosts.findIndex((h) => h.s === GUEST); if (i >= 0) { this.hosts[i].mixer.stopAllAction(); this.hosts[i].root.removeFromParent(); this.hosts.splice(i, 1); }
+    this.guestSign.material.map.image = signCanvas(GUEST); this.guestSign.material.map.needsUpdate = true; await this.addHost(GUEST); return true;
   }
   get data() { const p = this.api.profile(); if (!p) return { stars: [], best: {} }; return p.mini || (p.mini = { stars: [], best: {} }); }
   setRegion(name) { this.region = name; for (const [k, g] of Object.entries(this.roots)) g.visible = k === name; if (name !== 'village') this.stop(); this.syncStars(); }
