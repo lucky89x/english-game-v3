@@ -202,6 +202,7 @@ export const ITEMS = {
   gm_toycrane: { en: 'Toy Crane', vi: 'cần cẩu đồ chơi', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'crane' },
   gm_fireflyjar: { en: 'Firefly Lantern', vi: 'đèn lồng đom đóm', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'torch' },
   gm_camelsign: { en: 'Camel Signpost', vi: 'biển chỉ đường lạc đà', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'camels' },
+  gm_pyramidlamp: { en: 'Pyramid Lamp', vi: 'đèn ngủ kim tự tháp', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'pyramid' },      // (22/12, turn 141) Pyramid Doors, the Golden Desert
   gm_rescuebell: { en: 'Rescue Bell', vi: 'chuông cứu hộ', slot: 'home', cost: 0, level: 1, seller: 'prize', prize: 'rescue' },      // (20/12, turn 133) Rescue Run, the Volcano Valley
   // (25/11) "more kinds of furniture, so every child's home is different": 22 more pieces, from cheap toys to a statue
   armchair: { en: 'Armchair', vi: 'ghế bành', slot: 'home', cost: 140, level: 2, seller: 'home' },

@@ -25,6 +25,7 @@ export const PRIZES = {
   crane: { item: 'gm_toycrane', score: 6, of: 8, where: 'Quayside Crane ở Cảng Mặt Trời' },      // (22/12, turn 139) core/crane.js, the Sunny Harbour
   torch: { item: 'gm_fireflyjar', score: 7, of: 8, where: 'Torchlight Tag ở Rừng Ký Ức' },      // (22/12, turn 139) core/torch.js, the Forest of Memories
   camels: { item: 'gm_camelsign', score: 7, of: 9, where: 'Camels Can Read ở Sa mạc cát vàng' },      // (22/12, turn 139) core/camels.js, the Golden Desert
+  pyramid: { item: 'gm_pyramidlamp', score: 12, of: 30, unit: 'phòng', where: 'Pyramid Doors ở Sa mạc cát vàng' },      // (22/12, turn 141) core/pyramid.js: the points are ROOMS finished since the first visit; two floors win the lamp
 };
 
 // ---------------------------------------------------------------- Bazaar Bargain
@@ -394,7 +395,7 @@ export function fairyRetell(race, rings, hop, rnd = Math.random, did = null) {
 /** How far the child was from a prize not won yet, in Vietnamese ('' when the game has no prize, it is won, or it is already in the home). */
 export function prizeGap(id, score, owned, vi) {
   const p = PRIZES[id]; if (!p || owned || !vi || score >= p.score) return '';
-  return `Đạt ${p.score}${p.of ? '/' + p.of : ''} để nhận ${vi} cho nhà: con còn thiếu ${p.score - score} điểm.`;
+  return `Đạt ${p.score}${p.of ? '/' + p.of : ''} để nhận ${vi} cho nhà: con còn thiếu ${p.score - score} ${p.unit || 'điểm'}.`;
 }
 
 // ---------------------------------------------------------------- (22/12, turn 138) the guest game of the week

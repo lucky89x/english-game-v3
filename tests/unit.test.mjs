@@ -2,6 +2,7 @@
 import './game_crane.test.mjs';
 import './game_torch.test.mjs';
 import './game_camels.test.mjs';
+import './game_pyramid.test.mjs';
 import './game_levels.test.mjs';
 import './game_shroom.test.mjs';
 import './game_apple.test.mjs';
@@ -1363,7 +1364,7 @@ test('lands (maps 4-12): every place can be walked to, the grounds are full, eac
   }
   assert.ok(PRG.killsPerLevel(30) === PRG.LAND_KILLS && PRG.killsPerLevel(44) === PRG.LAND_KILLS && PRG.LAND_KILLS < PRG.KILLS_CAP, 'the later lands do not get longer and longer (02/12: and shorter than the forest)');
   // (26/11, turn 63) a game master in every land, on ground the hero can stand on, away from the people and the board, running a game that exists
-  const STARTS = (await import('../src/core/regions/lands.js')).LAND_GAMES, GAMES = ['candy', 'blocks', 'sling', 'race2', 'fireflies', 'vault', 'courier', 'workshop', 'bazaar', 'slide', 'mine', 'rune', 'balloon', 'robot', 'rescue', 'dream', 'fairygames', 'camels'];
+  const STARTS = (await import('../src/core/regions/lands.js')).LAND_GAMES, GAMES = ['candy', 'blocks', 'sling', 'race2', 'fireflies', 'vault', 'courier', 'workshop', 'bazaar', 'slide', 'mine', 'rune', 'balloon', 'robot', 'rescue', 'dream', 'fairygames', 'camels', 'pyramid'];
   for (const id of LAND_IDS) {
     const mine = STARTS.filter((s) => s.region === id), R = LY.REGIONS[id], d = LAND[id]; assert.ok(mine.length >= 1, `${id} has a mini game`);
     for (const s of mine) { assert.ok(GAMES.includes(s.game) && s.host && s.board && s.sign, `${s.id}: a game of the arcade with a host`); assert.ok(R.walkable(s.x, s.z, 1.2), `${s.id} stands on free ground`);
@@ -1600,7 +1601,7 @@ test('land games (27/11): the bazaar sums are right, the slide has one right for
   assert.deepEqual(Object.keys(kinds).sort(), ['0', '1', '2'], 'three patterns of wrong options'); assert.ok(near / asks < 0.6, 'the option most like the others is not always the right one: ' + near / asks);
   for (const w of ['rope', 'log', 'branch']) assert.equal(new Set(G.FAIRY_ORDERS.filter((o) => o[3] === w).map((o) => o[0])).size, 2, w + ' is jumped over or crawled under: the words must be read');
   assert.equal(G.FAIRY_TOTAL, 14); assert.ok(G.PRIZES.fairygames.score <= G.FAIRY_TOTAL && G.PRIZES.fairygames.of === G.FAIRY_TOTAL);
-  assert.equal(G.wonPrize('candy', 999), false, 'only the lands\' own games have prizes'); assert.ok(RU.shopList('prize').length === 13 && RU.buy(Object.assign(S.newProfile('P', 6), { home: { items: ['gm_carpet'] } }), 'gm_carpet').ok === false);
+  assert.equal(G.wonPrize('candy', 999), false, 'only the lands\' own games have prizes'); assert.ok(RU.shopList('prize').length === 14 && RU.buy(Object.assign(S.newProfile('P', 6), { home: { items: ['gm_carpet'] } }), 'gm_carpet').ok === false);
 });
 test('explorers\' favours (27/11): one small favour for each land, fewer than Kit and Mai, counted from the moment it is taken', async () => {
   const C = await import('../src/core/crowd.js'), B = await import('../src/core/buddies.js');
