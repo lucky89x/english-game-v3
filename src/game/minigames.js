@@ -7,7 +7,7 @@ import { today } from '../core/review.js';
 import { gameMusic, endMusic } from '../audio.js';
 import { addGood } from '../core/goods.js';
 import { LAND_GAMES } from '../core/regions/lands.js';
-import { GUEST_AT, GUEST_LAND, guestOf, weekNo } from '../core/landgames.js';
+import { GUEST_AT, GUEST_LAND, guestHello, guestOf, weekNo } from '../core/landgames.js';
 import { mapById } from '../core/world.js';
 import { ORCHARD_TREES, ORCHARD_CROWN, ORCHARD_R, MINI_BUILDINGS } from '../core/regions/village.js';
 import { siteBuilding } from '../world/arcade_sites.js';
@@ -38,7 +38,7 @@ export const STARTS = [
 export const GUEST = { id: 'guest', guest: true, board: true, x: GUEST_AT[0], z: GUEST_AT[1] };
 export function setGuest(week = weekNo()) {
   const game = guestOf(week), s = STARTS.find((x) => x.game === game && !x.guest), land = mapById(GUEST_LAND[game]), name = s.sign.replace(/^\S+\s/, '');
-  return Object.assign(GUEST, { week, game, land, sign: s.sign, text: `E · Trò khách tuần này: ${name} (${s.host.name})`, host: { ...s.host, hello: `Hello from ${land.en}! I am here all week.` } });
+  return Object.assign(GUEST, { week, game, land, sign: s.sign, text: `E · Trò khách tuần này: ${name} (${s.host.name})`, host: { ...s.host, hello: guestHello(land) } });
 }
 setGuest(); STARTS.push(GUEST);
 /** The landmark of the race places on the other maps (the solids are in each region's file). */

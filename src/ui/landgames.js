@@ -107,7 +107,7 @@ export function bazaarGame(rnd = Math.random, grade = 6) {
     if (g.shown && !g.shown.ok) text(c, g.q.pay ? `${g.q.pay} − (${sum}) = ${g.q.pay} − ${g.q.total} = ${g.q.change}` : `${sum} = ${g.q.total}`, 280, 446, `800 ${g.q.pay ? 17 : 20}px sans-serif`, '#b0301e');
     else text(c, g.q.pay ? 'What is my change? · Thối lại bao nhiêu vàng?' : 'How much is it? · Tất cả bao nhiêu vàng?', 280, 446, '700 16px sans-serif', '#6a4a20');
     c.fillStyle = '#7a4a1a'; c.fillRect(40, 544, 480 * Math.max(0, g.left / TIME), 6);
-    if (g.over) { c.fillStyle = 'rgba(255,244,220,.94)'; c.fillRect(90, 220, 380, 110); text(c, `${g.right} / ${ROUNDS}`, 280, 258, '800 40px sans-serif'); text(c, g.right >= PRIZES.bazaar.score ? 'The bazaar thanks you!' : 'Come back tomorrow!', 280, 302, '700 20px sans-serif'); }
+    if (g.over) { c.fillStyle = 'rgba(255,244,220,.94)'; c.fillRect(90, 220, 380, 110); text(c, `${g.right} / ${ROUNDS}`, 280, 258, '800 40px sans-serif'); text(c, g.right >= PRIZES.bazaar.score ? 'The bazaar thanks you!' : 'Come and try again!', 280, 302, '700 20px sans-serif'); }
   };
   return g;
 }
@@ -177,7 +177,7 @@ export function mineGame(cards = [], rnd = Math.random) {
     for (const p of g.pop) text(c, p.s, p.x, p.y - (0.7 - p.t) * 50, '800 24px sans-serif', '#fff');
     if (g.q) { c.fillStyle = 'rgba(20,16,50,.9)'; c.fillRect(30, 190, 500, 310); text(c, '🔒 What does it mean?', 280, 222, '700 18px sans-serif', '#c8c4ff'); text(c, g.q.card.word, 280, 262, '800 34px sans-serif', '#ffffff');
       for (let i = 0; i < 3; i++) { const b = btn(i), sh = g.shown, right = sh && i === g.q.a, bad = sh && sh.i === i && !sh.ok; rr(c, b.x, b.y, b.w, b.h, 12); c.fillStyle = right ? '#8fe0a0' : bad ? '#f6a090' : '#ffe9a8'; c.fill(); const s = `${i + 1}. ${g.q.options[i]}`; text(c, s.length > 44 ? s.slice(0, 43) + '…' : s, b.x + b.w / 2, b.y + b.h / 2, `700 ${s.length > 34 ? 14 : 18}px sans-serif`); } }
-    if (g.picks <= 0 && !g.q) { c.fillStyle = 'rgba(255,255,255,.94)'; c.fillRect(90, 220, 380, 110); text(c, `💎 × ${g.gems}`, 280, 258, '800 40px sans-serif'); text(c, g.gems >= PRIZES.mine.score ? 'A rich day in the mine!' : 'Dig again tomorrow!', 280, 302, '700 20px sans-serif'); }
+    if (g.picks <= 0 && !g.q) { c.fillStyle = 'rgba(255,255,255,.94)'; c.fillRect(90, 220, 380, 110); text(c, `💎 × ${g.gems}`, 280, 258, '800 40px sans-serif'); text(c, g.gems >= PRIZES.mine.score ? 'A rich day in the mine!' : 'Dig again!', 280, 302, '700 20px sans-serif'); }
   };
   return g;
 }
@@ -362,7 +362,7 @@ export function rescueGame(rnd = Math.random, grade = 6, guest = false) {
     if (g.shown) text(c, g.shown.ok ? `✔ ${g.shown.line}` : `${g.shown.i < 0 ? '⏱ ' : ''}✔ ${PLACES[id][1]} · ${PLACES[id][2]}`, 280, 529, '800 17px sans-serif', g.shown.ok ? '#c8ffc8' : '#ffe0a0');
     else { c.fillStyle = '#ffd27a'; c.fillRect(30, 540, 500 * Math.max(0, g.left / g.limit), 6); }
     drawSkip(c, g, '#fff0d0');
-    if (g.over) { c.fillStyle = 'rgba(255,246,232,.95)'; c.fillRect(90, 210, 380, 120); text(c, `🏠 × ${g.saved} / ${ROUNDS}`, 280, 252, '800 38px sans-serif'); text(c, g.saved >= PRIZES.rescue.score ? 'You saved the valley!' : 'Read the warnings again tomorrow!', 280, 298, '700 20px sans-serif'); }
+    if (g.over) { c.fillStyle = 'rgba(255,246,232,.95)'; c.fillRect(90, 210, 380, 120); text(c, `🏠 × ${g.saved} / ${ROUNDS}`, 280, 252, '800 38px sans-serif'); text(c, g.saved >= PRIZES.rescue.score ? 'You saved the valley!' : 'Read the warnings again!', 280, 298, '700 20px sans-serif'); }
   };
   return g;
 }
@@ -412,7 +412,7 @@ export function dreamGame(rnd = Math.random, grade = 6, guest = false) {
       const ls = wrap(c, `${i + 1}. ${g.q.options[i]}`, font, b.w - 20); ls.slice(0, 2).forEach((ln, k) => text(c, ln, b.x + 10, b.y + b.h / 2 - (ls.length > 1 ? 9 : 0) + k * 18, font, '#2a1a40', 'left'));
     }
     drawSkip(c, g, '#ffffff');
-    if (g.over && g.hold <= 0) { c.fillStyle = 'rgba(255,250,240,.98)'; rr(c, 90, 416, 380, 120, 16); c.fill(); c.strokeStyle = '#7a5aa8'; c.lineWidth = 3; c.stroke(); text(c, `🌙 ${g.right} / ${TOTAL}`, 280, 458, '800 38px sans-serif', '#4a2a78'); text(c, g.right >= PRIZES.dream.score ? (guest ? 'What a lovely story!' : 'Your story became a painting!') : 'Weave again tomorrow!', 280, 504, '700 20px sans-serif', '#4a2a78'); }
+    if (g.over && g.hold <= 0) { c.fillStyle = 'rgba(255,250,240,.98)'; rr(c, 90, 416, 380, 120, 16); c.fill(); c.strokeStyle = '#7a5aa8'; c.lineWidth = 3; c.stroke(); text(c, `🌙 ${g.right} / ${TOTAL}`, 280, 458, '800 38px sans-serif', '#4a2a78'); text(c, g.right >= PRIZES.dream.score ? (guest ? 'What a lovely story!' : 'Your story became a painting!') : 'Weave another story!', 280, 504, '700 20px sans-serif', '#4a2a78'); }
   };
   return g;
 }
@@ -471,7 +471,7 @@ export function shroomGame(rnd = Math.random, grade = 6, guest = false) {
     if (sh && !sh.ok) text(c, g.q.says ? `✔ ${g.q.np}` : '✔ No "Mushroom says": stay still!', 280, 528, '800 17px sans-serif', '#fff6c0');
     if (!sh) { c.fillStyle = '#ffe27a'; c.fillRect(30, 546, 500 * Math.max(0, g.left / g.limit), 6); }
     drawSkip(c, g, '#ffffff');
-    if (g.over) { c.fillStyle = 'rgba(255,251,234,.96)'; c.fillRect(90, 200, 380, 120); text(c, `🍄 ${g.right} / ${ROUNDS}`, 280, 242, '800 38px sans-serif'); text(c, g.right >= PRIZES.shroom.score ? 'You listened so well!' : 'Listen again tomorrow!', 280, 288, '700 20px sans-serif'); }
+    if (g.over) { c.fillStyle = 'rgba(255,251,234,.96)'; c.fillRect(90, 200, 380, 120); text(c, `🍄 ${g.right} / ${ROUNDS}`, 280, 242, '800 38px sans-serif'); text(c, g.right >= PRIZES.shroom.score ? 'You listened so well!' : 'Listen and try again!', 280, 288, '700 20px sans-serif'); }
   };
   return g;
 }
@@ -552,7 +552,7 @@ export function fairyGame(rnd = Math.random, grade = 6, guest = false) {
     for (let i = 0; i < 18; i++) { const x = (i * 131 + t * 12) % w, y = 150 + ((i * 47) % 120), k = 0.5 + 0.5 * Math.sin(t * 3 + i); c.fillStyle = `rgba(255,255,220,${0.25 + 0.5 * k})`; c.beginPath(); c.arc(x, y, 2.2, 0, 7); c.fill(); }
     c.fillStyle = '#8fd39a'; c.fillRect(0, 250, w, h - 250);
     if (g.pause > 0 && !g.over) { const [, title, sub] = PHASES[g.ph]; rr(c, 90, 200, 380, 130, 18); c.fillStyle = 'rgba(255,250,255,.96)'; c.fill(); c.strokeStyle = '#a05ac0'; c.lineWidth = 4; c.stroke(); text(c, title, 280, 245, '800 32px sans-serif', '#5a2a80'); text(c, sub, 280, 292, '700 18px sans-serif', '#5a2a80'); return; }
-    if (g.over) { rr(c, 90, 190, 380, 140, 18); c.fillStyle = 'rgba(255,250,255,.96)'; c.fill(); text(c, `🏅 ${g.right} / ${FAIRY_TOTAL}`, 280, 240, '800 38px sans-serif', '#5a2a80'); text(c, g.right >= PRIZES.fairygames.score ? (guest ? 'You played like a champion!' : 'You won the fairy medal!') : 'Play again tomorrow!', 280, 290, '700 20px sans-serif', '#5a2a80'); return; }
+    if (g.over) { rr(c, 90, 190, 380, 140, 18); c.fillStyle = 'rgba(255,250,255,.96)'; c.fill(); text(c, `🏅 ${g.right} / ${FAIRY_TOTAL}`, 280, 240, '800 38px sans-serif', '#5a2a80'); text(c, g.right >= PRIZES.fairygames.score ? (guest ? 'You played like a champion!' : 'You won the fairy medal!') : 'Play again!', 280, 290, '700 20px sans-serif', '#5a2a80'); return; }
     if (!g.q) return;
     const p = phase(), sh = g.shown, board = (s) => { rr(c, 20, 16, 520, 108, 14); c.fillStyle = '#fffaff'; c.fill(); c.strokeStyle = '#a05ac0'; c.lineWidth = 4; c.stroke(); text(c, '🧚 Bluebell says…', 38, 34, '800 14px sans-serif', '#7a3aa0', 'left'); drawHear(c, '#a05ac0'); const font = `800 ${s.length > 80 ? 16 : 20}px sans-serif`, ls = wrap(c, s, font, 490); ls.forEach((ln, i) => text(c, ln, 280, 84 + i * 22 - (ls.length - 1) * 11, font, '#2a1040')); };
     // a dot for each move of the order: full when done, a red cross for the wrong one

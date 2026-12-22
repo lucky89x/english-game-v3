@@ -1477,6 +1477,7 @@ function gameGate(who, game, then, N = 3) {
   const last = (profile.gateLast || {})[who] || [], fresh = pool.filter((c) => !last.includes(c.id)), src = fresh.length >= nVocab ? fresh : pool;
   const words = [...mix(src.filter((c) => !known(c))), ...mix(src.filter(known))].slice(0, nVocab); (profile.gateLast || (profile.gateLast = {}))[who] = words.map((c) => c.id);
   const qs = [...words.map((c) => ({ c })), ...gram.map((g) => ({ g }))];
+  const day = Review.today(), pays = !Save.atCap(profile) && !(profile.gateDay && profile.gateDay.day === day && profile.gateDay.done && profile.gateDay.done[game]);      // (22/12, turn 138) the host promises EXP only when the gate will really pay it
   let missed = 0;
   const go = (free) => { if (!free) profile.stats.gold -= fee; save(); refresh(); sfx('fanfare'); then(); };
   if (!qs.length) { go(); return; }
@@ -1500,7 +1501,7 @@ function gameGate(who, game, then, N = 3) {
       if (ok) readOut(c, () => ask(n + 1), () => ask(n + 1)); else { missed += 1; } if (!ok) ui.dialogue([{ who, en: `"${c.word}" means "${c.vi}". Try again!`, vi: `${c.word} = ${c.vi}` }], () => ask(n));
     });
   };
-  ui.dialogue([{ who, en: `Playing costs ${fee} gold. Answer ${qs.length} questions first!`, vi: `${who}: phí chơi ${fee} vàng. Trả lời ${qs.length} câu tiếng Anh trước: đúng cả ${qs.length} ngay lần đầu thì ĐƯỢC CHƠI MIỄN PHÍ và có EXP.` }], () => (words.length ? teach(words, () => ask(0)) : ask(0)));
+  ui.dialogue([{ who, en: `Playing costs ${fee} gold. Answer ${qs.length} questions first!`, vi: `${who}: phí chơi ${fee} vàng. Trả lời ${qs.length} câu tiếng Anh trước: đúng cả ${qs.length} ngay lần đầu thì ĐƯỢC CHƠI MIỄN PHÍ${pays ? ' và có EXP' : ''}.` }], () => (words.length ? teach(words, () => ask(0)) : ask(0)));
 }
 function hostQuiz(who, words) {
   const pool = unitCards.length >= 4 ? unitCards : words, list = [...words].sort(() => Math.random() - 0.5).slice(0, 3); let right = 0;
@@ -2341,13 +2342,13 @@ function frame() {
   // (02/12, review step 4.1) what the child is doing, second by second, for the parent's table in the admin panel; saved once a minute
   if (profile && started && !switching && !profile.admin && !(intro && intro.active)) {
     const kind = Playtime.activity({ asking: ui.busy && !!ui.onPick, talking: ui.busy && !ui.onPick, board: !!(arcade && arcade.open), study: !!(arcade && arcade.game && arcade.game.learn), fighting: !!(wild && wild.fighting), room: !!room, idle: (now - inputAt) / 1000 });
-    if (kind) { Playtime.tick(profile, kind, real, Playtime.dayKey()); timeSaveT += real; if (timeSaveT > 60 && !ui.busy) { timeSaveT = 0; save(); } }
+    if (kind) { Playtime.tick(profile, kind, real, Playtime.dayKey()); timeSaveT += real; if (timeSaveT > 60 && !ui.busy && !(tailor && tailor.open)) { timeSaveT = 0; save(); } }
     if (!voiceSaid && !ui.busy && TIME.value > 8 && !frozenNow && !(wild && wild.fighting) && noEnglishVoice()) {      // (22/12, turn 137) once on each machine; the gear panel keeps the steps
       voiceSaid = true; try { localStorage.setItem('eq-voice-told', '1'); } catch { /* ignore */ }
       ui.dialogue([{ who: 'Pip', en: 'I cannot find an English voice on this computer.', vi: `Máy này chưa có giọng đọc tiếng Anh nên mình không đọc to được. Con nhờ bố mẹ thêm giọng đọc: ${VOICE_STEPS} (Xem lại ở nút ⚙.)` }]);
     }
-    // (22/12, turn 138) the guest game of the week: told once a week to each child, a while after the other news; a new week brings the next guest
-    guestT += real; if (guestT > 20 && !ui.busy && !(arcade && arcade.open) && !room) { guestT = 0; if (mini) mini.newGuest(game.guestWeek); if (profile.guestSeen !== GUEST.week) { profile.guestSeen = GUEST.week; ui.toast(`🎪 Trò khách tuần này ở quảng trường Làng: ${GUEST.sign} của ${GUEST.host.name}, chơi được ngay!`); save(); } }
+    // (22/12, turn 138) the guest game of the week: told once a week to each child, after twenty quiet seconds and only when she can pay for a game; a new week brings the next guest
+    guestT = !ui.busy && !frozenNow && !(arcade && arcade.open) && !room && !(wild && wild.fighting) ? guestT + real : 0; if (guestT > 20) { guestT = 0; if (mini) mini.newGuest(game.guestWeek); if (profile.guestSeen !== GUEST.week && profile.stats.gold >= gameFee(GUEST.game, profile.stats.level)) { profile.guestSeen = GUEST.week; ui.toast(`🎪 Trò khách tuần này ở quảng trường Làng: ${GUEST.sign} của ${GUEST.host.name}. Cấp nào cũng chơi được!`); save(); } }
     if (!fairSaid && !ui.busy && TIME.value > 6) { fairSaid = true; if (fair() > 1) ui.toast('🎪 Weekend Word Fair! · Hội chợ chữ cuối tuần: hôm nay mọi việc học được EXP gấp rưỡi.'); }
   }
   hitStopGap -= real; if (hitStopT > 0) { const cut = Math.min(hitStopT, real); hitStopT -= cut; real = Math.max(1e-4, real - cut); }      // hit stop: that much time simply does not pass (on a slow machine a frame is only shortened)      // (26/11) the desktop window is minimised: nothing to draw, nothing moves
