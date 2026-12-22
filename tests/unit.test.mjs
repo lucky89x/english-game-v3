@@ -1307,6 +1307,57 @@ test('lands (maps 4-12): every place can be walked to, the grounds are full, eac
   }
   assert.equal(new Set(STARTS.map((s) => s.id)).size, STARTS.length, 'game ids are unique');
 });
+// (22/12, turn 137) the places of the furniture are pure data now (core/homespots.js): every size of house, every piece
+const HOUSES = { '1 floor': { floors: 1 }, '2 floors': { floors: 2 }, '3 floors': { floors: 3 }, 'villa, 2 floors': { floors: 2, villa: true }, 'villa, 3 floors': { floors: 3, villa: true } };
+test('home furniture (22/12): in every house every default place is on free floor, apart from the others, and the hero can walk in', async () => {
+  const P = await import('../src/core/homespots.js'), H = await import('../src/core/house.js'), all = Object.keys(ITEMS).filter((id) => ITEMS[id].slot === 'home');
+  for (const id of all) assert.ok(P.FOOT[id], id + ' has a footprint'); assert.deepEqual(Object.keys(P.FOOT).filter((id) => !all.includes(id)), []);
+  for (const [name, h] of Object.entries(HOUSES)) {
+    const list = P.layout(h, all), [f, k] = H.roomOf(h).living, c = H.cellsOf(h)[k], st = P.startOf(h); assert.equal(list.length, all.length);
+    for (const q of list) { const d = P.spotOf(h, q.id), [ex, ez] = P.spanOf(q.hx, q.hz, q.ry); assert.deepEqual([q.f, q.x, q.z], [d.f, d.x, d.z], `${name}: ${q.id} needs no correction`); assert.ok(P.fits(h, q.f, q.x, q.z, ex, ez), `${name}: ${q.id} stands in a wall or in the stairs`); assert.ok(!P.inWay(h, q), `${name}: ${q.id} stands on a way through`); }
+    list.push({ id: 'compass', f, x: c[0] + P.COMPASS.x, z: c[1] + P.COMPASS.z, ry: 0, hx: P.COMPASS.half, hz: P.COMPASS.half });
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) assert.ok(!P.clash(list[i], list[j]), `${name}: ${list[i].id} and ${list[j].id} overlap`);
+    assert.ok(P.canStand(h, list, 0, st.x, st.z), name + ': nothing on the doormat'); assert.deepEqual(P.standNear(h, list, 0, st.x, st.z), { x: st.x, z: st.z });
+    // from the doormat the hero can walk to within reach of every piece of the ground floor (F names a piece within 1.5 m) and to the foot of the stairs
+    const seen = new Set(['0,0']), queue = [[0, 0]], spots = [];
+    while (queue.length) { const [i, j] = queue.pop(); spots.push([st.x + i * 0.2, st.z + j * 0.2]); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, v = j + b, key = u + ',' + v; if (!seen.has(key) && P.canStand(h, list, 0, st.x + u * 0.2, st.z + v * 0.2)) { seen.add(key); queue.push([u, v]); } } }
+    for (const q of list.filter((x) => x.f === 0)) assert.ok(spots.some(([x, z]) => Math.hypot(x - q.x, z - q.z) - Math.max(q.hx, q.hz) * 0.8 < 1.4), `${name}: the hero can walk up to ${q.id}`);
+    if (h.floors > 1) assert.ok(spots.some(([x, z]) => Math.abs(x - H.stairX(0, h)) < 1 && z > H.stairOf(h).z0), name + ': the foot of the stairs is free');
+  }
+});
+test('home furniture (22/12): old places are put right without touching the save; putting down, refusing, and the hero moved out of a sofa', async () => {
+  const P = await import('../src/core/homespots.js'), H = await import('../src/core/house.js');
+  // a sofa by the left wall of a one-floor house: the second floor puts the stairs there
+  const h = { floors: 1 }; H.setPlace(h, 'sofa', { f: 0, x: -14, z: 0, ry: 0 }); assert.deepEqual([P.layout(h, ['sofa'])[0].x, P.layout(h, ['sofa'])[0].z], [-14, 0]);
+  h.floors = 2; const before = JSON.stringify(h), q = P.layout(h, ['sofa', 'armchair', 'statue'])[0]; assert.equal(JSON.stringify(h), before, 'the saved place is not rewritten');
+  assert.ok(P.fits(h, 0, q.x, q.z, ...P.spanOf(q.hx, q.hz, q.ry)) && Math.hypot(q.x + 14, q.z) < 2.2, `beside the stairs (${q.x}, ${q.z})`);
+  { const v = { floors: 3, villa: true, place: { bed: { f: 1, x: -20, z: 0, ry: 0.785 } } }, b = P.layout(v, ['bed'])[0]; assert.ok(b.f === 1 && P.fits(v, 1, b.x, b.z, ...P.spanOf(b.hx, b.hz, b.ry)), 'out of the stairwell upstairs too'); }
+  // a piece nobody has moved makes room for one the child has placed: the armchair's default place taken by a sofa, a bed where the dining table
+  // goes when the second floor is bought, a prize won later; the child's piece does not move and the save is not touched
+  const boxes = (h, list) => list.filter((q) => h.place[q.id]).flatMap((q) => list.filter((o) => o !== q && !h.place[o.id] && (P.standsIn(q, o) || P.depth(q, o) > 0.25)).map((o) => q.id + ' and ' + o.id));
+  const all = Object.keys(ITEMS).filter((id) => ITEMS[id].slot === 'home');
+  { const a = P.spotOf({ floors: 1 }, 'armchair'), v = { floors: 1, place: { sofa: { f: 0, x: a.x + 0.05, z: a.z + 0.15, ry: 0 } } }, was = JSON.stringify(v), l = P.layout(v, ['sofa', 'armchair']); assert.deepEqual([l[0].x, l[0].z], [a.x + 0.05, a.z + 0.15]); assert.ok(!P.clash(l[0], l[1]) && Math.hypot(l[1].x - a.x, l[1].z - a.z) < 2.5, 'the armchair stands beside the sofa'); assert.equal(JSON.stringify(v), was); }
+  { const v = { floors: 1, place: { bed: { f: 0, x: -5.5, z: 4, ry: 0 } } }; assert.deepEqual(boxes(v, P.layout(v, all)), []); v.floors = 2; const l = P.layout(v, all), b = l.find((q) => q.id === 'bed'); assert.deepEqual([b.x, b.z], [-5.5, 4]); assert.deepEqual(boxes(v, l), [], 'the second floor is bought'); assert.ok(!P.clash(b, l.find((q) => q.id === 'dining'))); }
+  { const sorts = [['sofa', 0], ['sofa', Math.PI / 4], ['bed', 0], ['dining', 0], ['vase', 0]]; let n = 0; for (const floors of [1, 2]) for (const [id, ry] of sorts) for (let x = -13; x <= 13; x += 1.3) for (let z = -10; z <= 10; z += 1.3) { const v = { floors, place: { [id]: { f: 0, x, z, ry } } }, l = P.layout(v, all), q = l.find((o) => o.id === id); if (q.x !== x || q.z !== z || P.inWay(v, q)) continue; n += 1; assert.deepEqual(boxes(v, l), [], `${floors} floor(s), ${id} at ${x.toFixed(1)}, ${z.toFixed(1)}`); for (const o of l) if (!o.flat && !o.wall) assert.ok(P.fits(v, o.f, o.x, o.z, ...P.spanOf(o.hx, o.hz, o.ry)), o.id); } assert.ok(n > 1000, n + ' places tried'); }
+  { const v = { floors: 1, place: { vase: { f: 0, x: 0, z: 0, ry: 0 } } }, d = P.spotOf(v, 'sofa'), f = P.FOOT; v.place.vase.x = d.x - f.sofa[0] - f.vase[0] + 0.1; v.place.vase.z = d.z; const l = P.layout(v, ['sofa', 'vase']); assert.deepEqual([l[0].x, l[0].z], [d.x, d.z], 'a vase that only touches the sofa does not push it away'); }
+  // putting down: the doormat, the doorway, the stairs' foot and another piece are refused, a poke into a wall is pushed out, a close neighbour is fine
+  const piece = (id, x, z, ry = 0) => ({ id, f: 0, x, z, ry, hx: P.FOOT[id][0], hz: P.FOOT[id][1], flat: P.FOOT[id][2] === 'flat', wall: false }), st = P.startOf(h);
+  assert.equal(P.dropAt(h, piece('sofa', st.x, st.z)).why, 'way'); assert.equal(P.dropAt(h, piece('vase', 0, 0)).why, 'way'); assert.equal(P.dropAt(h, piece('vase', H.stairX(0, h), 11)).why, 'way'); assert.equal(P.dropAt(h, piece('sofa', H.stairX(0, h), 0)).why, 'wall');
+  assert.ok(P.dropAt(h, piece('gm_carpet', st.x, st.z - 0.5)).ok, 'a rug may lie on the way in');
+  { const r = P.dropAt(h, piece('sofa', -5, -11.3)); assert.ok(r.ok && r.z > -11.9 + 1.07 && r.z < -10.7, 'pushed out of the back wall'); }
+  const sofa = piece('sofa', -6, -4); assert.deepEqual([P.dropAt(h, piece('vase', -6, -4.5), [sofa]).why, P.dropAt(h, piece('vase', -6, -4.5), [sofa]).with], ['piece', 'sofa']); assert.ok(P.dropAt(h, piece('vase', -5.2, -4), [sofa]).ok, 'close beside is allowed: a guest asks for it');
+  assert.ok(P.dropAt(h, { ...piece('vase', -6, -4), f: 1 }, [sofa]).ok, 'another floor');
+  // the hero inside a piece, in the stairs, or shut in a gap: moved to a place she can walk away from; upstairs too
+  for (const [x, z, f] of [[-6, -4, 0], [-14, 0, 0], [-14, 0, 1]]) { const s = P.standNear(h, [sofa], f, x, z); assert.ok(s && P.canStand(h, [sofa], f, s.x, s.z) && Math.hypot(s.x - x, s.z - z) < 3.5, `${x},${z} on floor ${f}: ${JSON.stringify(s)}`); }
+  { const pen = [piece('bed', 5, 5.7, Math.PI / 2), piece('bed', 5, 8.3, Math.PI / 2), piece('bed', 3.7, 7), piece('bed', 6.3, 7)]; assert.ok(P.canStand(h, pen, 0, 5, 7), 'there is a gap between four beds'); const s = P.standNear(h, pen, 0, 5, 7); assert.ok(Math.hypot(s.x - 5, s.z - 7) > 1.2, 'but it is closed in'); }
+  assert.ok(P.canStand(h, [sofa], 0, -6, -4, sofa), 'the piece in her hands is not in her way');
+});
+test('people who share a model file (22/12): Basil and Henrik do not take the bodies of Tom and Ben; a guest is seen at home', () => {
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), at = main.indexOf('const usedScenes = new Set([ngoc, tomG, samG, benG, pipG]'); assert.ok(at > 0 && main.indexOf('for (const f of Object.values(FRIENDS))', at) > at && main.includes('if (usedScenes.has(g.scene)) { const sc = freshCopy(g.scene)'), 'the bodies of the first people are known before the friends come');
+  assert.ok(/const freshCopy = [^\n]*c\.visible = true; c\.rotation\.set\(0, 0, 0\);/.test(main) && main.includes('root = freshCopy(gm.scene);'), 'the guest is seen, and faces the front, when the person on the map is hidden or turned round');
+  assert.equal(main.split('SkeletonUtils.clone(').length - 1, 1, 'every copy of a person is made by freshCopy'); assert.ok(readFileSync(new URL('../src/game/actors.js', import.meta.url), 'utf8').includes('this.root.rotation.set(0, yaw, 0)'));
+  const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8'); assert.ok(/show\(owner, mine, keepMsg[^\n]*if \(!keepMsg\) this\.setHint\(''\)/.test(home), 'a new visit starts with the help line');
+});
 test('home life (27/11): word labels, comfort levels, a sleep a day, Find it! rounds with one answer', async () => {
   const H = await import('../src/core/homeplay.js'), RU = await import('../src/core/rules.js'), HS = await import('../src/core/house.js');
   const p = S.newProfile('An', 6); p.home = { items: ['bed', 'lamp', 'sofa', 'table', 'rug', 'clock'] };
@@ -1331,6 +1382,11 @@ test('home life (27/11): word labels, comfort levels, a sleep a day, Find it! ro
   for (let i = 0; i < 200; i++) { const g = H.findRound(list, { hard: i % 2 === 0, rnd }); assert.ok(list.some((x) => x.id === g.target) && /^Find the /.test(g.en) && !/[àáảãạăâđêôơư]/i.test(g.en));
     if (g.kind === 'next') { next += 1; const ref = list.find((x) => x.id === g.ref); assert.equal(H.neighbour(list, ref).id, g.target, 'the thing next to the reference is the target'); assert.ok(g.en.includes(RU.ITEMS[g.ref].en.toLowerCase())); } else assert.ok(g.en.includes(RU.ITEMS[g.target].en.toLowerCase())); }
   assert.ok(next > 20, 'some rounds use "next to"'); assert.equal(H.neighbour(list, list[4]), null, 'nothing else upstairs');
+  // (22/12) a row with equal gaps: an inner piece has two neighbours, so it is never the clue; the end of the row is
+  { const row = ['gm_snowman', 'gm_gemchest', 'gm_robot', 'gm_rescuebell'].map((id, i) => ({ id, f: 0, x: i * 0.95, z: 0 })); assert.deepEqual(row.map((q) => (H.onlyNeighbour(row, q) || {}).id), ['gm_gemchest', undefined, undefined, 'gm_robot']); assert.equal(H.onlyNeighbour([...row, { id: 'bed', f: 1, x: 0.1, z: 0 }], row[0]).id, 'gm_gemchest', 'another floor does not count');
+    const P = await import('../src/core/homespots.js'), all = Object.keys(RU.ITEMS).filter((id) => RU.ITEMS[id].slot === 'home'), full = P.layout({ floors: 2 }, all); let n = 0; for (let i = 0; i < 600; i++) { const g = H.findRound(full, { hard: true, rnd }); if (g.kind !== 'next') continue; n += 1; const ref = full.find((q) => q.id === g.ref), d = (q) => Math.hypot(q.x - ref.x, q.z - ref.z), t = full.find((q) => q.id === g.target); assert.ok(full.every((q) => q === ref || q === t || q.f !== ref.f || d(q) >= d(t) + 0.6), `one thing next to the ${g.ref}`); } assert.ok(n > 60, `a full house still has such clues (${n} of 600)`); }
+  // (22/12) no two things of a home share a name: Find it! and the guests name a thing and check its id
+  for (const lang of ['en', 'vi']) { const names = Object.values(RU.ITEMS).filter((it) => it.slot === 'home' || it.slot === 'yard').map((it) => it[lang].toLowerCase()); assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], 'two things with one name (' + lang + ')'); }
   { const asked = []; for (let i = 0; i < 5; i++) { const g = H.findRound(list, { not: asked, rnd }); assert.ok(!asked.includes(g.target), 'five rounds, five different things'); asked.push(g.target); } }
   const f = S.newProfile('Em', 6); assert.ok(H.findPays(f, 'd1') && H.findPays(f, 'd1')); assert.equal(H.findPays(f, 'd1'), false, 'the third game of a day is for fun'); assert.ok(H.findPays(f, 'd2'));
   assert.ok(HS.UPGRADES.length === H.MAX_UPGRADES);
@@ -1356,7 +1412,7 @@ test('guests at home (27/11): a friend a day, three things asked in English, a v
   for (let i = 0; i < 100; i++) {
     const withG = i % 2 === 0, t = G.planVisit(list, { grammar: withG ? grammarFor(6, 1, 10) : [], rnd }); assert.equal(t.length, 3); assert.equal(t[0].kind, 'show'); assert.equal(t[1].kind, withG ? 'grammar' : 'next'); assert.equal(t[2].kind, 'put');
     for (const k of t) assert.ok(k.en && k.vi && !/[àáảãạăâđêôơư]/i.test(k.en), 'English asks, Vietnamese helps');
-    if (!withG) assert.equal(H.neighbour(list, list.find((x) => x.id === t[1].ref)).id, t[1].target, '"next to" has one answer');
+    if (!withG) assert.equal(H.onlyNeighbour(list, list.find((x) => x.id === t[1].ref)).id, t[1].target, '"next to" has one answer');
     const a = list.find((x) => x.id === t[2].a), b = list.find((x) => x.id === t[2].b); assert.ok(!a.wall && !a.flat && !b.wall && !b.flat && a.id !== b.id, 'pieces that can be carried and stood by'); assert.ok(!G.HEAVY.has(a.id), 'the guest asks for a light piece to be moved (' + a.id + ')'); assert.equal(G.putDone(list, a.id, b.id), false, 'not done before the child moves it');
     assert.ok(G.putDone(list.map((x) => (x.id === a.id ? { ...x, x: b.x + 1, z: b.z } : x)), a.id, b.id), 'done once the piece stands beside the other');
   }
@@ -1825,7 +1881,8 @@ test('character sizes: children and grown-ups at even heights', () => {
   const tall = (f) => { const b = sread(new URL(`../assets/models/${f}.glb`, import.meta.url)), j = JSON.parse(b.slice(20, 20 + b.readUInt32LE(12)).toString()); let lo = 1e9, hi = -1e9; for (const m of j.meshes) for (const p of m.primitives) { const a = j.accessors[p.attributes.POSITION]; lo = Math.min(lo, a.min[1]); hi = Math.max(hi, a.max[1]); } return hi - lo; };
   for (const [f, [h]] of Object.entries(SFIT)) assert.ok(Math.abs(tall(f) - h) < 0.03, `${f} is ${tall(f).toFixed(2)} m, the table says ${h}`);
   for (const f of ['chr_hero_v01', 'chr_girl1_v01', 'chr_girl2_v01', 'chr_boy1_v01', 'npc_kit_boy_v01', 'npc_mai_girl_v01']) { const h = tall(f) * ssizeOf(f); assert.ok(h > 1.5 && h < 1.65, `${f} stands ${h.toFixed(2)} m`); }
-  for (const f of ['npc_desert_elder_v01', 'npc_desert_guide_v01', 'npc_desert_merchant_v01', 'npc_desert_smith_v01', 'npc_tom_elder_v04', 'npc_sam_fisherman_v03', 'npc_ben_merchant_v03', 'npc_bram_blacksmith_v01', 'npc_professor_v02', 'npc_hana_orchard_v01', 'npc_desert_elder_v02', 'npc_desert_merchant_v02']) { const h = tall(f) * ssizeOf(f); assert.ok(h > 1.62 && h < 1.85, `${f} stands ${h.toFixed(2)} m`); }
+  for (const f of ['npc_desert_elder_v01', 'npc_desert_guide_v01', 'npc_desert_merchant_v01', 'npc_desert_smith_v01', 'npc_tom_elder_v04', 'npc_sam_fisherman_v03', 'npc_ben_merchant_v03', 'npc_bram_blacksmith_v01', 'npc_professor_v02', 'npc_hana_orchard_v01', 'npc_desert_elder_v02', 'npc_desert_merchant_v02', 'npc_opal_miner_v01', 'npc_luma_dreamweaver_v01', 'npc_anna_bard_v03', 'npc_lily_druid_v03', 'npc_brann_firewatcher_v01', 'npc_forge_blacksmith_v01', 'npc_nova_inventor_v01']) { const h = tall(f) * ssizeOf(f); assert.ok(h > 1.62 && h < 1.85, `${f} stands ${h.toFixed(2)} m`); }
+  for (const f of ['npc_opal_miner_v01', 'npc_luma_dreamweaver_v01', 'npc_anna_bard_v03', 'npc_lily_druid_v03', 'npc_brann_firewatcher_v01', 'npc_forge_blacksmith_v01', 'npc_nova_inventor_v01']) assert.ok(tall(f) * ssizeOf(f) > 1.66, f + ' is a grown-up: taller than the 1.62 m hero');
 });
 
 // (30/11) the owner's six Tripo models from incoming/: shrunk game files exist and stay light (the raw 15-60 MB files stay in incoming/, out of the app)

@@ -181,7 +181,8 @@ export class OrbitCamera {
     this.target = new THREE.Vector3(); let drag = false, lx = 0, ly = 0;
     dom.addEventListener('mousedown', (e) => { if (e.button === 0 || e.button === 2) { drag = true; lx = e.clientX; ly = e.clientY; } });
     addEventListener('mouseup', () => (drag = false));
-    addEventListener('mousemove', (e) => { if (!drag) return; this.tYaw -= (e.clientX - lx) * 0.006; this.tilt((e.clientY - ly) * 0.005); lx = e.clientX; ly = e.clientY; });
+    this.lock = false;      // (22/12) a piece of furniture is being pulled in the home: the same drag must not turn the camera
+    addEventListener('mousemove', (e) => { if (!drag) return; if (this.lock) { lx = e.clientX; ly = e.clientY; return; } this.tYaw -= (e.clientX - lx) * 0.006; this.tilt((e.clientY - ly) * 0.005); lx = e.clientX; ly = e.clientY; });
     dom.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(e.deltaY > 0 ? 1.12 : 1 / 1.12); }, { passive: false });
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
   }
@@ -231,7 +232,7 @@ export class Npc {
     cullable(this.root, anims);      // (30/11) a villager out of view is not drawn (render/cull.js)
     this.move(x, z, yaw); this.play('Idle');
   }
-  move(x, z, yaw) { this.x = x; this.z = z; this.home = yaw; this.root.position.set(x, L.walkHeight(x, z), z); this.root.rotation.y = yaw; this.root.visible = true; }
+  move(x, z, yaw) { this.x = x; this.z = z; this.home = yaw; this.root.position.set(x, L.walkHeight(x, z), z); this.root.rotation.set(0, yaw, 0); this.root.visible = true; }
   hide() { this.root.visible = false; this.x = 1e6; }
   play(n) { if (!this.actions[n] || this.cur === n) return; const a = this.actions[n]; a.reset().play(); if (this.actions[this.cur]) this.actions[this.cur].crossFadeTo(a, 0.2, false); this.cur = n; }
   update(dt, player, talking) {

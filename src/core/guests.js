@@ -4,7 +4,7 @@
 // moved ("Can you put the vase next to the sofa, please?" — prepositions of place, done in arrange mode). Pure rules, tested in node.
 import { ITEMS } from './rules.js';
 import { mobGold } from './progress.js';
-import { neighbour } from './homeplay.js';
+import { onlyNeighbour } from './homeplay.js';
 
 /** Who can come, in the order of the story. needs: the flag that makes this person a friend; unit: whose grammar they ask about. */
 export const GUESTS = [
@@ -51,7 +51,7 @@ export function planVisit(list, { grammar = [], rnd = Math.random } = {}) {
   const show = () => { const fresh = pool.filter((q) => !used.includes(q.id)), t = pick(fresh.length ? fresh : pool); used.push(t.id); return { kind: 'show', target: t.id, en: `Can you show me your ${low(t.id)}?`, vi: 'Đi tới đúng món đồ rồi bấm F.' }; };
   tasks.push(show());
   if (grammar.length) { const g = pick(grammar); tasks.push({ kind: 'grammar', item: g, en: `Help me say this the right way: ${g.q}`, vi: 'Chọn dạng đúng điền vào chỗ trống.' }); }
-  else { const refs = pool.filter((r) => { const n = neighbour(pool, r); return n && !used.includes(n.id); }); if (refs.length) { const ref = pick(refs), t = neighbour(pool, ref); used.push(t.id); tasks.push({ kind: 'next', target: t.id, ref: ref.id, en: `What is next to the ${low(ref.id)}? Please show me.`, vi: `Tìm món đồ ở cạnh ${ITEMS[ref.id].vi} rồi bấm F.` }); } else tasks.push(show()); }
+  else { const refs = pool.filter((r) => { const n = onlyNeighbour(pool, r); return n && !used.includes(n.id); }); if (refs.length) { const ref = pick(refs), t = onlyNeighbour(pool, ref); used.push(t.id); tasks.push({ kind: 'next', target: t.id, ref: ref.id, en: `What is next to the ${low(ref.id)}? Please show me.`, vi: `Tìm món đồ ở cạnh ${ITEMS[ref.id].vi} rồi bấm F.` }); } else tasks.push(show()); }
   // "put A next to B": A can be carried (not on a wall, not a rug), B stands somewhere else, and they are not together already
   const light = pool.filter((q) => !q.wall && !q.flat && !HEAVY.has(q.id)), movers = light.length ? light : pool.filter((q) => !q.wall && !q.flat), pairs = [];      // a guest asks for a lamp to be moved, not a bed
   for (const a of movers) for (const b of pool) { if (a.id === b.id || b.wall || b.flat) continue; if (a.f !== b.f || Math.hypot(a.x - b.x, a.z - b.z) > PUT_NEAR + 1) pairs.push([a, b]); }
