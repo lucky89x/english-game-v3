@@ -38,6 +38,8 @@ export const STARTS = [
   { id: 'g_shroom', game: 'shroom', region: 'forest', x: 31, z: 20, text: 'E · Nghe lệnh nấm với cô Clover', sign: '🍄 Mushroom Says', board: true, host: { name: 'Clover', file: 'npc_hana_orchard_v01', tint: [0.92, 1.15, 0.9], hello: 'Listen carefully! Only move when Mushroom says!' } },
   // (22/12, turn 139) the harbour's own game beside the real quay crane, and hide-and-seek by torchlight at the forest camp
   { id: 'g_crane', game: 'crane', region: 'harbor', x: 10, z: -2, text: 'E · Lái cần cẩu với chú Gus', sign: '🏗 Quayside Crane', board: true, host: { name: 'Gus', file: 'npc_sam_fisherman_v03', tint: [1.15, 0.95, 0.75], hello: 'Easy now! Stop the swing, then let it go!' } },
+  // (22/12, turn 143) orders for one sea animal at the beach end of the small pier (core/deep/fishing.js); quiet fishing stays at its far end
+  { id: 'g_fishing', game: 'fishing', region: 'harbor', x: 12, z: 24.2, text: 'E · Câu theo đơn với bác Barney', sign: '🎣 Catch of the Day', board: true, host: { name: 'Barney', file: 'npc_sam_fisherman_v03', tint: [0.85, 1.0, 1.15], hello: 'Listen to the order first, then drop your hook!' } },
   { id: 'g_torch', game: 'torch', region: 'forest', x: 27, z: 41, text: 'E · Trốn tìm đèn pin với bạn Robin', sign: '🔦 Torchlight Tag', board: true, host: { name: 'Robin', file: 'npc_little_red_hood_v01', tint: [1, 1, 1], hello: 'My friends are hiding in the dark. Take my torch!' } },
   ...LAND_GAMES,      // (26/11, turn 63) the game masters of maps 4-12: core/regions/lands.js
 ];
