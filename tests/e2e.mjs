@@ -48,6 +48,8 @@ const d0 = await ev(() => __eq.cam.tDist); await page.mouse.move(640, 400); awai
 check((await ev(() => __eq.cam.tDist)) > d0, 'Wheel zooms the camera');
 // ---------------------------------------------------------------- Chapter I in the village
 const rich = () => ev(() => { __eq.profile.stats.gold = Math.max(__eq.profile.stats.gold, 400); });      // (24/11) every mini game costs gold
+// (22/12, turn 142) the first visit to a level opens with the card of its new idea: read it, then Enter
+const closeCard = async () => { await page.waitForFunction(() => __eq.arcade.open, null, { timeout: 60000 }); for (let k = 0; k < 20 && await ev(() => !!(__eq.arcade.game && __eq.arcade.game.card && __eq.arcade.game.card.open)); k++) { await wait(500); await page.keyboard.press('Enter'); } await wait(300); };
 const answerGate = async () => {          // the three words asked before Candy Match and the Kart Race (18/11)
   for (let k = 0; k < 40 && await page.isVisible('#dialog') && !(await page.evaluate(() => __eq.arcade.open)); k++) {
     if (await page.isVisible('#dialog .opts')) {
@@ -221,7 +223,7 @@ await ev(() => __eq.teleport(-24.4, -75.6)); await wait(450);
 check((await page.textContent('#prompt')).includes('Xếp kẹo'), 'Prompt at the Candy Match sign');
 await page.keyboard.press('KeyE'); await wait(800);
 await answerGate(); await wait(600);
-check(await ev(() => __eq.arcade.open && __eq.arcade.game.title.includes('Candy')), 'Candy Match opens only after three words are answered');
+check(await ev(() => __eq.arcade.open && __eq.arcade.game.title.includes('Candy')), 'Candy Match opens only after three words are answered'); await closeCard();
 const cmv = await ev(async () => { const M = await import('./src/core/match3.js'); const b = __eq.arcade.game.board; for (let i = 0; i < 49; i++) for (const j of [i + 1, i + 7]) { if (j >= 49 || !M.adjacent(i, j)) continue; if (M.move([...b], i, j, Math.random).ok) return [i, j]; } return null; });
 const cbox = await page.locator('#arccv').boundingBox(), cm0 = await ev(() => __eq.arcade.game.moves);      // (24/11) the number of moves follows the tier
 for (const i of cmv) { await page.mouse.click(cbox.x + (i % 7 + 0.5) * cbox.width / 7, cbox.y + (Math.floor(i / 7) + 0.5) * cbox.width / 7); await wait(400); }
@@ -230,14 +232,14 @@ await snap('03g_candy'); await ev(() => { __eq.arcade.game.moves = 0; }); for (l
 check(await ev(() => !__eq.arcade.open && __eq.mini.data.best.candy >= 30) && (await page.textContent('#dialog')).includes('Candy Match'), 'Board ends: gold and EXP paid, record saved');
 for (let k = 0; k < 3 && await page.isVisible('#dialog'); k++) { await page.keyboard.press('KeyE'); await wait(200); }
 // archery (21/11, was the slingshot): drag back from the bow with the real mouse and let go
-await rich(); await ev(() => __eq.teleport(-61.4, -59.6)); await wait(450); await page.keyboard.press('KeyE'); await wait(800); await answerGate(); await page.waitForFunction(() => __eq.arcade.open, null, { timeout: 60000 }); await wait(300);      // (24/11) archery has its toll too
+await rich(); await ev(() => __eq.teleport(-61.4, -59.6)); await wait(450); await page.keyboard.press('KeyE'); await wait(800); await answerGate(); await closeCard();      // (24/11) archery has its toll too
 const sbox = await page.locator('#arccv').boundingBox(), sk = sbox.width / 560, sh0 = await ev(() => __eq.arcade.game.shots);      // (24/11) the number of arrows follows the tier
 await page.mouse.move(sbox.x + 280 * sk, sbox.y + 470 * sk); await page.mouse.down(); await page.mouse.move(sbox.x + 300 * sk, sbox.y + 560 * sk, { steps: 4 }); await page.mouse.up(); await wait(300);
 check(await ev((s) => __eq.arcade.game.title.includes('Archery') && __eq.arcade.game.shots === s - 1, sh0), 'Archery (was Slingshot): a real drag-and-release shoots an arrow');
 await snap('03h_slingshot'); await page.keyboard.press('Escape'); await wait(300);
 check(await ev(() => !__eq.arcade.open && __eq.mini.data.best.sling === undefined), 'Esc quits a board game with no reward');
 // falling blocks: real arrow keys
-await rich(); await ev(() => __eq.teleport(-81.4, 32.6)); await wait(450); await page.keyboard.press('KeyE'); await wait(800); await answerGate(); await wait(600);      // (20/11) four words before Blocks too
+await rich(); await ev(() => __eq.teleport(-81.4, 32.6)); await wait(450); await page.keyboard.press('KeyE'); await wait(800); await answerGate(); await wait(600); await closeCard();      // (20/11) four words before Blocks too
 const bk0 = await ev(() => JSON.stringify(__eq.arcade.game.piece));
 await page.keyboard.press('ArrowLeft'); await wait(200); await page.keyboard.press('ArrowUp'); await wait(200);
 check(await ev((p0) => JSON.stringify(__eq.arcade.game.piece) !== p0, bk0), 'Falling Blocks: arrow keys move and turn the piece');

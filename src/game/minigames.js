@@ -65,7 +65,8 @@ function signCanvas(s) {
 }
 
 export class MiniGames {
-  /** api: { scene, player, ui, sfx(name), profile() -> profile, save(), onNote(), board(id) -> opens an arcade board game } */
+  /** api: { scene, player, ui, sfx(name), profile() -> profile, save(), onNote(), board(id) -> opens an arcade board game,
+   *  levels: { choose(id, who, feeKey, go(lv)), finish(id, level, res) } (main.js chooseLevel, core/levels.js finish; lv is null while a game has no levels) } */
   constructor(api) {
     this.api = api; this.active = null; this.note = ''; this.t = 0; this.root = new THREE.Group(); api.scene.add(this.root); this.roots = { village: new THREE.Group(), harbor: new THREE.Group(), forest: new THREE.Group() }; for (const s of STARTS) if (s.region && !this.roots[s.region]) this.roots[s.region] = new THREE.Group(); for (const g of Object.values(this.roots)) this.root.add(g); this.region = L.NAME;      // (24/11) one group of things for each map; (26/11, turn 63) also the lands of maps 4-12
     const V = L.REGIONS.village, glow = (hex, k = 1.6) => new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: k, roughness: 0.4 });
@@ -116,7 +117,7 @@ export class MiniGames {
     const i = this.hosts.findIndex((h) => h.s === GUEST); if (i >= 0) { this.hosts[i].mixer.stopAllAction(); this.hosts[i].root.removeFromParent(); this.hosts.splice(i, 1); }
     this.guestSign.material.map.image = signCanvas(GUEST); this.guestSign.material.map.needsUpdate = true; await this.addHost(GUEST); return true;
   }
-  get data() { const p = this.api.profile(); if (!p) return { stars: [], best: {} }; return p.mini || (p.mini = { stars: [], best: {} }); }
+  get data() { const p = this.api.profile(); if (!p) return { stars: [], best: {} }; const m = p.mini && typeof p.mini === 'object' && !Array.isArray(p.mini) ? p.mini : (p.mini = {}); if (!Array.isArray(m.stars)) m.stars = []; if (!m.best || typeof m.best !== 'object') m.best = {}; return m; }
   setRegion(name) { this.region = name; for (const [k, g] of Object.entries(this.roots)) g.visible = k === name; if (name !== 'village') this.stop(); this.syncStars(); }
   syncStars() { const got = this.data.stars; for (const s of this.stars) s.m.visible = s.ring.visible = !got.includes(s.i); }
   say(text) { if (text !== this.note) { this.note = text; this.api.onNote(); } }
@@ -133,8 +134,8 @@ export class MiniGames {
   start(id) {
     const s = STARTS.find((x) => x.id === id); this.api.sfx('tick');
     if (id === 'apple') {      // (20/11) Hana talks first; the apples only fall after her talk, from the crowns of the tall trees, slowly
-      const talk = () => this.api.ui.dialogue([{ who: 'Hana', en: 'Welcome to my orchard! The apples are ripe.', vi: 'Chào mừng tới vườn táo của cô Hana! Táo chín rồi.' }, { who: 'Hana', en: 'Run under the trees and catch the apples. Gold apples are worth three!', vi: 'Chạy dưới các cây để hứng táo trong 30 giây. Táo vàng được 3 điểm.' }], () => { this.active = { id, s, time: 30, score: 0, next: 1.2 }; gameMusic('apple'); });
-      if (this.api.gate) this.api.gate('Hana', 'apples', talk); else talk();      // (24/11) the toll: gold and questions
+      const talk = (lv = null) => this.api.ui.dialogue([{ who: 'Hana', en: 'Welcome to my orchard! The apples are ripe.', vi: 'Chào mừng tới vườn táo của cô Hana! Táo chín rồi.' }, { who: 'Hana', en: 'Run under the trees and catch the apples. Gold apples are worth three!', vi: 'Chạy dưới các cây để hứng táo trong 30 giây. Táo vàng được 3 điểm.' }], () => { this.active = { id, s, lv, time: 30, score: 0, next: 1.2 }; gameMusic('apple'); });
+      if (this.api.levels) this.api.levels.choose('apple', 'Hana', 'apples', talk, { title: s.sign }); else if (this.api.gate) this.api.gate('Hana', 'apples', () => talk()); else talk();      // (24/11) the toll: gold and questions
       return;
     }
     if (s.host && this.api.ui.toast) this.api.ui.toast(`${s.host.name}: ${s.host.hello}`);

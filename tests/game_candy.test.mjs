@@ -1,0 +1,147 @@
+// Mimi's Sweet Shop, Candy Match with levels (core/deep/candy.js, ui/deep/candy.js): node --test tests/game_candy.test.mjs
+// 1 the orders, read by a second reader who knows only English; 2 the tray; 3 players made of rules; 4 the board with keys and with a finger; 5 leaving,
+// lands, helper, what scripts of the older game use. VISITS=2000 plays the full number of visits of the plan.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as S from '../src/core/deep/candy.js';
+import { deepGame, MAP } from '../src/ui/deep/candy.js';
+import { AT } from '../src/ui/deep/candy_art.js';
+import { withLevel } from '../src/ui/levels.js';
+import { bots, botFaults, lvOf, finish } from '../src/core/levels.js';
+import { matches } from '../src/core/match3.js';
+import { Arcade, candyGame } from '../src/ui/arcade.js';
+import { lastSaid, clean } from '../src/ui/speech.js';
+import { prng, frame, run, fakeCanvas, goodLine, goodLevels } from './deep_help.mjs';
+
+const BAND = [6, 8], NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 }, NW = Object.keys(NUM).join('|'), CW = S.COLOURS.join('|'), zero = () => S.COLOURS.map(() => 0);
+/** A second reader, written from the English alone: { want, never }. */
+function reads(text) {
+  let s = text.toLowerCase(), q; const want = zero(), never = zero().map(() => false), C = (w) => S.COLOURS.indexOf(w), re = (t) => new RegExp(t.replace(/#/g, `(${NW})`).replace(/@/g, `(${CW})`));
+  const cut = (t) => { const m = re(t).exec(s); if (m) s = (s.slice(0, m.index) + ' ~ ' + s.slice(m.index + m[0].length)).replace(/ +/g, ' '); return m; }, no = (t) => { for (let m; (m = cut(t));) never[C(m.slice(1).find((w) => C(w) >= 0))] = true; };
+  // how many people are there?
+  let people = 0; for (const [t, d] of [['# of us, but one has gone', -1], ['there are # of us[^,]', 0], ['my # (?:friends|brothers) and i', 1], ['# children and # cats\\. each child', 0], ['each of my # sisters', 0], ['# of us, but dad doesn\'t', -1], ['for # friends', 0], ['# of my nephews', 0], ['# children are coming', 0], ['# friends are coming, but one never', -1]]) if ((q = cut(t))) { people = NUM[q[1]] + d; if (/each/.test(q[0])) s = s.replace('~', '~ each'); }
+  if (cut('mum, dad and me')) people = 3; if (/the singer, the drummer and me/.test(s)) people = 3; if (/we are twins|both of my daughters/.test(s)) people = 2;
+  // a colour that is only talked about, or that belongs to another time or another person
+  if ((q = cut('we have no @ sweets at home, so i\'d like # of those'))) want[C(q[1])] = NUM[q[2]]; if ((q = cut('aren\'t any @ sweets left at home, so i\'d like # of those'))) want[C(q[1])] = NUM[q[2]]; if ((q = cut('@ sweets are my favourite: # of those'))) want[C(q[1])] = NUM[q[2]];
+  if ((q = cut('if you still have some @ sweets, i\'ll take #'))) want[C(q[1])] = NUM[q[2]]; if ((q = cut('haven\'t got many @ sweets, # will be enough'))) want[C(q[1])] = NUM[q[2]];
+  no('i had # @ sweets here last week. never again'); no('already had # @ sweets today, so no more of those'); no('had # @ sweets on the bus. no more @ ones');
+  for (const t of ['my # @ birds', 'yesterday i had # @ sweets', 'my (?:sister|brother|friend) has # @ sweets', 'the @ ones look nice', 'i usually buy # @ sweets', 'used to love @ sweets', 'my friend bought # @ sweets', 'my hat is @', 'my @ hat', 'i ate # @ sweets this morning', 'don\'t mind @ sweets', 'my sister loves @ sweets', 'my brother can\'t get enough of @ sweets']) cut(t);
+  // what must not come in
+  for (const t of ['no @ (?:ones|sweets)', 'nothing @', 'don\'t (?:put|add) any @', 'don\'t give us any @', 'hates? @ ones', '@ sweets are too sour for me, so leave them out', 'aren\'t any @ ones in the jar', 'except @, so none', 'allergic to @ sweets, so please leave them out', 'can\'t stand @', 'to stop eating @ sweets, so none', 'if you see an? @ one in my jar, please take it out', 'don\'t like @ ones', 'none of them (?:likes|eats) @']) no(t);
+  // a number to work out
+  if ((q = cut('# sweets: # @ ones, and the rest @'))) { want[C(q[3])] = NUM[q[2]]; want[C(q[4])] = NUM[q[1]] - NUM[q[2]]; } if ((q = cut('# sweets altogether\\. # of them should be @, and the others should be @'))) { want[C(q[3])] = NUM[q[2]]; want[C(q[4])] = NUM[q[1]] - NUM[q[2]]; }
+  if ((q = cut('# @ sweets and the same number of @ ones'))) want[C(q[2])] = want[C(q[3])] = NUM[q[1]]; if ((q = cut('# @ sweets, # more @ ones than @ ones'))) { assert.equal(q[2], q[5]); want[C(q[2])] = NUM[q[1]]; want[C(q[4])] = NUM[q[1]] + NUM[q[3]]; }
+  if ((q = cut('# @ sweets for me and # for my brother'))) want[C(q[2])] = NUM[q[1]] + NUM[q[3]]; if ((q = cut('# @ sweets now and # more'))) want[C(q[2])] = NUM[q[1]] + NUM[q[3]]; s = s.replace(/ more (\w+) ones/, ' $1 ones');
+  // each: for every person
+  const all = (n, c) => { assert.ok(people > 1, text); want[C(c)] += NUM[n] * people; }; if ((q = cut('# @ (?:sweets|ones) and # @ ones? each'))) { all(q[1], q[2]); all(q[3], q[4]); } if ((q = cut('# @ sweets to share'))) want[C(q[2])] = NUM[q[1]];
+  if ((q = cut('# @ (?:sweets|ones) (?:each|for each of them)'))) all(q[1], q[2]); else if ((q = cut('(?:each would like|would each like|each of them would like|~ each|everyone in our band gets) (?:would like )?# @ sweets'))) all(q[1], q[2]);
+  while ((q = cut('# @ (?:sweets|ones?)'))) want[C(q[2])] += NUM[q[1]]; assert.ok(!re('@').test(s.replace('we both like', '').replace(/both like \w+/, '').replace(/~.*we both.*/, '')) || /we both like/.test(text.toLowerCase()), `a colour nobody read: ${text} | ${s}`); return { want, never };
+}
+
+test('candy: the rows of the levels, the helper, the names', () => { goodLevels(S.LEVELS); assert.equal(S.LEVELS.length, 3); goodLine(S.HELPER.en); assert.ok(S.HELPER.vi.length < 130); for (const l of Object.values(S.THANKS).flat()) goodLine(l, 60); assert.equal(MAP.title, 'Candy Match'); });
+for (const level of [1, 2, 3]) test(`candy level ${level}: every order is one exact jar, also for a second reader; every mistake has its words`, () => {
+  const rnd = prng(level * 31), texts = new Set(); let longest = '';
+  for (const grade of BAND) {
+    const pools = S.plan(level, grade); assert.equal(pools.length, S.JARS); assert.ok(new Set(pools.flat()).size >= 9, 'enough ways: ' + new Set(pools.flat()).size); assert.ok(pools.every((p) => p.length >= 3));
+    for (const f of new Set(pools.flat())) for (let i = 0; i < 80; i++) {
+      const q = S.makeOrder(f.id, rnd), sum = q.want.reduce((a, b) => a + b, 0); texts.add(q.text); if (q.text.length > longest.length) longest = q.text; goodLine(q.text, 150); assert.deepEqual(reads(q.text), { want: q.want, never: q.never }, `${q.id} ${q.text}`);
+      assert.ok(sum >= 6 && sum <= 14, `${sum}: ${q.text}`); assert.ok(Math.max(...q.want) <= S.MOST); assert.equal(new Set(q.parts.map((p) => p.k)).size, q.parts.length, 'each colour once'); assert.equal(S.check(q, q.want, q.never), null); if (level === 2 && f.level === 2) assert.ok(q.never.some(Boolean), q.text);
+      for (const p of q.parts) { assert.ok(q.text.toLowerCase().includes(p.mark.toLowerCase()), `"${p.mark}" is not in: ${q.text}`); goodLine(p.line, 100); }
+      for (let k = 0; k < 6; k++) for (const [n, no] of [[q.want[k] + 1, false], [0, !q.never[k]]]) { const set = [...q.want], nv = [...q.never]; set[k] = n; nv[k] = no; const bad = S.check(q, set, nv); if (set[k] === q.want[k] && no === q.never[k]) continue; assert.ok(bad && bad.k === k && bad.bad.length === 1, q.text); goodLine(bad.line, 100); if (q.parts.some((p) => p.k === k)) assert.ok(bad.mark); }
+    }
+  }
+  assert.ok(texts.size > 700, String(texts.size)); if (process.env.VISITS) console.log(longest.length, longest);
+  const t = S.TRIALS[level - 1](); goodLine(t.text); assert.deepEqual(reads(t.text), { want: t.want, never: t.never });
+});
+
+// ---------------------------------------------------------------- the tray
+test('candy: striped and wrapped sweets: how they are made, what they clear, that nothing is lost', () => {
+  const flat = () => { const b = Array.from({ length: 49 }, (_, i) => (Math.floor(i / 7) * 2 + i % 7) % 5 + 1); return { b, s: new Array(49).fill('') }; }, at = (r, c) => r * 7 + c; assert.equal(matches(flat().b).size, 0);
+  const row4 = () => { const t = flat(); for (const c of [1, 2, 4]) t.b[at(3, c)] = 0; t.b[at(2, 3)] = 0; return t; };
+  let t = row4(); assert.ok(S.trySwap(t, at(2, 3), at(3, 3))); let x = S.burstOf(t, 1, [at(3, 3), at(2, 3)]); assert.equal(x.made.length, 0, 'level 1 has no special sweets'); x = S.burstOf(t, 2, [at(3, 3), at(2, 3)]); assert.deepEqual(x.made, [{ i: at(3, 3), kind: 0, spec: 'row' }]); assert.equal(x.count[0], 4);
+  S.settle(t, x, prng(1)); assert.equal(t.s.filter(Boolean).length, 1); assert.equal(t.s[at(3, 3)], 'row'); assert.equal(t.b[at(3, 3)], 0); assert.ok(t.b.every((k) => k >= 0 && k < 6));
+  t = row4(); t.s[at(3, 1)] = 'col'; S.trySwap(t, at(2, 3), at(3, 3)); x = S.burstOf(t, 2, [at(3, 3), at(2, 3)]); assert.deepEqual(x.blasts, [{ i: at(3, 1), spec: 'col' }]); for (let r = 0; r < 7; r++) assert.ok(x.hit.has(at(r, 1))); assert.equal(x.count.reduce((a, b) => a + b, 0), x.hit.size);
+  t = flat(); t.s[at(0, 0)] = 'row'; t.s[at(0, 1)] = 'col'; assert.ok(S.trySwap(t, at(0, 0), at(0, 1)), 'two special sweets always work'); x = S.burstOf(t, 2, [at(0, 1), at(0, 0)]); assert.equal(x.hit.size, 13, 'a row and a column'); assert.ok(S.canMove(t));
+  for (const level of [2, 3]) for (let i = 0; i < 40; i++) { const q = S.readyTray(level, prng(i)); assert.equal(matches(q.t.b).size, 0); assert.ok(S.trySwap(q.t, q.a, q.b)); x = S.burstOf(q.t, level, [q.b, q.a]); assert.equal(x.made[0].spec, level === 2 ? 'row' : 'wrap'); assert.equal(x.count[0], level === 2 ? 4 : 5); }
+  assert.equal(S.reach(at(3, 3), 'wrap').length, 9); assert.equal(S.reach(at(0, 0), 'wrap').length, 4);
+  const rnd = prng(8); for (let i = 0; i < 60; i++) { const v = S.newTray(rnd); v.s[i % 49] = 'wrap'; const b = v.b, kinds = [...b].sort().join(''), kind = b[i % 49]; S.shake(v, rnd); assert.equal(v.b, b, 'the same list'); assert.equal([...b].sort().join(''), kinds, 'the same sweets'); assert.equal(v.b[v.s.indexOf('wrap')], kind, 'the special sweet keeps its colour'); assert.equal(matches(b).size, 0); assert.ok(S.canMove(v)); }
+});
+
+// ---------------------------------------------------------------- players
+const gain = (g, m) => m.x.count.reduce((s, c, k) => s + (g.q.never[k] && c ? -400 : Math.min(c, Math.max(0, g.q.want[k] - g.got[k])) * 10), 0) + m.x.made.length * 6 + Math.floor(m.b / 7) * 0.2;
+const careful = (g) => { let best = null, v = -1e9; for (const m of S.swaps(g.tray, g.level)) { const n = gain(g, m); if (n > v) { v = n; best = m; } } return best; }, first = (g) => S.swaps(g.tray, g.level)[0], any = (g, r) => { const l = S.swaps(g.tray, g.level); return l[Math.floor(r() * l.length) % l.length]; };
+/** Reads half: a number beside a colour is an order, a colour without a number in a sentence with a "no" is a NO; of three numbers one is sometimes left out. */
+const pairs = (g, r) => { const want = zero(), never = zero().map(() => false), s = g.q.text.toLowerCase(), got = [...s.matchAll(new RegExp(`(${NW}) (?:more )?(${CW})`, 'g'))]; if (got.length > 2 && r() < 0.5) got.splice(Math.floor(r() * got.length) % got.length, 1); for (const m of got) want[S.COLOURS.indexOf(m[2])] = NUM[m[1]]; if (/\bno\b|n't|none|nothing|except|hate|never/.test(s)) S.COLOURS.forEach((c, k) => { if (new RegExp(`\\b${c}\\b`).test(s) && !want[k]) never[k] = true; }); return { want, never }; };
+const HANDS = {
+  random: { set: (g, r) => ({ want: zero().map(() => (r() < 0.4 ? 1 + Math.floor(r() * 8) : 0)), never: zero().map(() => false) }), move: any },
+  still: { set: () => ({ want: zero(), never: zero().map(() => false) }), move: first },
+  blind: { set: (g, r) => { const want = zero(), never = zero().map(() => false), a = Math.floor(r() * 6), b = (a + 1 + Math.floor(r() * 5)) % 6; want[a] = 4 + Math.floor(r() * 4); want[b] = 3 + Math.floor(r() * 3); if (g.level > 1 && r() < 0.6) never[(b + 1 + Math.floor(r() * 4)) % 6] = r() < 0.9; for (let k = 0; k < 6; k++) if (want[k]) never[k] = false; return { want, never }; }, move: careful },
+  half: { set: pairs, move: careful }, reader: { set: (g) => reads(g.q.text), move: careful },
+};
+const put = (g, o) => { g.set = [...o.want]; g.never = [...o.never]; };
+function visit(hand, rnd, o, each = null) {
+  const g = deepGame(rnd, o); let guard = 0;
+  while (!g.over && guard++ < 3000) {
+    if (g.shown || g.calm > 0) { g.update(g.shown ? 9 : 0.6); continue; }
+    if (g.phase === 'set') { if (each) each(g); if (!g.tries) put(g, hand.set(g, rnd)); g.key('Enter'); continue; } if (g.anim !== 'idle') { g.update(0.35); continue; } const m = hand.move(g, rnd); assert.ok(m, 'there is always a move'); g.swapTo(m.a, m.b);
+  }
+  assert.ok(g.over, 'the visit ends'); g.update(4); return g.done();
+}
+const VISITS = +process.env.VISITS || 160;
+for (const level of [1, 2, 3]) test(`candy level ${level}: guessing and half reading do not win, reading does (${VISITS} visits each)`, () => {
+  const rates = bots((name, rnd) => visit(HANDS[name], rnd, { grade: rnd() < 0.5 ? 6 : 8, level }), VISITS); if (process.env.VISITS) console.log(level, JSON.stringify(rates));
+  assert.deepEqual(botFaults(rates, VISITS < 1000 ? { random: [0, 0.03], blind: [0, 0.05], reader: [0.92, 1] } : {}), []); assert.equal(rates.reader.clean, 1); assert.ok(rates.reader.skill > 0.3, 'the skill star can be reached: ' + rates.reader.skill); assert.equal(rates.still.goal, 0);
+});
+test('candy: a careful player fills at least seven of ten jars, a wild one breaks some', () => {
+  for (const level of [1, 2, 3]) { let full = 0, cracks = 0; for (let i = 0; i < 40; i++) { const r = visit(HANDS.reader, prng(i + 500), { level, grade: i % 2 ? 6 : 8 }); full += +r.text.match(/(\d) full/)[1]; const w = visit({ set: HANDS.reader.set, move: any }, prng(i + 900), { level, grade: i % 2 ? 6 : 8 }); if (!w.skill) cracks += 1; } assert.ok(full >= 160 * 0.7, `${full} of 160`); if (process.env.VISITS) console.log(`level ${level}: ${full} of 160 jars full, ${cracks} of 40 wild visits without the skill star`); assert.ok(cracks > (level > 1 ? 14 : 5)); }
+});
+test('candy: points, ids, the phone order, the helper, other orders next time', () => {
+  const r = visit(HANDS.reader, prng(3), { level: 2, grade: 6 }); assert.deepEqual([r.id, r.right, r.asked, r.goal, r.clean, r.study], ['candy', 4, 4, true, true, 'reading']); assert.equal(r.seen.length, 4); assert.deepEqual(r.miss, []); assert.ok(r.pts > 4 * S.PAY.right + 3 * S.PAY.full); assert.ok(r.score > 300);
+  let phone = 0; const slip = { set: (g) => { if (g.step.kind === 'phone') phone += 1; return g.n === 1 && g.step.kind === 'jar' ? { want: zero(), never: zero().map(() => false) } : reads(g.q.text); }, move: careful }, w = visit(slip, prng(4), { level: 1, grade: 6 }); assert.equal(w.right, 3); assert.equal(phone, 1, 'it comes back once'); assert.deepEqual(w.miss, []); assert.ok(!w.clean);
+  const h = visit(HANDS.reader, prng(3), { level: 1, grade: 6, helper: true }); assert.ok(h.goal && !h.skill && h.helper);
+  let same = 0; for (let i = 0; i < 20; i++) { const a = visit(HANDS.reader, prng(i), { level: 3, grade: 8 }), b = visit(HANDS.reader, prng(i + 60), { level: 3, grade: 8, st: { seen: a.seen, miss: [], pts: [], stars: [] } }); same += b.seen.filter((x) => a.seen.includes(x)).length; } assert.ok(same < 25, `${same} of 80 orders again`);
+  const m = visit(HANDS.still, prng(5), { level: 1 }); assert.ok(m.miss.length > 0 && !m.goal);
+});
+
+// ---------------------------------------------------------------- the board
+const lvl = (level, o = {}) => ({ level, rows: S.LEVELS, st: lvOf({}, 'candy', 3), ...o }), mid = (b) => [b.x + b.w / 2, b.y + b.h / 2], cell = (i) => [(i % 7 + 0.5) * 80, (Math.floor(i / 7) + 0.5) * 80];
+for (const how of ['keys', 'finger', 'swipe']) test(`candy: a whole first visit with ${how} only, every picture drawn`, () => {
+  for (const level of [1, 2, 3]) for (const grade of BAND) {
+    const rnd = prng(level * 10 + grade), lv = lvl(level, { first: true }), g = withLevel(deepGame(rnd, { ...lv, grade }), 'candy', lv), tap = (b) => g.click(...mid(b)); let guard = 0, wrong = 0, trial = 0, pull = 0;
+    run(g, 0.2); g.key('KeyX'); frame(g); assert.ok(g.card.open); run(g, 0.4); assert.ok(frame(g).join(' ').includes(S.LEVELS[level - 1].en)); if (how === 'keys') g.key('Enter'); else g.click(280, 470); assert.ok(!g.card.open); trial = g.step.kind === 'trial' ? 1 : 0; assert.equal(g.phase, level === 1 ? 'fill' : 'set');
+    while (!g.over && guard++ < 700) {
+      if (g.shown || g.calm > 0) { frame(g, guard * 0.3); run(g, 0.3); continue; }
+      if (g.phase === 'set') {
+        const words = frame(g, guard).join(' '); for (const w of g.q.text.split(' ')) assert.ok(words.includes(w), `"${w}" is not in the picture`); if (!g.tries) assert.equal(lastSaid(), clean(g.q.text)); const o = reads(g.q.text), bad = g.step.kind === 'jar' && g.n === 1 && g.tries < 1; if (bad) { o.want[S.COLOURS.findIndex((_, k) => !o.want[k] && !o.never[k])] = 2; wrong += 1; }
+        for (let k = 0; k < 6; k++) { if (how === 'keys') { g.key('Digit' + (k + 1)); if (o.never[k] !== g.never[k]) g.key('KeyN'); while (g.set[k] !== o.want[k]) g.key(g.set[k] < o.want[k] ? 'ArrowUp' : 'ArrowDown'); } else { if (o.never[k] !== g.never[k]) tap(AT.no(k)); while (g.set[k] !== o.want[k]) tap(g.set[k] < o.want[k] ? AT.more(k) : AT.less(k)); } }
+        frame(g, guard); if (how === 'keys') g.key('Enter'); else tap(AT.lid); assert.equal(g.shown.ok, !bad, g.shown.line); run(g, 0.5); assert.ok(frame(g, guard + 0.5).join(' ').includes(g.shown.line.split(' ')[0])); continue;
+      }
+      if (g.anim !== 'idle') { if (guard % 5 === 0) frame(g, guard * 0.13); g.update(0.12); continue; }
+      const m = g.ready && how !== 'keys' ? g.ready : careful(g), before = g.moves, busy = g.step; if (guard % 4 === 0) { g.hear(); assert.ok(frame(g, guard).join(' ').includes(g.q.text.split(' ')[0])); g.peek = 0; }
+      if (how === 'keys') { const r = (i) => Math.floor(i / 7); while (g.cur % 7 !== m.a % 7) g.key(g.cur % 7 < m.a % 7 ? 'ArrowRight' : 'ArrowLeft'); while (r(g.cur) !== r(m.a)) g.key(r(g.cur) < r(m.a) ? 'ArrowDown' : 'ArrowUp'); g.key('Enter'); frame(g, guard); g.key(m.b === m.a + 1 ? 'ArrowRight' : 'ArrowDown'); }
+      else if (how === 'finger') { g.click(...cell(m.a)); frame(g, guard); g.click(...cell(m.b)); } else { const [x, y] = cell(m.a), [u, v] = cell(m.b); g.down(x, y); g.drag(x + (u - x) * 0.3, y + (v - y) * 0.3); assert.equal(g.moves, before); g.drag(u, v); g.up(u, v); g.click(u, v); pull += 1; }
+      assert.equal(g.step, busy); assert.equal(g.moves, before - 1, 'one swap, one move'); assert.equal(g.anim, 'swap');
+    }
+    assert.ok(g.over, 'it ends'); assert.equal(trial, 1); assert.equal(wrong, 1); assert.equal(g.right, 3); if (how === 'swipe') assert.ok(pull > 8); run(g, 2.4); frame(g); run(g, 1.4); const r = g.done(); assert.equal(r.level, level); assert.equal(r.right, 3); assert.ok(!r.clean); assert.equal(r.seen.length, 4);
+  }
+});
+test('candy: every place to press is big enough for a finger and apart from the others', () => {
+  const all = [AT.lid]; for (let k = 0; k < 6; k++) all.push(AT.less(k), AT.more(k), AT.no(k)); for (const [i, b] of all.entries()) { assert.ok(b.w >= 44 && b.h >= 44 && b.x >= 0 && b.x + b.w <= 560 && b.y + b.h <= 690); for (const d of all.slice(i + 1)) assert.ok(b.x + b.w <= d.x || d.x + d.w <= b.x || b.y + b.h <= d.y || d.y + d.h <= b.y); } assert.ok(AT.ask.y >= 560 && AT.shake.y >= 560 && AT.shake.h >= 44);
+});
+test('candy: scripts of the older game still work: the board, a click on two cells, points at once, moves = 0 ends it', () => {
+  for (const theme of ['', 'sky', 'dream']) {
+    const lv = lvl(1, { first: true }), g = withLevel(deepGame(prng(7), { ...lv, theme }), 'candy', lv); run(g, 0.5); g.key('Enter'); assert.ok(g.title.includes('Candy')); assert.equal(g.board.length, 49); assert.equal(matches(g.board).size, 0); const m = S.swaps({ b: [...g.board], s: new Array(49).fill('') }, 1)[0], before = g.moves; g.click(...cell(m.a)); g.click(...cell(m.b)); assert.equal(g.moves, before - 1); run(g, 0.3); assert.ok(g.score >= 30); assert.equal(g.done(), null);
+    g.moves = 0; run(g, 3); const r = g.done(); assert.equal(r.id, 'candy'); assert.ok(r.score >= 30 && !r.goal && r.level === 1); assert.ok(r.text.includes(theme === 'sky' ? 'Cloud Candy' : theme === 'dream' ? 'Dream Candy' : 'Candy Match')); assert.equal(g.hostName, { '': 'Mimi', sky: 'Skye', dream: 'Sandy' }[theme]);
+  }
+  const s = deepGame(prng(2), { level: 1 }); s.moves = 0; assert.equal(s.done().id, 'candy', 'also while the jar is set'); const old = candyGame(prng(2), 1); assert.ok(old.moves > 15, 'the old game is there'); assert.equal(old.board.length, 49);
+});
+test('candy: a crack only by her own hand, once a jar can hold it; a double press closes the lid once; leaving', () => {
+  const g = deepGame(prng(11), { level: 2, grade: 6 }); run(g, 0.6); put(g, reads(g.q.text)); g.key('Enter'); g.key('Enter'); assert.equal(g.tries, 1); assert.equal(g.n, 1); run(g, 5); assert.equal(g.phase, 'fill'); g.q.never = g.q.never.map(() => true); g.q.want = g.q.want.map(() => 9); const m = first(g); g.swapTo(m.a, m.b); run(g, 0.2); assert.equal(g.jarCracks, 1); run(g, 3); assert.equal(g.jarCracks, 1, 'sweets that fall by themselves break nothing');
+  const moves = g.moves; g.key('KeyX'); assert.equal(g.moves, moves - 1, 'shaking costs a move'); assert.equal(matches(g.board).size, 0);
+  const out = [], ar = Object.create(Arcade.prototype), lv = lvl(1); ar.el = { classList: { add() {} } }; ar.onFinish = (x, r) => out.push(r); { const h = withLevel(deepGame(prng(1), lv), 'candy', lv); run(h, 1); ar.game = h; ar.key('KeyR'); assert.equal(lastSaid(), clean(h.q.text)); ar.key('Escape'); assert.equal(out[0], null, 'leaving in the middle keeps nothing'); }
+  const h = withLevel(deepGame(prng(3), lv), 'candy', lv); let k = 0; while (!h.over && k++ < 900) { if (h.shown || h.calm > 0) h.update(h.shown ? 9 : 0.6); else if (h.phase === 'set') { put(h, reads(h.q.text)); h.key('Enter'); } else if (h.anim !== 'idle') h.update(0.35); else { const w = careful(h); h.swapTo(w.a, w.b); } } ar.game = h; ar.key('Escape'); assert.equal(out[1].right, 4, 'leaving at the score keeps it'); assert.ok(out[1].goal && out[1].pts > 3000); const p = {}; assert.equal(finish(p, 'candy', 3, 1, out[1]).opened, 2); assert.ok(h.help.length < 330 && h.tap);
+});
+test('candy: the maps and the pictures of the ideas; a visit lasts three to eight minutes', () => {
+  for (const theme of ['', 'sky', 'dream']) { const f = fakeCanvas(); MAP.scene(f.ctx, 1, theme); } for (const level of [1, 2, 3]) for (const t of [0.1, 1.4, 2.6]) { const f = fakeCanvas(); deepGame(prng(1), { level }).ideaPic(f.ctx, t); for (const x of f.said) assert.ok(x.px >= 15 && !/undefined|NaN/.test(x.s)); }
+  for (const level of [1, 2, 3]) { let sum = 0; for (let i = 0; i < 12; i++) { const g = deepGame(prng(100 + i), { level, grade: i % 2 ? 6 : 8 }); let sec = 0; const pass = (t) => { sec += t; g.update(t); }; while (!g.over) { if (g.shown || g.calm > 0) { pass(0.2); continue; } if (g.phase === 'set') { pass(g.q.text.split(' ').length * 0.5 + 7); put(g, reads(g.q.text)); g.key('Enter'); continue; } if (g.anim !== 'idle') { pass(0.1); continue; } pass(3); const m = careful(g); g.swapTo(m.a, m.b); } sum += sec; } const min = sum / 12 / 60; if (process.env.VISITS) console.log(`level ${level}: ${min.toFixed(1)} minutes`); assert.ok(min > 2.5 && min < 8, `${min} minutes`); }
+});

@@ -1,0 +1,93 @@
+// The levels of the mini games (core/levels.js, ui/levels.js, core/deep/index.js, the hooks in main.js): node --test tests/game_levels.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import * as LV from '../src/core/levels.js';
+import * as UI from '../src/ui/levels.js';
+import * as S from '../src/core/save.js';
+import { DEEP, DEEP_IDS } from '../src/core/deep/index.js';
+import { BOARDS } from '../src/ui/deep/index.js';
+import { DICT, NAMES, explain } from '../src/core/explain.js';
+import { PRIZES } from '../src/core/landgames.js';
+import { Arcade } from '../src/ui/arcade.js';
+import { prng, frame, run, goodLevels } from './deep_help.mjs';
+
+const file = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8').replace(/\r/g, ''), EMPTY = { top: 1, stars: [0, 0, 0], got: [0, 0, 0], pts: [0, 0, 0], seen: [], miss: [], tries: 0 };
+const loaded = (name) => S.load({ getItem: (k) => JSON.parse(file('tests/fixtures/' + name)).storage[k] ?? null, setItem() {}, removeItem() {} }).profiles[0];
+
+test('levels: a child with no save, an old winner, a broken save: always a clean copy', () => {
+  for (const p of [null, undefined, {}, { mini: null }, { mini: 5 }, { mini: { lv: 'x' } }, { mini: { lv: { shroom: [1] } } }, { mini: { best: null } }]) assert.deepEqual(LV.lvOf(p, 'shroom', 3), EMPTY);
+  assert.equal(LV.lvOf({ mini: { best: { shroom: 6 } } }, 'shroom', 3).top, 2, 'she won the lamp before there were levels'); assert.equal(LV.lvOf({ mini: { best: { shroom: 5 } } }, 'shroom', 3).top, 1); assert.equal(LV.lvOf({ mini: { best: { candy: 900 } } }, 'candy', 3).top, 1, 'no prize, no jump'); assert.equal(LV.lvOf({ mini: { best: { shroom: 8 }, lv: { shroom: { top: 1 } } } }, 'shroom', 3).top, 1);
+  assert.equal(LV.lvOf({ mini: { lv: { shroom: { top: 6, stars: [1, 1, 1, 1, 1, 0] } } } }, 'shroom', 3).top, 3, 'never above the levels of the game'); assert.equal(LV.lvOf({ mini: { lv: { shroom: { top: 3, stars: [1, 1, 1] } } } }, 'shroom', 5).top, 4, 'levels that are built later open for those who finished the old ones');
+  const p = { mini: { lv: { dream: { top: 2, stars: [1], book: ['a', 'b'] } } } }, c = LV.lvOf(p, 'dream', 3); assert.deepEqual(c.book, ['a', 'b']); c.book.push('c'); c.stars[0] = 3; assert.equal(p.mini.lv.dream.book.length, 2); assert.equal(p.mini.lv.dream.stars[0], 1, 'a copy');
+});
+test('levels: the two saves of the fixtures load, play on and are written again', () => {
+  const good = loaded('save_levels.json'); assert.deepEqual(LV.lvOf(good, 'shroom', 3), { top: 3, stars: [3, 1, 0], got: [7, 1, 0], pts: [130, 75, 20], seen: ['a1', 'a5', 'p1'], miss: ['p4'], tries: 1 }); assert.deepEqual(LV.lvOf(good, 'dream', 3).got, [3, 0, 0], 'a save without got'); assert.equal(good.mini.best.shroom, 7);
+  const f = LV.finish(good, 'shroom', 3, 3, { score: 7, goal: true, clean: false, skill: true, pts: 90, seen: ['m1', 'a1'], miss: ['m1'] }); assert.deepEqual([f.stars, f.newStar, f.opened, f.record, f.old], [2, 2, 0, true, 20]); assert.deepEqual(good.mini.lv.shroom.seen, ['a5', 'p1', 'm1', 'a1']); assert.deepEqual(good.mini.lv.dream.book, ['d6_1', 'd6_3'], 'the other games are left alone');
+  const bad = loaded('save_levels_broken.json'), st = LV.lvOf(bad, 'shroom', 3); assert.equal(st.top, 1); assert.deepEqual(st.stars, [0, 0, 0]); assert.ok(st.pts.every((x) => x >= 0 && Number.isFinite(x))); assert.deepEqual([st.seen, st.miss, st.tries], [['a1'], [], 0]); for (const id of ['dream', 'rescue', 'candy']) assert.deepEqual(LV.lvOf(bad, id, 3), EMPTY);
+  const g = LV.finish(bad, 'shroom', 3, 1, { score: 6, pts: 60 }); assert.equal(g.opened, 2); assert.equal(LV.lvOf(JSON.parse(JSON.stringify(bad)), 'shroom', 3).top, 2, 'the next visit finds it'); assert.ok(file('src/game/minigames.js').includes('if (!Array.isArray(m.stars)) m.stars = []'), 'the mini games mend a broken mini as well');
+});
+test('levels: stars and the open level never go down; the three stars can come on different days', () => {
+  const p = {}; let r = LV.finish(p, 'shroom', 3, 1, { score: 4, goal: false, clean: true, skill: true, pts: 40 }); assert.deepEqual([r.stars, r.newStar, r.opened, r.goal], [0, 0, 0, false], 'nothing counts without the goal'); assert.equal(LV.lvOf(p, 'shroom', 3).tries, 1);
+  assert.ok(!LV.helperDue(LV.lvOf(p, 'shroom', 3))); LV.finish(p, 'shroom', 3, 1, { score: 0, goal: false }); assert.ok(LV.helperDue(LV.lvOf(p, 'shroom', 3)), 'help after two visits');
+  r = LV.finish(p, 'shroom', 3, 1, { score: 6, goal: true, clean: false, skill: true, helper: true, pts: 60 }); assert.deepEqual([r.stars, r.newStar, r.opened], [1, 1, 2]); assert.ok(!LV.helperDue(LV.lvOf(p, 'shroom', 3)));
+  r = LV.finish(p, 'shroom', 3, 1, { score: 7, goal: true, clean: false, skill: true, pts: 90 }); assert.deepEqual([r.stars, r.newStar, r.opened, r.record], [2, 1, 0, true]); r = LV.finish(p, 'shroom', 3, 1, { score: 8, goal: true, clean: true, skill: false, pts: 80 }); assert.deepEqual([r.stars, r.newStar, r.record, r.old], [3, 1, false, 90]); assert.equal(LV.lvOf(p, 'shroom', 3).pts[0], 90);
+  r = LV.finish(p, 'shroom', 3, 1, { score: 1 }); assert.equal(r.stars, 3); assert.equal(r.goal, false, 'goal from the prize score when the game does not say'); assert.equal(LV.finish(p, 'shroom', 3, 1, { score: 6 }).goal, true);
+  const q = { mini: { best: {}, stars: [1], lv: { shroom: { top: 6, stars: [3, 3, 3, 2, 1, 0], pts: [9, 9, 9, 9, 9, 0] } } } }; LV.finish(q, 'shroom', 3, 3, { score: 8, goal: true, clean: true, skill: true, pts: 5 }); assert.equal(q.mini.lv.shroom.top, 6, 'a newer save in an older game loses nothing'); assert.deepEqual(q.mini.lv.shroom.stars, [3, 3, 3, 2, 1, 0]); assert.deepEqual(q.mini.stars, [1]);
+  for (const n of [r.note, LV.finish({}, 'shroom', 3, 1, { score: 7, pts: 70, goal: true }).note]) { assert.ok(n.length < 120 && !/undefined|NaN|—/.test(n), n); }
+  for (const res of [null, undefined, 5, { score: 'x', pts: NaN, seen: 'a', miss: 7 }]) assert.equal(LV.finish({}, 'shroom', 3, 9, res).stars, 0, 'a broken result breaks nothing');
+  LV.finish(p, 'dream', 3, 1, { goal: true, keep: { book: ['x'], top: 9 } }); assert.deepEqual(p.mini.lv.dream.book, ['x']); assert.equal(p.mini.lv.dream.top, 2);
+});
+test('levels: the choice of tasks: two missed ones, then new ones, then the oldest; a missed idea comes back later', () => {
+  const pool = Array.from({ length: 12 }, (_, i) => ({ id: 't' + i })), rnd = prng(2), st = { miss: ['t1', 't2', 't3'], seen: ['t9', 't1', 't2', 't3', 't4', 't5', 't6', 't7'] };
+  for (let i = 0; i < 40; i++) { const l = LV.pickFresh(pool, 7, st, rnd).map((x) => x.id); assert.equal(new Set(l).size, 7); assert.equal(l.slice(0, 2).filter((x) => st.miss.includes(x)).length, 2); assert.deepEqual(l.slice(2, 6).sort(), ['t0', 't10', 't11', 't8']); assert.equal(l[6], 't9', 'seen longest ago'); }
+  assert.equal(LV.pickFresh(pool.slice(0, 2), 5, null, rnd).length, 2); assert.equal(LV.pickFresh(pool, 3, {}, rnd).length, 3);
+  const a = new LV.Again(2, 2); assert.equal(a.due(9), null); a.missed(1, 'x', 'i1'); a.missed(2, 'y', 'i2'); a.missed(3, 'z', 'i3'); assert.equal(a.due(2), null); assert.equal(a.due(3).id, 'i1'); a.mended('i1'); assert.equal(a.due(8).id, 'i2'); assert.equal(a.due(9), null, 'two in a visit at most'); assert.deepEqual(a.miss, ['i2', 'i3']);
+  const b = LV.bots((name, r) => ({ goal: name === 'reader' || (name === 'half' && r() < 0.5) }), 400); assert.equal(b.reader.goal, 1); assert.equal(LV.botFaults(b).length, 1); assert.ok(LV.botFaults(b)[0].startsWith('half')); assert.deepEqual(LV.botFaults(b, { half: [0, 0.6] }), []);
+});
+
+test('levels: every deeper game is in both lists and speaks with known words; a stub runs the game of today', () => {
+  assert.equal(DEEP_IDS.length, 20); assert.deepEqual(Object.keys(BOARDS), DEEP_IDS); for (const d of ['src/core/deep/', 'src/ui/deep/']) assert.deepEqual(readdirSync(new URL('../' + d, import.meta.url)).filter((f) => !f.endsWith('_art.js')).map((f) => f.replace('.js', '')).filter((f) => f !== 'index').sort(), [...DEEP_IDS].sort());
+  for (const id of DEEP_IDS) { const m = DEEP[id], b = BOARDS[id]; assert.ok(Array.isArray(m.LEVELS) && typeof m.WORDS === 'string' && Array.isArray(m.NAMES), id); assert.ok(b.MAP && typeof b.MAP === 'object'); if (m.LEVELS.length) goodLevels(m.LEVELS); assert.ok(!/from '\.\.\/(explain|tasks)\.js'/.test(file(`src/core/deep/${id}.js`)), id + ' would go round in a circle');
+    for (const w of m.WORDS.split('|').filter(Boolean)) { const i = w.indexOf(':'); assert.ok(i > 0 && w.slice(i + 1).trim().length > 1, `${id}: ${w}`); assert.ok(DICT.has(w.slice(0, i).trim().toLowerCase()), w); } for (const n of m.NAMES) assert.ok(NAMES.has(n)); }
+  assert.deepEqual(explain('The mushroom closes next to the closed one.', new Map()).unknown, []);
+});
+const ROWS = DEEP.shroom.LEVELS, st = (o = {}) => ({ ...EMPTY, ...o });
+test('levels: the map with keys only and with a finger only; locked stones stay locked; looking costs nothing', () => {
+  const seen = []; for (const s of [st({ top: 1 }), st({ top: 2, stars: [2, 0, 0], got: [3, 0, 0], pts: [80, 0, 0] }), st({ top: 3, stars: [3, 1, 0], got: [7, 1, 0], pts: [130, 75, 0] })]) {
+    const g = UI.levelMap(ROWS, s, { title: '🍄 Mushroom Says', name: 'Clover', look: 'elf', scene: BOARDS.shroom.MAP.scene }), at = UI.stonesAt(3); run(g, 0.5); assert.equal(g.sel, s.top - 1, 'the newest level is chosen'); assert.ok(g.tap && g.help.length < 260); const text = frame(g).join(' '); for (const r of ROWS) for (const w of r.en.split(' ')) assert.ok(text.includes(w), w); assert.ok(text.includes(ROWS[s.top - 1].goal));
+    for (let i = 0; i < 3; i++) { g.key('Digit' + (i + 1)); if (i < s.top) assert.equal(g.sel, i); else { assert.notEqual(g.sel, i); assert.ok(frame(g).join(' ').includes('Cần 1 sao')); } run(g, 0.3); frame(g); } g.key('ArrowLeft'); g.key('ArrowLeft'); g.key('ArrowLeft'); assert.equal(g.sel, 0); g.key('ArrowRight'); assert.equal(g.sel, Math.min(1, s.top - 1)); assert.equal(g.done(), null); g.key('Enter'); run(g, 0.3); seen.push(g.done().level);
+    const f = UI.levelMap(ROWS, s); f.click(at[0].x, at[0].y); if (s.top > 1) { assert.equal(f.over, false, 'the first tap chooses'); f.click(at[0].x, at[0].y - 10); } assert.ok(f.over, 'the second one starts'); run(f, 0.3); assert.deepEqual(f.done(), { level: 1 }); frame(f); const k = UI.levelMap(ROWS, s); k.click(at[2].x, at[2].y); assert.equal(k.sel, s.top - 1); k.click(460, 500); run(k, 0.3); assert.equal(k.done().level, s.top);
+  } assert.deepEqual(seen, [1, 2, 2]);
+  for (const n of [1, 2, 3, 4, 5, 6]) { const p = UI.stonesAt(n); for (let i = 0; i < n; i++) { assert.ok(p[i].x > 44 && p[i].x < 516); if (i) assert.ok(p[i].x - p[i - 1].x >= 80, 'stones a finger can tell apart'); } }
+  const out = [], ar = Object.create(Arcade.prototype); ar.el = { classList: { add() {} } }; ar.onFinish = (g, r) => out.push(r); ar.game = UI.levelMap(ROWS, st({ top: 2 })); ar.key('Escape'); assert.deepEqual(out, [null], 'Escape closes the map and starts nothing');
+});
+test('levels: withLevel puts the name, the record, the card and the level around a game', () => {
+  const calls = [], make = () => ({ title: '🎮 Game', music: 'm', info: () => '1/8', update: () => calls.push('u'), draw: () => {}, key: (c) => calls.push(c), click: () => calls.push('c'), hear: () => calls.push('h'), drag: () => calls.push('d'), done: () => ({ id: 'shroom', score: 6 }) });
+  const g = UI.withLevel(make(), 'shroom', { level: 2, rows: ROWS, st: st({ pts: [0, 95, 0] }), helper: true }); assert.equal(g.title, '🎮 Game · Màn 2'); assert.equal(g.info(), '1/8 · kỷ lục 95'); assert.deepEqual(g.done(), { id: 'shroom', score: 6, level: 2, helper: true }); assert.equal(g.level, 2); assert.equal(g.gameId, 'shroom'); assert.equal(g.winAt, PRIZES.shroom.score); assert.equal(g.card, undefined);
+  const f = UI.withLevel(make(), 'shroom', { level: 1, rows: ROWS, st: st(), first: true }); calls.length = 0; for (let i = 0; i < 12; i++) f.update(0.05); f.key('KeyA'); f.click(5, 5); f.hear(); f.drag(1, 1); assert.deepEqual(calls, [], 'the game waits behind the card'); frame(f); f.click(280, 470); f.key('KeyA'); f.update(0.05); f.hear(); assert.deepEqual(calls, ['KeyA', 'u', 'h']);
+  assert.deepEqual([UI.levelMask({ goal: true, clean: true, skill: true }), UI.levelMask({ goal: true, skill: true, helper: true }), UI.levelMask({ goal: false, clean: true })], [7, 1, 0]); assert.ok(!LV.visited(st(), 1)); assert.ok(LV.visited(st({ pts: [1, 0, 0] }), 1));
+});
+test('levels: main.js: the map before the fee, the guest and the theme reach the board, the result goes to the save', () => {
+  const m = file('src/main.js'); assert.ok(m.indexOf('if (st.top < 2) { begin(1); return; }') > 0); assert.ok(/map\.onResult = \(r\) => begin\(r\.level\); arcade\.start\(map\);/.test(m), 'the map costs nothing, the gate comes after it'); assert.ok(m.includes("if (!n) { gameGate(who, feeKey, () => go(null)); return; }"), 'a game without levels: only the gate, as before');
+  for (const id of ['style', 'cafe', 'salon']) assert.ok(m.includes(`playLevels('${id}', `), id); assert.ok(m.includes('playLevels(k, who, k, own, { guest: st.guest ? st.land : null }')); assert.ok(m.includes('{ theme: st.region }')); assert.ok(m.indexOf('Levels.finish(profile, g.gameId') < m.indexOf('if (record) best[res.id] = res.score'), 'the level first, then the best score');
+  assert.ok(m.includes('else if (!g.learn && res.study && res.asked) Save.recordGame(profile, res.study')); assert.ok(file('src/game/minigames.js').includes("this.api.levels.choose('apple', 'Hana', 'apples', talk"));
+  const known = new Set(DEEP_IDS), line = m.split('\n').find((l) => l.includes('shroom: () =>')); assert.ok(line, 'the table of the land games'); for (const k of ['bazaar', 'slide', 'mine', 'rune', 'balloon', 'robot', 'rescue', 'dream', 'shroom', 'fairygames']) assert.ok(known.has(k) && line.includes(k + ':'), k);
+});
+test('levels: main.js chooseLevel and playLevels, run by themselves with a made-up game around them', async () => {
+  const m = file('src/main.js'), a = m.indexOf('function chooseLevel('), b = m.indexOf('function hostQuiz(', a); assert.ok(a > 0 && b > a); const log = [], started = [], profile = { grade: 8, stats: { level: 12 } }; let help = 0, asked = 0;
+  const arcade = { start: (g) => started.push(g) }, gameGate = (who, key, then) => { log.push(who + '/' + key); then(); }, ui = { choose: (page, opts, pick) => { asked += 1; assert.ok(page.en && page.vi && opts.length === 2); pick(help); } };
+  const D = { ...DEEP, broken: { ...DEEP.shroom }, plain: { LEVELS: [], WORDS: '', NAMES: [] } }, B = { ...BOARDS, broken: { MAP: {}, deepGame: () => { throw new Error('test'); } }, plain: {} };
+  const { playLevels } = new Function('DEEP', 'BOARDS', 'Levels', 'levelMap', 'withLevel', 'gameGate', 'ui', 'arcade', 'profile', 'unitCards', 'console', m.slice(a, b) + '; return { chooseLevel, playLevels };')(D, B, LV, UI.levelMap, UI.withLevel, gameGate, ui, arcade, profile, [], { error() {} });
+  const old = (title) => ({ title, info: () => '', update() {}, draw() {}, done: () => null }), last = () => started[started.length - 1];
+  // no levels: the gate, then today's game, at once; a promise (the 3D race) waits
+  playLevels('plain', 'Mimi', 'candy', (lv) => { assert.equal(lv, null); return old('candy'); }, { theme: 'sky' }); assert.equal(last().title, 'candy'); assert.equal(last().theme, 'sky'); assert.equal(last().level, undefined); playLevels('race', 'Rowan', 'race', async () => old('race')); await new Promise((k) => setTimeout(k, 5)); assert.equal(last().title, 'race'); assert.deepEqual(log, ['Mimi/candy', 'Rowan/race']);
+  // the first visit: no map, the card of the idea; the guest reaches the board
+  playLevels('shroom', 'Clover', 'shroom', () => old('old'), { guest: { name: 'x' } }); let g = last(); assert.equal(g.level, 1); assert.ok(g.card.open && g.guest.name === 'x' && g.help.includes('Trò khách')); assert.equal(g.title, '🍄 Mushroom Says · Màn 1');
+  // the second level is open: the map first, the gate only after a stone was chosen
+  LV.finish(profile, 'shroom', 3, 1, { score: 7, goal: true, pts: 80 }); const n = log.length; playLevels('shroom', 'Clover', 'shroom', () => old('old'), { guest: null }, { title: '🍄 Mushroom Says' }); assert.ok(last().isMap); assert.equal(log.length, n, 'looking at the map costs nothing'); last().onResult({ level: 1 }); assert.equal(log.length, n + 1); assert.equal(last().level, 1); assert.equal(last().card, undefined, 'no card for a level she knows'); assert.equal(last().guest, null);
+  // two visits without the goal: the question once, yes gives the helper
+  for (let i = 0; i < 2; i++) LV.finish(profile, 'shroom', 3, 2, { score: 1, goal: false }); playLevels('shroom', 'Clover', 'shroom', () => old('old')); last().onResult({ level: 2 }); assert.equal(asked, 1); assert.equal(last().helper, true); help = 1; playLevels('shroom', 'Clover', 'shroom', () => old('old')); last().onResult({ level: 2 }); assert.equal(last().helper, false);
+  // a board that cannot be made: the gate has been paid, today's game stands in without a level
+  profile.mini = undefined; playLevels('broken', 'Clover', 'shroom', () => old('old')); assert.equal(last().title, 'old'); assert.equal(last().level, undefined);
+});

@@ -2,6 +2,27 @@
 import './game_crane.test.mjs';
 import './game_torch.test.mjs';
 import './game_camels.test.mjs';
+import './game_levels.test.mjs';
+import './game_shroom.test.mjs';
+import './game_apple.test.mjs';
+import './game_candy.test.mjs';
+import './game_blocks.test.mjs';
+import './game_sling.test.mjs';
+import './game_rescue.test.mjs';
+import './game_dream.test.mjs';
+import './game_fairygames.test.mjs';
+import './game_style.test.mjs';
+import './game_cafe.test.mjs';
+import './game_salon.test.mjs';
+import './game_slide.test.mjs';
+import './game_rune.test.mjs';
+import './game_balloon.test.mjs';
+import './game_bazaar.test.mjs';
+import './game_mine.test.mjs';
+import './game_robot.test.mjs';
+import './game_chest.test.mjs';
+import './game_race.test.mjs';
+import './game_fishing.test.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../src/core/layout.js';
@@ -1680,6 +1701,7 @@ test('(22/12, turn 138) the guest game of the week: one of the four new games in
 });
 test('(22/12, turn 137) reading aloud: a board game reads by force only when the child asks to hear a line again', () => {
   for (const f of ['fish', 'cafe', 'salon', 'style', 'race3d', 'landgames', 'arcade']) for (const l of srcOf(`ui/${f}.js`).split('\n')) if (/speak\([^;]*, true[,)]/.test(l)) assert.ok(/const (say|again) = /.test(l), `${f}: ${l.trim().slice(0, 120)}`);
+  for (const f of readdirSync(new URL('../src/ui/deep/', import.meta.url))) assert.ok(!/speak\(/.test(srcOf('ui/deep/' + f)), `ui/deep/${f}: the deeper games read aloud with say() and again() of ui/landgames.js only`); assert.ok(!/speak\(/.test(srcOf('ui/levels.js')));
 });
 test('no code hides behind a // comment in the middle of a line (27/11: the mini games\' signs and hosts vanished this way)', async () => {
   const fs = await import('node:fs'), path = await import('node:path'), root = (await import('node:url')).fileURLToPath(new URL('../src/', import.meta.url)), files = [];

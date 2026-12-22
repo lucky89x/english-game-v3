@@ -211,6 +211,24 @@ await run('guest', async () => {        // (22/12, turn 138) the guest game of t
   check(seen.size === 4, 'Four weeks, four hosts: ' + [...seen].join(', ')); await ev(async (w) => { delete __eq.guestWeek; await __eq.mini.newGuest(w); }, week);
 });
 
+await run('levels', async () => {        // (22/12, turn 142) the levels of a mini game in the real game: the card of the idea, the stars, the map before the gate; SHOTS=<dir> takes pictures
+  await closeDialogs(); await ev(() => { const p = __eq.profile; p.god = true; p.flags.map2 = p.flags.forest_open = true; p.stats.level = 12; p.stats.hp = 99999; p.stats.gold = 9000; p.gates = { 5: true, 10: true }; p.mini = { ...(p.mini || {}), best: {}, lv: {} }; __eq.friendsStay = true; __eq.dayNight.force = 13; if (__eq.region !== 'forest') return __eq.enterRegion('forest'); });
+  await page.waitForFunction(() => __eq.region === 'forest' && __eq.started, null, { timeout: 480000 }); await wait(800); await closeDialogs();
+  const s = await ev(async () => { const x = (await import('./src/game/minigames.js')).STARTS.find((y) => y.game === 'shroom'); return { x: x.x, z: x.z, text: x.text }; });
+  const press = async () => { await ev(([x, z]) => __eq.teleport(x + 0.9, z + 1.1), [s.x, s.z]); await page.waitForFunction((t) => { const e = document.getElementById('prompt'); return !e.classList.contains('hidden') && e.textContent === t; }, s.text, { timeout: 120000 }).catch(() => {}); await wait(500); await page.keyboard.press('KeyE'); await wait(600); };
+  const shot = async (n) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/levels_${n}.png` }); }, gold = () => ev(() => __eq.profile.stats.gold);
+  await press(); await answerGate(); await page.waitForFunction(() => __eq.arcade.open, null, { timeout: 120000 }); await wait(600); await shot('card');
+  check(await ev(() => !!__eq.arcade.game.card && __eq.arcade.game.card.open && __eq.arcade.game.title.includes('Màn 1')), 'First visit: level 1 opens with the card of its idea');
+  for (let k = 0; k < 20 && await ev(() => __eq.arcade.game.card.open); k++) { await page.keyboard.press('Enter'); await wait(500); } check(!(await ev(() => __eq.arcade.game.card.open)), 'Enter closes the card, the game begins'); await wait(800); await shot('board');
+  await ev(() => { const g = __eq.arcade.game; __eq.arcade.close({ id: 'shroom', level: 1, score: 7, right: 7, asked: 8, goal: true, clean: true, skill: false, pts: 80, text: `${g.title}: 7 / 8` }); }); await wait(700); const said = await page.textContent('#dialog'); await shot('end');
+  check(await ev(() => { const l = __eq.profile.mini.lv.shroom; return l && l.top === 2 && l.stars[0] === 2; }) && /[Mm]àn/.test(said), `Two stars are saved and level 2 opens [${said.slice(0, 160)}]`); await closeDialogs();
+  const g0 = await gold(); await press(); await page.waitForFunction(() => __eq.arcade.open, null, { timeout: 120000 }).catch(() => {}); await wait(700); await shot('map');
+  check(await ev(() => __eq.arcade.open && __eq.arcade.game.isMap) && await gold() === g0, 'Second visit: the map of the levels comes first and costs nothing');
+  await page.keyboard.press('Digit2'); await wait(500); await page.keyboard.press('Enter'); await wait(900); await answerGate(); await page.waitForFunction(() => __eq.arcade.open && !__eq.arcade.game.isMap, null, { timeout: 120000 }).catch(() => {}); await wait(600); await shot('two');
+  check(await ev(() => __eq.arcade.open && __eq.arcade.game.title.includes('Màn 2')), 'Level 2 was chosen with the keys and starts after the gate'); await page.keyboard.press('Escape'); await wait(500); await closeDialogs();
+  check(await ev(() => !__eq.arcade.open && __eq.profile.mini.lv.shroom.top === 2 && __eq.errors.length === 0), 'Escape leaves the level, the stars stay, no script errors ' + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
+});
+
 await run('three', async () => {        // (22/12, turn 139) the own games of maps 2, 3 and 4: the host in the land, a real E, the board, the prize of the home; SHOTS=<dir> takes pictures
   const G = await import('../src/core/landgames.js'), mg = await ev(async () => (await import('./src/game/minigames.js')).STARTS.map((x) => ({ id: x.id, game: x.game, x: x.x, z: x.z, region: x.region, text: x.text, name: x.host && x.host.name })));
   for (const [id, region] of [['crane', 'harbor'], ['torch', 'forest'], ['camels', 'desert']]) {
