@@ -192,8 +192,8 @@ export function houseFloor(g, f, h, lights) {
     }
   }
   if (top) { box(fl, W + 0.3, 0.2, D + 0.3, slab, 0, CY, 0); for (let i = 0; i < nx; i++) box(fl, 0.25, 0.25, D, beam, -hw + (W / nx) * (i + 0.5), CY - 0.2, 0); }
-  // a lantern over each room, one real light per half floor (more would slow the shaders)
-  for (const [cx, cz] of cellsOf(h)) { cyl(fl, 0.01, 0.01, CY - 3.0, M(0x333333), cx, (CY + 3.0) / 2, cz, 4); ball(fl, 0.2, M(0xffd27a, 0.4, { emissive: 0xffb040, emissiveIntensity: 1.6 }), cx, 2.85, cz); }
+  // a lantern over each room, one real light per half floor (more would slow the shaders); (22/12, turn 137) short cords: a cord up to the ceiling ran as a black line right in front of the camera
+  for (const [cx, cz] of cellsOf(h)) { cyl(fl, 0.01, 0.01, 0.5, M(0x333333), cx, 3.28, cz, 4); ball(fl, 0.2, M(0xffd27a, 0.4, { emissive: 0xffb040, emissiveIntensity: 1.6 }), cx, 2.85, cz); }
   for (const x of [-hw / 2, hw / 2]) { const l = new THREE.PointLight(0xfff0dc, 22, hd * 2.6, 1.3); l.position.set(x, y0 + 3.2, 0); g.add(l); lights.push(l); }      // whiter, so the chosen wall colour shows
   if (villa) {      // stone columns along the open front edge, golden chandeliers
     for (let i = 0, n = 6; i < n; i++) { const x = -hw + 0.3 + (W - 0.6) * i / (n - 1); cyl(fl, 0.3, 0.36, WH - 0.1, M(0xf0ece4, 0.4), x, (WH - 0.1) / 2, hd - 0.3, 16); cyl(fl, 0.46, 0.46, 0.14, M(0xd9b45a, 0.35, { metalness: 0.5 }), x, WH - 0.07, hd - 0.3, 16); cyl(fl, 0.46, 0.5, 0.2, M(0xd9b45a, 0.35, { metalness: 0.5 }), x, 0.1, hd - 0.3, 16); }
@@ -201,7 +201,7 @@ export function houseFloor(g, f, h, lights) {
       const ch = new THREE.Group(), gl = M(0xffe6a0, 0.3, { emissive: 0xffc860, emissiveIntensity: 1.5 }), gold = M(0xd9b45a, 0.3, { metalness: 0.7 });
       ball(ch, 0.34, gl, 0, 0, 0); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.04, 6, 28), gold); ring.rotation.x = Math.PI / 2; ring.position.y = -0.15; ch.add(ring);
       for (let i = 0; i < 8; i++) ball(ch, 0.11, gl, Math.cos(i * 0.785) * 0.75, -0.05, Math.sin(i * 0.785) * 0.75);
-      const chY = Math.min(7, CY - 1.4); cyl(ch, 0.015, 0.015, CY - chY, M(0x333333), 0, (CY - chY) / 2 + 0.2, 0, 4); ch.position.set(cx, chY, 0); fl.add(ch);
+      const chY = Math.min(7, CY - 1.4); cyl(ch, 0.015, 0.015, 0.7, M(0x333333), 0, 0.6, 0, 4); ch.position.set(cx, chY, 0); fl.add(ch);
     }
   }
   return fl;
