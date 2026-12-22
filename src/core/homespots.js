@@ -80,27 +80,43 @@ export function waysOf(h, f) {
   return out;
 }
 export const inWay = (h, p) => { if (!solid(p)) return false; const [ex, ez] = spanOf(p.hx, p.hz, p.ry); return waysOf(h, p.f).some((w) => p.x + ex > w.x0 && p.x - ex < w.x1 && p.z + ez > w.z0 && p.z - ez < w.z1); };
+/** Does one of the two stand IN the other (its middle in the other's footprint)? Side by side, or a chair pushed a little under a table, is fine. */
+export const standsIn = (a, b) => a.f === b.f && solid(a) && solid(b) && (inFoot(b, a.x, a.z) || inFoot(a, b.x, b.z));
+/** How deep two standing pieces are in each other, in metres, with their turn counted (0 or less: they are apart). */
+export function depth(a, b) {
+  if (a.f !== b.f || !solid(a) || !solid(b)) return 0; let min = Infinity;
+  const half = (q, u, v) => { const c = Math.cos(q.ry || 0), s = Math.sin(q.ry || 0); return q.hx * Math.abs(u * c - v * s) + q.hz * Math.abs(u * s + v * c); };
+  for (const ry of [a.ry || 0, b.ry || 0]) for (const [u, v] of [[Math.cos(ry), -Math.sin(ry)], [Math.sin(ry), Math.cos(ry)]]) min = Math.min(min, half(a, u, v) + half(b, u, v) - Math.abs((a.x - b.x) * u + (a.z - b.z) * v));
+  return min;
+}
+const TUCK = 0.25;      // a chair pushed this far under a table is the child's own doing and stays; deeper than that, a piece at its default place makes room
 /** Can the child put this piece down here? A piece that only pokes into a wall or the stairs is pushed out of it (up to 0.8 m).
  *  { ok, x, z, why: '' | 'wall' | 'way' | 'piece', with (the id of the piece in the way) }. Pieces may stand close together: only one standing IN another is refused. */
 export function dropAt(h, p, others = []) {
   const s = settle(h, p, [], 0.8); if (!s) return { ok: false, why: 'wall' };
   const q = { ...p, ...s }; if (inWay(h, q)) return { ok: false, why: 'way' };
-  const o = solid(q) && others.find((b) => b.id !== q.id && b.f === q.f && solid(b) && (inFoot(b, q.x, q.z) || inFoot(q, b.x, b.z))); if (o) return { ok: false, why: 'piece', with: o.id };
+  const o = others.find((b) => b.id !== q.id && standsIn(q, b)); if (o) return { ok: false, why: 'piece', with: o.id };
   return { ok: true, why: '', x: s.x, z: s.z };
 }
 /** Puts right, for this house, the pieces that stand in a wall or in the stairs (a place saved before the second floor was bought): the pieces
- *  are changed in place, the saved places are not. A piece that is moved keeps clear of the others and of the ways. */
+ *  are changed in place, the saved places are not. A piece that is moved keeps clear of the others and of the ways.
+ *  Then a piece nobody has moved yet (`own`: it stands at its default place) makes room when it stands in one the child has placed
+ *  (after an update, a second floor, a new prize). */
 export function settleAll(h, pieces) {
+  const move = (p) => {
+    const ways = waysOf(h, p.f).map((w, i) => ({ id: 'way' + i, f: p.f, x: (w.x0 + w.x1) / 2, z: (w.z0 + w.z1) / 2, hx: (w.x1 - w.x0) / 2, hz: (w.z1 - w.z0) / 2 }));
+    return settle(h, p, [...pieces, ...ways]);
+  };
   for (const p of pieces) {
     if (p.wall || p.fixed) continue; const [ex, ez] = spanOf(p.hx, p.hz, p.ry); if (fits(h, p.f, p.x, p.z, ex, ez)) continue;
-    const ways = waysOf(h, p.f).map((w, i) => ({ id: 'way' + i, f: p.f, x: (w.x0 + w.x1) / 2, z: (w.z0 + w.z1) / 2, hx: (w.x1 - w.x0) / 2, hz: (w.z1 - w.z0) / 2 }));
-    const s = settle(h, p, [...pieces, ...ways]) || settle(h, p); if (s) { p.x = s.x; p.z = s.z; }
+    const s = move(p) || settle(h, p); if (s) { p.x = s.x; p.z = s.z; }
   }
+  for (const p of pieces) if (p.own && !p.wall && !p.fixed && pieces.some((q) => !q.own && q !== p && (standsIn(p, q) || depth(p, q) > TUCK))) { const s = move(p); if (s) { p.x = s.x; p.z = s.z; } }
   return pieces;
 }
 /** The furniture of a house as footprints: saved place or default place, put right for this size of house. */
 export function layout(h, items) {
-  return settleAll(h, items.filter((id) => FOOT[id] && groupOf[id]).map((id) => { const [hx, hz, kind] = FOOT[id], s = placeOf(h, id), d = spotOf(h, id), at = s && s.f < h.floors && kind !== 'wall' ? s : d; return { id, f: at.f, x: at.x, z: at.z, ry: at.ry || 0, hx, hz, flat: kind === 'flat', wall: kind === 'wall' }; }));
+  return settleAll(h, items.filter((id) => FOOT[id] && groupOf[id]).map((id) => { const [hx, hz, kind] = FOOT[id], s = placeOf(h, id), d = spotOf(h, id), own = !s || s.f >= h.floors || kind === 'wall', at = own ? d : s; return { id, own, f: at.f, x: at.x, z: at.z, ry: at.ry || 0, hx, hz, flat: kind === 'flat', wall: kind === 'wall' }; }));
 }
 
 // ---------------------------------------------------------------- the hero among the furniture

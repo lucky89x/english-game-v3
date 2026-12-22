@@ -31,15 +31,16 @@ export function buildHomeWalk(opts) {
     const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), piece = new THREE.Group();
     for (const ch of [...tmp.children]) { ch.position.x -= c.x; ch.position.z -= c.z; piece.add(ch); }
     const d = spotOf(h, id); piece.position.set(d ? d.x : cx + c.x, 0, d ? d.z : cz + c.z); piece.rotation.y = d ? d.ry : 0; piece.userData = { id, f, hx: size.x / 2, hz: size.z / 2, top: box.max.y, flat: size.y < 0.15, wall: WALL_ITEMS.has(id) || box.min.y > 0.8 };
-    const saved = placeOf(h, id); if (saved && saved.f < h.floors && !piece.userData.wall) { piece.userData.f = saved.f; piece.position.set(saved.x, 0, saved.z); piece.rotation.y = saved.ry || 0; }
+    const saved = placeOf(h, id); if (saved && saved.f < h.floors && !piece.userData.wall) { piece.userData.f = saved.f; piece.userData.placed = true; piece.position.set(saved.x, 0, saved.z); piece.rotation.y = saved.ry || 0; }
     floors[piece.userData.f].add(piece); pieces.push(piece); return piece;
   };
   const where = roomOf(h);      // (25/11) every group of furniture has a room (the kitchen shares the living room in a one-floor house)
   for (const [grp, ids] of Object.entries(GROUPS)) { const [f, k] = where[grp]; for (const id of ids.filter((x) => items.includes(x))) makePiece(id, f, CELLS[k][0], CELLS[k][1]); }
   { const [f, k] = where.living; const cell = new THREE.Group(); cell.position.set(CELLS[k][0], 0, CELLS[k][1]); compassPedestal(cell, opts.pieces || [], lights); floors[f].add(cell); pieces.push(Object.assign(cell, { userData: { id: 'compass', f, hx: 0.4, hz: 0.4, fixed: true, x0: CELLS[k][0] + COMPASS.x, z0: CELLS[k][1] + COMPASS.z } })); }
   /** The pieces as plain footprints for the rules of core/homespots.js. */
-  const flatOf = (p) => { const u = p.userData; return { id: u.id, f: u.f, x: u.fixed ? u.x0 : p.position.x, z: u.fixed ? u.z0 : p.position.z, ry: p.rotation.y, hx: u.hx, hz: u.hz, flat: !!u.flat, wall: !!u.wall, fixed: !!u.fixed }; }, feet = (skip) => pieces.filter((p) => p !== skip).map(flatOf);
-  // (22/12) a place saved before the stairs were there (or a sofa pushed into a wall) is put right in this room only; the saved place stays as it is
+  const flatOf = (p) => { const u = p.userData; return { id: u.id, own: !u.placed && !u.fixed, f: u.f, x: u.fixed ? u.x0 : p.position.x, z: u.fixed ? u.z0 : p.position.z, ry: p.rotation.y, hx: u.hx, hz: u.hz, flat: !!u.flat, wall: !!u.wall, fixed: !!u.fixed }; }, feet = (skip) => pieces.filter((p) => p !== skip).map(flatOf);
+  // (22/12) a place saved before the stairs were there (or a sofa pushed into a wall) is put right in this room only, and a piece at its default place
+  // makes room for the ones the child has placed; the saved places stay as they are
   { const fs = feet(); settleAll(h, fs); fs.forEach((q, i) => { const p = pieces[i]; if (!q.fixed && !q.wall) { p.position.x = q.x; p.position.z = q.z; } }); }
   // (27/11, turn 65) today's guest (core/guests.js): stands just inside the door, breathing; F beside them starts the visit
   let guestG = null, guestMix = null;

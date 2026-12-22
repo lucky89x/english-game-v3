@@ -232,7 +232,7 @@ export class Npc {
     cullable(this.root, anims);      // (30/11) a villager out of view is not drawn (render/cull.js)
     this.move(x, z, yaw); this.play('Idle');
   }
-  move(x, z, yaw) { this.x = x; this.z = z; this.home = yaw; this.root.position.set(x, L.walkHeight(x, z), z); this.root.rotation.y = yaw; this.root.visible = true; }
+  move(x, z, yaw) { this.x = x; this.z = z; this.home = yaw; this.root.position.set(x, L.walkHeight(x, z), z); this.root.rotation.set(0, yaw, 0); this.root.visible = true; }
   hide() { this.root.visible = false; this.x = 1e6; }
   play(n) { if (!this.actions[n] || this.cur === n) return; const a = this.actions[n]; a.reset().play(); if (this.actions[this.cur]) this.actions[this.cur].crossFadeTo(a, 0.2, false); this.cur = n; }
   update(dt, player, talking) {

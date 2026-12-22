@@ -63,7 +63,7 @@ export class HomePanel {
   /** The line at the bottom while inside: the arrange-mode help, or the keys. */
   setHint(t) { this.hint.textContent = t || this.base; }
   /** owner: the profile whose home it is; mine: the child playing now owns it (a visitor only looks). */
-  show(owner, mine, keepMsg = false, admin = this.admin) { this.owner = owner; this.mine = mine; this.admin = !!admin; this.quiz = null; if (!keepMsg) this.msg = ''; this.inside = true; this.paint(); this.el.classList.remove('hidden'); this.hint.classList.remove('on'); }
+  show(owner, mine, keepMsg = false, admin = this.admin) { this.owner = owner; this.mine = mine; this.admin = !!admin; this.quiz = null; if (!keepMsg) this.msg = ''; this.inside = true; this.paint(); this.el.classList.remove('hidden'); this.hint.classList.remove('on'); if (!keepMsg) this.setHint(''); }      // (22/12) a new visit starts with the keys, not with the last word of the visit before
   /** The list can be shut while the hero stays inside the house (E leaves). */
   hide() { this.el.classList.add('hidden'); if (this.inside) this.hint.classList.add('on'); }
   /** (24/11) The admin has full control of any child's home: purchases cost the child nothing and ignore the level. */
