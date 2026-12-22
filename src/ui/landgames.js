@@ -6,6 +6,7 @@
 // itself follow the reading switch; key R or the speaker on the board reads the line again even when it is off.
 import { speak, readTime, noEnglishVoice } from './speech.js';
 import { bazaarArt, runeArt, tabletBoxes } from './art/market.js';
+import * as K from './art/kit.js';
 import { pickIndex } from '../core/keys.js';
 import { slideArt, balloonArt } from './art/sky.js';
 import { mineArt, robotArt } from './art/works.js';
@@ -160,10 +161,16 @@ export function runeGame(rnd = Math.random) {
 // ---------------------------------------------------------------- Balloon Ride (27/11)
 export function balloonGame(cards = [], rnd = Math.random) {
   const list = balloonWords(cards, rnd), CX = (col) => 80 + col * 100;
-  const g = { title: '🎈 Balloon Ride', help: 'Nghe và nhớ từ, rồi lái khinh khí cầu (← → hoặc A D, hoặc bấm vào cột) hứng các chữ cái THEO THỨ TỰ để đánh vần. Hứng nhầm mất một ♥. ' + prizeNote('balloon'), music: 'lofi',
+  const g = { title: '🎈 Balloon Ride', help: 'Nghe và nhớ từ, rồi lái khinh khí cầu (← → hoặc A D, hoặc bấm vào cột) hứng các chữ cái THEO THỨ TỰ để đánh vần. Hứng nhầm mất một ♥. Bỏ lỡ thì đúng ba chữ ấy quay lại. ' + prizeNote('balloon'), music: 'lofi',
     col: 2, x: CX(2), n: 0, i: 0, right: 0, hearts: 3, row: null, y: -50, showT: 0, flash: null, endT: 0, over: false, t: 0, words: [] };
   const word = () => list[g.n];
-  const nextRow = () => { g.row = balloonRow(word().word, g.i, rnd); g.y = -50; };
+  const nextRow = () => { g.row = { ...balloonRow(word().word, g.i, rnd), grey: [] }; g.y = -50; };
+  // (22/12, turn 142) A missed row comes back with the SAME three letters in new columns (new letters each time showed the right one to whoever waited).
+  // Only the letter that has cost a heart is known to be wrong: it comes back grey and is only air.
+  const sameRow = () => {
+    const { letters, cols, a, grey } = g.row, bad = cols.indexOf(g.col), free = [0, 1, 2, 3, 4], col = () => free.splice(Math.floor(rnd() * free.length), 1)[0], live = letters.filter((_, k) => k !== bad);
+    g.row = { letters: live, cols: live.map(col), a: live.indexOf(letters[a]), grey: [...grey.map((q) => q.ch), ...(bad >= 0 ? [letters[bad]] : [])].map((ch) => ({ ch, col: col() })) }; g.y = -50;
+  };
   const nextWord = () => { if (g.n >= list.length || g.hearts <= 0) { g.over = true; return; } g.i = 0; g.showT = 2.2; g.row = null; speak(word().word, false, 0.85); };
   g.info = () => `Từ ${Math.min(g.n + 1, list.length)}/${list.length} · xong ${g.right} · ${'♥'.repeat(Math.max(0, g.hearts))}`;
   g.key = (code) => { if (code === 'ArrowLeft' || code === 'KeyA') g.col = Math.max(0, g.col - 1); if (code === 'ArrowRight' || code === 'KeyD') g.col = Math.min(BALLOON_COLS - 1, g.col + 1); };
@@ -173,19 +180,22 @@ export function balloonGame(cards = [], rnd = Math.random) {
     g.t += dt; g.x += (CX(g.col) - g.x) * Math.min(1, dt * 12);
     if (!started) { started = true; nextWord(); }
     if (g.over) { g.endT += dt; return; }
-    if (g.flash) { g.flash.t -= dt; if (g.flash.t <= 0) { const f = g.flash; g.flash = null; if (f.end) { g.n += 1; nextWord(); } else if (g.hearts <= 0) g.over = true; else nextRow(); } return; }
+    if (g.flash) { g.flash.t -= dt; if (g.flash.t <= 0) { const f = g.flash; g.flash = null; if (f.end) { g.n += 1; nextWord(); } else if (g.hearts <= 0) g.over = true; else if (f.ok) nextRow(); else sameRow(); } return; }
     if (g.showT > 0) { g.showT -= dt; if (g.showT <= 0) nextRow(); return; }
     g.y += (110 + g.n * 8) * dt;
     if (g.y >= 400) {
       const k = g.row.cols.indexOf(g.col);
-      if (k < 0) { nextRow(); return; }      // flew between the clouds: the same letter comes again
+      if (k < 0) { sameRow(); return; }      // flew between the clouds, or through a grey one
       if (k === g.row.a) { g.i += 1; if (g.i >= word().word.length) { g.right += 1; g.words.push(word()); speak(word().word); g.flash = { ok: true, end: true, t: 1.3 }; } else g.flash = { ok: true, t: 0.25 }; }
       else { g.hearts -= 1; g.flash = { ok: false, t: 1.2 }; }
     }
   };
   g.done = () => (g.over && g.endT > 1.2 ? { id: 'balloon', score: g.right, words: g.words.filter((x) => x.id), text: `Balloon Ride: ${g.right} of ${list.length} words spelled!` } : null);
   // (22/12, turn 140) the picture is in ui/art/sky.js; it only reads the game
-  const art = balloonArt(); g.need = PRIZES.balloon.score; g.draw = (c) => art.draw(c, g, { word: word() || list[list.length - 1], total: list.length });
+  const art = balloonArt(); g.need = PRIZES.balloon.score; g.draw = (c) => {
+    art.draw(c, g, { word: word() || list[list.length - 1], total: list.length });
+    if (g.row && g.showT <= 0 && !g.over) for (const q of g.row.grey) K.at(c, CX(q.col), 147 + (Math.min(400, g.y) + 50) / 450 * 223 + Math.sin(g.t * 2.6 + q.col) * 2.4, { a: g.flash ? 0.35 : 0.85 }, () => { K.oval(c, 0, 0, 25, 25, '#cfd7de', '#8492a0', 2.4); K.label(c, q.ch, 0, 1, 27, '#5a6673'); K.cross(c, 18, -18, 9, true); });
+  };
   return g;
 }
 

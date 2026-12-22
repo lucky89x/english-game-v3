@@ -11,6 +11,10 @@ import { GUEST_AT, GUEST_LAND, guestHello, guestOf, weekNo } from '../core/landg
 import { mapById } from '../core/world.js';
 import { ORCHARD_TREES, ORCHARD_CROWN, ORCHARD_R, MINI_BUILDINGS } from '../core/regions/village.js';
 import { siteBuilding } from '../world/arcade_sites.js';
+import { Harvest } from '../core/deep/apple.js';
+import { HarvestView, talk as hanaTalk } from '../ui/deep/apple.js';
+import { HarvestArt } from '../ui/deep/apple_art.js';
+import { recordGame } from '../core/save.js';
 /** (24/11) A mini game pays no gold and no EXP any more: the child pays to enter, EXP comes only from quests and monsters. */
 export const payNote = () => 'Trò chơi chỉ để luyện tập và giải trí. Muốn lên cấp thì đi làm nhiệm vụ và đánh quái nhé!';
 
@@ -127,6 +131,11 @@ export class MiniGames {
   interact(pos) {
     if (!this.root.visible) return null;
     if (this.active && this.active.id === 'fish') return { text: 'E · Giật cần!', run: () => this.pull() };
+    if (this.active && this.active.deep) {
+      // (22/12, turn 142) the round E button of a touch screen comes here: hand over the basket, throw a fruit out, close a card
+      const { deep: h, view } = this.active, go = () => view.key('KeyE'); if (view.card) return h.phase === 'over' ? null : { text: 'E · Xem tiếp', run: go };
+      return h.zone && h.ready(h.zone) ? { text: h.zone === 'compost' ? 'E · Bỏ quả trên cùng' : 'E · Đưa giỏ', run: go } : null;
+    }
     if (this.active) return null;
     for (const s of STARTS) if ((s.region || 'village') === this.region && Math.hypot(pos.x - s.x, pos.z - s.z) < 2.4) return { text: s.text, run: () => this.start(s.id) };
     return null;
@@ -134,7 +143,7 @@ export class MiniGames {
   start(id) {
     const s = STARTS.find((x) => x.id === id); this.api.sfx('tick');
     if (id === 'apple') {      // (20/11) Hana talks first; the apples only fall after her talk, from the crowns of the tall trees, slowly
-      const talk = (lv = null) => this.api.ui.dialogue([{ who: 'Hana', en: 'Welcome to my orchard! The apples are ripe.', vi: 'Chào mừng tới vườn táo của cô Hana! Táo chín rồi.' }, { who: 'Hana', en: 'Run under the trees and catch the apples. Gold apples are worth three!', vi: 'Chạy dưới các cây để hứng táo trong 30 giây. Táo vàng được 3 điểm.' }], () => { this.active = { id, s, lv, time: 30, score: 0, next: 1.2 }; gameMusic('apple'); });
+      const talk = (lv = null) => this.api.ui.dialogue(lv ? hanaTalk(lv) : [{ who: 'Hana', en: 'Welcome to my orchard! The apples are ripe.', vi: 'Chào mừng tới vườn táo của cô Hana! Táo chín rồi.' }, { who: 'Hana', en: 'Run under the trees and catch the apples. Gold apples are worth three!', vi: 'Chạy dưới các cây để hứng táo trong 30 giây. Táo vàng được 3 điểm.' }], () => { this.active = { id, s, lv, time: 30, score: 0, next: 1.2 }; if (lv) this.harvest(this.active); gameMusic('apple'); });      // (22/12, turn 142) lv: a level of the deeper game (core/deep/apple.js), without it the old 30 seconds
       if (this.api.levels) this.api.levels.choose('apple', 'Hana', 'apples', talk, { title: s.sign }); else if (this.api.gate) this.api.gate('Hana', 'apples', () => talk()); else talk();      // (24/11) the toll: gold and questions
       return;
     }
@@ -157,10 +166,22 @@ export class MiniGames {
     this.api.ui.dialogue([{ who: 'Ngọc', en: text, vi: [record && score > 0 ? 'Kỷ lục mới của con!' : '', payNote()].filter(Boolean).join(' ') }]);
   }
 
+  /** (22/12, turn 142) Hana's Harvest: the rules (core/deep/apple.js), what the child reads (ui/deep/apple.js) and the things in the orchard (ui/deep/apple_art.js).
+   *  The falling apples of the old game are the falling fruit; walking away or stop() takes everything down again. */
+  harvest(a) {
+    const { lv } = a, V = L.REGIONS.village, hero = this.api.player && this.api.player.root, st = lv.st || {}; let view = null, art = null;
+    const h = a.deep = new Harvest({ level: lv.level, grade: lv.grade, st, helper: lv.helper, first: lv.first, pool: this.apples, free: (x, z) => V.walkable(x, z, 0.5), on: (name, d) => { if (view) view.event(name, d); if (art) art.event(name, d); } });
+    view = a.view = new HarvestView(h, { sfx: this.api.sfx, leave: () => { if (this.active === a) this.stop(); } }); art = a.art = new HarvestArt({ root: this.roots.village, pool: this.apples, level: lv.level, ground: (x, z) => V.groundHeight(x, z), hero }); view.event('order', h.o); a.time = a.shown = h.left; this.say(' ');
+    const gone = () => { if (this.active === a) { setTimeout(gone, 120); return; } if (art) { art.dispose(); art = null; } if (a.kept && this.api.ui.busy) setTimeout(gone, 120); else view.dispose(); }; gone();
+  }
   /** (21/11) "picked apples go into the bag, sold at the shop": the apples themselves are the reward (a fifth of them after
    *  today's three full plays), plus a little EXP. */
   finishApples(a) {
     if (this.api.track) this.api.track('mini');
+    if (a.deep) {      // (22/12, turn 142) the stars of the level stand over the orchard until the last words are read; first the level, then the best score, which opens level 2 for the winners of the old game
+      const p = this.api.profile(), best = this.data.best, res = a.deep.result(), lev = this.api.levels.finish('apple', a.lv.level, res); best.apple = Math.max(best.apple || 0, a.score); addGood(p, 'apple', res.reds); addGood(p, 'gold_apple', res.golds); recordGame(p, res.study, res.right, res.asked); a.kept = true; a.view.end(res); this.stop(); this.api.sfx('fanfare'); this.api.save();
+      this.api.ui.dialogue([{ who: 'Ngọc', en: res.text, vi: [lev.note, res.reds || res.golds ? `Cô Hana cho con ${res.reds} quả táo${res.golds ? ` và ${res.golds} táo vàng` : ''} (túi đồ, phím V).` : '', res.goal ? '' : 'Cần đúng 4 đơn để có sao.'].filter(Boolean).join(' ') }], () => a.view.dispose()); return;
+    }
     const p = this.api.profile(), best = this.data.best, record = best.apple === undefined || a.score > best.apple; if (record) best.apple = a.score;
     const reds = a.reds || 0, golds = a.golds || 0;
     addGood(p, 'apple', reds); addGood(p, 'gold_apple', golds); this.stop(); this.api.sfx('fanfare'); this.api.save();
@@ -190,6 +211,8 @@ export class MiniGames {
       if (a.wait > 0) { a.wait -= dt; if (a.wait <= 0) { if (a.cast >= 5) return this.finish(fishGold(a.caught), `I caught ${a.caught} fish!`, 'fish', a.caught); this.newCast(); } }
       else if (!a.hold) a.pos = 0.5 + 0.5 * Math.sin(this.t * a.speed * 2);      // hold: test hook, freezes the marker
       this.say(`🎣 ${a.cast}/5 · 🐟 ${a.caught}   ${a.wait > 0 ? a.msg : fishBar(a.pos, a.centre, a.width)}   (E)`);
+    } else if (a.id === 'apple' && a.deep) {      // (22/12, turn 142) the rules have the clock; a clock turned down from outside (the tests) ends the visit
+      const cut = a.time < a.shown - 0.5; a.deep.update(dt, pos); a.art.update(dt, a.deep, pos); a.score = a.deep.score; if (cut) a.deep.finish(); if (a.deep.phase === 'over') return this.finishApples(a); a.time = a.shown = a.deep.left;
     } else if (a.id === 'apple') {
       a.time -= dt; a.next -= dt;
       if (a.next <= 0) { a.next = 0.8 + Math.random() * 0.6; const f = this.apples.find((x) => !x.live); if (f) { const PLAY = ORCHARD_TREES.slice(0, 3), cxs = PLAY.reduce((s, q) => s + q[0], 0) / 3, czs = PLAY.reduce((s, q) => s + q[1], 0) / 3, tr = PLAY[Math.floor(Math.random() * 3)], k = 0.3 + Math.random() * 0.45; f.x = tr[0] + (cxs - tr[0]) * k + (Math.random() - 0.5) * 2.4; f.z = tr[1] + (czs - tr[1]) * k + (Math.random() - 0.5) * 2.4; if (L.walkable(f.x, f.z, 0.5)) { f.live = true; f.y = ORCHARD_CROWN - 0.6; f.gold = Math.random() < 0.12; f.m.material = f.gold ? f.goldMat : f.redMat; f.m.visible = true; } } }      // (29/11) "apples on both sides of the road are hard to catch": only the three trees by Hana, between them

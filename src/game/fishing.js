@@ -178,7 +178,7 @@ export class Fishing {
     let bob = Math.sin(t * 2.2) * 0.025, ring = 0.5;
     if (this.state === 'wait' && this.t > this.biteAt) {
       this.item = (L.NAME === 'harbor' || L.NAME === 'isle' ? rollFish : rollRiver)(Math.random, this.api.tier());
-      const width = Math.max(64, 170 - 22 * (this.item.r || 0)), s = 90 + Math.random() * (360 - width); this.zone = [s, s + width]; this.state = 'bite'; this.t = 0; this.marker = 0; this.api.sfx('tick'); this.loadCatch(this.item);      // (21/11) wider green zone
+      const width = Math.max(64, 170 - 22 * (this.item.r || 0)), s = 90 + Math.random() * (270 - width); this.zone = [s, s + width]; this.state = 'bite'; this.t = 0; this.marker = 0; this.api.sfx('tick'); this.loadCatch(this.item);      // (21/11) wider green zone; (22/12, turn 142) it ends on the bar (360), it could end at 450
     }
     if (this.state === 'bite') { bob = -0.12 + Math.sin(t * 26) * 0.045; ring = 1; const sp = 0.42 + 0.08 * this.api.tier(), k = (this.t * sp) % 2; this.marker = this.hold ? (this.zone[0] + this.zone[1]) / 2 : (k < 1 ? k : 2 - k) * 360; if (this.t > 8) { this.state = 'result'; this.t = 0; this.resultText = 'Too slow!'; this.resultVi = 'Chậm quá, cá thoát mất.'; this.api.sfx('wrong'); } }      // (21/11) "too fast to press in time": about 2.4 s for one pass
     let lift = 0;

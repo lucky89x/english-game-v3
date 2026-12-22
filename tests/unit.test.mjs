@@ -24,6 +24,7 @@ import './game_robot.test.mjs';
 import './game_chest.test.mjs';
 import './game_race.test.mjs';
 import './game_fishing.test.mjs';
+import './game_fixes142.test.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../src/core/layout.js';

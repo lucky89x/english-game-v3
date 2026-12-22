@@ -229,6 +229,28 @@ await run('levels', async () => {        // (22/12, turn 142) the levels of a mi
   check(await ev(() => !__eq.arcade.open && __eq.profile.mini.lv.shroom.top === 2 && __eq.errors.length === 0), 'Escape leaves the level, the stars stay, no script errors ' + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
 });
 
+await run('orchard', async () => {        // (22/12, turn 142) Hana's Harvest in the real village: the three levels, the things on the ground, a right and a wrong basket; SHOTS=<dir> takes pictures
+  await closeDialogs(); await ev(() => { const p = __eq.profile; p.god = true; p.stats.level = Math.max(5, p.stats.level); p.stats.hp = 99999; p.stats.gold = 9000; p.mini = { ...(p.mini || {}), best: {}, lv: {} }; __eq.friendsStay = true; __eq.dayNight.force = 13; if (__eq.region !== 'village') return __eq.enterRegion('village'); });
+  await page.waitForFunction(() => __eq.region === 'village' && __eq.started, null, { timeout: 480000 }); await wait(800); await closeDialogs();
+  const s = await ev(async () => { const x = (await import('./src/game/minigames.js')).STARTS.find((y) => y.id === 'apple'); return { x: x.x, z: x.z, text: x.text }; }), frames = (k) => ev(async (k) => { for (let i = 0; i < k; i++) { const t = __eq.stats; await new Promise((ok) => { const f = () => (__eq.stats !== t ? ok() : setTimeout(f, 60)); f(); }); } }, k);
+  const shot = async (name, view) => { if (!process.env.SHOTS) return; if (view) await ev(([x, z, yaw, pitch, dist]) => { const c = __eq.cam; __eq.teleport(x, z); c.yaw = c.tYaw = yaw; c.pitch = c.tPitch = pitch; c.dist = c.tDist = dist; }, view); await frames(6); await page.screenshot({ path: `${process.env.SHOTS}/orchard_${name}.png` }); };
+  for (const level of [1, 2, 3]) {
+    await ev((l) => { __eq.profile.mini.lv.apple = l > 1 ? { top: l, stars: [1, 1, 0].slice(0, 3), got: [1, 1, 0], pts: [10, 10, 0], seen: {}, miss: 0 } : undefined; if (l === 1) delete __eq.profile.mini.lv.apple; __eq.teleport(0, 0); }, level); await wait(300); await ev(([x, z]) => __eq.teleport(x + 0.5, z + 0.6), [s.x, s.z]);
+    await page.waitForFunction((t) => { const e = document.getElementById('prompt'); return !e.classList.contains('hidden') && e.textContent === t; }, s.text, { timeout: 120000 }).catch(() => {}); await wait(300); await page.keyboard.press('KeyE'); await wait(600);
+    if (level > 1) { await page.waitForFunction(() => __eq.arcade.open && __eq.arcade.game.isMap, null, { timeout: 120000 }).catch(() => {}); if (level === 3) await shot('map'); await page.keyboard.press('Digit' + level); await wait(400); await page.keyboard.press('Enter'); await wait(700); }
+    for (let k = 0; k < 8 && !(await ev(() => !!__eq.mini.active)); k++) { await answerGate(); await wait(500); }
+    check(await ev((l) => __eq.mini.active && __eq.mini.active.deep && __eq.mini.active.deep.level === l, level), `Orchard, level ${level}: starts after the gate and Hana's talk`); await shot(level + '_order');
+    await ev(() => { const h = __eq.mini.active.deep; h.start(); }); await frames(3); await shot(level + '_play', [48.5, 4.5, 0.4, 0.42, 9]);
+    if (level === 1) { await shot('ring', [43.7, 6.6, 0, 0.35, 7]); await shot('compost', [51.6, 10.4, 0, 0.4, 7]); }
+    if (level === 3) { await shot('table', [51, -1, 0, 0.35, 8]); await shot('table_side', [55, 0, 0.8, 0.4, 9]); await shot('barrels', [47.2, 9.2, 3.14, 0.4, 8]); await shot('above', [51, 3, 0, 1.2, 16]); }
+    const how = await ev(async () => { const h = __eq.mini.active.deep, C = await import('./src/core/deep/apple.js'); const z = h.zones.find((q) => q !== 'compost'); h.basket.push('red'); h.judge(z); const kind = h.check && h.check.kind; return { kind, phase: h.phase, trees: C.TREES.length }; }); await frames(3); check(how.phase === 'check', `Orchard, level ${level}: a basket is looked at [${how.kind}]`); await shot(level + '_check');
+    await ev(() => { __eq.mini.active.deep.close(); }); await wait(300); await ev(() => { __eq.mini.active.time = 0.2; }); await page.waitForFunction(() => !__eq.mini.active, null, { timeout: 120000 }).catch(() => {}); await frames(2); await shot(level + '_end');
+    check(await ev(() => !__eq.mini.active && !__eq.mini.data.stuck), `Orchard, level ${level}: the visit ends`); await closeDialogs(); await frames(2);
+    check(await ev(() => { let left = 0; __eq.scene.traverse((o) => { if (o.name === 'harvest') left += 1; }); return left === 0 && !document.body.classList.contains('harvest') && __eq.mini.apples.every((a) => !a.m.visible); }), `Orchard, level ${level}: everything is taken down again`);
+  }
+  check(await ev(() => __eq.errors.length === 0), 'Orchard: no script errors ' + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
+});
+
 await run('three', async () => {        // (22/12, turn 139) the own games of maps 2, 3 and 4: the host in the land, a real E, the board, the prize of the home; SHOTS=<dir> takes pictures
   const G = await import('../src/core/landgames.js'), mg = await ev(async () => (await import('./src/game/minigames.js')).STARTS.map((x) => ({ id: x.id, game: x.game, x: x.x, z: x.z, region: x.region, text: x.text, name: x.host && x.host.name })));
   for (const [id, region] of [['crane', 'harbor'], ['torch', 'forest'], ['camels', 'desert'], ['pyramid', 'desert']]) {

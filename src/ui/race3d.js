@@ -34,6 +34,10 @@ export const VARIANTS = {
   city: { title: 'Neon Grand Prix', pts: [[-96, -44], [-48, -66], [4, -52], [48, -72], [98, -54], [122, -12], [102, 30], [64, 46], [36, 76], [-12, 68], [-44, 86], [-88, 68], [-104, 26], [-108, -12]], ground: 0x59636f, sky: 0x39457a, fogc: 0x56649a, fogd: 0.0038, cruise: 21, rival: 0.14, trees: 20, houses: true, id: 'race2c' },
   dream: { title: 'Star Race', pts: CURVE_PTS, ground: 0xc6b6f0, sky: 0x6a5ab0, fogc: 0xa898de, fogd: 0.004, cruise: 22, rival: 0.18, trees: 40, houses: false, id: 'race2s' },
 };
+/** (22/12, turn 142) The land's and the tier's bonus of the rivals together: with more, the city and the dream could not be won by the best driving. */
+const RIVAL_MAX = 0.1;
+/** (22/12, turn 142) Four cones more in the middle lane of the first tracks at tier 1 (parts of a lap): without steering a race is not won any more. */
+const MID_CONES = { village: [0.12, 0.33, 0.55, 0.78], forest: [0.12, 0.33, 0.55, 0.78] };
 const damp = (a, b, lambda, dt) => THREE.MathUtils.damp(a, b, lambda, dt);
 
 let shared = null;      // one WebGL renderer for every race (a second context per race would leak)
@@ -50,7 +54,7 @@ function token(text, fill = '#ffcf57', ink = '#533a22', rim = '#8e5425') {
 
 /** opts: { assets (from loadRaceAssets), cards (the unit's words), tier, rnd } */
 export function raceGame3d({ assets, cards = [], tier = 1, rnd = Math.random, variant = 'village' }) {
-  const VR = VARIANTS[variant] || VARIANTS.village, R = { ...rule('race', tier) }, own = []; R.rival = (R.rival || 0) + VR.rival; const SPEEDS = { ...SPEED, cruise: VR.cruise, boost: VR.cruise + 10 };      // own: geometries and materials made here, disposed at the end
+  const VR = VARIANTS[variant] || VARIANTS.village, R = { ...rule('race', tier) }, own = []; R.rival = Math.min(RIVAL_MAX, (R.rival || 0) + VR.rival); const SPEEDS = { ...SPEED, cruise: VR.cruise, boost: VR.cruise + 10 };      // own: geometries and materials made here, disposed at the end
   const mk = (x) => { own.push(x); return x; };
   const words = [];      // (24/11) no letters on the road: the child answers questions BEFORE the race (gate), and only drives in it, nothing to distract
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(55, 1.5, 0.12, 700);
@@ -139,6 +143,7 @@ export function raceGame3d({ assets, cards = [], tier = 1, rnd = Math.random, va
     items.push({ d, l, kind, o, round: -1 });
   }
   for (let i = 0; i < 6; i++) { const d = (i + 0.42) * length / 6, l = LANES[(i * 2 + 2) % 3], o = sprite(tok('?', '#c78bff', '#ffffff', '#6a2ea8'), 1.25); o.position.copy(at(d, l)[0]); o.position.y = 1.05; items.push({ d, l, kind: 'box', o, round: -1 }); }
+  if (tier === 1) for (const k of MID_CONES[variant] || []) items.push({ d: k * length, l: 0, kind: 'cone', o: put('race_cone', k * length, 0, 1.65), round: -1 });
   for (const [d, l] of padSpots) items.push({ d: d + 1.5, l, kind: 'pad', o: null, round: -1 });
 
   // ---- state
