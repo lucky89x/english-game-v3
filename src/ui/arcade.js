@@ -6,6 +6,9 @@ import { N, KINDS, idx, newBoard, move, hasMove, candyReward, matches, groups, s
 import * as BL from '../core/blocks.js';
 import * as SP from '../core/spell.js';
 import { speak, stop } from './speech.js';
+import { drawBlocks, drawTray, candyPic, drawCandyWords } from './art/classic.js';
+import { drawRange } from './art/range.js';
+import { drawCave } from './art/cave.js';
 
 export class Arcade {
   constructor(onFinish) {
@@ -92,10 +95,7 @@ export function candyGame(rnd = Math.random, tier = 1) {
   };
   g.done = () => (g.moves <= 0 && g.phase === 'idle' && g.flash <= 0 ? { id: 'candy', score: g.score, ...candyReward(g.score), text: `Candy Match: ${g.score} points!` } : null);
   g.draw = (c, w, h, t) => {
-    // (23/11) "pale and off the game's tone": a warm caramel tray in the colours of the game's paper and wood, so the sweets stand out
-    const bg = c.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#8a4f24'); bg.addColorStop(1, '#5e3416'); c.fillStyle = bg; c.fillRect(0, 0, w, h);
-    const vg = c.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.75); vg.addColorStop(0, 'rgba(255,200,120,.16)'); vg.addColorStop(1, 'rgba(30,12,0,.32)'); c.fillStyle = vg; c.fillRect(0, 0, w, h);
-    for (let r = 0; r < N; r++) for (let k = 0; k < N; k++) { c.fillStyle = (r + k) % 2 ? 'rgba(255,226,170,.20)' : 'rgba(255,226,170,.11)'; c.beginPath(); c.roundRect(k * cell + 3, r * cell + 3, cell - 6, cell - 6, 12); c.fill(); }
+    drawTray(c, g, t);      // (23/11, 22/12) a warm tray in the colours of the game's paper and wood (or of the land it is played in), so the sweets stand out
     const ease = (x) => 1 - (1 - Math.min(1, x)) ** 3;
     for (let i = 0; i < N * N; i++) {
       const v = g.board[i]; if (v < 0) continue;
@@ -108,12 +108,10 @@ export function candyGame(rnd = Math.random, tier = 1) {
       if (g.burst && g.burst.cells.has(i)) { c.globalAlpha = Math.max(0, 1 - g.burst.t / 0.3); c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.arc(x, y, cell * 0.5 * s, 0, 7); c.fill(); }
       const idle = !(g.burst && g.burst.cells.has(i)) && g.phase !== 'fall';
       if (idle) {      // (20/11) shadow, a soft coloured glow and a breathing size so the board feels alive
-        const br = 1 + 0.015 * Math.sin(t * 2.4 + i * 0.77), col = CANDY_COL[v % 6];
-        c.save(); c.globalAlpha = 0.28; c.fillStyle = '#2a0a30'; c.beginPath(); c.ellipse(x + cell * 0.04, y + cell * 0.36, cell * 0.34 * s, cell * 0.1 * s, 0, 0, 7); c.fill(); c.restore();
-        const gl = c.createRadialGradient(x, y, cell * 0.1, x, y, cell * 0.55); gl.addColorStop(0, col + '55'); gl.addColorStop(1, col + '00'); c.fillStyle = gl; c.beginPath(); c.arc(x, y, cell * 0.55, 0, 7); c.fill();
+        const br = 1 + 0.015 * Math.sin(t * 2.4 + i * 0.77);
         s *= br; sz = cell * 0.98 * s; y -= Math.sin(t * 2.4 + i * 0.77) * cell * 0.012;
       }
-      if (img && img.complete && img.naturalWidth) c.drawImage(img, x - sz / 2, y - sz / 2, sz, sz);
+      if (img && img.complete && img.naturalWidth) candyPic(c, v % 6, img, x, y, sz, g.burst && g.burst.cells.has(i) ? '' : CANDY_COL[v % 6]);
       else { const [col, sym] = GEMS[v % KINDS]; c.beginPath(); c.arc(x, y, cell * 0.38 * s, 0, 7); c.fillStyle = col; c.fill(); c.fillStyle = '#fff'; c.font = `800 ${Math.round(cell * 0.34)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(sym, x, y + 2); }
       if (idle) {      // twinkle: a four-point star flashes on a few candies in turn
         const ph = (t * 0.9 + i * 0.41) % 11;
@@ -125,15 +123,12 @@ export function candyGame(rnd = Math.random, tier = 1) {
       if (p.star) { c.save(); c.translate(p.x, p.y); c.rotate(p.t * 8); c.beginPath(); for (let n = 0; n < 10; n++) { const rr = n % 2 ? p.r * 0.45 : p.r * 1.2, a = n * Math.PI / 5; c[n ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); } c.fill(); c.restore(); }
       else { c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); } }
     c.globalAlpha = 1; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-    for (const p of g.pop) { c.globalAlpha = Math.min(1, p.t * 2); c.lineWidth = 5; c.strokeStyle = '#4a2208'; c.font = '900 28px sans-serif'; c.strokeText(p.text, p.x, p.y - (0.9 - p.t) * 60); c.fillStyle = '#ffe28a'; c.fillText(p.text, p.x, p.y - (0.9 - p.t) * 60); }
-    for (const p of g.words) { const k = 1.2 - p.t, sc = (p.big ? 1.25 : 1) * (k < 0.15 ? k / 0.15 * 1.2 : 1); c.globalAlpha = Math.min(1, p.t * 2.5); c.save(); c.translate(w / 2, h / 2 - 40); c.scale(sc, sc);
-      c.font = '900 44px sans-serif'; c.lineWidth = 7; c.strokeStyle = '#7a1a5a'; c.strokeText(p.text, 0, 0); const gr = c.createLinearGradient(0, -40, 0, 10); gr.addColorStop(0, '#fff3a0'); gr.addColorStop(1, '#ff7ab8'); c.fillStyle = gr; c.fillText(p.text, 0, 0); c.restore(); }
+    drawCandyWords(c, g);
     c.globalAlpha = 1;
   };
   return g;
 }
 
-const BCOL = ['#f0f0f0', '#4fc8e8', '#f6c62e', '#b684e8', '#5fb84a', '#e8443a', '#3d6fc6', '#f08a2c'];
 /** Falling Blocks: arrows or WASD move, up/W turns, down/S drops faster, Space drops at once. Ends when the stack reaches the top. */
 /** cards: the unit's words; each cleared line shows and reads one of them (18/11: English inside the game). */
 export function blocksGame(rnd = Math.random, cards = [], tier = 1) {
@@ -144,7 +139,8 @@ export function blocksGame(rnd = Math.random, cards = [], tier = 1) {
   const pool = [...cards].sort(() => rnd() - 0.5);
   const speed = () => Math.max(0.07, R.fall - Math.floor(g.lines / 3) * 0.04);      // faster again (18/11: "still a bit slow")
   const land = () => {
-    const n = BL.lock(g.board, g.piece); g.lines += n; g.score += BL.LINE_SCORE[n] + 5; if (n) g.flash = 0.25;
+    const was = [...g.board], p = g.piece, n = BL.lock(g.board, p); g.landed = { was, p, n, id: (g.landed ? g.landed.id : 0) + 1 }; g.lines += n;      // landed: only for the drawing (dust, rows that burst)
+    g.score += BL.LINE_SCORE[n] + 5; if (n) g.flash = 0.25;
     if (n && pool.length) { const c = pool[g.words.length % pool.length]; if (!g.words.includes(c)) g.words.push(c); g.word = c; g.wordT = 3.5; speak(c.word, false, 0.8); }      // a word for every clear
     g.piece = BL.spawn(g.nextK); g.nextK = next(); if (!BL.fits(g.board, g.piece)) g.over = true;
   };
@@ -164,23 +160,7 @@ export function blocksGame(rnd = Math.random, cards = [], tier = 1) {
     g.timer += dt; if (g.timer >= (soft ? Math.min(speed(), 0.045) : speed())) { g.timer = 0; const q = BL.shift(g.board, g.piece, 0, 1); if (q === g.piece) land(); else { g.piece = q; if (soft) g.score += 1; } }
   };
   g.done = () => (g.over && g.endT > 0.7 ? { id: 'blocks', score: g.score, ...BL.blocksReward(g.score), words: g.words, text: `Falling Blocks: ${g.score} points, ${g.lines} lines!` } : null);
-  g.draw = (c, w, h) => {
-    const cs = 26, ox = 70, oy = 20;
-    c.fillStyle = '#fff4dc'; c.fillRect(0, 0, w, h);
-    c.fillStyle = g.flash ? '#fff8c8' : '#3a2a1e'; c.fillRect(ox - 4, oy - 4, BL.W * cs + 8, BL.H * cs + 8);
-    const sq = (x, y, k, a = 1) => { c.globalAlpha = a; c.fillStyle = BCOL[k]; c.fillRect(ox + x * cs + 1, oy + y * cs + 1, cs - 2, cs - 2); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(ox + x * cs + 3, oy + y * cs + 3, cs - 6, 5); c.globalAlpha = 1; };
-    for (let y = 0; y < BL.H; y++) for (let x = 0; x < BL.W; x++) { const k = g.board[y * BL.W + x]; if (k) sq(x, y, k); else { c.fillStyle = (x + y) % 2 ? '#47362a' : '#4d3b2e'; c.fillRect(ox + x * cs, oy + y * cs, cs, cs); } }
-    if (!g.over) { for (const [x, y] of BL.cells(g.piece)) if (y >= 0) sq(x, y, g.piece.k + 1); }      // (24/11) no landing ghost: the child judges where it will fall
-    c.fillStyle = '#4a2a10'; c.font = '800 20px sans-serif'; c.textAlign = 'left'; c.fillText('Next', 370, 50);
-    for (const [x, y] of BL.cells({ k: g.nextK, r: 0, x: 0, y: 0 })) { c.fillStyle = BCOL[g.nextK + 1]; c.fillRect(372 + x * 26, 66 + y * 26, 24, 24); }
-    c.fillStyle = '#4a2a10'; c.fillText(`Score ${g.score}`, 370, 190); c.fillText(`Lines ${g.lines}`, 370, 222); c.fillText(`Speed ${Math.floor(g.lines / 3) + 1}`, 370, 254);
-    // the word won by the last cleared line, and how many words were collected
-    c.fillStyle = g.wordT > 0 ? '#fff1b8' : '#f8e6c0'; c.beginPath(); c.roundRect(360, 290, 186, 150, 14); c.fill(); c.strokeStyle = '#b98a52'; c.lineWidth = 3; c.stroke();
-    c.fillStyle = '#7a4a1a'; c.font = '700 15px sans-serif'; c.fillText(`📖 Words: ${g.words.length}`, 372, 314);
-    if (g.word) { c.fillStyle = '#2a5a9a'; c.font = `900 ${g.word.word.length > 10 ? 20 : 26}px sans-serif`; c.fillText(g.word.word, 372, 356, 166); c.fillStyle = '#7a3e00'; c.font = '700 15px sans-serif'; c.fillText(g.word.vi, 372, 386, 166); }
-    else { c.fillStyle = '#9a8060'; c.font = '600 14px sans-serif'; c.fillText('Xóa một hàng', 372, 356); c.fillText('để nhận từ mới!', 372, 378); }
-    if (g.over) { c.fillStyle = 'rgba(255,244,220,.9)'; c.fillRect(ox, 230, BL.W * cs, 80); c.fillStyle = '#c8352e'; c.font = '800 30px sans-serif'; c.textAlign = 'center'; c.fillText('Game over!', ox + BL.W * cs / 2, 280); }
-  };
+  g.draw = (c, w, h, t) => drawBlocks(c, g, t);
   return g;
 }
 
@@ -226,62 +206,19 @@ export function slingGame(rnd = Math.random, tier = 1) {
     if (g.shots <= 0 && !g.arrow) g.endT += dt;
   };
   g.done = () => (g.endT > 0.8 && !g.falling.length ? { id: 'sling', score: g.score, gold: Math.min(30, Math.floor(g.score / 12)), exp: Math.min(40, Math.floor(g.score / 8)), text: `Archery: ${g.hits} hits, ${g.score} points!` } : null);
-  const arrowShape = (c, x, y, ang, len = 46) => { c.save(); c.translate(x, y); c.rotate(ang);
-    c.strokeStyle = '#7a4a26'; c.lineWidth = 3; c.beginPath(); c.moveTo(-len, 0); c.lineTo(0, 0); c.stroke();
-    c.fillStyle = '#5a5e66'; c.beginPath(); c.moveTo(6, 0); c.lineTo(-6, -5); c.lineTo(-4, 0); c.lineTo(-6, 5); c.closePath(); c.fill();
-    c.fillStyle = '#e8443a'; for (const sy of [-1, 1]) { c.beginPath(); c.moveTo(-len, 0); c.lineTo(-len - 8, sy * 6); c.lineTo(-len + 8, sy * 6); c.lineTo(-len + 12, 0); c.closePath(); c.fill(); } c.restore(); };
-  const board = (c, x, y, r, col, rot = 0) => { c.save(); c.translate(x, y); c.rotate(rot);
-    for (const [k, cc] of [[1, '#ffffff'], [0.8, col], [0.6, '#ffffff'], [0.4, col], [0.2, '#ffd23c']]) { c.fillStyle = cc; c.beginPath(); c.arc(0, 0, r * k, 0, 7); c.fill(); }
-    c.strokeStyle = '#2a2e35'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke(); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(-r * 0.35, -r * 0.45, r * 0.3, r * 0.14, -0.5, 0, 7); c.fill(); c.restore(); };
-  g.draw = (c, w, h) => {
-    const sky = c.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#7cc8ff'); sky.addColorStop(0.7, '#d8f0ff'); sky.addColorStop(1, '#f4fbff'); c.fillStyle = sky; c.fillRect(0, 0, w, h);
-    c.fillStyle = 'rgba(255,236,150,.9)'; c.beginPath(); c.arc(480, 70, 34, 0, 7); c.fill(); c.fillStyle = 'rgba(255,236,150,.25)'; c.beginPath(); c.arc(480, 70, 52, 0, 7); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.9)';
-    for (const [cx, cy, k] of [[90, 60, 1], [300, 40, 0.8], [420, 150, 0.7], [160, 190, 0.6]]) { const x = ((cx + g.t * 8 * k) % (w + 160)) - 80; for (const [dx, dy, r] of [[0, 0, 22], [22, -8, 26], [46, 0, 20], [24, 8, 20]]) { c.beginPath(); c.arc(x + dx * k * 1.4, cy + dy * k, r * k * 1.3, 0, 7); c.fill(); } }
-    c.fillStyle = '#a8d98a'; c.beginPath(); c.moveTo(0, 470); for (let x = 0; x <= w; x += 20) c.lineTo(x, 455 - Math.sin(x / 70) * 18); c.lineTo(w, 520); c.lineTo(0, 520); c.fill();
-    c.fillStyle = '#7fcf5a'; c.fillRect(0, 500, w, 60); c.fillStyle = '#5fae3c'; for (let x = 0; x < w; x += 40) { c.beginPath(); c.arc(x + 20, 500, 22, Math.PI, 0); c.fill(); }
-    for (const tg of g.targets) {
-      const x = tg.x, y = tg.yy, r = tg.r; if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-      if (tg.drone) {
-        c.strokeStyle = '#3a3f48'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - r * 1.3, y - r * 1.15); c.lineTo(x + r * 1.3, y - r * 1.15); c.stroke();
-        for (const sx of [-1, 1]) { const px = x + sx * r * 1.3, spin = Math.abs(Math.sin(g.t * 40 + sx)); c.fillStyle = '#2a2e35'; c.fillRect(px - 3, y - r * 1.3, 6, 8); c.fillStyle = 'rgba(200,210,225,.75)'; c.beginPath(); c.ellipse(px, y - r * 1.32, r * 0.55 * spin + 2, 2.5, 0, 0, 7); c.fill(); }
-        c.strokeStyle = '#3a3f48'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - r * 1.15); c.lineTo(x, y - r); c.stroke(); board(c, x, y, r, tg.col);
-      } else { const tilt = Math.sin(g.t * 3 + tg.ph) * 0.25; c.save(); c.translate(x, y); c.rotate(tilt); c.fillStyle = '#b8561a'; c.beginPath(); c.ellipse(0, 3, r, r * 0.34, 0, 0, 7); c.fill(); c.fillStyle = tg.col; c.beginPath(); c.ellipse(0, 0, r, r * 0.34, 0, 0, 7); c.fill(); c.restore(); }
-    }
-    for (const f of g.falling) {      // a hit target tumbles down with the arrow in it
-      if (f.drone) board(c, f.x, f.y, f.r, f.col, f.rot); else { c.save(); c.translate(f.x, f.y); c.rotate(f.rot); c.fillStyle = f.col; c.beginPath(); c.ellipse(0, 0, f.r, f.r * 0.34, 0, 0, 7); c.fill(); c.restore(); }
-      if (f.arrow) { const ca = Math.cos(f.rot), sa = Math.sin(f.rot); arrowShape(c, f.x + f.arrow.dx * ca - f.arrow.dy * sa, f.y + f.arrow.dx * sa + f.arrow.dy * ca, f.arrow.ang + f.rot, 30); }
-      for (const pc of f.bits || []) { c.save(); c.translate(pc.x, pc.y); c.rotate(pc.r); c.fillStyle = '#2a2e35'; c.fillRect(-10, -2, 20, 4); c.restore(); }
-    }
-    // the bow: a curved limb with a string pulled back to the hand
-    const pull = g.aim || { x: SX, y: SY + 0.01 }, d = dirOf(pull), ang = Math.atan2(d.y, d.x), nx = -d.y, ny = d.x, bow = 46;
-    const tip1 = { x: SX + nx * bow - d.x * 8, y: SY + ny * bow - d.y * 8 }, tip2 = { x: SX - nx * bow - d.x * 8, y: SY - ny * bow - d.y * 8 };
-    c.strokeStyle = '#6a3a18'; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(tip1.x, tip1.y); c.quadraticCurveTo(SX + d.x * 34, SY + d.y * 34, tip2.x, tip2.y); c.stroke();
-    c.strokeStyle = '#f4f0e6'; c.lineWidth = 2; c.beginPath(); c.moveTo(tip1.x, tip1.y); c.lineTo(pull.x, pull.y); c.lineTo(tip2.x, tip2.y); c.stroke();
-    if (g.aim) {      // the full straight aim line, fading out, with a ring where it meets the first target
-      let hit = null; for (const tg of g.targets) { const s2 = sweep(SX, SY, SX + d.x * 900, SY + d.y * 900, tg.x, tg.yy); if (s2.d < tg.r && (!hit || s2.k < hit.k)) hit = { k: s2.k, tg }; }
-      const len = hit ? hit.k * 900 : 900; c.setLineDash([10, 9]); c.strokeStyle = hit ? 'rgba(232,68,58,.9)' : 'rgba(40,40,60,.45)'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(SX, SY); c.lineTo(SX + d.x * len, SY + d.y * len); c.stroke(); c.setLineDash([]);
-      if (hit) { c.strokeStyle = '#e8443a'; c.lineWidth = 3; c.beginPath(); c.arc(hit.tg.x, hit.tg.yy, hit.tg.r + 5, 0, 7); c.stroke(); }
-    }
-    if (!g.arrow && g.shots > 0) arrowShape(c, pull.x + d.x * 46, pull.y + d.y * 46, ang);
-    if (g.arrow) arrowShape(c, g.arrow.x, g.arrow.y, Math.atan2(g.arrow.vy, g.arrow.vx));
-    for (let i = 0; i < g.shots - (g.arrow ? 0 : 1); i++) arrowShape(c, 30 + i * 9, 548, -Math.PI / 2, 26);      // the quiver
-    for (const p of g.pop) { c.globalAlpha = Math.min(1, p.t * 2); c.fillStyle = p.text.startsWith('BULL') ? '#c0361a' : '#4a2a10'; c.font = '800 24px sans-serif'; c.textAlign = 'center'; c.fillText(p.text, p.x, p.y - (0.9 - p.t) * 50); c.globalAlpha = 1; }
+  g.draw = (c, w, h, t) => {      // what the picture needs to know of the shot: the way of the arrow and the first target on it
+    const a = g.aim || { x: SX, y: SY + 0.01 }, d = dirOf(a); let hit = null;
+    if (g.aim) for (const tg of g.targets) { const s = sweep(SX, SY, SX + d.x * 900, SY + d.y * 900, tg.x, tg.yy); if (s.d < tg.r && (!hit || s.k < hit.k)) hit = { k: s.k, tg }; }
+    drawRange(c, g, t, { x: a.x, y: a.y, d, pull: d.pull, hit });
   };
   return g;
 }
 
 /** Letter lock: the Vietnamese meaning is shown; click the letter tiles in order to spell the English word. */
-/** Breaks a line of text into lines no wider than `max` pixels in the given font. */
-function wrapLines(c, text, font, max) {
-  c.font = font; const out = []; let line = '';
-  for (const w of String(text).split(/\s+/)) { const tryLine = line ? line + ' ' + w : w; if (line && c.measureText(tryLine).width > max) { out.push(line); line = w; } else line = tryLine; }
-  if (line) out.push(line); return out;
-}
 export function spellGame(card, rnd = Math.random) {
   const tl = SP.tiles(card.word, rnd), st = { word: card.word, typed: '', wrong: 0 };
   const cols = Math.min(7, tl.length), rows = Math.ceil(tl.length / cols), size = Math.min(70, Math.floor(500 / cols) - 8);
-  const tileAt = (i) => { const r = Math.floor(i / cols), k = i % cols, n = Math.min(cols, tl.length - r * cols); return [280 - (n * (size + 8)) / 2 + k * (size + 8) + 4, 330 + r * (size + 10)]; };
+  const tileAt = (i) => { const r = Math.floor(i / cols), k = i % cols, n = Math.min(cols, tl.length - r * cols); return [280 - (n * (size + 8)) / 2 + k * (size + 8) + 4, 392 + r * (size + 8)]; };      // (22/12) lower than before (330): the chest got the room above; the clicks ask the same function
   const g = { title: '🔒 Word Chest', help: card.example ? 'Đọc câu tiếng Anh, tìm từ còn thiếu (nghĩa ở dưới câu) rồi bấm các chữ cái theo đúng thứ tự. Bấm sai không sao, chỉ ít vàng hơn.' : 'Ghép chữ tiếng Anh theo nghĩa tiếng Việt: bấm các chữ cái theo đúng thứ tự. Bấm sai không sao, chỉ ít vàng hơn.', shake: 0, endT: 0, hint: false, card };
   g.info = () => `Sai ${st.wrong} lần`;
   g.click = (x, y) => {
@@ -292,28 +229,7 @@ export function spellGame(card, rnd = Math.random) {
   g.update = (dt) => { g.shake = Math.max(0, g.shake - dt); if (st.typed.length === SP.letters(card.word).length) g.endT += dt; };
   g.done = () => (g.endT > 0.9 ? { id: 'chest', card, wrong: st.wrong, ...SP.chestReward(st.wrong), text: `The chest is open: "${card.word}"!` } : null);
   g.state = st; g.tiles = tl; g.tileAt = tileAt; g.size = size;
-  const done0 = () => g.endT > 0;
-  g.draw = (c, w, h, t) => {
-    const grd = c.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, '#5a3a20'); grd.addColorStop(1, '#3a2414'); c.fillStyle = grd; c.fillRect(0, 0, w, h);
-    // (13/12, turn 115) with an example sentence the chest is drawn smaller and the sentence (its gap filled once the lock opens) stands
-    // between the chest and the meaning: the child reads the word in its place, not only its translation
-    const ex = card.example ? wrapLines(c, done0() ? card.example.replace('___', card.word) : card.example, '600 18px sans-serif', 510).slice(0, 3) : [], up = ex.length ? 22 : 0, tall = ex.length ? 84 : 120;
-    c.fillStyle = '#9a5a2c'; c.fillRect(150, 40 - up, 260, tall); c.fillStyle = '#e2b04a'; c.fillRect(150, 40 - up + tall * 0.43, 260, 14); c.fillRect(268, 40 - up, 24, tall);
-    const sx = Math.sin(t * 60) * g.shake * 14, done = g.endT > 0;
-    c.fillStyle = done ? '#7fd86a' : '#ffd23c'; c.beginPath(); c.roundRect(258 + sx, 40 - up + tall - 48, 44, 40, 8); c.fill();
-    c.textAlign = 'center';
-    if (ex.length) { c.font = '600 18px sans-serif'; c.fillStyle = '#ffe9b8'; ex.forEach((ln, i) => c.fillText(ln, 280, 132 + (3 - ex.length) * 11 + i * 22)); }
-    c.fillStyle = '#fff4dc'; c.font = ex.length ? '700 20px sans-serif' : '700 24px sans-serif'; c.fillText(card.vi, 280, ex.length ? 214 : 205);
-    c.font = '800 38px monospace'; c.fillStyle = done ? '#9be45a' : '#ffffff'; c.fillText(SP.shown(st).split('').join(' '), 280 + sx, 262);
-    if (g.hint && !done) { c.font = '600 17px sans-serif'; c.fillStyle = '#ffd88a'; c.fillText('Gợi ý: chữ cái tiếp theo đang sáng', 280, 300); }
-    const need = SP.letters(card.word)[st.typed.length];
-    tl.forEach((tt, i) => {
-      const [x, y] = tileAt(i); if (tt.used) { c.globalAlpha = 0.25; }
-      c.fillStyle = g.hint && !tt.used && tt.ch === need ? '#ffe28a' : '#fff4dc'; c.beginPath(); c.roundRect(x, y, size, size, 10); c.fill(); c.strokeStyle = '#b98a52'; c.lineWidth = 3; c.stroke();
-      c.fillStyle = '#4a2a10'; c.font = `800 ${Math.round(size * 0.55)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(tt.ch, x + size / 2, y + size / 2 + 2); c.textBaseline = 'alphabetic'; c.globalAlpha = 1;
-    });
-    if (done) { c.fillStyle = '#ffe28a'; c.font = '800 34px sans-serif'; c.fillText('Opened!', 280, 525); }
-  };
+  g.draw = (c, w, h, t) => drawCave(c, g, t);
   return g;
 }
 

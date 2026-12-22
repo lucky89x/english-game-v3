@@ -1610,7 +1610,7 @@ test('turn 137: the four story games played on a made-up board (results, double 
         if (ph === 'race') { for (const m of g.q.moves) { g.key(KEY[m]); g.key(KEY[m]); } assert.ok(g.shown && g.shown.ok, 'a double press is one press'); }
         else if (ph === 'toss') { g.aim = (g.q.a + 0.5) / 4; g.key('Space'); run(g, 0.7); assert.ok(g.shown.ok); }
         else if (ph === 'hop') { for (const i of g.q.seq) { g.key('Digit' + (i + 1)); g.key('Digit' + (i + 1)); } assert.ok(g.shown && g.shown.ok); }
-        else { const wrong = g.k === 1; g.key('Digit' + ((g.q.a + (wrong ? 1 : 0)) % 3 + 1)); if (wrong) assert.ok(run(g, 0.05).join(' ').includes('💡'), 'a mistake says why'); }
+        else { const wrong = g.k === 1; g.key('Digit' + ((g.q.a + (wrong ? 1 : 0)) % 3 + 1)); if (wrong) assert.ok(run(g, 0.05).join(' ').includes(g.q.notes[g.pick]), 'a mistake says why'); }
         run(g, g.shown && !g.shown.ok ? 4.1 : 1.1); if (g.pause > 0) run(g, 1.7); }
       assert.equal(helps.size, 4, 'one help for each stage'); assert.ok([...helps].every((x) => x.length < 240)); run(g, 1.5); const r = g.done(); assert.deepEqual([r.score, r.right, r.asked], [13, 9, 10]); }
     { const g = L4.fairyGame(rnd, grade); run(g, 1.7); const want = g.q.moves[0], bad = Object.keys(KEY).find((m) => !g.q.moves.includes(m)); g.key(KEY[bad]); assert.ok(run(g, 0.05).some((x) => x.startsWith('✔ ' + G.FAIRY_MOVES[want][1])), 'the right order is written'); run(g, 4.1); assert.equal(g.did.moves.length, 0); run(g, 12); assert.ok(g.k >= 1);
