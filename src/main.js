@@ -1940,14 +1940,15 @@ function friendTarget() {
 let spy = null;
 function lookOut() {
   const [x, z] = HARBOR.lookout.glass, ring = document.createElement('div'); player.route = null; player.yaw = Math.atan2(HARBOR.ship.x - player.pos.x, HARBOR.ship.z - player.pos.z);
-  ring.style.cssText = 'position:fixed;inset:0;z-index:19;pointer-events:none;background:radial-gradient(circle at 50% 44%, transparent 46vh, rgba(12,9,6,.94) 48vh)'; document.body.appendChild(ring);
+  ring.style.cssText = 'position:fixed;inset:0;z-index:19;pointer-events:none;background:radial-gradient(circle at 50% 44%, transparent 46vh, rgba(12,9,6,.94) 48vh)'; document.body.appendChild(ring); document.body.classList.add('spying');
   const pages = LOOKOUT[profile.grade >= 8 ? 'hard' : 'easy']; spy = { n: pages.length, from: new THREE.Vector3(x + 0.2, L.walkHeight(x, z) + 1.3, z + 0.45), at: new THREE.Vector3(...LOOKOUT.aim[0]), fov: camera.fov, ring };
   ui.dialogue(pages.map(([en, vi]) => ({ who: '🔭 Lighthouse', en, vi })));
 }
 function spyStep(dt) {
   const a = ui.busy && ui.pages && L.NAME === 'harbor' ? LOOKOUT.aim[spy.n - ui.pages.length] : null, k = 1 - Math.exp(-dt * 5);      // the talk closed: ui.pages is null then
-  if (!a) { camera.fov = spy.fov; camera.updateProjectionMatrix(); spy.ring.remove(); spy = null; return; }
-  spy.at.lerp(AIM.set(a[0], a[1], a[2]), k); spy.ring.style.opacity = a[4] ? '1' : '0'; camera.position.copy(spy.from); camera.lookAt(spy.at); camera.fov += (a[3] - camera.fov) * k; camera.updateProjectionMatrix();
+  if (!a) { camera.fov = spy.fov; camera.updateProjectionMatrix(); spy.ring.remove(); spy = null; document.body.classList.remove('spying'); return; }
+  const cut = a[5] && a !== spy.page; spy.page = a; if (a[5]) camera.position.set(...a[5]); else camera.position.copy(spy.from);      // a view from somewhere else (the lamp of the tower) comes at once, not as a flight through the rock
+  spy.at.lerp(AIM.set(a[0], a[1], a[2]), cut ? 1 : k); spy.ring.style.opacity = a[4] ? '1' : '0'; camera.lookAt(spy.at); camera.fov += (a[3] - camera.fov) * (cut ? 1 : k); camera.updateProjectionMatrix();
 }
 const AIM = new THREE.Vector3();
 function interactTarget() {
@@ -1969,7 +1970,7 @@ function interactTarget() {
     if (near(H.boutique.door[0] + 1, H.boutique.door[1], 2.0)) return { text: 'E · Style Boutique: trò thời trang với cô Mia', run: () => gameGate('Mia', 'style', () => { const t = tierOf(profile.stats.level); arcade.start(withTier(styleGame(Math.random, t), t)); }) };
     if (near(H.cafe.door[0] + 1, H.cafe.door[1], 2.0)) return { text: 'E · Seaside Café: trò nấu ăn với đầu bếp Leo', run: () => gameGate('Leo', 'cafe', () => { const t = tierOf(profile.stats.level); arcade.start(withTier(cafeGame(Math.random, t), t)); }) };
     if (near(H.salon.door[0], H.salon.door[1] + 1, 2.0)) return { text: 'E · Beauty Salon: trò làm đẹp với chị Ruby', run: () => gameGate('Ruby', 'salon', () => { const t = tierOf(profile.stats.level); arcade.start(withTier(salonGame(Math.random, t), t)); }) };
-    if (p.y > 10 && near(H.lookout.x, H.lookout.z, 2.6)) return { text: 'E · Ngắm biển qua kính viễn vọng', run: lookOut };      // (22/12) up the red stairs of the lighthouse
+    if (p.y > 10.5 && near(H.lookout.x, H.lookout.z, H.lookout.r)) return { text: 'E · Ngắm biển qua kính viễn vọng', run: lookOut };      // (22/12) up the red stairs of the lighthouse
     if (near(H.isle.x, H.isle.z, 2.3)) return { text: 'E · Đi thuyền tới Đảo Kho Báu', run: () => enterRegion('isle') };
     if (near(H.market.x, H.market.z - 1.2, 3.4)) { const n = Sea.bucketCount(profile); return { text: n ? `E · Bán ${n} món trong xô cá ở chợ cá` : 'E · Chợ cá (xô cá đang trống)', run: sellFish }; }
     if (near(H.shop.x + 1.6, H.shop.z + 0.6, 2.4)) return { text: "E · Quầy của Willow (đồ cấp 6–10)", run: () => { enterRoom('forest'); shopWin.show("Willow's Harbour Stall", ['harbor']); } };

@@ -683,6 +683,12 @@ test('harbor: the lighthouse stairs are climbed onto the grass top, the rock is 
       const h = { x: ax, z: az }; for (const t of findPath(ax, az, bx, bz)) for (let i = 0; Math.hypot(t.x - h.x, t.z - h.z) >= 0.45; i++) { const d = Math.hypot(t.x - h.x, t.z - h.z); assert.ok(i < 400 && step(h, (t.x - h.x) / d, (t.z - h.z) / d, 6.3 * dt), `stuck at ${h.x.toFixed(2)}, ${h.z.toFixed(2)} on the way to ${bx}, ${bz}`); }
     }
     for (let ax = 30.6; ax < 34.8; ax += 0.4) for (const tx of [32.3, 32.7, 33.1]) { const h = { x: ax, z: -30.6 }, d = Math.hypot(tx - ax, 2.4); for (let i = 0; i < 1500 && h.z > -35.2; i++) assert.ok(step(h, (tx - ax) / d, -2.4 / d, 0.1), `W from ${ax.toFixed(1)} to ${tx}: caught at ${h.x.toFixed(2)}, ${h.z.toFixed(2)}`); assert.ok(L.walkHeight(h.x, h.z) > 10.7); }
+    // W held up the stairs ends in front of the tower: E must work there, at the height of the grass and not on the lower treads
+    for (let ax = 32.2; ax < 33.3; ax += 0.1) { const h = { x: ax, z: -30.5 }; for (let i = 0; i < 500 && L.canStep(h.x, h.z, h.x, h.z - 0.03); i++) h.z -= 0.03; assert.ok(L.walkHeight(h.x, h.z) > 10.5 && Math.hypot(h.x - H.HARBOR.lookout.x, h.z - H.HARBOR.lookout.z) < H.HARBOR.lookout.r - 0.2, `no E where she stops: ${h.x.toFixed(2)}, ${h.z.toFixed(2)}`); }
+    // the search over the rest of the map does not pay for the lighthouse: far from the rock a long step is one look at the ground, near it four
+    { let n = 0; const wh = R.walkHeight; R.walkHeight = (x, z) => { n++; return wh(x, z); }; try { R.canStep(-20, 0, -19, 0); assert.equal(n, 2, 'far away'); n = 0; R.canStep(30, -31, 31, -31); assert.ok(n > 4, 'beside the rock'); } finally { R.walkHeight = wh; } }
+    // what is drawn on the ground (spells) lies on the rock where she stands on it, and on the ground everywhere else
+    assert.ok(Math.abs(R.camFloor(35.2, -35.5) - L.walkHeight(35.2, -35.5)) < 1e-6 && R.camFloor(35.2, -35.5) - R.groundHeight(35.2, -35.5) > 1.5); assert.equal(R.camFloor(-10, 5), R.groundHeight(-10, 5)); assert.match(srcOf('game/spells.js'), /\n  y\(x, z\) \{ return L\.REGIONS\[L\.NAME\]\.camFloor\(x, z\); \}/);
     // from every side: walking straight at the tower one never gets under the grass top; the stairs are the only way up
     for (let k = 0; k < 120; k++) {
       const a = k / 120 * Math.PI * 2; let x = 34.5 + Math.sin(a) * 13, q = -40.5 + Math.cos(a) * 13, up = false;
@@ -697,6 +703,7 @@ test('harbor: the lighthouse stairs are climbed onto the grass top, the rock is 
   for (const [id, g] of Object.entries(L.REGIONS)) { assert.equal(g.PLATES.length, id === 'harbor' ? 1 : 0, id); if (id !== 'harbor') { assert.equal(g.camFloor(3, 5), g.groundHeight(3, 5)); for (let x = -60; x <= 60; x += 7) for (let z = -60; z <= 60; z += 7) if (!g.onBridge(x, z) && !g.STONES.some((s) => Math.hypot(x - s.x, z - s.z) < s.r)) assert.equal(g.walkHeight(x, z), g.groundHeight(x, z), id); } }
   for (const k of ['easy', 'hard']) assert.ok(H.LOOKOUT[k].length === 4 && H.LOOKOUT[k].every(([en, vi]) => en.length > 20 && vi.length > 20), k);
   assert.equal(H.LOOKOUT.aim.length, 4, 'one view for each page');
+  { const [x, y, z, , glass, from] = H.LOOKOUT.aim[3]; assert.ok(!glass && from && Math.hypot(x - 34.75, z + 40.5) < 0.5 && Math.abs(from[1] - y) < 3 && Math.hypot(from[0] - x, from[2] - z) > 10, 'the page of the lamp looks at the lamp room from outside, level with it, not up from under the roof'); }
   assert.ok(H.LOOKOUT.hard.join().length > H.LOOKOUT.easy.join().length + 60, 'the longer version for grades 8-9');
 });
 test('Map 2 (harbor, levels 5-10): own hunt board, Captain Octopus wakes at level 9, kills count for the right board only', async () => {

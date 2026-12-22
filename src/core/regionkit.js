@@ -89,6 +89,7 @@ export function makeRegion(cfg) {
   // its surface. Whatever stands over the foot stands ON the rock, never inside it. A region without plates walks exactly as before.
   R.PLATES = (cfg.plates || []).map((p) => { const all = [...p.foot, ...p.deck], xs = all.map((q) => q[0]), zs = all.map((q) => q[1]); return { ...p, x0: Math.min(...xs) - 1, x1: Math.max(...xs) + 1, z0: Math.min(...zs) - 1, z1: Math.max(...zs) + 1 }; });
   const byPlate = (x, z) => R.PLATES.find((p) => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1);
+  const nearPlate = (x, z) => R.PLATES.some((p) => x > p.x0 - 5 && x < p.x1 + 5 && z > p.z0 - 5 && z < p.z1 + 5);
   R.plateAt = (x, z) => { const p = byPlate(x, z); return p && (inPoly(p.foot, x, z) || inPoly(p.deck, x, z)) ? p : null; };
   const plateBlocks = (x, z, r) => {
     const p = byPlate(x, z); if (!p) return false;
@@ -216,9 +217,9 @@ export function makeRegion(cfg) {
   R.canStep = (ax, az, bx, bz, r = 0.38) => {
     if (!R.walkable(bx, bz, r)) return false;
     const d = Math.hypot(bx - ax, bz - az) || 1e-6;
-    // (22/12) on a map with a plate a long step (the grid of core/nav.js: 1 m) is tried in quarters, as the hero walks it: the hill below the
-    // lighthouse is steep in the middle of some cells, and the way found over it stopped her half way up.
-    if (d > 0.7 && R.PLATES.length) { for (let k = 0; k < 4; k++) { const q = k / 4, w = (k + 1) / 4; if (!R.canStep(ax + (bx - ax) * q, az + (bz - az) * q, ax + (bx - ax) * w, az + (bz - az) * w, r)) return false; } return true; }
+    // (22/12) round a plate a long step (the grid of core/nav.js: 1 m) is tried in quarters, as the hero walks it: the hill below the lighthouse
+    // is steep in the middle of some cells, and the way found over it stopped her half way up. Only there: over the whole map every search took four times as long.
+    if (d > 0.7 && nearPlate(bx, bz)) { for (let k = 0; k < 4; k++) { const q = k / 4, w = (k + 1) / 4; if (!R.canStep(ax + (bx - ax) * q, az + (bz - az) * q, ax + (bx - ax) * w, az + (bz - az) * w, r)) return false; } return true; }
     return (R.walkHeight(bx, bz) - R.walkHeight(ax, az)) / d < 1.15 || R.onBridge(bx, bz);
   };
   return R;

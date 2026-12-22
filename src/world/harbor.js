@@ -26,11 +26,11 @@ const tint = (m, f) => m.traverse((c) => { if (c.isMesh) f(c); });
 /** Lighthouse on its rocky islet (29/11: Tripo D1, before that a Blender tower) with the turning beam kept from the code version (the lamp sits near the top of the tower). */
 async function lighthouse(add, loadModel, shadowed) {
   const { x, z } = HARBOR.lighthouse, y = L.groundHeight(x, z) - 0.2, g = new THREE.Group();
-  let m = null, top = 12.2 * 1.6; try { m = shadowed(await loadModel('lighthouse_isle_v01')); m.scale.setScalar(1.125); top = 14.3; } catch { try { m = shadowed(await loadModel('harbor_lighthouse_v01')); m.scale.setScalar(1.6); } catch { /* the beam alone */ } }      // the islet model is 16 m tall: 18 m in the harbor, lamp at ~80 % of it
+  let m = null, top = 12.2 * 1.6, ax = 0, az = 0; try { m = shadowed(await loadModel('lighthouse_isle_v01')); m.scale.setScalar(1.125); top = 14.8; ax = 0.75; az = -0.5; } catch { try { m = shadowed(await loadModel('harbor_lighthouse_v01')); m.scale.setScalar(1.6); } catch { /* the beam alone */ } }      // the islet model is 16 m tall: 18 m in the harbor, lamp at ~80 % of it; (22/12) ax, az: the middle of its lamp room, so the beam leaves through the glass
   if (m) { m.position.set(x, y, z); g.add(m); }
   const lampY = y + top;
-  const lamp = mesh(g, new THREE.SphereGeometry(0.01, 4, 3), M(0xfff2b0, 0.3, { emissive: 0xffd060, emissiveIntensity: 2.4 }), x, lampY, z);
-  const pivot = new THREE.Group(); pivot.position.set(x, lampY, z); g.add(pivot);
+  const lx = x + ax, lz = z + az, lamp = mesh(g, new THREE.SphereGeometry(0.01, 4, 3), M(0xfff2b0, 0.3, { emissive: 0xffd060, emissiveIntensity: 2.4 }), lx, lampY, lz);
+  const pivot = new THREE.Group(); pivot.position.set(lx, lampY, lz); g.add(pivot);
   const geo = new THREE.ConeGeometry(5, 50, 20, 1, true); geo.translate(0, -25, 0); geo.rotateZ(Math.PI / 2);      // apex at the lamp, opening along +x
   const beam = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }));
   beam.rotation.z = -Math.atan2(lampY - L.WATER_LEVEL, 50) - 0.02; pivot.add(beam);      // tilted so the far end lands on the water

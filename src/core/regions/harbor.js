@@ -19,7 +19,7 @@ export const HARBOR = {
   salon: { x: -12, z: -24, door: [-12, -19.4] },
   market: { x: 2, z: 16 },
   lighthouse: { x: 34, z: -40 },
-  lookout: { x: 35.2, z: -35.3, glass: [35.2, -34.65] },      // (22/12) the telescope on the grass top of the lighthouse rock: E to look out over the sea (LOOKOUT below)
+  lookout: { x: 35.2, z: -35.3, r: 3.4, glass: [35.2, -34.65] },      // (22/12) the telescope on the grass top of the lighthouse rock: E to look out over the sea (LOOKOUT below); r reaches the place where W held straight up the stairs ends, in front of the tower
   ship: { x: 60, z: 14 },
   isle: { x: 22, z: 28.6 },      // the boat to Treasure Isle waits at the west end of the fishing pier (19/11)
   fishing: { x: 34, z: 28 },      // the end of the fishing pier: E to fish (19/11)
@@ -37,7 +37,7 @@ export const PLAY = {
 /** (22/12, turn 137) What the child sees through the telescope beside the lighthouse: [English, Vietnamese] pages, short for grades 6-7,
  *  longer for grades 8-9. Everything named is really there: the ship at anchor, the main pier with the boat, the rocks, the lamp. */
 export const LOOKOUT = {
-  aim: [[52, 0, 8, 46, 1], [59, 4, 13, 26, 1], [44, 0, 2, 26, 1], [34.8, 25, -40.5, 52, 0]],      // what each page looks at: x, y, z, the angle of view, seen through the glass or not
+  aim: [[52, 0, 8, 46, 1], [59, 4, 13, 26, 1], [44, 0, 2, 26, 1], [34.75, 23.3, -40.5, 28, 0, [43, 24.5, -28]]],      // what each page looks at: x, y, z, the angle of view, seen through the glass or not, and where from when it is not the telescope (the lamp room is seen from the air, over the sea)
   easy: [
     ['You are on the lighthouse rock. Look through the telescope!', 'Con đang đứng trên mỏm đá hải đăng. Nhìn qua kính viễn vọng (telescope) nhé!'],
     ['Can you see the big ship? It is carrying a lot of boxes.', 'Con có thấy con tàu lớn (ship) không? Nó đang chở rất nhiều thùng hàng.'],
