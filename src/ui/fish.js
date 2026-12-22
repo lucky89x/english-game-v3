@@ -25,7 +25,7 @@ export function fishGame(rnd = Math.random, tier = 1) {
     if (g.phase === 'ready') { g.phase = 'wait'; g.t = 0; g.wait = 1 + rnd() * 1.8; return; }
     if (g.phase === 'wait') { miss('Too early! The fish swam away.'); return; }
     if (g.phase === 'bite') {
-      if (g.marker >= g.zone[0] && g.marker <= g.zone[1]) { g.n += 1; g.ok = true; g.caught.push(g.item); g.score += g.item.price; g.msg = g.item.junk ? 'Oh! Just rubbish.' : 'You caught it!'; g.phase = 'result'; g.t = 0; speak(g.item.en, true, 0.85); }
+      if (g.marker >= g.zone[0] && g.marker <= g.zone[1]) { g.n += 1; g.ok = true; g.caught.push(g.item); g.score += g.item.price; g.msg = g.item.junk ? 'Oh! Just rubbish.' : 'You caught it!'; g.phase = 'result'; g.t = 0; speak(g.item.en, false, 0.85); }
       else miss('It got away!');
       return;
     }

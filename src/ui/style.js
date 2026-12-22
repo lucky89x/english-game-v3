@@ -52,7 +52,7 @@ export function styleGame(rnd = Math.random, tier = 1) {
     if (y > 486 && y < 540 && x > 400) {          // DONE
       const s = scoreOutfit(g.order, g.worn); g.score += s.points; g.n += 1; if (s.right === s.total && s.points === s.total * 20) g.won.push(...fromStyleOrder(g.order));      // a perfect customer: the wearable pieces go to the wardrobe
       g.msg = s.right === s.total ? 'Perfect! I love it!' : s.right ? `Nice, but I asked for: ${orderText(g.order).replace("I'd like ", '').replace(', please.', '')}` : `Oh no! I asked for ${orderText(g.order).replace("I'd like ", '').replace(', please.', '')}`;
-      g.msgT = 2.6; g.happy = s.right === s.total ? 1.4 : 0; speak(g.msg, true, 0.95);
+      g.msgT = 2.6; g.happy = s.right === s.total ? 1.4 : 0; speak(g.msg, false, 0.95);
       if (g.n < CUSTOMERS) { g.order = makeOrder(rnd, per); g.worn = {}; setTimeout(say, 2600); }
       return;
     }

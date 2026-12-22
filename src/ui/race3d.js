@@ -208,7 +208,7 @@ export function raceGame3d({ assets, cards = [], tier = 1, rnd = Math.random, va
       else if (it.kind === 'pad') { boostT = Math.max(boostT, 1.1); flash('Tăng tốc!', 0.45); raceSfx('boost'); }
       else if (it.kind === 'box') { if (!item) { item = rnd() < 0.5 ? 'boost' : 'shot'; flash(item === 'boost' ? 'Tăng tốc! (Space)' : 'Đạn! (Space)', 0.8); } else flash('Đã có đồ', 0.4); raceSfx('coin'); }
       else if (wantWords) {
-        letters++; if (letters >= SP.letters(cur().word).length) { wordsDone.push(cur()); speak(cur().word, true, 0.85); flash(`${cur().word}  +40`, 0.9); wi++; letters = 0; raceSfx('boost'); } else flash('+ ' + need(), 0.4);
+        letters++; if (letters >= SP.letters(cur().word).length) { wordsDone.push(cur()); speak(cur().word, false, 0.85); flash(`${cur().word}  +40`, 0.9); wi++; letters = 0; raceSfx('boost'); } else flash('+ ' + need(), 0.4);
       }
     }
     if (distance >= finish) { distance = finish; finishRace(); }

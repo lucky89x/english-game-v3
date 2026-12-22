@@ -1664,6 +1664,9 @@ test('land games, the second three (27/11): runes make the sentence, balloon row
   for (let i = 0; i < 300; i++) { const k = i % G.ROBOT_ROUNDS, o = G.robotOrder(k, rnd), w = o.want; assert.ok(G.ROBOT_PARTS.every((p) => G.ROBOT_COLOURS.includes(w[p])), o.text); assert.notEqual(w.head, w.legs); assert.ok(G.robotRight(w, { ...w }) && !G.robotRight(w, { ...w, body: '' }));
     assert.ok(o.text.includes(w.head) && o.text.includes(w.legs) && !/undefined/.test(o.text), o.text); if (k < 2) assert.ok(o.text.includes(`${w.body} body`)); else if (k < 4) assert.ok(/same colour as the (head|legs)/.test(o.text) && (w.body === w.head || w.body === w.legs)); else { assert.ok(o.text.includes(`If the head is ${w.head}, the body is ${w.body}.`)); const other = /If the head is (\w+), the body is (\w+)\. The legs/.exec(o.text); assert.ok(other && other[1] !== w.head, 'the second if is about another head: ' + o.text); } }
 });
+test('(22/12, turn 137) reading aloud: a board game reads by force only when the child asks to hear a line again', () => {
+  for (const f of ['fish', 'cafe', 'salon', 'style', 'race3d', 'landgames', 'arcade']) for (const l of srcOf(`ui/${f}.js`).split('\n')) if (/speak\([^;]*, true[,)]/.test(l)) assert.ok(/const (say|again) = /.test(l), `${f}: ${l.trim().slice(0, 120)}`);
+});
 test('no code hides behind a // comment in the middle of a line (27/11: the mini games\' signs and hosts vanished this way)', async () => {
   const fs = await import('node:fs'), path = await import('node:path'), root = (await import('node:url')).fileURLToPath(new URL('../src/', import.meta.url)), files = [];
   const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (f.endsWith('.js')) files.push(f); } }; walk(root);

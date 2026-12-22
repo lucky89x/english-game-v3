@@ -41,21 +41,21 @@ export function salonGame(rnd = Math.random, tier = 1) {
   g.update = (dt) => { g.msgT = Math.max(0, g.msgT - dt); g.happy = Math.max(0, g.happy - dt); for (const p of g.pops) p.t -= dt; g.pops = g.pops.filter((p) => p.t > 0); if (g.n >= CUSTOMERS) g.endT += dt; };
   g.click = (x, y) => {
     if (g.n >= CUSTOMERS) return;
-    if (y > 92 && y < 130 && x > 232) { const i = Math.floor((x - 236) / 63); if (TABS[i] && (x - 236) % 63 < 60) { g.tab = TABS[i].id; speak(TABS[i].name, true, 0.9); } return; }      // tabs
+    if (y > 92 && y < 130 && x > 232) { const i = Math.floor((x - 236) / 63); if (TABS[i] && (x - 236) % 63 < 60) { g.tab = TABS[i].id; speak(TABS[i].name, false, 0.9); } return; }      // tabs
     if (y >= 156 && y < 366 && x > 236 && g.tab === 'style') {
       const c = Math.floor((x - 236) / 108), r = Math.floor((y - 156) / 106), k = r * 3 + c;
-      if (c < 3 && (y - 156) % 106 < 98 && STYLES[k]) { g.look.style = STYLES[k]; speak(STYLES[k] === 'ponytail' || STYLES[k] === 'braids' ? STYLES[k] : `${STYLES[k]} hair`, true, 0.9); }
+      if (c < 3 && (y - 156) % 106 < 98 && STYLES[k]) { g.look.style = STYLES[k]; speak(STYLES[k] === 'ponytail' || STYLES[k] === 'braids' ? STYLES[k] : `${STYLES[k]} hair`, false, 0.9); }
       return;
     }
     if (y >= 156 && y < 410 && x > 236) {
       const c = Math.floor((x - 236) / 108), r = Math.floor((y - 156) / 62), k = r * 3 + c, col = COLS[k];
-      if (c < 3 && (y - 156) % 62 < 56 && col) { const t = g.tab; if (t !== 'hair' && g.look[t] === col) g.look[t] = null; else { g.look[t] = col; speak(col, true, 0.9); } }
+      if (c < 3 && (y - 156) % 62 < 56 && col) { const t = g.tab; if (t !== 'hair' && g.look[t] === col) g.look[t] = null; else { g.look[t] = col; speak(col, false, 0.9); } }
       return;
     }
     if (y > 486 && y < 540 && x > 400) {          // DONE
       const s = scoreLook(g.order, g.look), asked = body(g.order); g.score += s.points; g.n += 1;
       const perfect = s.right === s.total && !s.extra; if (perfect) g.won.push(...fromSalonOrder(g.order));      // a perfect customer: hair bow, headband and bracelet go to the wardrobe
-      g.msg = perfect ? 'Wow! I look beautiful!' : `Hmm, I asked for ${asked}.`; g.msgT = 2.8; g.happy = perfect ? 1.8 : 0; speak(g.msg, true, 0.95); g.pops.push({ x: 115, y: 120, t: 1.4, text: '+' + s.points });
+      g.msg = perfect ? 'Wow! I look beautiful!' : `Hmm, I asked for ${asked}.`; g.msgT = 2.8; g.happy = perfect ? 1.8 : 0; speak(g.msg, false, 0.95); g.pops.push({ x: 115, y: 120, t: 1.4, text: '+' + s.points });
       if (g.n < CUSTOMERS) { g.order = makeOrder(rnd, tier); g.look = { ...DEFAULT_LOOK }; g.tab = 'style'; setTimeout(say, 2800); }
       return;
     }

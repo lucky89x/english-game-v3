@@ -126,7 +126,7 @@ export class MiniGames {
     const p = this.api.profile(), best = this.data.best, old = best[key];
     const record = old === undefined || (lowerIsBetter ? score < old : score > old); if (record) best[key] = score;
     this.stop(); this.api.sfx('fanfare'); this.api.save();
-    this.api.ui.dialogue([{ who: 'Ngọc', en: text, vi: [record ? 'Kỷ lục mới của con!' : '', payNote()].filter(Boolean).join(' ') }]);
+    this.api.ui.dialogue([{ who: 'Ngọc', en: text, vi: [record && score > 0 ? 'Kỷ lục mới của con!' : '', payNote()].filter(Boolean).join(' ') }]);
   }
 
   /** (21/11) "picked apples go into the bag, sold at the shop": the apples themselves are the reward (a fifth of them after
@@ -136,7 +136,7 @@ export class MiniGames {
     const p = this.api.profile(), best = this.data.best, record = best.apple === undefined || a.score > best.apple; if (record) best.apple = a.score;
     const reds = a.reds || 0, golds = a.golds || 0;
     addGood(p, 'apple', reds); addGood(p, 'gold_apple', golds); this.stop(); this.api.sfx('fanfare'); this.api.save();
-    this.api.ui.dialogue([{ who: 'Ngọc', en: `I picked ${reds} apples${golds ? ` and ${golds} golden apples` : ''}! They are in my bag.`, vi: [`Táo nằm trong túi đồ (phím V). Mang ra Village Shop bán lấy vàng nhé.`, record ? 'Kỷ lục mới của con!' : '', payNote()].filter(Boolean).join(' ') }]);
+    this.api.ui.dialogue([{ who: 'Ngọc', en: `I picked ${reds} apples${golds ? ` and ${golds} golden apples` : ''}! They are in my bag.`, vi: [`Táo nằm trong túi đồ (phím V). Mang ra Village Shop bán lấy vàng nhé.`, record && a.score > 0 ? 'Kỷ lục mới của con!' : '', payNote()].filter(Boolean).join(' ') }]);
   }
   update(dt, pos) {
     if (!this.root.visible) return;

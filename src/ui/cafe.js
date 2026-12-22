@@ -47,21 +47,21 @@ export function cafeGame(rnd = Math.random, tier = 1) {
   g.update = (dt) => { g.msgT = Math.max(0, g.msgT - dt); g.moodT = Math.max(0, g.moodT - dt); for (const p of g.pops) p.t -= dt; g.pops = g.pops.filter((p) => p.t > 0); if (g.n >= CUSTOMERS) g.endT += dt; };
   g.click = (x, y) => {
     if (g.n >= CUSTOMERS) return;
-    if (y > 92 && y < 130 && x > 232) { const d = DISH_IDS[Math.floor((x - 236) / 79)]; if (d && d !== g.dish) { g.dish = d; g.fill = []; speak(DISHES[d].art.replace(/^a /, ''), true, 0.9); } return; }      // dish tabs
+    if (y > 92 && y < 130 && x > 232) { const d = DISH_IDS[Math.floor((x - 236) / 79)]; if (d && d !== g.dish) { g.dish = d; g.fill = []; speak(DISHES[d].art.replace(/^a /, ''), false, 0.9); } return; }      // dish tabs
     if (y >= 146 && y < 146 + row * 2 && x > 236) {          // ingredient tiles
       const c = Math.floor((x - 236) / 108), r = Math.floor((y - 146) / row), f = shelf()[r * 3 + c];
-      if (c < 3 && f && (y - 146) % row < th) { const i = g.fill.indexOf(f); if (i >= 0) g.fill.splice(i, 1); else { g.fill.push(f); speak(f, true, 0.9); } }
+      if (c < 3 && f && (y - 146) % row < th) { const i = g.fill.indexOf(f); if (i >= 0) g.fill.splice(i, 1); else { g.fill.push(f); speak(f, false, 0.9); } }
       return;
     }
     if (!big && y >= 322 && y < 322 + 118 && x > 236) {      // drinks (tier 3)
       const c = Math.floor((x - 236) / 108), r = Math.floor((y - 322) / 62), d = DRINKS[r * 3 + c];
-      if (c < 3 && d && (y - 322) % 62 < 54) { g.drink = g.drink === d ? null : d; if (g.drink) speak(d, true, 0.9); }
+      if (c < 3 && d && (y - 322) % 62 < 54) { g.drink = g.drink === d ? null : d; if (g.drink) speak(d, false, 0.9); }
       return;
     }
     if (y > 486 && y < 540 && x > 400) {          // SERVE
       const s = scoreOrder(g.order, { dish: g.dish, fill: g.fill, drink: g.drink }); g.score += s.points; g.n += 1;
       const perfect = s.right === s.total && !s.extra;
-      g.msg = perfect ? 'Perfect! It looks delicious!' : `Hmm, I asked for ${spokenAsked(g.order)}.`; g.msgT = 2.8; g.mood = perfect ? 1 : -1; g.moodT = 2.4; speak(g.msg, true, 0.95);
+      g.msg = perfect ? 'Perfect! It looks delicious!' : `Hmm, I asked for ${spokenAsked(g.order)}.`; g.msgT = 2.8; g.mood = perfect ? 1 : -1; g.moodT = 2.4; speak(g.msg, false, 0.95);
       g.pops.push({ x: 115, y: 250, t: 1.4, text: '+' + s.points });
       if (g.n < CUSTOMERS) { g.order = makeOrder(rnd, tier); g.fill = []; g.drink = null; g.dish = 'sandwich'; setTimeout(say, 2800); }
       return;
