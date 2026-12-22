@@ -449,7 +449,7 @@ function guideArrow(dt) {
   const g = guideGoal, show = !!g && started && !room && !switching && !(creator && creator.open) && !(tailor && tailor.open);
   guide.trail = guide.trail || new GuideTrail(scene); guide.trail.update(dt, player.pos, g, show && !(mini && mini.active) && !(fishing && fishing.active));      // (21/11) dotted trail along the nearest way
   const d = show ? Math.hypot(g.x - player.pos.x, g.z - player.pos.z) : 0;
-  guide.m.visible = show && d > 4; if (guide.sign) guide.sign.visible = guide.m.visible;
+  guide.m.visible = show && d > 4 && !(mini && mini.active); if (guide.sign) guide.sign.visible = guide.m.visible;
   if (!guide.m.visible) return;
   guide.t += dt; const a = Math.atan2(g.x - player.pos.x, g.z - player.pos.z), r = 1.2;
   guide.m.position.set(player.pos.x + Math.sin(a) * r, player.pos.y + 0.18 + Math.sin(guide.t * 4) * 0.05, player.pos.z + Math.cos(a) * r);

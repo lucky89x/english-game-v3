@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PLACES, SLOTS, zonesOf } from '../../core/deep/apple.js';
+import { peek } from '../../world/common.js';
 
 const COL = new THREE.Color();
 /** One piece of a merged mesh: a geometry with one colour, moved and turned. */
@@ -34,7 +35,7 @@ function headOf(root) {
 /** Everything of one visit. root: the group of the village, pool: the falling things of the game ({ m, live, x, y, z, kind }), ground(x, z), hero: the model of the player. */
 export class HarvestArt {
   constructor({ root, pool, level, ground, hero = null }) {
-    const g = this.g = new THREE.Group(); g.name = 'harvest'; root.add(g); this.pool = pool; this.ground = ground; this.hero = hero; this.t = 0; this.flights = []; this.level = level; this.free = []; this.shapes = fruitShapes(); this.mat = matte({ roughness: 0.42 }); this.shine = matte({ roughness: 0.3, emissive: 0xc07800, emissiveIntensity: 0.55 });
+    const g = this.g = new THREE.Group(); g.name = 'harvest'; root.add(g); this.pool = pool; this.ground = ground; this.hero = hero; this.t = 0; this.flights = []; this.level = level; this.free = []; this.shapes = fruitShapes(); this.mat = peek(matte({ roughness: 0.42 })); this.shine = peek(matte({ roughness: 0.3, emissive: 0xc07800, emissiveIntensity: 0.55 }));
     this.was = pool.map((f) => [f.m.geometry, f.m.material]); const dark = new THREE.MeshBasicMaterial({ color: 0x1e3010, transparent: true, opacity: 0.34, depthWrite: false }), disc = new THREE.CircleGeometry(1, 20); this.free.push(dark, disc, this.mat, this.shine);
     this.spots = pool.map(() => { const m = new THREE.Mesh(disc, dark); m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 2; g.add(m); return m; });
     // the basket on the head: eight places, five below and three on top

@@ -101,7 +101,7 @@ export function orchard(list, fruitModels = null, tree = null) {      // tree: [
     const cx = x - 1.6, cz = z + 1.3, crate = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.5, 0.7), wood); crate.position.set(cx, L.groundHeight(cx, cz) + 0.25, cz); still.add(crate);
     for (let i = 0; i < 6; i++) { const fr = fruitMesh(f, 0.9, fruitModels); fr.position.set(cx - 0.3 + (i % 3) * 0.3, L.groundHeight(cx, cz) + 0.55, cz - 0.15 + Math.floor(i / 3) * 0.3); still.add(fr); }
   });
-  g.add(bake(still));
+  g.add(peekAll(bake(still)));
   list.forEach(([x, z], k) => { const sx = x - 1.6, sz = z + 1.3, b = label(`${FRUITS[k % FRUITS.length].en} tree`, { size: 26, scale: 0.7 }); b.position.set(sx, L.groundHeight(sx, sz) + 1.35, sz); g.add(b); });
   g.add(orchardFence());
   return g;
