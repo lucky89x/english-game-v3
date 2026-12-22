@@ -58,13 +58,16 @@ export const FIND_ROUNDS = 5, FIND_PAID = 2;      // five things a game; the fir
 const nameOf = (id) => ITEMS[id].en.toLowerCase().replace(/\blord hush\b/g, 'Lord Hush');
 /** The piece nearest to `ref` on its floor (not itself), or null; `max` metres at most. */
 export function neighbour(list, ref, max = 3.2) { let best = null, bd = max; for (const q of list) { if (q.id === ref.id || q.f !== ref.f) continue; const d = Math.hypot(q.x - ref.x, q.z - ref.z); if (d < bd) { bd = d; best = q; } } return best; }
+/** (22/12) The piece next to `ref` when there is only ONE such piece: the second nearest is at least `gap` metres farther (or out of reach). In a row
+ *  of prizes with equal gaps a piece has two neighbours, and a right answer used to be marked wrong. null = do not ask about this one. */
+export function onlyNeighbour(list, ref, gap = 0.6, max = 3.2) { const t = neighbour(list, ref, max); if (!t) return null; const d = (q) => Math.hypot(q.x - ref.x, q.z - ref.z), near = d(t); return list.some((q) => q.id !== ref.id && q.id !== t.id && q.f === ref.f && d(q) < near + gap) ? null : t; }
 /** One round. list: the pieces in the house [{ id, f, x, z }]; not: ids asked already; hard: use "next to" clues more often.
  *  Returns { target, kind: 'name' | 'next', ref, en, vi } or null when the house has too few pieces. */
 export function findRound(list, { not = [], hard = false, rnd = Math.random } = {}) {
   const pool = list.filter((q) => ITEMS[q.id]); if (pool.length < 3) return null;
   const fresh = pool.filter((q) => !not.includes(q.id)), from = fresh.length ? fresh : pool, target = from[Math.floor(rnd() * from.length) % from.length];
-  // "next to": some other piece whose nearest neighbour is the target (so the clue has one answer)
-  const refs = pool.filter((r) => r.id !== target.id && (neighbour(pool, r) || {}).id === target.id);
+  // "next to": some other piece with the target as its one near neighbour (so the clue has one answer)
+  const refs = pool.filter((r) => r.id !== target.id && (onlyNeighbour(pool, r) || {}).id === target.id);
   if (refs.length && rnd() < (hard ? 0.6 : 0.3)) { const ref = refs[Math.floor(rnd() * refs.length) % refs.length]; return { target: target.id, kind: 'next', ref: ref.id, en: `Find the thing next to the ${nameOf(ref.id)}!`, vi: `Tìm món đồ ở cạnh ${ITEMS[ref.id].vi}.` }; }
   return { target: target.id, kind: 'name', ref: null, en: `Find the ${nameOf(target.id)}!`, vi: 'Đi tới đúng món đồ rồi bấm F.' };
 }

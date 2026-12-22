@@ -181,7 +181,8 @@ export class OrbitCamera {
     this.target = new THREE.Vector3(); let drag = false, lx = 0, ly = 0;
     dom.addEventListener('mousedown', (e) => { if (e.button === 0 || e.button === 2) { drag = true; lx = e.clientX; ly = e.clientY; } });
     addEventListener('mouseup', () => (drag = false));
-    addEventListener('mousemove', (e) => { if (!drag) return; this.tYaw -= (e.clientX - lx) * 0.006; this.tilt((e.clientY - ly) * 0.005); lx = e.clientX; ly = e.clientY; });
+    this.lock = false;      // (22/12) a piece of furniture is being pulled in the home: the same drag must not turn the camera
+    addEventListener('mousemove', (e) => { if (!drag) return; if (this.lock) { lx = e.clientX; ly = e.clientY; return; } this.tYaw -= (e.clientX - lx) * 0.006; this.tilt((e.clientY - ly) * 0.005); lx = e.clientX; ly = e.clientY; });
     dom.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(e.deltaY > 0 ? 1.12 : 1 / 1.12); }, { passive: false });
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
   }

@@ -78,7 +78,7 @@ export class HomePanel {
   buyItem(id) {
     if (!this.mine) return; const it = ITEMS[id], r = this.free(() => buy(this.owner, id));
     if (!r.ok) { this.api.sfx('wrong'); this.msg = r.why === 'gold' ? `Chưa đủ vàng: ${it.en} giá ${it.cost} ●.` : r.why === 'level' ? `Cần cấp ${it.level} mới mua ${it.en}.` : 'Con đã có đồ này rồi.'; this.paint(); return; }
-    this.api.sfx('correct'); this.msg = `Đã mua ${it.en} (−${it.cost} ●). Đồ đang trên tay: di chuột chọn chỗ rồi bấm để đặt.`; this.api.changed(); this.paint();
+    this.api.sfx('correct'); this.msg = `Đã mua ${it.en} (−${it.cost} ●). Đồ đang trên tay: kéo tới chỗ con thích rồi thả (hoặc bấm để đặt).`; this.api.changed(); this.paint();
     const done = this.api.rebuild ? this.api.rebuild(this.owner) : null; if (it.slot === 'home') Promise.resolve(done).then(() => { this.hide(); if (this.api.pickUp) this.api.pickUp(id); this.syncTools(); });      // (25/11) the new piece is in the hero's hands, ready to be put where the child wants
   }
   /** Admin only: takes a piece of furniture out of the house (no refund), or puts the whole house back to one floor and no garden. */
@@ -131,7 +131,7 @@ export class HomePanel {
   paintBox() {
     const h = house(this.owner), pt = paintOf(h), sw = (kind, list, on) => `<div class="sws">${Object.entries(list).map(([k, v]) => { const c = paintCost(kind, k), own = ownsPaint(h, kind, k); return `<span class="sw"><button data-a="${kind}" data-v="${k}" title="${v.vi}${own ? '' : ' · ' + c + ' ●'}" style="background:#${v.hex.toString(16).padStart(6, '0')};${k === on ? 'box-shadow:0 0 0 3px #fff inset, 0 0 0 2px #7a4a1a;' : ''}"></button><small>${own ? '✔' : c + '●'}</small></span>`; }).join('')}</div>`;
     return `<h3>🎨 Colours & furniture · Màu nhà (mua một lần, đổi lại miễn phí)</h3><div class="note">Tường: ${sw('wall', WALL_COLORS, pt.wall)}</div><div class="note">Sàn: ${sw('floor', FLOOR_COLORS, pt.floor)}</div>
-      <div class="note"><button data-a="arrange">🛠 Sắp xếp đồ (phím B)</button> bấm vào một đồ trong nhà để nhấc lên, di chuột tới chỗ mới, R để xoay, bấm để đặt.</div>`;
+      <div class="note"><button data-a="arrange">🛠 Sắp xếp đồ (phím B)</button> giữ một món đồ, kéo tới chỗ mới rồi thả (hoặc bấm để nhấc, bấm để đặt), R để xoay. Đang cầm đồ vẫn đi lại và lên xuống cầu thang được.</div>`;
   }
   upgradesBox(mine) {
     const o = this.owner, h = house(o); if (!mine) return `<div class="note">🏗 Nhà ${h.floors} tầng${h.villa ? ' (biệt thự)' : ''}, vườn cấp ${h.garden}.</div>`;

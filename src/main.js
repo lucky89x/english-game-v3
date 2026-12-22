@@ -872,21 +872,43 @@ let clickAt = null, walkMark = null;
 // A short right click walks there. Pointing at a monster and pressing 1-4 casts at it and locks it too.
 const toScreen = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); if (v.z > 1) return null; const r = canvas.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; };
 let hoverAt = null, hoverTick = 0;
-const hoverNdc = () => { if (!hoverAt) return null; const r = canvas.getBoundingClientRect(); return new THREE.Vector2(((hoverAt.x - r.left) / r.width) * 2 - 1, -((hoverAt.y - r.top) / r.height) * 2 + 1); };
-canvas.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') hoverAt = { x: e.clientX, y: e.clientY }; });
+const ndcAt = (x, y) => { const r = canvas.getBoundingClientRect(); return new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); };
+const hoverNdc = () => (hoverAt ? ndcAt(hoverAt.x, hoverAt.y) : null);
+// (22/12) "the furniture cannot be moved": the parents pulled a piece with the mouse and only the camera turned. In arrange mode a press on a
+// piece takes it, pulling moves it and letting go puts it down there; a press and release on the spot keeps it in hand (the older way: click,
+// move, click). Mouse and finger (ui/touch.js) both come through here; while a piece is pulled the camera is locked.
+let pulled = null;
+const inHomeWalk = () => !!(room && room.walk && started && !switching && !ui.modal && !(homePanel && homePanel.open));
+const homeHand = {
+  /** True when this press pulls a piece (so it is not a camera turn). */
+  down(x, y, mouse = false) {
+    if (!inHomeWalk() || !room.editing) return false; const had = room.holding; if (!room.grab(ndcAt(x, y)) && !(had && mouse)) return false;
+    hoverAt = { x, y }; pulled = { x, y, had, far: 0 }; cam.lock = true; return true;
+  },
+  move(x, y) { hoverAt = { x, y }; if (pulled) pulled.far = Math.max(pulled.far, Math.hypot(x - pulled.x, y - pulled.y)); },
+  up(x, y) { const p = pulled; pulled = null; cam.lock = false; if (!p || !inHomeWalk() || !room.holding) return; if (p.had || p.far > 6) room.click(ndcAt(x, y)); else room.centre(); },
+  /** The press was broken off (a second finger, the window lost the mouse): the piece stays in hand. */
+  cancel() { pulled = null; cam.lock = false; },
+  /** A short touch: the same as a click. */
+  tap(x, y) { if (inHomeWalk()) room.click(ndcAt(x, y)); },
+  /** The finger is off the glass: nothing points at the floor any more. */
+  away() { hoverAt = null; },
+};
+addEventListener('blur', () => homeHand.cancel()); canvas.addEventListener('pointercancel', () => homeHand.cancel());
+canvas.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') homeHand.move(e.clientX, e.clientY); });
 function hoverPick() { if (!wild || !hoverAt || !wild.root.visible) { if (wild) wild.hover = null; return null; } wild.hover = wild.pick(hoverAt.x, hoverAt.y, toScreen); return wild.hover; }
 function clickMonster(m) {
   wild.setTarget(m);
   if (Math.hypot(m.x - player.pos.x, m.z - player.pos.z) <= wild.reach(m)) { player.route = null; wild.autoHit(); }
   else { const s = Snap.snap(m.x, m.z, 3); if (s) minimap.travelTo(s.x, s.z); }
 }
-canvas.addEventListener('pointerdown', (e) => { if ((e.button === 0 || e.button === 2) && e.pointerType !== 'touch') clickAt = { x: e.clientX, y: e.clientY, t: performance.now(), b: e.button }; });
+canvas.addEventListener('pointerdown', (e) => { if ((e.button === 0 || e.button === 2) && e.pointerType !== 'touch') { clickAt = { x: e.clientX, y: e.clientY, t: performance.now(), b: e.button }; if (e.button === 0 && homeHand.down(e.clientX, e.clientY, true)) { try { canvas.setPointerCapture(e.pointerId); } catch { /* a synthetic event has no pointer */ } } } });
 canvas.addEventListener('pointerup', (e) => {
-  const c = clickAt; clickAt = null;
+  const c = clickAt; clickAt = null; if (pulled && e.pointerType !== 'touch') { homeHand.up(e.clientX, e.clientY); return; }      // (22/12) a piece of furniture was pulled
   if (!c || e.button !== c.b || !started || switching || ui.modal || (arcade && arcade.open) || (shopWin && shopWin.open)) return;
   if (fishing && fishing.active) { if (e.button === 0 && Math.hypot(e.clientX - c.x, e.clientY - c.y) <= 6) fishing.act(); return; }      // a click pulls the rod
   if (Math.hypot(e.clientX - c.x, e.clientY - c.y) > 6) return;          // the mouse moved: that was a camera drag
-  if (room && room.walk) { if (!(homePanel && homePanel.open)) { const r1 = canvas.getBoundingClientRect(); room.click(new THREE.Vector2(((e.clientX - r1.left) / r1.width) * 2 - 1, -((e.clientY - r1.top) / r1.height) * 2 + 1)); } return; }      // (21/11) walking or arranging in the house
+  if (room && room.walk) { if (!(homePanel && homePanel.open)) room.click(ndcAt(e.clientX, e.clientY), e.button === 2); return; }      // (21/11) walking or arranging in the house; the right button only walks
   if (e.button === 0 && !(player && player.swim) && wild && wild.root.visible && profile && !room && !(mini && mini.active)) {
     const m = wild.pick(e.clientX, e.clientY, toScreen);
     if (m) { clickMonster(m); return; }
@@ -1364,17 +1386,18 @@ async function goHome(o, mine, keepList = false, admin = false) {
     guest = { root, clips: gm.animations.length ? gm.animations : (await gltf('chr_ngoc_adventurer_v04')).animations, def: gdef }; } catch (e) { console.warn('guest: ' + e.message); } }
   enterRoom('home', { items, model: homeModel, pieces: Saga.pieces(o), house: houseOf(o), editable: mine, avatar: { root: player.root, clips: Object.values(player.actions).map((a) => a.getClip()) },
     hint: (t) => homePanel.setHint(t || (findGame ? findHint() : visit ? visitHint() : '')), tag: homeTag, guest,
+    nameOf: (id) => (ITEMS[id] ? `${ITEMS[id].en} (${ITEMS[id].vi})` : id),
     onPlace: (id, at) => { setPlace(houseOf(o), id, at); save(); visitPut(); } });
   // (30/11, review bug 4) named here, after the room is rebuilt: enterRoom leaves the old room first and leaving forgets the guest,
   // so after a purchase, a new colour or an upgrade the guest stood there and no longer answered
   findGame = keepFind; visit = keepVisit; homeGuest = guest ? gdef : null;
-  if (room && room.walk) { room.yaw0 = cam.yaw; if (was && was.f < houseOf(o).floors) Object.assign(room.me, { f: was.f, x: was.x, z: was.z, y: was.y, stair: was.stair }); }
+  if (room && room.walk) { room.yaw0 = cam.yaw; if (was && was.f < houseOf(o).floors) Object.assign(room.me, { f: was.f, x: was.x, z: was.z, y: was.y, stair: was.stair }); room.unstick(); }      // (22/12) the old spot may lie in the new stairs or in a piece
   homePanel.show(o, mine, keepList, admin); if (!keepList && !mine) homePanel.hide();      // (24/11) the child sees the shop list as soon as they walk in (✕ closes it); a visitor only looks around
 }
 function enterRoom(kind, opts) { leaveRoom(true); room = buildRoom(kind, opts); room.kind = kind; document.body.classList.add('inroom'); if (room.walk) { cam.minPitch = -0.6; cam.maxPitch = 1.45; } sfx('tick'); }
 // (30/11, review bug 5) leaving a room for good also puts the home panel and its tool bar away (they used to stay on screen after
 // "switch player" from inside a home); `rebuild` = the room is only being built again around the hero, the panel stays as it is
-function leaveRoom(rebuild = false) { if (!room) return; findGame = null; visit = null; homeGuest = null; room.dispose(); room = null; document.body.classList.remove('inroom'); cam.minPitch = 0.05; cam.maxPitch = 1.25; cam.tPitch = Math.min(1.25, Math.max(0.05, cam.tPitch)); if (rebuild !== true && homePanel && homePanel.inside) homePanel.close(); }
+function leaveRoom(rebuild = false) { if (!room) return; homeHand.cancel(); findGame = null; visit = null; homeGuest = null; room.dispose(); room = null; document.body.classList.remove('inroom'); cam.minPitch = 0.05; cam.maxPitch = 1.25; cam.tPitch = Math.min(1.25, Math.max(0.05, cam.tPitch)); if (rebuild !== true && homePanel && homePanel.inside) homePanel.close(); }
 /** (24/11) The admin removes a child: the profile goes, and with it the home, the things in it and the progress (all of it lives in the profile). */
 // (27/11, turn 73) The daily copies of the save that the desktop app keeps: listed, read and taken back from the admin panel.
 const adminBackups = () => { const d = globalThis.eqDesktop; if (!d || !d.backups) return null; try { return d.backups() || []; } catch { return []; } };
@@ -2186,7 +2209,7 @@ async function boot() {
   letterProp.position.set(hall[0] + 1.2, L.REGIONS.village.groundHeight(hall[0] + 1.2, hall[1]) + 0.5, hall[1]); letterProp.visible = false; scene.add(letterProp);
   for (const id of ['rope', 'chain', 'log', 'boulder']) { const [x, z] = BRIDGE_SPOTS[id], m = bridgeItem(id); m.position.set(x, L.REGIONS.village.groundHeight(x, z), z); m.visible = false; scene.add(m); itemProps[id] = m; }
   cam = new OrbitCamera(camera, canvas);
-  if (touchWanted()) touch = initTouch({ keys, press: (code) => onKey({ code, preventDefault() {} }), cam, canvas, state: () => ({ playing: started && !switching && !arcade?.game?.directTouch, arcade: !!(arcade && arcade.open) }) });
+  if (touchWanted()) touch = initTouch({ keys, press: (code) => onKey({ code, preventDefault() {} }), cam, canvas, hand: homeHand, state: () => ({ playing: started && !switching && !arcade?.game?.directTouch, arcade: !!(arcade && arcade.open) }) });
   arcade = new Arcade((g, res) => {       // (24/11) a finished board game keeps the record only; quitting does nothing
     if (!res) return;
     if (g.onResult) return g.onResult(res);
