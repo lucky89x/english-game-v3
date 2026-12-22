@@ -9,18 +9,19 @@
 // ROBOT BUILDER (Future City, reading an order: colours, "the same as", "not", an if-sentence).
 // Pure rules and data here (tested in node); the drawing is in ui/landgames.js.
 
-/** The prize of each game: a thing for the home, given the first time the score reaches `score`. */
+/** The prize of each game: a thing for the home, given the first time the score reaches `score`. where: the game and its land, for the
+ *  list of prizes in the home (22/12, turn 137: the four newest games stood there under their inner names). */
 export const PRIZES = {
-  bazaar: { item: 'gm_carpet', score: 6, of: 8 },
-  slide: { item: 'gm_snowman', score: 9, of: 12 },
-  mine: { item: 'gm_gemchest', score: 10, of: 0 },
-  rune: { item: 'gm_runestone', score: 5, of: 6 },
-  balloon: { item: 'gm_starlamp', score: 4, of: 5 },
-  robot: { item: 'gm_robot', score: 5, of: 6 },
-  rescue: { item: 'gm_rescuebell', score: 5, of: 6 },      // (20/12, turn 133) Rescue Run, the Volcano Valley
-  dream: { item: 'gm_dreampainting', score: 6, of: 8 },      // (20/12, turn 134) Dream Weaver, the Dream Kingdom
-  shroom: { item: 'gm_mushroomlamp', score: 6, of: 8 },      // (21/12, turn 135) Mushroom Says, the Forest of Memories
-  fairygames: { item: 'gm_fairymedal', score: 10, of: 14 },      // (21/12, turn 136) Fairy Games, the Fairy Isle
+  bazaar: { item: 'gm_carpet', score: 6, of: 8, where: 'Bazaar Bargain ở Sa mạc cát vàng' },
+  slide: { item: 'gm_snowman', score: 9, of: 12, where: 'Snow Slide ở Núi tuyết' },
+  mine: { item: 'gm_gemchest', score: 10, of: 0, where: 'Gem Mine ở Hang tinh thể' },
+  rune: { item: 'gm_runestone', score: 5, of: 6, where: 'Rune Decoder ở Khu di tích cổ' },
+  balloon: { item: 'gm_starlamp', score: 4, of: 5, where: 'Balloon Ride ở Vương quốc trên trời' },
+  robot: { item: 'gm_robot', score: 5, of: 6, where: 'Robot Builder ở Thành phố tương lai' },
+  rescue: { item: 'gm_rescuebell', score: 5, of: 6, where: 'Rescue Run ở Thung lũng núi lửa' },      // (20/12, turn 133) Rescue Run, the Volcano Valley
+  dream: { item: 'gm_dreampainting', score: 6, of: 8, where: 'Dream Weaver ở Vương quốc mộng mơ' },      // (20/12, turn 134) Dream Weaver, the Dream Kingdom
+  shroom: { item: 'gm_mushroomlamp', score: 6, of: 8, where: 'Mushroom Says ở Rừng Ký Ức' },      // (21/12, turn 135) Mushroom Says, the Forest of Memories
+  fairygames: { item: 'gm_fairymedal', score: 10, of: 14, where: 'Fairy Games ở Đảo thần tiên' },      // (21/12, turn 136) Fairy Games, the Fairy Isle
 };
 
 // ---------------------------------------------------------------- Bazaar Bargain
@@ -172,24 +173,29 @@ export const robotRight = (want, got) => ROBOT_PARTS.every((p) => want[p] === go
 // A warning is read out and written on the board; the child sends the villagers to the one safe place of three. The warnings are
 // written for the game (natural disasters, the theme of the Volcano Valley); grade 6-7 hear short orders, grade 8-9 longer sentences
 // with the harder words (erupt, landslide, evacuate). The wrong places are the ones a child might pick without reading to the end.
-/** The places: id, picture, English word, Vietnamese. */
+/** The places: id, picture ('table' and 'lake' are drawn by ui/landgames.js: there are no such picture signs), English word, Vietnamese and, for
+ *  the safe ones, the words that follow "safe" (each place has its own preposition). */
 export const PLACES = {
-  hill: ['⛰️', 'the high hill', 'đồi cao'], river: ['🏞️', 'the river', 'con sông'], cave: ['🕳️', 'the cave', 'hang động'], shelter: ['🛖', 'the stone shelter', 'hầm trú bằng đá'],
-  field: ['🌾', 'the open field', 'cánh đồng trống'], tower: ['🗼', 'the tall tower', 'tháp cao'], lake: ['💧', 'the lake', 'cái hồ'], forest: ['🌲', 'the forest', 'khu rừng'],
-  roof: ['🏫', 'the school roof', 'mái trường'], table: ['🪑', 'under a strong table', 'dưới gầm bàn chắc'], beach: ['🏖️', 'the beach', 'bãi biển'], hut: ['🏠', 'the warm hut', 'túp lều ấm'],
-  bridge: ['🌉', 'the bridge', 'cây cầu'], road: ['🛣️', 'the wide road', 'con đường rộng'],
+  hill: ['⛰️', 'the high hill', 'đồi cao', 'on the high hill'], river: ['🏞️', 'the river', 'con sông'], cave: ['🕳️', 'the cave', 'hang động'], shelter: ['🛖', 'the stone shelter', 'nhà trú ẩn bằng đá', 'in the stone shelter'],
+  field: ['🌾', 'the open field', 'cánh đồng trống'], tower: ['🗼', 'the tall tower', 'tháp cao', 'in the tall tower'], lake: ['lake', 'the lake', 'cái hồ', 'by the lake'], forest: ['🌲', 'the forest', 'khu rừng'],
+  roof: ['🏫', 'the school roof', 'mái nhà của trường học', 'on the school roof'], table: ['table', 'under a strong table', 'dưới gầm bàn chắc', 'under a strong table'], beach: ['🏖️', 'the beach', 'bãi biển'], hut: ['🏠', 'the warm hut', 'túp lều ấm', 'in the warm hut'],
+  bridge: ['🌉', 'the bridge', 'cây cầu'], road: ['🛣️', 'the wide road', 'con đường rộng', 'on the wide road'],
 };
-/** [the order for grade 6-7, the order for grade 8-9, the safe place, two wrong places]. */
+/** [the order for grade 6-7, the order for grade 8-9, the safe place, two wrong places]. (22/12, turn 137) Every warning also names a wrong
+ *  place and says to keep away from it, sometimes before and sometimes after the safe one, so finding one place name is not enough. What
+ *  the warnings advise is the usual safety advice (out of the path of a landslide, off the beach, under a table). */
 export const RESCUE = [
-  ['The volcano is erupting! Go to the high hill. Stay away from the river of lava.', 'The volcano has started to erupt. Everyone must climb to the high hill and keep away from the river, because the lava is flowing into it.', 'hill', 'river', 'cave'],
-  ['A big storm is coming. Go into the stone shelter.', 'A violent storm is coming tonight. The wind could break the windows, so everyone should wait inside the stone shelter.', 'shelter', 'field', 'tower'],
-  ['The river is flooding! Go up to the school roof.', 'Heavy rain has made the river flood the village. Do not cross the bridge: wait on the school roof until the boats arrive.', 'roof', 'bridge', 'field'],
-  ['The ground is shaking! Get under a strong table.', 'An earthquake is shaking the houses. Stay inside and get under a strong table. Do not run to the tower.', 'table', 'tower', 'bridge'],
-  ['There is a fire in the forest! Run to the lake.', 'A forest fire is spreading quickly towards the village. Leave the forest and wait by the lake, where the fire cannot reach you.', 'lake', 'forest', 'cave'],
-  ['Rocks are falling from the mountain! Go to the wide road.', 'A landslide is coming down the mountain. Move away from the cave and the cliffs, and evacuate along the wide road.', 'road', 'cave', 'hill'],
-  ['A giant wave is coming! Go up the tall tower.', 'A tsunami is moving towards the coast. Leave the beach at once and climb the tall tower in the middle of the town.', 'tower', 'beach', 'river'],
-  ['There is a snowstorm! Stay in the warm hut.', 'A snowstorm has started and it is getting dark. Do not walk across the open field: stay in the warm hut until morning.', 'hut', 'field', 'lake'],
+  ['The volcano is erupting! Go to the high hill. Stay away from the river of lava.', 'The volcano has started to erupt. Everyone must go up the high hill and keep away from the river, because the lava is flowing into it.', 'hill', 'river', 'cave'],
+  ['A big storm is coming. Go into the stone shelter. Do not stay in the open field.', 'A violent storm is coming tonight. Everyone should wait inside the stone shelter, because the open field and the tall tower are dangerous in a strong wind.', 'shelter', 'field', 'tower'],
+  ['The river is flooding! Do not cross the bridge. Go up to the school roof.', 'Heavy rain has made the river flood the village. Wait on the school roof until the boats arrive, and do not cross the bridge.', 'roof', 'bridge', 'field'],
+  ['The ground is shaking! Get under a strong table. Do not run to the bridge.', 'An earthquake is shaking the houses. Stay inside and get under a strong table. Do not run to the tower.', 'table', 'tower', 'bridge'],
+  ['There is a fire! Run to the lake. Do not go into the forest.', 'A forest fire is spreading quickly towards the village. Leave the forest and wait by the lake, where the fire cannot reach you.', 'lake', 'forest', 'cave'],
+  ['Rocks are falling from the mountain! Do not hide in the cave. Take the wide road away from the mountain.', 'A landslide is coming down the mountain. Keep away from the cave, the cliffs and the river, and evacuate along the wide road that leads away from the mountain.', 'road', 'cave', 'river'],
+  ['A giant wave is coming! Leave the beach and go up the tall tower.', 'A tsunami is moving towards the coast. Leave the beach at once and go up the stairs of the tall tower in the middle of the town.', 'tower', 'beach', 'river'],
+  ['There is a snowstorm! Stay in the warm hut. Do not walk to the lake.', 'A snowstorm has started and it is getting dark. Stay in the warm hut until morning, and do not walk across the open field.', 'hut', 'field', 'lake'],
 ];
+/** What the game says after an answer. how: 'right', 'wrong' or 'slow' (the time ran out). */
+export const rescueSay = (id, how) => (how === 'right' ? `Everyone is safe ${PLACES[id][3]}!` : how === 'slow' ? `Too late! The safe place was ${PLACES[id][1]}.` : `No! The safe place is ${PLACES[id][1]}.`);
 export const RESCUE_ROUNDS = 6;
 /** Round k: { text, places (three place ids, mixed), a (index of the safe one), id (the place) }. */
 export function rescueRound(k, order, grade = 6, rnd = Math.random) {
@@ -200,30 +206,47 @@ export const rescueOrder = (rnd = Math.random) => shuffle(RESCUE.map((_, i) => i
 
 // ---------------------------------------------------------------- (20/12, turn 134) Dream Weaver (the Dream Kingdom)
 // A short story is woven line by line: the first line is given, then for each next line the child picks the one of three that carries
-// the story on. The wrong ones are a line that comes too early (a later line of the same story) and a line of another story. Stories
-// written for the game; grade 8-9 stories tell what people said (reported speech, the grammar of the last units of grade 8).
+// the story on. Stories written for the game; grade 8-9 stories tell what people said (reported speech, the grammar of the last units of
+// grade 8). (22/12, turn 137) The wrong ones used to be the line after the next one, which often followed just as well; now every line is
+// tied to the one before it, and the first wrong line is written by hand for each step (DREAM_WRONG): the same people and things, good
+// English, but it cannot be true after what was just told. The second is a line of another story; every line names its own story's people
+// or things, so a line of another story never fits by its pronoun alone.
 export const DREAMS6 = [
-  ['The Lost Star', 'A little star fell from the sky into the Dream Kingdom.', 'It landed softly in a field of candy flowers.', 'A kind rabbit found the star and gave it a warm blanket.', 'Together they climbed the tallest pillow hill.', 'From the top, the star jumped back into the sky and smiled.'],
-  ['The Sleepy Dragon', 'Every night, a small dragon could not fall asleep.', 'He counted sheep, but the sheep were too noisy.', 'So his grandmother sang him a quiet song about the sea.', 'Slowly his eyes closed and he began to dream.', 'In the morning, the dragon felt happy and full of energy.'],
-  ['The Moon Boat', 'Ella found an old boat shaped like a moon.', 'She painted it silver and filled it with lanterns.', 'When night came, the boat lifted up into the air.', 'It carried her over the sleeping towns and quiet lakes.', 'At sunrise, it landed gently back in her garden.'],
-  ['The Cloud Bakery', 'Mr Puff has a bakery on a white cloud.', 'Every morning he bakes bread that is as soft as snow.', 'Birds fly up to buy his warm rolls.', 'One day the wind blew his cloud far away.', 'The birds pulled the cloud home with long ribbons.'],
+  ['The Lost Star', 'A little star fell from the sky into the Dream Kingdom.', 'The star landed softly in a field of sugar flowers.', 'A kind rabbit saw it among the flowers and gave it a warm blanket.', 'When the star felt warm again, they climbed the tallest pillow hill together.', 'From the top, the star jumped back into the sky and smiled.'],
+  ['The Sleepy Dragon', 'One night, a small dragon could not fall asleep.', 'The dragon counted sheep, but the sheep were too noisy.', 'His grandmother sent the noisy sheep away and sang him a quiet song about the sea.', 'With her song in his ears, the dragon closed his eyes and began to dream.', 'In the morning, the dragon told her about his dream and felt full of energy.'],
+  ['The Moon Boat', 'Ella found an old boat shaped like a moon.', 'She painted the boat silver and filled it with lanterns.', 'When she lit them that night, the boat lifted up into the air.', 'From the boat, Ella saw the sleeping towns and quiet lakes far below.', 'At sunrise, the boat left the lakes behind and landed gently in her garden.'],
+  ['The Cloud Bakery', 'Mr Puff has a bakery on a white cloud.', 'Every morning Mr Puff bakes bread that is as soft as snow.', 'Birds fly up to buy this bread while it is still warm.', 'One day, while the birds were eating, the wind blew the cloud far away.', 'So the birds tied long ribbons to the cloud and pulled it home.'],
 ];
 export const DREAMS8 = [
-  ['The Clock That Stopped', 'One evening, all the clocks in the Dream Kingdom stopped at seven.', 'The queen asked the owl why time had stopped.', 'The owl said that the Time Keeper had lost his golden key.', 'Ella offered to search the castle, and she found the key under a carpet.', 'The Time Keeper thanked her and said that the night could finally begin.'],
-  ['The Painter of Dreams', 'Nico painted dreams for children who could not sleep.', 'One night a boy told him that he had never seen the sea.', 'Nico promised that he would paint a dream full of waves and shells.', 'The boy slept deeply and dreamed of swimming with dolphins.', 'The next morning, he told his mother that he had visited the ocean.'],
-  ['The Lantern Festival', 'The Dream Kingdom was getting ready for its lantern festival.', 'The mayor announced that every family should make one lantern.', 'Mia made a small lantern, and her brother said that it would never fly.', 'That night, her little lantern rose higher than all the others.', 'Her brother admitted that he had been wrong and gave her a hug.'],
-  ['The Shy Moon', 'The moon was too shy to come out on the night of the party.', 'The stars told her that everyone was waiting for her light.', 'She said that she was afraid people would laugh at her.', 'A small cloud stayed beside her and helped her feel brave.', 'At last the moon appeared, and the whole kingdom cheered.'],
+  ['The Clock That Stopped', 'One evening, all the clocks in the Dream Kingdom stopped at seven.', 'The queen asked the owl why time had stopped.', 'The owl answered that the Time Keeper had lost his golden key.', 'Ella offered to look for the key, and she found it under a carpet in the castle.', 'The Time Keeper thanked her and said that the night could finally begin.'],
+  ['The Painter of Dreams', 'Nico painted dreams for children who could not sleep.', 'One night a boy told Nico that he had never seen the sea.', 'Nico promised the boy that he would paint a dream full of waves and shells.', "That night the boy slept under Nico's new picture and dreamed of swimming with dolphins.", 'The next morning, the boy told his mother that he had visited the ocean.'],
+  ['The Lantern Festival', 'The Dream Kingdom was getting ready for its lantern festival.', 'The mayor announced that every family should make one lantern.', 'For her family, Mia made a very small one, and her brother said that it would never fly.', "That night, Mia's little lantern rose higher than all the others.", "Mia's brother admitted that he had been wrong and gave her a hug."],
+  ['The Shy Moon', 'The moon was too shy to come out on the night of the party.', 'The stars told the moon that everyone was waiting for her light.', 'The moon answered that she was afraid they would laugh at her.', 'A small cloud promised the moon that nobody would laugh and stayed beside her.', 'With the cloud by her side, the moon appeared at last, and the whole kingdom cheered.'],
+];
+/** Two stories about a night in the sky of the same kingdom: a line of one could follow a line of the other, so they never borrow from each other. */
+const NEAR = ['The Lantern Festival', 'The Shy Moon'];
+/** The hand-written wrong line of each step (1-4) of each story, in the order of DREAMS6 and DREAMS8. */
+export const DREAM_WRONG6 = [
+  ['The star stayed up in the sky and never came down.', 'A kind rabbit pulled the star out of the deep sea and dried it.', 'The star was all alone in the cold, and nobody came to help it.', 'The star was too tired to climb, so they stayed in the field.'],
+  ['The dragon slept so deeply that he did not hear the rain.', 'The sheep were so quiet that the dragon fell asleep at once.', "His grandmother's song was so loud that it woke the whole village.", 'All night long, the dragon sat awake and looked at the clock.'],
+  ['Ella was sad because she could not find a boat anywhere.', 'There were no lanterns on the boat, so it stayed completely dark.', 'The boat was too heavy to leave the ground, so Ella walked home.', 'Ella could not see anything because the boat was under the water.'],
+  ['His bakery is at the bottom of the sea, so nobody can find it.', 'The birds go home hungry because Mr Puff never makes any bread.', 'No birds ever visit Mr Puff, so his bread always gets cold.', 'The cloud stayed in the same place, so the birds went on eating.'],
+];
+export const DREAM_WRONG8 = [
+  ['The queen looked at her clock and said that it was already nine.', 'The owl answered that all the clocks were working perfectly.', 'The queen thanked the owl for finding the golden key so quickly.', 'The Time Keeper was angry because nobody had found his key.'],
+  ['Nico said that he had never painted anything in his life.', 'The boy said that he swam in the sea every day.', 'The boy was sad because Nico had refused to paint anything for him.', 'The next morning, the boy complained that he had not slept at all.'],
+  ['Nobody in the kingdom had ever heard of a lantern festival.', 'Mia asked why the mayor had told every family to buy two lanterns.', 'Everyone was surprised because Mia had made the biggest lantern of all.', 'Mia cried because her little lantern had not left the ground.'],
+  ['The moon was already dancing with the stars in the middle of the sky.', 'The moon was sad because nobody had noticed that she was missing.', 'The stars were surprised that the moon was not afraid of anything.', 'The moon was alone because the cloud had refused to help her.'],
 ];
 export const DREAM_STORIES = 2;
-export const dreamSet = (grade = 6) => (grade >= 8 ? DREAMS8 : DREAMS6);
+export const dreamSet = (grade = 6) => (grade >= 8 ? DREAMS8 : DREAMS6), dreamWrong = (grade = 6) => (grade >= 8 ? DREAM_WRONG8 : DREAM_WRONG6);
 /** The stories of one play: two different ones (indices into dreamSet(grade)). */
 export const dreamStories = (grade = 6, rnd = Math.random) => shuffle(dreamSet(grade).map((_, i) => i), rnd).slice(0, DREAM_STORIES);
 /** Step k (1-4) of story s: { title, so: the lines already woven, options: three lines (mixed), a: index of the right one }. */
 export function dreamRound(s, k, grade = 6, rnd = Math.random) {
-  const set = dreamSet(grade), st = set[s], lines = st.slice(1), others = set.filter((_, i) => i !== s);
-  const early = k + 1 < lines.length ? lines[k + 1] : others[Math.floor(rnd() * others.length) % others.length].slice(1)[Math.max(0, k - 1)];
-  const away = others.find((o) => o.slice(1)[k] !== early) || others[0], wrong = away.slice(1)[k];
-  const options = shuffle([lines[k], early, wrong], rnd);
+  const set = dreamSet(grade), st = set[s], lines = st.slice(1), others = set.filter((o, i) => i !== s && !(NEAR.includes(o[0]) && NEAR.includes(st[0])));
+  const wrong = dreamWrong(grade)[s][k - 1], away = others[Math.floor(rnd() * others.length) % others.length].slice(1)[k];      // any of the other stories, so the odd line out is not the same one every time
+  const options = shuffle([lines[k], wrong, away], rnd);
   return { title: st[0], so: lines.slice(0, k), options, a: options.indexOf(lines[k]), right: lines[k] };
 }
 
@@ -243,23 +266,27 @@ export function shroomRow(rnd = Math.random) {
   return row;
 }
 const nth = (row, test, k, fromRight) => { const idx = row.map((m, i) => (test(m) ? i : -1)).filter((i) => i >= 0); if (fromRight) idx.reverse(); return idx[k] ?? -1; };
-/** The ways of naming one mushroom: each (row, rnd) -> { np: the noun phrase, test(i) } or null. */
+const many = (row, test) => row.filter(test).length;
+/** The ways of naming one mushroom: each (row, rnd) -> { np: the noun phrase, test(i) } or null. (22/12, turn 137) null also when a word of
+ *  the phrase would not be needed (the only red mushroom called small and red), and between two colours only when each stands once in the
+ *  row, or is the same colour twice. */
 const EASY = [
   (row, rnd) => { const c = row[Math.floor(rnd() * SHROOM_N)].colour; return { np: `the ${c} mushroom`, test: (i) => row[i].colour === c }; },
-  (row, rnd) => { const m = row[Math.floor(rnd() * SHROOM_N)]; return { np: `the ${m.size} ${m.colour} mushroom`, test: (i) => row[i].size === m.size && row[i].colour === m.colour }; },
+  (row, rnd) => { const m = row[Math.floor(rnd() * SHROOM_N)]; return many(row, (x) => x.colour === m.colour) < 2 || many(row, (x) => x.size === m.size) < 2 ? null : { np: `the ${m.size} ${m.colour} mushroom`, test: (i) => row[i].size === m.size && row[i].colour === m.colour }; },
   (row, rnd) => { const a = row.filter((m) => m.animal)[Math.floor(rnd() * 2)].animal; return { np: `the mushroom with a ${a} on it`, test: (i) => row[i].animal === a }; },
   (row, rnd) => { const k = Math.floor(rnd() * 3), right = rnd() < 0.5, at = right ? SHROOM_N - 1 - k : k; return { np: `the ${ORD[k]} mushroom from the ${right ? 'right' : 'left'}`, test: (i) => i === at }; },
-  (row, rnd) => { const a = row.map((m, i) => (m.animal ? i : -1)).filter((i) => i >= 0)[Math.floor(rnd() * 2)], c = row[Math.floor(rnd() * SHROOM_N)].colour; return { np: `the ${c} mushroom next to the ${row[a].animal}`, test: (i) => row[i].colour === c && Math.abs(i - a) === 1 }; },
+  (row, rnd) => { const a = row.map((m, i) => (m.animal ? i : -1)).filter((i) => i >= 0)[Math.floor(rnd() * 2)], c = row[Math.floor(rnd() * SHROOM_N)].colour; return many(row, (x) => x.colour === c) < 2 ? null : { np: `the ${c} mushroom next to the ${row[a].animal}`, test: (i) => row[i].colour === c && Math.abs(i - a) === 1 }; },
 ];
 const HARD = [
   (row, rnd) => { const c = row[Math.floor(rnd() * SHROOM_N)].colour, k = Math.floor(rnd() * 2) + 1, right = rnd() < 0.5, at = nth(row, (m) => m.colour === c, k, right); return at < 0 ? null : { np: `the ${ORD[k]} ${c} mushroom from the ${right ? 'right' : 'left'}`, test: (i) => i === at }; },
-  (row, rnd) => { const at = 1 + Math.floor(rnd() * (SHROOM_N - 2)), a = row[at - 1].colour, b = row[at + 1].colour; return { np: `the mushroom between the ${a} one and the ${b} one`, test: (i) => i > 0 && i < SHROOM_N - 1 && ((row[i - 1].colour === a && row[i + 1].colour === b) || (row[i - 1].colour === b && row[i + 1].colour === a)) }; },
-  (row, rnd) => { const s = rnd() < 0.5 ? 'big' : 'small', c = SHROOM_COLOURS[Math.floor(rnd() * SHROOM_COLOURS.length)]; return { np: `the ${s} mushroom that is not ${c}`, test: (i) => row[i].size === s && row[i].colour !== c }; },
+  (row, rnd) => { const at = 1 + Math.floor(rnd() * (SHROOM_N - 2)), a = row[at - 1].colour, b = row[at + 1].colour, na = many(row, (x) => x.colour === a), nb = many(row, (x) => x.colour === b); if (a === b ? na !== 2 : na !== 1 || nb !== 1) return null; return { np: a === b ? `the mushroom between the two ${a} ones` : `the mushroom between the ${a} one and the ${b} one`, test: (i) => i > 0 && i < SHROOM_N - 1 && ((row[i - 1].colour === a && row[i + 1].colour === b) || (row[i - 1].colour === b && row[i + 1].colour === a)) }; },
+  (row, rnd) => { const s = rnd() < 0.5 ? 'big' : 'small', c = SHROOM_COLOURS[Math.floor(rnd() * SHROOM_COLOURS.length)]; return many(row, (x) => x.size === s) < 2 || !row.some((x) => x.size === s && x.colour === c) ? null : { np: `the ${s} mushroom that is not ${c}`, test: (i) => row[i].size === s && row[i].colour !== c }; },
   (row, rnd) => { const a = row.filter((m) => m.animal)[Math.floor(rnd() * 2)].animal, at = row.findIndex((m) => m.animal === a), left = rnd() < 0.5; return { np: `the mushroom just to the ${left ? 'left' : 'right'} of the ${a}`, test: (i) => i === at + (left ? -1 : 1) }; },
 ];
-/** The orders of one play: true = it starts with "Mushroom says". Two of eight are traps, never the first. */
+/** The orders of one play: true = it starts with "Mushroom says". Three of eight are traps, never the first (22/12, turn 137: with two, a child who
+ *  never noticed them still reached the prize). */
 export function shroomPlan(rnd = Math.random) {
-  const traps = shuffle([1, 2, 3, 4, 5, 6, 7], rnd).slice(0, 2);
+  const traps = shuffle([1, 2, 3, 4, 5, 6, 7], rnd).slice(0, 3);
   return Array.from({ length: SHROOM_ROUNDS }, (_, k) => !traps.includes(k));
 }
 /** One round: { row, text (the whole order), says, a: index of the mushroom (also on a trap round, for the drawing), np }. */
@@ -281,17 +308,17 @@ export const shroomRight = (q, pick) => (q.says ? pick === q.a : pick === -1);
 // ---------------------------------------------------------------- (21/12, turn 136) Fairy Games (the Fairy Isle)
 // Three events and a short retelling, run by the fairy Bluebell:
 //  - FAIRY RACE: an order is read out ("Crawl under the rope!", "Turn left at the fountain!") and the child presses the move
-//    (arrows or WASD). The same rope can be jumped over or crawled under, the fountain stands in the middle: only the words tell.
+//    (arrows or WASD). The same rope (log, branch) can be jumped over or crawled under, the fountain stands in the middle: only the words tell.
 //    Grade 8-9 also hear two moves in one order ("Turn left at the fountain, then jump over the log!") and "Don't …: …".
 //  - RING TOSS: "Throw the ring onto the blue peg!" (grade 8-9: "the tallest peg", "the peg between the red one and the green one");
 //    a marker swings over four pegs and the child throws at the right moment (Space or a click).
 //  - MUSHROOM HOP: "Hop on the red mushroom, then the blue one, then the yellow one!": the child hops in that order (keys 1-4).
-//  - RETELL: three questions about what happened, answered in the past simple ("I jumped over the log.", "I threw two rings…").
+//  - RETELL: three questions about what the child really did, answered in the past simple ("I jumped over the log.", "I threw two rings…").
 export const FAIRY_MOVES = { jump: ['⬆', 'jump'], crawl: ['⬇', 'crawl'], left: ['⬅', 'turn left'], right: ['➡', 'turn right'] };
-/** [move, the order's words, the thing on the track (picture, word)]. */
+/** [move, the order's words, the thing on the track (picture, word)]. The rope, the log and the branch can be jumped over or crawled under. */
 export const FAIRY_ORDERS = [
-  ['jump', 'Jump over the rope!', '🪢', 'rope'], ['jump', 'Jump over the log!', '🪵', 'log'], ['jump', 'Jump over the puddle!', '💧', 'puddle'],
-  ['crawl', 'Crawl under the rope!', '🪢', 'rope'], ['crawl', 'Crawl under the branch!', '🌿', 'branch'], ['crawl', 'Crawl under the table!', '🪑', 'table'],
+  ['jump', 'Jump over the rope!', '🪢', 'rope'], ['jump', 'Jump over the log!', '🪵', 'log'], ['jump', 'Jump over the puddle!', 'puddle', 'puddle'], ['jump', 'Jump over the branch!', '🌿', 'branch'],
+  ['crawl', 'Crawl under the rope!', '🪢', 'rope'], ['crawl', 'Crawl under the branch!', '🌿', 'branch'], ['crawl', 'Crawl under the log!', '🪵', 'log'], ['crawl', 'Crawl under the table!', 'table', 'table'],
   ['left', 'Turn left at the fountain!', '⛲', 'fountain'], ['left', 'Turn left at the big tree!', '🌳', 'big tree'], ['left', 'Turn left at the bridge!', '🌉', 'bridge'],
   ['right', 'Turn right at the fountain!', '⛲', 'fountain'], ['right', 'Turn right at the big tree!', '🌳', 'big tree'], ['right', 'Turn right at the bridge!', '🌉', 'bridge'],
 ];
@@ -329,20 +356,40 @@ export function fairyHop(grade = 6, rnd = Math.random) {
   const n = grade >= 8 ? 4 : 3, seq = [];
   while (seq.length < n) { const i = Math.floor(rnd() * 4); if (i !== seq[seq.length - 1]) seq.push(i); }
   const c = seq.map((i) => HOP_COLOURS[i]);
-  const text = n === 3 ? `Hop on the ${c[0]} mushroom, then the ${c[1]} one, then the ${c[2]} one!` : `First hop on the ${c[0]} mushroom. Then hop on the ${c[1]} one. After that, hop on the ${c[2]} one. Finally, hop on the ${c[3]} one!`;
+  const text = n === 3 ? `Hop on the ${c[0]} mushroom, then the ${c[1]} one, then the ${c[2]} one!` : `First, hop on the ${c[0]} mushroom. Then hop on the ${c[1]} one. After that, hop on the ${c[2]} one. Finally, hop on the ${c[3]} one!`;
   return { text, seq };
 }
 const PAST = { jump: ['jumped', 'over'], crawl: ['crawled', 'under'] }, NOPAST = { jump: 'jump', crawl: 'crawl' };
-const WORDS = ['zero', 'one', 'two', 'three', 'four'];
-/** The retelling: three questions { ask, options, a } from what happened. race: the steps, rings: how many landed right, hop: the last hop. */
-export function fairyRetell(race, rings, hop, rnd = Math.random) {
-  const out = [], done = race.flatMap((s) => s.said), act = done.filter(([k]) => k === 'jump' || k === 'crawl'), [k, word] = act[Math.floor(rnd() * act.length)];
-  const otherThing = ['rope', 'log', 'puddle', 'branch', 'table'].filter((w) => !done.some(([, x]) => x === w))[0] || 'bench';
-  const q = (ask, right, w1, w2) => { const options = shuffle([right, w1, w2], rnd); out.push({ ask, options, a: options.indexOf(right) }); };
-  q(`What did you ${k} ${PAST[k][1]}?`, `I ${PAST[k][0]} ${PAST[k][1]} the ${word}.`, `I ${NOPAST[k]} ${PAST[k][1]} the ${word}.`, `I ${PAST[k][0]} ${PAST[k][1]} the ${otherThing}.`);
+/** The other things a wrong answer may name: only what one could really jump over or crawl under; the last two are never on the track. */
+const OTHER = { jump: ['rope', 'log', 'puddle', 'branch', 'bench', 'fence'], crawl: ['rope', 'branch', 'log', 'table', 'bench', 'fence'], see: ['rope', 'log', 'puddle', 'branch', 'table', 'bench', 'fence'] };
+const WORDS = ['no', 'one', 'two', 'three', 'four'];
+/** The retelling: three questions { ask, options, a, notes } from what happened. race: the steps, rings: how many landed right, hop: the last
+ *  hop. (22/12, turn 137) did: what the child really did, { moves: the [move, word] pairs done right, first: the mushroom hopped on first in
+ *  the last round (-1: none) }; without it the orders are taken as done. A child who did none of it is asked about what was on the track and
+ *  what the fairy called. The wrong options come in three patterns, one for each question in mixed order: a wrong form and a wrong fact, two
+ *  wrong forms, two wrong facts (the odd one out used to be always the same). notes[i]: why option i is wrong ('' for the right one). */
+export function fairyRetell(race, rings, hop, rnd = Math.random, did = null) {
+  const out = [], said = race.flatMap((s) => s.said), done = did ? did.moves : said, first = did ? did.first : hop.seq[0], kinds = shuffle(['both', 'form', 'fact'], rnd);
+  // say(tense, fact): the sentence; right: the true fact; wrong: other facts (two at least); form: the note about the tense; fact(f): the note about a wrong fact
+  const q = (ask, say, right, wrong, form, fact) => {
+    const kind = kinds[out.length], [f1, f2] = shuffle(wrong, rnd), R = [say(true, right), ''], bad = [say(false, right), form];
+    const all = shuffle(kind === 'both' ? [R, bad, [say(true, f1), fact(f1)]] : kind === 'form' ? [R, bad, [say(false, f1), form]] : [R, [say(true, f1), fact(f1)], [say(true, f2), fact(f2)]], rnd);
+    out.push({ ask, options: all.map((o) => o[0]), a: all.indexOf(R), notes: all.map((o) => o[1]) });
+  };
+  const PASTNOTE = 'Chuyện đã xảy ra rồi: dùng quá khứ đơn, ', other = (list) => list.filter((w) => !said.some(([, x]) => x === w)), notThe = (r) => (f) => `Đúng ngữ pháp, nhưng nhớ lại nhé: là the ${r}, không phải the ${f}.`;
+  const act = done.filter(([k]) => k === 'jump' || k === 'crawl');
+  if (act.length) { const [k, word] = act[Math.floor(rnd() * act.length)]; q(`What did you ${k} ${PAST[k][1]}?`, (past, w) => `I ${past ? PAST[k][0] : NOPAST[k]} ${PAST[k][1]} the ${w}.`, word, other(OTHER[k]), `${PASTNOTE}${k} → ${PAST[k][0]}.`, notThe(word)); }
+  else { const word = said[Math.floor(rnd() * said.length)][1]; q('What did you see on the track?', (past, w) => `I ${past ? 'saw' : 'see'} a ${w}.`, word, other(OTHER.see), `${PASTNOTE}see → saw.`, (f) => `Đúng ngữ pháp, nhưng nhớ lại nhé: trên đường chạy không có a ${f}.`); }
   const n = Math.max(0, Math.min(4, rings)), ring = (m) => `${WORDS[m][0].toUpperCase()}${WORDS[m].slice(1)} ${m === 1 ? 'ring' : 'rings'}`;
-  q('How many rings landed on the right peg?', `${ring(n)} landed on the right peg.`, `${ring(n === 4 ? 3 : n + 1)} landed on the right peg.`, `${ring(n)} land on the right peg.`);
-  const first = HOP_COLOURS[hop.seq[0]], other = HOP_COLOURS.find((c) => c !== first && c !== HOP_COLOURS[hop.seq[1]]);
-  q('In the last hop, which mushroom did you hop on first?', `I hopped on the ${first} one first.`, `I hoped on the ${first} one first.`, `I hopped on the ${other} one first.`);
+  q('How many rings landed on the correct peg?', (past, m) => `${ring(m)} ${past ? 'landed' : m === 1 ? 'lands' : 'land'} on the correct peg.`, n, [0, 1, 2, 3, 4].filter((m) => m !== n), `${PASTNOTE}land → landed.`, (m) => `Đúng ngữ pháp, nhưng đếm lại nhé: ${n} vòng vào đúng cọc, không phải ${m}.`);
+  const colour = HOP_COLOURS[first >= 0 ? first : hop.seq[0]], rest = HOP_COLOURS.filter((c) => c !== colour), notOne = (f) => `Đúng ngữ pháp, nhưng nhớ lại nhé: là the ${colour} one, không phải the ${f} one.`;
+  if (first >= 0) q('In the last round, which mushroom did you hop on first?', (past, c) => `I ${past ? 'hopped' : 'hoped'} on the ${c} one first.`, colour, rest, 'hop → hopped (gấp đôi chữ p). Còn "hoped" là đã hy vọng (từ hope).', notOne);
+  else q('In the last round, which mushroom did Bluebell call first?', (past, c) => `She ${past ? 'called' : 'calls'} the ${c} one first.`, colour, rest, `${PASTNOTE}call → called.`, notOne);
   return out;
+}
+
+/** How far the child was from a prize not won yet, in Vietnamese ('' when the game has no prize, it is won, or it is already in the home). */
+export function prizeGap(id, score, owned, vi) {
+  const p = PRIZES[id]; if (!p || owned || !vi || score >= p.score) return '';
+  return `Đạt ${p.score}${p.of ? '/' + p.of : ''} để nhận ${vi} cho nhà: con còn thiếu ${p.score - score} điểm.`;
 }

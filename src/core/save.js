@@ -123,6 +123,14 @@ export function recordSkill(profile, skill, correct, hints) {
   row.attempts += 1; row.hints += hints || 0;
   if (correct) { row.correct += 1; if (!hints) row.firstTry += 1; }
 }
+/** (22/12, turn 137) The answers of one language mini game, for the parent's week and the skill counters only: hooks.skill is not called,
+ *  so a mini game still moves no daily quest and pays nothing. right of asked questions were answered right. */
+export function recordGame(profile, skill, right, asked) {
+  const n = Math.max(0, Math.floor(asked) || 0), ok = Math.max(0, Math.min(n, Math.floor(right) || 0)); if (!n) return;
+  Weekly.note(profile, { asked: n, right: ok }, dayKey());
+  const row = profile.skills[skill] || (profile.skills[skill] = { attempts: 0, correct: 0, firstTry: 0, hints: 0 });
+  row.attempts += n; row.correct += ok; row.firstTry += ok;
+}
 /** Unit being studied: the one a parent picked, otherwise the unit of the map reached (Map 1 = Unit 1, Map 2 = Unit 2). */
 /** (24/11) The unit follows the MAP the child is in, and the grade she registered: Map N teaches Global Success Unit N
  *  (docs/LO_TRINH_12_UNIT.md; the world map of docs/THE_GIOI_10_MAP.md: 1 village, 2 sea, 3 forest…). The parent's unit picker is gone;

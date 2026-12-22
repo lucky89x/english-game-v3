@@ -1392,7 +1392,7 @@ test('other explorers (27/11): three of them, a level for the land, tales that u
   assert.ok(C.tale(C.BOTS[0], {}).en, 'a land without places: a story instead');
 });
 test('land games (27/11): the bazaar sums are right, the slide has one right form, the mine has ten gems, prizes go to the home', async () => {
-  const G = await import('../src/core/landgames.js'), RU = await import('../src/core/rules.js'), HS = await import('../src/core/house.js'), { LAND_GAMES } = await import('../src/core/regions/lands.js');
+  const G = await import('../src/core/landgames.js'), RU = await import('../src/core/rules.js'), HS = await import('../src/core/house.js'), { LAND_GAMES } = await import('../src/core/regions/lands.js'), { MAPS } = await import('../src/core/world.js');
   const rnd = (() => { let a = 5; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })();
   assert.equal(G.numberWord(0), 'zero'); assert.equal(G.numberWord(13), 'thirteen'); assert.equal(G.numberWord(40), 'forty'); assert.equal(G.numberWord(47), 'forty-seven'); assert.equal(G.numberWord(99), 'ninety-nine');
   for (let i = 0; i < 300; i++) { const r = G.bazaarRound(i % G.changeFrom(6), rnd); assert.equal(r.shelf.length, 6); assert.equal(r.total, r.buy.reduce((n, [g, k]) => n + g.price * k, 0)); assert.equal(r.options[r.a], G.numberWord(r.total)); assert.equal(new Set(r.options).size, 3);
@@ -1413,21 +1413,43 @@ test('land games (27/11): the bazaar sums are right, the slide has one right for
   assert.equal(G.mineGems('gem'), 1); assert.equal(G.mineGems('lock', true), 2); assert.equal(G.mineGems('lock', false), 0); assert.equal(G.mineGems('none'), 0); assert.equal(G.mineQuestion([{ id: 1, word: 'a', vi: 'b' }]), null);
   const cards = Array.from({ length: 8 }, (_, i) => ({ id: 'c' + i, word: 'word' + i, vi: 'nghĩa ' + i })); for (let i = 0; i < 30; i++) { const q = G.mineQuestion(cards, rnd); assert.equal(q.options[q.a], q.card.vi); assert.equal(new Set(q.options).size, 3); }
   assert.ok(G.PRIZES.mine.score <= G.MINE_GEMS + G.MINE_LOCKS * 2 && G.PRIZES.mine.score > 6, 'the mine prize needs reading the sparkles and right words, and can be won');
-  for (const [id, pz] of Object.entries(G.PRIZES)) { const it = RU.ITEMS[pz.item]; assert.ok(it && it.prize === id && it.cost === 0 && it.seller === 'prize' && HS.GAME_PRIZES.includes(pz.item) && HS.GROUPS.living.includes(pz.item), id); assert.ok(hexists(new URL(`../assets/models/${HS.SHOW_FILE[pz.item]}_v01.glb`, import.meta.url)), pz.item + ' has a model'); assert.ok(LAND_GAMES.some((s) => s.game === id) || srcOf('game/minigames.js').includes(`game: '${id}', region: 'forest'`), id + ' has a game master in a land'); assert.ok(G.wonPrize(id, pz.score) && !G.wonPrize(id, pz.score - 1)); }
+  for (const [id, pz] of Object.entries(G.PRIZES)) { const it = RU.ITEMS[pz.item]; assert.ok(it && it.prize === id && it.cost === 0 && it.seller === 'prize' && HS.GAME_PRIZES.includes(pz.item) && HS.GROUPS.living.includes(pz.item), id); assert.ok(hexists(new URL(`../assets/models/${HS.SHOW_FILE[pz.item]}_v01.glb`, import.meta.url)), pz.item + ' has a model'); assert.ok(LAND_GAMES.some((s) => s.game === id) || srcOf('game/minigames.js').includes(`game: '${id}', region: 'forest'`), id + ' has a game master in a land'); assert.ok(G.wonPrize(id, pz.score) && !G.wonPrize(id, pz.score - 1));
+    assert.ok(/^[A-Z][A-Za-z ]+ ở .+$/.test(pz.where) && MAPS.some((mp) => mp.vi.includes(pz.where.split(' ở ')[1])), id + ' is named with its land in the list of prizes: ' + pz.where); }
+  assert.ok(srcOf('ui/home.js').includes('PRIZES[it.prize]') && !srcOf('ui/home.js').includes('GAME['), 'the home reads the names of the games from the prize table');
+  assert.equal(G.prizeGap('fairygames', 3, false, 'huy chương'), 'Đạt 10/14 để nhận huy chương cho nhà: con còn thiếu 7 điểm.'); assert.equal(G.prizeGap('mine', 4, false, 'rương'), 'Đạt 10 để nhận rương cho nhà: con còn thiếu 6 điểm.');
+  for (const no of [['candy', 1, false, 'x'], ['mine', 10, false, 'x'], ['mine', 1, true, 'x'], ['mine', 1, false, '']]) assert.equal(G.prizeGap(...no), '');
   // (20/12, turn 133) Rescue Run: one safe place of three, grade 8-9 read the longer warning, the wrong places are named in the warning or near it
   { const order = G.rescueOrder(rnd); assert.equal(new Set(order).size, G.RESCUE.length); for (const [easy, hard, right, w1, w2] of G.RESCUE) { assert.equal(new Set([right, w1, w2]).size, 3); for (const id of [right, w1, w2]) assert.ok(G.PLACES[id], id); assert.ok(hard.length > easy.length && /[.!]$/.test(easy) && /[.!]$/.test(hard)); }
-    for (let k = 0; k < 24; k++) { const r6 = G.rescueRound(k, order, 6, rnd), r8 = G.rescueRound(k, order, 8, rnd); assert.equal(r6.places[r6.a], r6.id); assert.equal(r6.places.length, 3); assert.ok(r8.text.length > r6.text.length, 'grade 8 reads the longer warning'); } }
+    for (let k = 0; k < 24; k++) { const r6 = G.rescueRound(k, order, 6, rnd), r8 = G.rescueRound(k, order, 8, rnd); assert.equal(r6.places[r6.a], r6.id); assert.equal(r6.places.length, 3); assert.ok(r8.text.length > r6.text.length, 'grade 8 reads the longer warning'); }
+    // (22/12, turn 137) every warning names a wrong place too, the safe one is neither always the first nor always the last named; the spoken answers are good English
+    const noun = (id) => G.PLACES[id][1].split(' ').pop(); for (const g of [0, 1]) { const last = G.RESCUE.filter((r) => { const at = [2, 3, 4].map((k) => r[g].toLowerCase().lastIndexOf(noun(r[k]))); assert.ok(at[0] >= 0 && (at[1] >= 0 || at[2] >= 0), 'names the safe place and a wrong one: ' + r[g]); return at[0] > at[1] && at[0] > at[2]; }).length; assert.ok(last >= 2 && last <= 5, `the safe place is the last one named in ${last} of 8`); }
+    for (const r of G.RESCUE) { assert.ok(G.PLACES[r[2]][3], r[2] + ' has its preposition'); for (const how of ['right', 'wrong', 'slow']) assert.ok(!/\b(at|to|is|was) (on|in|by) |\b(at|to) under|undefined/.test(G.rescueSay(r[2], how)), G.rescueSay(r[2], how)); }
+    assert.equal(G.rescueSay('table', 'right'), 'Everyone is safe under a strong table!'); assert.equal(G.rescueSay('lake', 'right'), 'Everyone is safe by the lake!'); assert.equal(G.PLACES.table[0], 'table', 'a table is drawn, not a chair'); assert.ok(!srcOf('core/landgames.js').includes('🪑')); }
   // (20/12, turn 134) Dream Weaver: every step of every story has three different lines, the right one is the next line of the story
   for (const grade of [6, 8]) { const set = G.dreamSet(grade); assert.equal(set.length, 4); for (const st of set) assert.equal(st.length, 6, st[0]); for (let s2 = 0; s2 < set.length; s2++) for (let k = 1; k < 5; k++) for (let n = 0; n < 6; n++) { const r = G.dreamRound(s2, k, grade, rnd); assert.equal(new Set(r.options).size, 3, `${set[s2][0]} ${k}`); assert.equal(r.options[r.a], set[s2][k + 1]); assert.deepEqual(r.so, set[s2].slice(1, k + 1)); } }
+  // (22/12, turn 137) the wrong lines: one written by hand for the step, about the story's own people or things, and one of any other story
+  for (const grade of [6, 8]) { const set = G.dreamSet(grade), bad = G.dreamWrong(grade); assert.equal(bad.length, 4); const all = [...set.flatMap((st) => st.slice(1)), ...bad.flat()]; assert.equal(new Set(all).size, all.length);
+    for (let s2 = 0; s2 < 4; s2++) { assert.equal(bad[s2].length, 4); for (let k = 1; k < 5; k++) { const right = set[s2][k + 1], w = bad[s2][k - 1], far = new Set(); assert.ok(/^[A-Z].*\.$/.test(w) && w.length <= 90 && right.length <= 90, w); assert.ok(w.length / right.length > 0.6 && w.length / right.length < 1.7, `length does not tell: ${w}`);
+      assert.ok((w.match(/[A-Za-z]{4,}/g) || []).some((x) => set[s2].slice(1, k + 1).join(' ').toLowerCase().includes(x.toLowerCase())), 'about the same story: ' + w);
+      for (let n = 0; n < 60; n++) { const o = G.dreamRound(s2, k, grade, rnd).options; assert.ok(o.includes(w)); const f = o.find((x) => x !== w && x !== right); assert.ok(set.some((st, i) => i !== s2 && st.includes(f))); far.add(f); } assert.ok(far.size >= 2, 'the line of another story changes'); } } }
   assert.ok(G.DREAMS8.every((st) => st.some((l) => / (said|told|asked|announced|promised|admitted) /.test(l))), 'every grade 8-9 story tells what someone said'); assert.equal(new Set(G.dreamStories(6, rnd)).size, 2);
-  // (21/12, turn 135) Mushroom Says: every order names exactly one mushroom of the row, two orders of eight are traps (never the first), grade 6-7 hear the easy ways only
+  // (21/12, turn 135) Mushroom Says: every order names exactly one mushroom of the row, three orders of eight are traps (never the first), grade 6-7 hear the easy ways only
   for (const grade of [6, 8]) for (let i = 0; i < 300; i++) { const says = i % 4 > 0, q = G.shroomRound(says, grade, rnd), w = q.text.toLowerCase();
     assert.equal(q.row.length, G.SHROOM_N); assert.equal(q.row.filter((m) => m.animal).length, 2); assert.ok(q.a >= 0 && q.a < G.SHROOM_N && q.text.endsWith('!') && !/undefined/.test(q.text), q.text);
     assert.equal(q.text.startsWith('Mushroom says: '), says, q.text); assert.ok(q.text.includes(q.np)); if (grade < 8) assert.ok(!/between|that is not|just to the/.test(w), q.text);
     assert.ok(G.shroomRight(q, says ? q.a : -1) && !G.shroomRight(q, says ? -1 : q.a)); const m = q.row[q.a];
     for (const c of G.SHROOM_COLOURS) if (new RegExp(`the (big |small |first |second |third )?${c} mushroom`).test(q.np) && !/next to|from the/.test(q.np)) assert.equal(m.colour, c, q.np);
     if (/with an? (\w+) on it/.test(q.np)) assert.equal(m.animal, /with an? (\w+) on it/.exec(q.np)[1]); }
-  for (let i = 0; i < 30; i++) { const p = G.shroomPlan(rnd); assert.equal(p.length, G.SHROOM_ROUNDS); assert.equal(p.filter((x) => !x).length, 2); assert.equal(p[0], true); }
+  for (let i = 0; i < 30; i++) { const p = G.shroomPlan(rnd); assert.equal(p.length, G.SHROOM_ROUNDS); assert.equal(p.filter((x) => !x).length, 3); assert.equal(p[0], true); }
+  assert.ok(G.SHROOM_ROUNDS - 3 < G.PRIZES.shroom.score, 'a child who never notices the traps does not win the lamp');
+  // (22/12, turn 137) every word of an order is needed, and between two colours is said in good English
+  { const seen = { two: 0, pair: 0 }, n = (row, f) => row.filter(f).length; for (const grade of [6, 8]) for (let i = 0; i < 3000; i++) { const { row, np } = G.shroomRound(true, grade, rnd); let m;
+    if ((m = /between the (\w+) one and the (\w+) one/.exec(np))) { seen.two += 1; assert.notEqual(m[1], m[2], np); for (const c of [m[1], m[2]]) assert.equal(n(row, (x) => x.colour === c), 1, np); }
+    else if ((m = /between the two (\w+) ones/.exec(np))) { seen.pair += 1; assert.equal(n(row, (x) => x.colour === m[1]), 2, np); }
+    else if ((m = /^the (big|small) mushroom that is not (\w+)$/.exec(np))) assert.ok(n(row, (x) => x.size === m[1]) >= 2 && n(row, (x) => x.size === m[1] && x.colour === m[2]) >= 1, np);
+    else if ((m = /^the (big|small) (\w+) mushroom$/.exec(np))) assert.ok(n(row, (x) => x.colour === m[2]) >= 2 && n(row, (x) => x.size === m[1]) >= 2, np);
+    else if ((m = /^the (\w+) mushroom next to/.exec(np))) assert.ok(n(row, (x) => x.colour === m[1]) >= 2, np); }
+    assert.ok(seen.two > 50 && seen.pair > 20, JSON.stringify(seen)); }
   { const row = [{ colour: 'red', size: 'big', animal: '' }]; assert.ok(G.PRIZES.shroom.score <= G.SHROOM_ROUNDS && G.PRIZES.shroom.of === G.SHROOM_ROUNDS && row); }
   // (21/12, turn 136) Fairy Games: four different race orders with one jump and one crawl to retell; grade 8-9 hear a two-move order and a "Don't" one;
   // the toss names one peg; hops never repeat a mushroom in a row; the retelling's right answer is the one in the past simple that really happened
@@ -1442,7 +1464,19 @@ test('land games (27/11): the bazaar sums are right, the slide has one right for
     const rings = i % 5, tell = G.fairyRetell(race, rings, h, rnd); assert.equal(tell.length, G.FAIRY_RETELL);
     for (const q of tell) { assert.equal(new Set(q.options).size, 3, q.options.join(' / ')); assert.ok(/\?$/.test(q.ask) && q.options.every((o) => /\.$/.test(o))); }
     const [q1, q2, q3] = tell, r1 = q1.options[q1.a], m1 = /^I (jumped over|crawled under) the (\w+(?: \w+)?)\.$/.exec(r1); assert.ok(m1 && race.some((st) => st.said.some(([m, w]) => w === m1[2] && (m === 'jump') === (m1[1] === 'jumped over'))), r1);
-    assert.ok(q2.options[q2.a].startsWith(['Zero rings', 'One ring', 'Two rings', 'Three rings', 'Four rings'][rings] + ' landed')); assert.equal(q3.options[q3.a], `I hopped on the ${G.HOP_COLOURS[h.seq[0]]} one first.`); }
+    assert.ok(q2.options[q2.a].startsWith(['No rings', 'One ring', 'Two rings', 'Three rings', 'Four rings'][rings] + ' landed')); assert.equal(q3.options[q3.a], `I hopped on the ${G.HOP_COLOURS[h.seq[0]]} one first.`); }
+  // (22/12, turn 137) the retelling is about what the child DID: a wrong first hop, a play with no key pressed at all, a race half done
+  const kinds = {}; let near = 0, asks = 0;
+  for (const grade of [6, 8]) for (let i = 0; i < 400; i++) { const race = G.fairyRace(grade, rnd), said = race.flatMap((st) => st.said), h = G.fairyHop(grade, rnd), first = i % 5 - 1, moves = said.filter(() => rnd() < 0.4), tell = G.fairyRetell(race, i % 5, h, rnd, { moves, first });
+    for (const q of tell) { asks += 1; assert.equal(new Set(q.options).size, 3, q.options.join(' / ')); assert.equal(q.notes[q.a], ''); assert.ok(q.notes.every((x, k) => (k === q.a) === (x === '')), 'every wrong option says why'); assert.ok(!/undefined|right peg|Zero/.test(q.ask + q.options.join() + q.notes.join()), q.options.join());
+      const bag = (o) => o.toLowerCase().match(/[a-z]+/g), like = q.options.map((o, k) => q.options.reduce((sum, p2, j) => sum + (j === k ? 0 : bag(o).filter((x) => bag(p2).includes(x)).length), 0)); if (like[q.a] > Math.max(...like.filter((_, k) => k !== q.a))) near += 1;
+      const forms = q.notes.filter((x) => /→/.test(x)).length; kinds[forms] = (kinds[forms] || 0) + 1; }
+    const right = tell.map((q) => q.options[q.a]), act = moves.filter(([m]) => m === 'jump' || m === 'crawl');
+    if (act.length) { const m1 = /^I (jumped over|crawled under) the ([\w ]+)\.$/.exec(right[0]); assert.ok(m1 && act.some(([m, w]) => w === m1[2] && (m === 'jump') === (m1[1] === 'jumped over')), right[0]); } else { const m1 = /^I saw a ([\w ]+)\.$/.exec(right[0]); assert.ok(m1 && said.some(([, w]) => w === m1[1]), right[0]); }
+    for (const [k, o] of tell[0].options.entries()) if (k !== tell[0].a && !/→/.test(tell[0].notes[k])) assert.ok(!said.some(([, w]) => o.endsWith(` ${w}.`)), 'a wrong fact names nothing of the race: ' + o); assert.ok(!tell[0].options.some((o) => /under the puddle|over the table/.test(o)), tell[0].options.join());
+    assert.equal(right[2], first >= 0 ? `I hopped on the ${G.HOP_COLOURS[first]} one first.` : `She called the ${G.HOP_COLOURS[h.seq[0]]} one first.`); }
+  assert.deepEqual(Object.keys(kinds).sort(), ['0', '1', '2'], 'three patterns of wrong options'); assert.ok(near / asks < 0.6, 'the option most like the others is not always the right one: ' + near / asks);
+  for (const w of ['rope', 'log', 'branch']) assert.equal(new Set(G.FAIRY_ORDERS.filter((o) => o[3] === w).map((o) => o[0])).size, 2, w + ' is jumped over or crawled under: the words must be read');
   assert.equal(G.FAIRY_TOTAL, 14); assert.ok(G.PRIZES.fairygames.score <= G.FAIRY_TOTAL && G.PRIZES.fairygames.of === G.FAIRY_TOTAL);
   assert.equal(G.wonPrize('candy', 999), false, 'only the lands\' own games have prizes'); assert.ok(RU.shopList('prize').length === 10 && RU.buy(Object.assign(S.newProfile('P', 6), { home: { items: ['gm_carpet'] } }), 'gm_carpet').ok === false);
 });
@@ -1456,6 +1490,56 @@ test('explorers\' favours (27/11): one small favour for each land, fewer than Ki
   assert.deepEqual([C.favourState(p, 'minh').status, C.favourState(p, 'minh').got], ['active', 0], 'bubbles read before do not count'); C.count(p, 'bubble', 4); assert.equal(C.favourState(p, 'minh').got, 4); C.count(p, 'bubble'); assert.equal(C.favourState(p, 'minh').status, 'ready');
   const out = C.favourTurnIn(p, 'minh'); assert.ok(out.gold >= 10 && out.gold % 5 === 0 && out.gold <= B.turnIn(Object.assign(S.newProfile('K', 6), { kills: 99, buddy: { kit: 0, mai: 0, active: { kit: { id: B.QUESTS.find((q) => q.who === 'kit').id, base: 0 } }, met: {} } }), 'kit').gold, 'a favour pays less than a friend\'s job');
   assert.equal(C.favoursDone(p), 1); assert.equal(C.favourState(p, 'minh').status, 'none', 'the next one waits for the desert');
+});
+// (22/12, turn 137) The boards themselves, run without a browser: ui/landgames.js draws on a made-up canvas, speech.js talks to a made-up reader.
+const fakeCanvas = () => { const said = []; return { said, ctx: new Proxy({}, { get: (o, k) => (k === 'measureText' ? (s) => ({ width: String(s).length * 8 }) : k === 'fillText' ? (s) => said.push(String(s)) : k in o ? o[k] : /^create/.test(String(k)) ? () => ({ addColorStop() {} }) : () => {}), set: (o, k, v) => { o[k] = v; return true; } }) }; };
+test('turn 137: the four story games played on a made-up board (results, double presses, leaving at the score, the finished story, help and flags)', async () => {
+  const L4 = await import('../src/ui/landgames.js'), { Arcade } = await import('../src/ui/arcade.js'), SP = await import('../src/ui/speech.js'), G = await import('../src/core/landgames.js');
+  const rnd = (() => { let a = 77; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })(), run = (g, sec, dt = 0.05) => { const f = fakeCanvas(); for (let t = 0; t < sec; t += dt) { g.update(dt); g.info(); } g.draw(f.ctx, 560, 560, 1); return f.said; };
+  const KEY = { jump: 'ArrowUp', crawl: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
+  for (const grade of [6, 8]) {
+    { const g = L4.rescueGame(rnd, grade); for (let n = 0; n < 6; n++) { run(g, 0.05); assert.equal(SP.lastSaid(), SP.clean(g.q.text)); g.key('Digit' + (n === 2 ? (g.q.a + 1) % 3 + 1 : g.q.a + 1)); assert.equal(SP.lastSaid(), G.rescueSay(g.q.id, n === 2 ? 'wrong' : 'right')); run(g, n === 2 ? 2.7 : 1.2); }
+      assert.ok(g.over); assert.equal(g.done(), null); run(g, 1.3); const r = g.done(); assert.deepEqual([r.id, r.score, r.right, r.asked], ['rescue', 5, 5, 6]); }
+    { const g = L4.dreamGame(rnd, grade); run(g, 0.1); for (let st = 0; st < 2; st++) { for (let k = 0; k < 4; k++) { g.key('Digit' + (g.q.a + 1)); run(g, 1.1); }
+        assert.ok(g.hold > 0, 'the finished story stays'); const seen = run(g, 0.6).join(' '); for (const w of g.q.right.split(' ')) assert.ok(seen.includes(w)); assert.ok(seen.includes('Next')); g.key('Digit1'); assert.ok(g.hold > 0, 'only Space, Enter or the button turns the page'); if (st === 0) { g.key('Space'); assert.equal(g.hold, 0); run(g, 1.3); } }
+      assert.ok(g.over); assert.equal(g.done(), null, 'not before the page is turned'); run(g, 10); const r = g.done(); assert.deepEqual([r.score, r.right, r.asked], [8, 8, 8], 'the page turns by itself after a while'); }
+    { const g = L4.shroomGame(rnd, grade); let taps = 0; run(g, 0.05); while (!g.over && taps++ < 20) { g.key('Digit' + (g.q.a + 1)); run(g, 2.7); } run(g, 1.3); assert.equal(g.done().score, 5, 'always tapping the named mushroom is not enough for the lamp'); }
+    { const g = L4.fairyGame(rnd, grade), helps = new Set(); let guard = 0; run(g, 1.7);
+      while (!g.over && guard++ < 60) { helps.add(g.help); const ph = ['race', 'toss', 'hop', 'retell'][g.ph];
+        if (ph === 'race') { for (const m of g.q.moves) { g.key(KEY[m]); g.key(KEY[m]); } assert.ok(g.shown && g.shown.ok, 'a double press is one press'); }
+        else if (ph === 'toss') { g.aim = (g.q.a + 0.5) / 4; g.key('Space'); run(g, 0.7); assert.ok(g.shown.ok); }
+        else if (ph === 'hop') { for (const i of g.q.seq) { g.key('Digit' + (i + 1)); g.key('Digit' + (i + 1)); } assert.ok(g.shown && g.shown.ok); }
+        else { const wrong = g.k === 1; g.key('Digit' + ((g.q.a + (wrong ? 1 : 0)) % 3 + 1)); if (wrong) assert.ok(run(g, 0.05).join(' ').includes('💡'), 'a mistake says why'); }
+        run(g, g.shown && !g.shown.ok ? 4.1 : 1.1); if (g.pause > 0) run(g, 1.7); }
+      assert.equal(helps.size, 4, 'one help for each stage'); assert.ok([...helps].every((x) => x.length < 240)); run(g, 1.5); const r = g.done(); assert.deepEqual([r.score, r.right, r.asked], [13, 9, 10]); }
+    { const g = L4.fairyGame(rnd, grade); run(g, 1.7); const want = g.q.moves[0], bad = Object.keys(KEY).find((m) => !g.q.moves.includes(m)); g.key(KEY[bad]); assert.ok(run(g, 0.05).some((x) => x.startsWith('✔ ' + G.FAIRY_MOVES[want][1])), 'the right order is written'); run(g, 4.1); assert.equal(g.did.moves.length, 0); run(g, 12); assert.ok(g.k >= 1);
+      const g2 = L4.fairyGame(rnd, grade); run(g2, 1.7); run(g2, 11.2); assert.ok(run(g2, 0).some((x) => x.includes('Too slow')) || g2.k === 1); }
+  }
+  // leaving: during the score the result is kept, in the middle there is none; the arrow pad and the clock of the parent read the flags
+  const left = [], ar = Object.create(Arcade.prototype), node = { classList: { add() {} } }; ar.el = node; ar.onFinish = (g, r) => left.push(r);
+  { const g = L4.rescueGame(rnd, 6); for (let n = 0; n < 6; n++) { run(g, 0.05); g.key('Digit' + (g.q.a + 1)); run(g, 1.2); } ar.game = g; ar.key('Escape'); assert.equal(left[0].score, 6); assert.equal(ar.game, null); }
+  { const g = L4.dreamGame(rnd, 6); run(g, 0.1); for (let st = 0; st < 2; st++) { for (let k = 0; k < 4; k++) { g.key('Digit' + (g.q.a + 1)); run(g, 1.1); } if (!st) { run(g, 0.6); g.key('Enter'); run(g, 1.3); } } ar.game = g; ar.quit(); assert.equal(left[1].score, 8, 'also while the last story is still on its page'); }
+  { const g = L4.shroomGame(rnd, 6); run(g, 0.05); ar.game = g; ar.key('KeyR'); assert.equal(SP.lastSaid(), SP.clean(g.q.text)); ar.key('Escape'); assert.equal(left[2], null, 'in the middle: nothing'); }
+  for (const g of [L4.rescueGame(), L4.dreamGame(), L4.shroomGame(), L4.fairyGame()]) assert.ok(g.tap && g.hear && ['reading', 'listening'].includes(g.learn), g.title);
+  for (const g of [L4.bazaarGame(), L4.slideGame(), L4.runeGame(), L4.robotGame()]) assert.equal(g.learn, 'reading', g.title); assert.equal(L4.mineGame().learn, undefined); assert.equal(L4.balloonGame().learn, undefined);
+  { const g = L4.slideGame(rnd); run(g, 60); assert.ok(g.over); const r = g.done(); assert.ok(r.asked >= 3 && r.asked <= 12 && r.right <= r.asked); }
+  const m = srcOf('main.js'); assert.ok(m.includes('Save.recordGame(profile,') && m.includes('study: !!(arcade && arcade.game && arcade.game.learn)') && m.includes('arcade?.game?.tap') && m.includes('record && res.score > 0'));
+});
+test('turn 137: the voice (the switch rules what the game reads by itself, an answer waits for its sentence, no Vietnamese voice reads English, a closed board is silent)', async () => {
+  const was = { s: globalThis.speechSynthesis, u: globalThis.SpeechSynthesisUtterance }, log = []; let voices = [];
+  globalThis.speechSynthesis = { getVoices: () => voices, addEventListener() {}, cancel: () => log.push('cancel'), speak: (u) => log.push(u.text) }; globalThis.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+  try {
+    const SP = await import('../src/ui/speech.js'), L4 = await import('../src/ui/landgames.js'), { Arcade } = await import('../src/ui/arcade.js'), run = (g, sec) => { for (let t = 0; t < sec; t += 0.05) g.update(0.05); };
+    const spoken = () => log.filter((x) => x !== 'cancel');
+    assert.equal(SP.noEnglishVoice(), false, 'nothing is known before the voices are there'); assert.equal(SP.voiceOn(), true);
+    voices = [{ name: 'Microsoft An', lang: 'vi-VN' }]; assert.equal(SP.noEnglishVoice(), true); assert.equal(SP.voiceOn(), false); assert.equal(SP.voiceWanted(), true); log.length = 0; SP.speak('Hello', true); let went = 0; SP.speakThen('Hello', () => { went += 1; }); assert.deepEqual([spoken().length, went, SP.readTime('Hello there', true)], [0, 1, 0]);
+    // a voice is added while the list is read again
+    const SP2 = await import('../src/ui/speech.js?english'); voices = [{ name: 'Microsoft An', lang: 'vi-VN' }, { name: 'Microsoft Zira', lang: 'en-US' }]; assert.equal(SP2.noEnglishVoice(), false); assert.ok(SP2.readTime('Everyone is safe on the high hill!') > 2.5 && SP2.readTime('Good!') < 1.2);
+    assert.ok(srcOf('main.js').includes("localStorage.setItem('eq-voice-told', '1')") && srcOf('main.js').includes('VOICE_STEPS') && /English \(United States\)/.test(SP.VOICE_STEPS));
+    log.length = 0; const ar = Object.create(Arcade.prototype); ar.el = { classList: { add() {} } }; ar.onFinish = () => log.push('finish'); ar.game = L4.rescueGame(Math.random, 6); ar.key('Escape'); assert.deepEqual(log, ['cancel', 'finish'], 'the voice stops before the result is told');
+    // the switch
+    const src = srcOf('ui/landgames.js'); assert.equal([...src.matchAll(/speak\([^;]*?, true/g)].length, 1, 'only the line asked for again is read when reading aloud is off');
+  } finally { globalThis.speechSynthesis = was.s; globalThis.SpeechSynthesisUtterance = was.u; if (!was.s) delete globalThis.speechSynthesis; if (!was.u) delete globalThis.SpeechSynthesisUtterance; }
 });
 test('land games, the second three (27/11): runes make the sentence, balloon rows hold the next letter, robot orders have one answer', async () => {
   const G = await import('../src/core/landgames.js');
@@ -2161,7 +2245,7 @@ test('review step 3.3 (the rules stay in core/drops.js; since 12/12 no monster d
 });
 test('review step 4.1: the time counter sorts every second into one activity, skips an empty chair, keeps 35 days, and the admin panel shows it', async () => {
   const T = await import('../src/core/playtime.js');
-  assert.equal(T.activity({ asking: true, fighting: true, room: true }), 'learn'); assert.equal(T.activity({ talking: true, board: true }), 'read'); assert.equal(T.activity({ board: true, fighting: true }), 'game');
+  assert.equal(T.activity({ asking: true, fighting: true, room: true }), 'learn'); assert.equal(T.activity({ talking: true, board: true }), 'read'); assert.equal(T.activity({ board: true, fighting: true }), 'game'); assert.equal(T.activity({ board: true, study: true }), 'learn', 'a mini game made of English is learning'); assert.equal(T.activity({ study: true }), 'walk');
   assert.equal(T.activity({ fighting: true, room: true }), 'fight'); assert.equal(T.activity({ room: true }), 'home'); assert.equal(T.activity({}), 'walk');
   assert.equal(T.activity({ asking: true, idle: T.IDLE_AFTER }), null, 'nobody at the keyboard: not counted, whatever is on screen'); assert.equal(T.activity({ idle: T.IDLE_AFTER - 1 }), 'walk');
   const p = {}; for (let k = 0; k < 600; k++) T.tick(p, 'fight', 0.5, '2026-12-02'); for (let k = 0; k < 240; k++) T.tick(p, 'learn', 0.5, '2026-12-02'); T.tick(p, 'read', 60, '2026-12-01'); T.tick(p, 'nonsense', 5, '2026-12-02'); T.tick(p, 'walk', -1, '2026-12-02');
@@ -2376,6 +2460,9 @@ test('13/12, the parent\'s page "Tuần này của con": the counts of a day, th
   // answers are counted where every answer of the game is recorded (Save.recordSkill), under the day of the machine
   S.recordSkill(p, 'vocabulary', true, 0); S.recordSkill(p, 'grammar', false, 0); const key = PT.dayKey();
   assert.deepEqual(p.week.d[key].slice(0, 2), [2, 1]);
+  // (22/12, turn 137) a language mini game adds its answers at once, but moves no daily quest (the hook) and an empty result adds nothing
+  { let calls = 0; const was = S.hooks.skill; S.hooks.skill = () => { calls += 1; }; const m = { words: {}, skills: {} }; S.recordGame(m, 'listening', 5, 8); S.recordGame(m, 'reading', 9, 6); S.recordGame(m, 'reading', 0, 0); S.recordGame(m, 'reading', undefined, undefined); S.hooks.skill = was;
+    assert.equal(calls, 0); assert.deepEqual(m.week.d[key].slice(0, 2), [14, 11]); assert.deepEqual(m.skills, { listening: { attempts: 8, correct: 5, firstTry: 5, hints: 0 }, reading: { attempts: 6, correct: 6, firstTry: 6, hints: 0 } }); }
   const q = { words: {}, week: { d: {} } };
   for (const [day, asked, right, min] of [['2026-12-11', 20, 9, 30], ['2026-12-12', 12, 6, 25], ['2026-12-13', 10, 5, 20], ['2026-12-01', 50, 50, 10]]) { W.note(q, { asked, right }, day); PT.tick(q, 'walk', 1, day); q.time.d[day] = [min * 12, min * 6, 0, 0, 0, min * 42]; }
   W.note(q, { lessons: 1, typed: 4, typedRight: 1, built: 1, builtRight: 1 }, '2026-12-13'); W.note(q, { nonsense: 5 }, '2026-12-13');
