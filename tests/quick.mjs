@@ -269,6 +269,29 @@ await run('last', async () => {        // (23/12, turn 144) the LAST levels in t
   await ev(() => { __eq.profile.mini.lv = {}; __eq.profile.mini.best = {}; }); check(await ev(() => __eq.errors.length === 0), 'Last levels: no script errors ' + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
 });
 
+await run('fair', async () => {        // (23/12, turn 147) the lantern fair of the village: its four games through the board (with or without levels), the winning card kept by Esc; then a song in Anna's room with three words missing; SHOTS=<dir> takes pictures
+  await closeDialogs(); await ev(() => { const p = __eq.profile; p.god = true; p.stats.level = Math.max(5, p.stats.level); p.stats.hp = 99999; p.stats.gold = 9000; p.mini = { ...(p.mini || {}), best: {}, lv: {} }; p.songs = { newday: true }; __eq.friendsStay = true; __eq.dayNight.force = 13; if (__eq.region !== 'village') return __eq.enterRegion('village'); });
+  await page.waitForFunction(() => __eq.region === 'village' && __eq.started, null, { timeout: 480000 }); await wait(800); await closeDialogs();
+  const shot = async (n) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/fair_${n}.png` }); }, IDS = ['lantern_chain', 'lantern_vault', 'lantern_courier', 'lantern_case'];
+  const s = await ev(async () => { const x = (await import('./src/game/minigames.js')).STARTS.find((y) => y.id === 'lantern_fair'); return { x: x.x, z: x.z, text: x.text }; });
+  for (let i = 0; i < 4; i++) {
+    await ev(([x, z]) => __eq.teleport(x + 0.9, z + 1.1), [s.x, s.z]); await page.waitForFunction((t) => { const e = document.getElementById('prompt'); return !e.classList.contains('hidden') && e.textContent === t; }, s.text, { timeout: 120000 }).catch(() => {}); await wait(400);
+    await page.keyboard.press('KeyE'); await page.waitForSelector('#dialog .opts', { timeout: 60000 }).catch(() => {}); if (!i) await shot('menu'); await page.keyboard.press('Digit' + (i + 1)); await wait(500);
+    await page.waitForFunction(() => __eq.arcade.open || /mean|___/.test(document.querySelector('#dialog .en').textContent), null, { timeout: 60000 }).catch(() => {}); await answerGate();
+    await page.waitForFunction(() => __eq.arcade.open, null, { timeout: 120000 }).catch(() => {}); await wait(700); await shot(IDS[i]); check(await ev(() => __eq.arcade.open && !__eq.arcade.game.isMap), `${IDS[i]}: opens from the board of the fair [${await page.textContent('#arctitle')}]`);
+    for (const k of ['Enter', 'Digit1', 'ArrowRight', 'Space', 'Digit2']) { await page.keyboard.press(k); await wait(250); } await shot(IDS[i] + '_keys'); check(await ev(() => __eq.arcade.open && __eq.errors.length === 0), `${IDS[i]}: takes real keys without errors ` + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
+    await ev((id) => { const g = __eq.arcade.game, w = __eq.chests.api.cards().slice(0, 3); __eq.arcade.close({ id, level: g.level || undefined, score: 80, right: 4, asked: 5, study: 'reading', goal: true, clean: false, skill: false, pts: 80, text: 'Well done! You finished the challenge.', vi: 'Con đã làm xong.', words: w }); }, IDS[i]); await wait(600);
+    const said = await page.evaluate(() => [document.querySelector('#dialog .en').textContent, document.querySelector('#dialog').textContent]); check(/Well done/.test(said[0]) && said[1].includes('Con đã làm xong'), `${IDS[i]}: an English line and a Vietnamese one at the end [${said[1].slice(0, 120)}]`);
+    if (!i) { await page.keyboard.press('KeyE'); await wait(600); const who = await page.textContent('#dialog'); check(/Leo/.test(who) && /mean/.test(who), 'Leo asks for the words of the game'); }
+    for (let k = 0; k < 12 && await page.isVisible('#dialog'); k++) { await answerGate(); await closeDialogs(); }
+  }
+  check(await ev((ids) => ids.every((id) => __eq.profile.mini.best[id] >= 80), IDS), 'Four records are kept');
+  await ev(() => __eq.teleport(-17.4, 12.5)); await page.waitForFunction(() => /phòng nhạc/.test(document.getElementById('prompt').textContent) && !document.getElementById('prompt').classList.contains('hidden'), null, { timeout: 120000 }).catch(() => {}); await wait(400); await page.keyboard.press('KeyE');
+  await page.waitForSelector('#music:not(.hidden)', { timeout: 120000 }).catch(() => {}); await wait(600); await page.click('#music [data-a=song][data-v=newday]'); await page.click('#music [data-a=sing]'); await page.waitForSelector('#music .gap.due', { timeout: 60000 }).catch(() => {}); await shot('sing');
+  check(await ev(() => document.querySelectorAll('#music .notes button').length === 5 && document.querySelectorAll('#music .gap').length === 3), 'Three words are missing and five notes hang above the song'); await page.keyboard.press('Escape'); await wait(500);
+  check(await ev(() => document.getElementById('music').classList.contains('hidden') && __eq.errors.length === 0), 'Esc leaves the music room, no script errors ' + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
+});
+
 await run('levels', async () => {        // (22/12, turn 142) the levels of a mini game in the real game: the card of the idea, the stars, the map before the gate; SHOTS=<dir> takes pictures
   await closeDialogs(); await ev(() => { const p = __eq.profile; p.god = true; p.flags.map2 = p.flags.forest_open = true; p.stats.level = 12; p.stats.hp = 99999; p.stats.gold = 9000; p.gates = { 5: true, 10: true }; p.mini = { ...(p.mini || {}), best: {}, lv: {} }; __eq.friendsStay = true; __eq.dayNight.force = 13; if (__eq.region !== 'forest') return __eq.enterRegion('forest'); });
   await page.waitForFunction(() => __eq.region === 'forest' && __eq.started, null, { timeout: 480000 }); await wait(800); await closeDialogs();
