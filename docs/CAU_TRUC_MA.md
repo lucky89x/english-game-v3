@@ -124,3 +124,9 @@ Mỗi mục là nguyên văn một dòng của mục Cấu trúc trong CLAUDE.md
 - **Đua xe**: luật chạy xe ở `core/deep/race.js` (bài thử và game dùng chung), vẽ ở `ui/race3d.js`, trạm dừng `ui/deep/race_pit.js`, bản đồ màn và thẻ `ui/deep/race.js`. `deepGame` để `null` vì phải nạp mô hình trước; `raceGame3d` tự bọc `withLevel`. Ảnh: `node tests/race_look.mjs <thư mục> 1,2,3 village,forest` (không cần mở cả game).
 - **Catch of the Day**: chủ trò `g_fishing` (`game/minigames.js`), `core/deep/fishing.js`, `ui/deep/fishing.js`, `fishing_art.js`; kết quả có `found` (ghi album biển qua `seaFound`), không có `fish` nên không có gì vào xô. Câu cá thường ở cuối cầu (`game/fishing.js`) giữ nguyên.
 - Thử trong game thật: quick `locks`.
+
+## Màn cuối của các trò có màn (từ lượt 144, 23/12)
+- Thêm một màn = thêm một dòng trong `LEVELS` của `core/deep/<id>.js` và cách chơi của màn đó trong `ui/deep/<id>.js`; bản đồ (`ui/levels.js levelMap`) và bản lưu (`lvOf`) tự nhận số màn mới, bản lưu ba màn cũ mở đúng màn 4.
+- Hình thêm: `ui/deep/blocks_art2.js`, `sling_art2.js`, `race_cup.js` (bàn chuẩn bị, bảng điểm, bục trao cúp). Bài thử `game_levels` chỉ cho tên file hình kết thúc bằng `_art`, `_art2`, `_pit`, `_cup`.
+- Kẹo đông đá và kẹo cầu vồng nằm ở mảng riêng, không nằm trong `board`. Đua xe: `CUP` trong `core/deep/race.js` (phạt chọn sai lốp, món; phần của từng đối thủ); `time = 0` kết thúc cả lượt ở mọi trạng thái.
+- Thử trong game thật: quick `last` (mọi trò ở Làng có hơn ba màn: bản đồ, màn cao nhất, phím thật, ba sao). Ảnh: `node tests/boards_look.mjs <thư mục> candy6,blocks6,sling5`.

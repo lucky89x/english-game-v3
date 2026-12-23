@@ -2,6 +2,8 @@
 
 Anh dặn: "tinh chỉnh thêm nội dung các mini game hay hơn đừng đơn giản quá nhanh gây chán cho trẻ". Tóm tắt: mỗi trò có 4–6 **màn**, mỗi màn thêm một ý mới; ba sao mỗi màn; câu làm sai quay lại; mức nhận quà giữ nguyên; làm màn 1–3 của từng trò trước, chờ hai bé chơi rồi mới làm tiếp. Bảy gói việc ở mục 3. Phần dưới viết bằng tiếng Anh cho người viết mã.
 
+**Tình trạng (23/12):** màn 1–3 của mọi trò đã phát hành (lượt 142, 143). Màn cuối: xong Xếp kẹo, Xếp hình, Bắn cung, Đua xe (lượt 144); đang làm Nấm, Hái táo, Café, Style (lượt 145); còn Salon, Fishing, Slide, Rune, Balloon, Bazaar, Mine, Robot, Rescue, Dream, Fairy Games; sau đó xem bốn trò đèn lồng và phòng nhạc (chưa ai xem kỹ).
+
 # Deeper mini games: final plan (22/12/2026)
 
 Request: "refine the content of the mini games so they are more fun; not so simple that children are bored quickly."
