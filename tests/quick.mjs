@@ -1,4 +1,4 @@
-// Quick browser checks (3–5 min) for small changes: node tests/quick.mjs [--only boot,combat,unit,owl,exam,arcade,map2,harbor,extras,forest,bag,shop,intro,admin,voice,world,lands,residents,sam,friends,touch,home,review1,eyes] [--lands desert,sky]
+// Quick browser checks (3–5 min) for small changes: node tests/quick.mjs [--only boot,combat,unit,owl,exam,arcade,map2,harbor,extras,forest,bag,shop,intro,admin,voice,world,lands,residents,sam,friends,touch,home,review1,eyes,own] [--lands desert,sky]
 // Each group sets up the state it needs through the debug API, so groups run on their own. The full story
 // (Chapter I, bridge, forest quest, reload) stays in tests/e2e.mjs, run once per batch of changes.
 import { serve, open } from './shot.mjs';
@@ -967,6 +967,48 @@ await run('eyes', async () => {        // (23/12, turn 149) what the review "wit
   await ev(() => __eq.shopWin.show()); await look('shop'); await tabs('shop', 'body'); await ev(() => __eq.shopWin && __eq.shopWin.close());
   check(!holes.length, 'No window prints a hole in its text ' + holes.join(' | ').slice(0, 400));
   check(await ev(() => __eq.errors.length === 0), 'Eyes: no script errors ' + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
+});
+
+await run('own', async () => {        // (23/12) lands 4-12: the land's own story played with real keys to its end, and the guard's own move seen on the screen (--lands desert,sky; SHOTS=<dir> takes pictures)
+  const { LAND } = await import(new URL('../src/core/regions/lands.js', import.meta.url)), lands = process.argv.includes('--lands') ? process.argv[process.argv.indexOf('--lands') + 1].split(',') : Object.keys(LAND);
+  const until = (f, a, t = 180000) => page.waitForFunction(f, a, { timeout: t }).then(() => true, () => false), S = process.env.SHOTS, shot = async (n) => { if (S) await page.screenshot({ path: `${S}/own_${n}.png` }); };
+  await ev(async () => { (await import('./src/ui/speech.js')).setVoice(false); });
+  for (const land of lands) {
+    const t0 = Date.now(); await closeDialogs();
+    await ev(async (l) => {
+      const p = __eq.profile, R = await import('./src/core/residents.js'); p.god = true; __eq.friendsStay = true; __eq.dayNight.force = 13; p.stats.level = 70; p.stats.hp = 99999; p.gates = Object.fromEntries([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70].map((g) => [g, true]));
+      p.flags['met_' + l] = true; delete p.own; (p.letters = p.letters || {})[l] = true; for (const r of R.RESIDENTS[l]) { R.markNote(p, r.id); R.markMessage(p, r.id); } p.lessonDay = { ...(p.lessonDay || {}), [l]: 0 }; return __eq.enterRegion(l); }, land);
+    await until((l) => __eq.region === l && __eq.started, land, 480000); await wait(500); await closeDialogs();
+    // what to do now, from the story itself (the right thing: the reading was tried by the unit tests)
+    const now = () => ev(async (l) => {
+      const O = await import('./src/core/landquests.js'), p = __eq.profile, q = O.OWN[l]; if (O.finished(p, l)) return null; const n = O.stepNo(p, l), st = (p.own || {})[l] || {}, s = q.steps[n], t = O.targets(p, l).filter((o) => o.kind === 'do');
+      const id = !O.running(p, l) ? q.giver : s.k === 'find' ? s.to : s.k === 'seq' ? s.order[st.k || 0] : s.k === 'each' ? t.find((o) => !(st.got || []).includes(o.id)).id : s.who, o = t.find((x) => x.id === id), f = o.who && __eq.friends.find((x) => x.region === l && (x.resident === id || x.role === id));
+      return { n, k: st.k || 0, id, text: o.text, x: f && id !== 'merchant' ? f.npc.x : o.at[0], z: f && id !== 'merchant' ? f.npc.z : o.at[1], person: !!o.who }; }, land);
+    let presses = 0, bad = '', seen = -1;
+    for (let w = await now(); w && presses < 60 && !bad; w = await now()) {
+      presses++; await ev(([x, z]) => { __eq.teleport(x, z + 1.5); __eq.cam.yaw = __eq.cam.tYaw = 0.35; __eq.cam.pitch = __eq.cam.tPitch = 0.3; __eq.cam.dist = __eq.cam.tDist = __eq.cam.cur = 7; }, [w.x, w.z]);
+      if (!await until((t) => { const e = document.getElementById('prompt'); return !e.classList.contains('hidden') && e.textContent.trim() === t; }, w.text, 60000)) { bad = `step ${w.n} ${w.id}: E is "${await page.textContent('#prompt')}", not "${w.text}"`; await shot(`${land}_bad`); break; }
+      if (S && !(w.person && w.n > 0) && seen !== w.n * 20 + w.k) { seen = w.n * 20 + w.k; await wait(700); await shot(`${land}_${w.n}_${w.id}`); }
+      await page.keyboard.press('KeyE'); await until(() => __eq.ui.busy, null, 5000);
+      for (let k = 0; k < 40 && await ev(() => __eq.ui.busy); k++) {      // the talk: pages with E, questions with their number, a sentence with its tiles
+        const d = await ev(async (l) => { const O = await import('./src/core/landquests.js'), ui = __eq.ui; if (ui.input) return { build: 1 }; if (!ui.onPick) return { page: 1 };
+          const out = []; const walk = (o) => { if (!o || typeof o !== 'object') return; if (o.q && Array.isArray(o.o) && !o.then) out.push(o); for (const v of Object.values(o)) walk(v); }; walk(O.OWN[l].steps);
+          const both = (v) => (Array.isArray(v) ? v : [v]), a = out.find((o) => both(o.q).includes(ui.pages[0].en) && both(o.o[0]).some((x) => ui.options.includes(x))); return { i: a ? ui.options.findIndex((x) => both(a.o[0]).includes(x)) : 0 }; }, land);
+        if (d.build) { await buildNow(); await wait(900); } else { await page.keyboard.press(d.page ? 'KeyE' : 'Digit' + (d.i + 1)); await wait(200); }
+      }
+    }
+    check(!bad && await ev(async (l) => (await import('./src/core/landquests.js')).finished(__eq.profile, l), land), `${land}: its own story played to the end with ${presses} presses of E ${bad}`);
+    await wait(600); check(/Xong chuyện riêng/.test(await page.textContent('#toast')), `${land}: the end is announced`);
+    const kept = await ev(async (l) => { const O = await import('./src/core/landquests.js'); return O.props(__eq.profile, l).map((t) => t.at)[0]; }, land); if (kept) { await ev(([x, z]) => __eq.teleport(x + 0.6, z + 2.4), kept); await wait(900); await shot(`${land}_kept`); }
+    // the guard: its move begins by itself in a fight, its sign is on the screen, and nothing stays when the child walks away
+    const kind = await ev(async (l) => { const { LAND } = await import('./src/core/regions/lands.js'), M = await import('./src/core/bossmoves.js'), b = __eq.wild.bosses.find((x) => x.region === l), at = LAND[l].boss; if (!b) return ''; b.def = { ...b.def, hp: 1e9 }; b.hp = 1e9; __eq.teleport(at.x + 0.5, at.z + 6); __eq.cam.yaw = __eq.cam.tYaw = 0.25; __eq.cam.pitch = __eq.cam.tPitch = 0.42; __eq.cam.dist = __eq.cam.tDist = __eq.cam.cur = 13;
+      clearInterval(globalThis.__anger); globalThis.__anger = setInterval(() => { b.aggro = 6; }, 200); return M.MOVES[b.def.flag].kind; }, land);
+    const began = await until((l) => { const b = __eq.wild.bosses.find((x) => x.region === l); return b && b.g.visible && b.mv && !['rest', 'daze'].includes(b.mv.phase); }, land, 300000); await wait(1200); await shot(`${land}_move1`); await wait(3500); await shot(`${land}_move2`);
+    const drawn = await ev(() => __eq.wild.moves.busy); check(began && drawn, `${land}: the guard's own move (${kind}) is on the screen`);
+    await ev(async () => { clearInterval(globalThis.__anger); __eq.teleport(__eq.L.SPAWN.x, __eq.L.SPAWN.z); }); check(await until(() => !__eq.wild.moves.busy, null, 120000), `${land}: nothing of it stays when the child is far away`);
+    check(await ev(() => __eq.errors.length === 0), `${land}: no script errors ` + await ev(() => __eq.errors.join(' | ').slice(0, 300))); console.log(`  own ${land} ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  }
+  await ev(async () => { delete __eq.profile.own; });
 });
 
 check(await ev(() => __eq.errors.length === 0), 'No script errors at the end');
