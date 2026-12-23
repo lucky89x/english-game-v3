@@ -218,4 +218,4 @@ export const SIGNS = {
   radio: [(c, x, y) => torch(c, x - 18, y, -0.2, 62, 0.95), (c, x, y, t) => drum(c, x, y + 10, 1.05, t * 0.4)], lift: [(c, x, y) => K.stamp(c, 'umbrella', x, y, 54), (c, x, y) => K.stamp(c, 'palm', x, y, 58)], painting: [(c, x, y) => bicycle(c, x, y + 14, 1.05), (c, x, y) => sailboat(c, x, y + 12, 1)],
 };
 export const doorway = door;
-export { ELLA };
+export { ELLA, NICO, MIA, fill, night, floor, eyes, tears, think, rays, glass, biscuit, starry, waving, football, photo, dino, robot, torch, straw, mist, mouse };      // for ui/deep/dream_art2.js (levels 4 and 5)

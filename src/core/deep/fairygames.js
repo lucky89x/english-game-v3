@@ -1,4 +1,4 @@
-// (22/12, turn 141) Fairy Games, the deeper game (docs/KE_HOACH_MINI_GAME_SAU.md, 2.8), levels 1-3. Pure rules and sentences; the board is
+// (22/12, turn 141) Fairy Games, the deeper game (docs/KE_HOACH_MINI_GAME_SAU.md, 2.8), levels 1-5. Pure rules and sentences; the board is
 // ui/deep/fairygames.js, the pictures ui/deep/fairygames_art.js.
 //
 // 14 points a visit, 10 for the prize: the race 4, two events 4 + 3, today's news 3.
@@ -8,10 +8,12 @@
 //   EVENTS: ring toss, mushroom hop, fairy dance, hat game. Each task is a sentence with exactly one answer, and the words that a hasty
 //   reader picks out (colours, "tallest", the first verb) lead to a wrong one.
 //   TODAY'S NEWS: a report about THIS visit, filled from tiles; the log of the visit decides what is true.
+//   LEVEL 4: the referee: three rules, a run of eight seconds, which rule was broken? In the last sheet Flora argues, and one runner is the child.
+//   LEVEL 5: the Golden Cup: the captain gives each friend an event, a friend falls ill, all five events against Flora's team, then the medals.
 // Later levels: add a row to LEVELS, a plan to stagesOf() and frames to the lists below; nothing else counts levels.
 // Every task: { id, text, mark or tests (the words that decide), half(rnd): what somebody does who only picks out the key words }.
 
-export const TITLE = 'Fairy Games', TOTAL = 14, NEED = 10, RACE = 4, REPORT = 3, SHORT_NEED = 3;
+export const TITLE = 'Fairy Games', TOTAL = 14, NEED = 10, RACE = 4, REPORT = 3, SHORT_NEED = 3, CALLS = 8, MATES = 4;
 export const LEVELS = [
   { en: 'The next gate', vi: 'Nhớ trước một bước', goal: 'Đạt 10 trên 14 điểm', clean: 'Đạt từ 13 điểm trở lên', skill: 'Nhớ đúng cả 4 chặng chạy',
     idea: { en: 'The card tells you about the NEXT gate. Read it, and keep it in your head!', vi: 'Tấm thẻ nói về cổng KẾ TIẾP. Con đọc và nhớ, rồi mới làm cổng trước mặt.' } },
@@ -19,10 +21,14 @@ export const LEVELS = [
     idea: { en: 'The short way has two gates, and the long way has one. You choose!', vi: 'Đường ngắn có hai cổng, được nhiều điểm hơn. Đường dài có một cổng. Con tự chọn!' } },
   { en: 'The programme', vi: 'Xem lịch, chọn trò', goal: 'Đạt 10 trên 14 điểm', clean: 'Đạt từ 13 điểm trở lên', skill: 'Cả hai lần chọn trò đều đúng',
     idea: { en: 'Choose two events. Read the notes: one is closed, and two are at the same time!', vi: 'Con chọn hai trò. Đọc kỹ ghi chú: có trò đóng cửa, có trò trùng giờ.' } },
+  { en: 'The referee', vi: 'Con làm trọng tài', goal: 'Đạt 10 trên 14 điểm', clean: 'Đạt từ 13 điểm trở lên', skill: 'Trả lời đúng cả 2 câu hỏi của Flora',
+    idea: { en: 'You are the referee! Read the three rules, watch the run, and find the broken rule.', vi: 'Đọc ba luật, xem bạn chạy, rồi tìm luật bị phạm.' } },
+  { en: 'The Golden Cup', vi: 'Đội trưởng đi tranh cúp', goal: 'Đạt 10 trên 14 điểm', clean: 'Đạt từ 13 điểm trở lên', skill: 'Xếp đúng việc cho cả 4 bạn',
+    idea: { en: 'You are the captain! Give each friend the right event, and win the cup from Flora\'s team.', vi: 'Xếp cho mỗi bạn một trò hợp, rồi tranh cúp.' } },
 ];
 export const HELPER = { en: 'I will hold up the last order for you, and underline the important words.', vi: 'Tiên Bluebell giơ lại lệnh vừa rồi cho con xem, gạch chân chữ quan trọng và cho thêm thời gian. Con có muốn giúp không? (Sao kỹ năng để lần sau.)' };
-export const WORDS = 'mustn\'t:không được|mustn:không được (mustn\'t)|either:cũng (không); một trong hai|neither:không cái nào trong hai|nor:cũng không|clap:vỗ tay; cái vỗ tay|clapping:vỗ tay|bow:cúi chào|bowing:cúi chào|spin:xoay một vòng|spinning:xoay vòng|jumping:nhảy lên|except:trừ|programme:chương trình, lịch|event:trò thi, sự kiện|events:các trò thi, sự kiện|toss:trò ném|unless:trừ khi|otherwise:nếu không thì|asleep:đang ngủ|awake:đang thức|opposite:ngược lại|taller:cao hơn|shorter:thấp hơn, ngắn hơn|tallest:cao nhất|shortest:thấp nhất|peg:cái cọc|pegs:những cái cọc|landed:đã rơi trúng|announcement:thông báo|cancelled:đã bị huỷ|usual:thường lệ|threw:đã ném (throw)|softer:mềm hơn|loudly:thật to|crawled:đã bò|hopped:đã nhảy lò cò|hoped:đã hy vọng|gap:chỗ trống|gaps:những chỗ trống|gate:cổng|gates:những cổng|instead:thay vì|neighbour:hàng xóm|drum:cái trống|none:không cái nào|places:chỗ|full:đầy, hết chỗ|wake:đánh thức|branch:cành cây|rope:sợi dây|fountain:đài phun nước|arrow:mũi tên|blown:đã thổi (blow)|rang:đã rung chuông (ring)|thrown:đã ném (throw)|began:đã bắt đầu (begin)|begun:đã bắt đầu (begin)|spun:đã xoay (spin)';
-export const NAMES = ['Bluebell', 'Pip'];
+export const WORDS = 'mustn\'t:không được|hadn\'t:chưa, đã không|mustn:không được (mustn\'t)|either:cũng (không); một trong hai|neither:không cái nào trong hai|nor:cũng không|clap:vỗ tay; cái vỗ tay|clapping:vỗ tay|bow:cúi chào|bowing:cúi chào|spin:xoay một vòng|spinning:xoay vòng|jumping:nhảy lên|except:trừ|programme:chương trình, lịch|event:trò thi, sự kiện|events:các trò thi, sự kiện|toss:trò ném|unless:trừ khi|otherwise:nếu không thì|asleep:đang ngủ|awake:đang thức|opposite:ngược lại|taller:cao hơn|shorter:thấp hơn, ngắn hơn|tallest:cao nhất|shortest:thấp nhất|peg:cái cọc|pegs:những cái cọc|landed:đã rơi trúng|announcement:thông báo|cancelled:đã bị huỷ|usual:thường lệ|threw:đã ném (throw)|softer:mềm hơn|loudly:thật to|crawled:đã bò|hopped:đã nhảy lò cò|hoped:đã hy vọng|gap:chỗ trống|gaps:những chỗ trống|gate:cổng|gates:những cổng|instead:thay vì|neighbour:hàng xóm|drum:cái trống|none:không cái nào|places:chỗ|full:đầy, hết chỗ|wake:đánh thức|branch:cành cây|rope:sợi dây|fountain:đài phun nước|arrow:mũi tên|blown:đã thổi (blow)|rang:đã rung chuông (ring)|thrown:đã ném (throw)|began:đã bắt đầu (begin)|begun:đã bắt đầu (begin)|spun:đã xoay (spin)|referee:trọng tài|rung:được rung (ring)|beaten:bị đánh bại (beat)|captain:đội trưởng|whistle:tiếng còi, cái còi|blew:đã thổi (blow)|bowed:đã cúi chào|clapped:đã vỗ tay|podium:bục nhận giải|gold:vàng|silver:bạc|bronze:đồng|medal:huy chương|ceremony:lễ trao giải|scored:đã ghi điểm|teammate:đồng đội';
+export const NAMES = ['Bluebell', 'Pip', 'Flora', 'Ben', 'Lily', 'Tom', 'Mia', 'Zoe'];
 
 // ---------------------------------------------------------------- small helpers
 const pick = (a, rnd) => a[Math.floor(rnd() * a.length) % a.length];
@@ -79,7 +85,7 @@ export const runFrame = (id) => RUNS.find((f) => f.id === id) || PAIRS.find((f) 
 /** The ids of the race orders of a level. what: 'warm' | 'idea' | 'pair'. */
 export function runIds(level, grade, what = 'idea') {
   if (what === 'warm') return ['r1', 'r2']; if (what === 'pair') return mine(PAIRS, grade).map((f) => f.id);
-  return mine(RUNS, grade).filter((f) => !f.warm && (level === 1 ? !f.facts || f.id === 'r7' || f.id === 'c5' : level === 3 ? f.facts || f.only : true)).map((f) => f.id);
+  return mine(RUNS, grade).filter((f) => !f.warm && (level === 1 ? !f.facts || f.id === 'r7' || f.id === 'c5' : level === 3 || level === 4 ? f.facts || f.only : true)).map((f) => f.id);
 }
 /** One order: the first frame of ids that fits after `last` (the gate before it). Two gates of the same kind side by side never want the same move and are
  *  never the same thing, so somebody who does what the card says NOW is wrong. used: things of the last gates. */
@@ -300,14 +306,27 @@ export const GAPS = [
   { id: 'g19', about: 'hats', bands: 'B', when: (l) => l.hats.n, make: () => ({ before: 'The ring', after: 'under a hat by Bluebell.', right: 'was hidden', wrong: [['hid', 'Look at "by Bluebell": the ring "was hidden".'], ['was hiding', 'The ring did nothing! It "was hidden".']] }) },
   { id: 'g20', about: 'race', needs: 'closed', when: (l) => l.closed && !l.events.includes(l.closed), make: (l) => ({ before: `The ${EVENT_NAME[l.closed]} was closed, so I`, after: 'go there.', right: 'couldn\'t', wrong: [['can\'t', 'Look at "was closed": "I couldn\'t".'], ['wasn\'t', 'We say "I couldn\'t go".']] }) },
 ];
+// ---------------------------------------------------------------- today's news of a referee (level 4)
+export const GAPS4 = [
+  { id: 'h1', about: 'ref', count: true, when: (l) => l.ref.green > 0, make: (l, rnd) => ({ before: 'I showed the green flag', after: 'today.', right: TIMES[l.ref.green], wrong: times(l.ref.green, l.ref.n, 'you showed it', rnd) }) },
+  { id: 'h2', about: 'ref', bands: 'A', when: () => true, make: () => ({ before: 'I', after: 'the whistle, and the runners started.', right: 'blew', wrong: [['blow', TODAY('blew')], ['blowed', 'Be careful: blow, blew, blown.']] }) },
+  { id: 'h3', about: 'ref', bands: 'B', when: () => true, make: () => ({ before: 'The rules must', after: 'by every runner.', right: 'be followed', wrong: [['follow', 'The rules do nothing! They must "be followed".'], ['followed', 'After "must" we need "be": "be followed".']] }) },
+  { id: 'h4', about: 'ref', bands: 'A', when: () => true, make: () => ({ before: 'I watched every runner very', after: 'from the start to the finish.', right: 'carefully', wrong: [['careful', 'How did you watch? "Carefully".'], ['more careful', 'After "watched" we need "carefully".']] }) },
+  { id: 'h5', about: 'ref', bands: 'B', when: () => true, make: () => ({ before: 'I had read the rules before the runners', after: 'the race.', right: 'started', wrong: [['start', TODAY('started')], ['have started', 'It is over now: "before they started".']] }) },
+  { id: 'w1', about: 'why', bands: 'A', when: (l) => l.ref.why > 0, make: () => ({ before: 'Flora asked me a question, and I', after: 'her the truth.', right: 'told', wrong: [['said', 'We "tell" somebody the truth: "I told her".'], ['tell', TODAY('told')]] }) },
+  { id: 'w2', about: 'why', bands: 'A', when: () => true, make: () => ({ before: 'Flora', after: 'very happy with me at first.', right: 'wasn\'t', wrong: [['isn\'t', TODAY('wasn\'t')], ['weren\'t', 'Flora is one person: "wasn\'t".']] }) },
+  { id: 'w3', about: 'why', bands: 'B', when: (l) => l.ref.asked > 0, make: () => ({ before: 'Flora wanted to know', after: 'fair.', right: 'why it wasn\'t', wrong: [['why wasn\'t it', 'She "wanted to know why it wasn\'t": the subject comes first.'], ['because it wasn\'t', 'She asked "Why?", so we need "why".']] }) },
+  { id: 'w4', about: 'why', bands: 'B', when: () => true, make: () => ({ before: 'At first, Flora', after: 'with me.', right: 'didn\'t agree', wrong: [['doesn\'t agree', TODAY('didn\'t agree')], ['wasn\'t agree', '"Agree" is a verb: "she didn\'t agree".']] }) },
+];
+const ALL_GAPS = [...GAPS, ...GAPS4];
 /** Gaps that never stand in one report: a tile of one could also be true in the other ("I didn't throw the rope: I jumped over it"). */
-const APART = [['g3', 'g8'], ['g3', 'g21']], quarrel = (gaps) => APART.some(([a, b]) => gaps.some((g) => g.id === a) && gaps.some((g) => g.id === b));
+const APART = [['g3', 'g8'], ['g3', 'g21'], ['g2', 'h5'], ['g5', 'h5']], quarrel = (gaps) => APART.some(([a, b]) => gaps.some((g) => g.id === a) && gaps.some((g) => g.id === b));
 /** Three gaps about this visit (the race, then the two events), and the tiles: { gaps, tiles }. At most one gap counts something. prefer(ids): the order to try them in. */
 export function makeReport(log, grade, rnd = Math.random, prefer = (ids) => ids) {
   const about = ['race', ...log.events.slice(0, 2)];
   for (let k = 0; k < 200; k++) {
     let counted = false; const gaps = about.map((w) => {
-      const all = mine(GAPS, grade).filter((f) => f.about === w && !(counted && f.count) && f.when(log)), main = all.filter((f) => !f.last), ids = prefer(mixed(main.length ? main : all, rnd).map((f) => f.id)), id = k < 3 || rnd() < 0.4 ? ids[0] : pick(ids, rnd), f = GAPS.find((x) => x.id === id); if (f.count) counted = true;
+      const all = mine(ALL_GAPS, grade).filter((f) => f.about === w && !(counted && f.count) && f.when(log)), main = all.filter((f) => !f.last), ids = prefer(mixed(main.length ? main : all, rnd).map((f) => f.id)), id = k < 3 || rnd() < 0.4 ? ids[0] : pick(ids, rnd), f = ALL_GAPS.find((x) => x.id === id); if (f.count) counted = true;
       return { id, ...f.make(log, rnd) };
     });
     if (quarrel(gaps)) continue; const rights = gaps.map((g) => g.right), rest = gaps.flatMap((g) => g.wrong.map(([s]) => s)); if (new Set([...rights, ...rest]).size !== rights.length + rest.length) continue;
@@ -318,17 +337,214 @@ export function makeReport(log, grade, rnd = Math.random, prefer = (ids) => ids)
 /** Why a tile was wrong in a gap: its own line, or the plain one for a tile that belongs to another gap. */
 export const gapReason = (g, tile) => (g.wrong.find(([s]) => s === tile) || ['', `The right words are "${g.right}".`])[1];
 
+// ---------------------------------------------------------------- level 4: the referee
+// A sheet: a course of four stations, three rules and two runs. A run is a value for each aspect: start 'wait' | 'early'; h1, h2 (the two hurdles)
+// 'jump' | 'crawl' | 'touch' (a jump that hits it); bell 0-3 (how often it rings); bridge '' | 'stop' | 'before' | 'after' (the clap); end '' | 'bow'.
+// A rule: good and bad: the values that keep and break it; bait: good ones that look like a mistake; hasty: what somebody calls a mistake who only
+// picks out the key words. A run breaks one rule or none, and nearly every run holds an odd thing that no rule forbids.
+export const RUNNERS = ['Ben', 'Lily', 'Tom', 'Mia', 'Zoe'], VALUES = { start: ['wait', 'early'], h: ['jump', 'crawl', 'touch'], bell: [0, 1, 2, 3], bridge: ['', 'stop', 'before', 'after'], end: ['', 'bow'] };
+const an = (a) => `${a === 'owl' ? 'An' : 'A'} ${a}`, rule = (text, mark, good, bait, hasty, bad = null) => ({ text, mark, good, bait, hasty, bad });
+export const RULES = [
+  { id: 'ra1', bands: 'A', on: 'h', make: (th) => rule(`You must jump over the ${th}.`, 'must jump', ['jump', 'touch'], ['touch'], ['crawl']) },
+  { id: 'ra2', bands: 'A', on: 'h', make: (th) => rule(`You mustn't crawl under the ${th}.`, 'mustn\'t crawl', ['jump', 'touch'], ['touch'], ['jump', 'touch']) },
+  { id: 'ra3', bands: 'A', on: 'h', make: (th) => rule(`You mustn't jump over the ${th}.`, 'mustn\'t jump', ['crawl'], ['crawl'], ['crawl'], ['jump']) },
+  { id: 'ra4', bands: 'A', on: 'h', free: true, make: (th) => rule(`You can jump over the ${th} or crawl under it.`, 'or crawl under it', ['jump', 'crawl', 'touch'], ['crawl', 'touch'], ['crawl', 'touch']) },
+  { id: 'ra5', bands: 'A', on: 'h', make: (th) => rule(`You mustn't touch the ${th}.`, 'mustn\'t touch', ['jump', 'crawl'], ['crawl'], ['touch']) },
+  { id: 'ra6', bands: 'A', on: 'h', nap: true, make: (th, a) => rule(`${an(a)} is asleep on the ${th}. Don't jump over it!`, 'Don\'t jump', ['crawl'], ['crawl'], ['crawl'], ['jump']) },
+  { id: 'ra7', bands: 'A', on: 'bell', make: () => rule('You must ring the bell twice.', 'twice', [2], [], [1, 3, 0]) },
+  { id: 'ra8', bands: 'A', on: 'bell', make: () => rule('Ring the bell once or twice, but not three times.', 'not three times', [1, 2], [2], [2, 3], [3]) },
+  { id: 'ra9', bands: 'A', on: 'bell', make: () => rule('Don\'t forget to ring the bell!', 'Don\'t forget to ring', [1, 2, 3], [2, 3], [2, 3]) },
+  { id: 'ra10', bands: 'A', on: 'bridge', make: () => rule('You mustn\'t stop on the bridge.', 'mustn\'t stop', ['', 'before', 'after'], ['before', 'after'], ['stop']) },
+  { id: 'ra11', bands: 'A', on: 'bridge', make: () => rule('You must clap before you cross the bridge.', 'before you cross', ['before'], [], [''], ['', 'after']) },
+  { id: 'ra12', bands: 'A', on: 'bridge', make: () => rule('Don\'t clap before the bridge. Clap after it!', 'Clap after it', ['after'], [], ['after', 'before'], ['', 'before']) },
+  { id: 'ra13', bands: 'A', on: 'start', make: () => rule('You mustn\'t start before the whistle.', 'before the whistle', ['wait'], [], ['early']) },
+  { id: 'ra14', bands: 'A', on: 'end', make: () => rule('After the finish, you must bow.', 'you must bow', ['bow'], [], ['']) },
+  { id: 'rb1', bands: 'B', on: 'h', free: true, make: (th) => rule(`You don't have to jump over the ${th}. You may crawl under it, too.`, 'don\'t have to jump', ['jump', 'crawl', 'touch'], ['crawl', 'touch'], ['crawl', 'jump', 'touch']) },
+  { id: 'rb2', bands: 'B', on: 'h', make: (th) => rule(`The ${th} must not be touched.`, 'must not be touched', ['jump', 'crawl'], ['crawl'], ['touch']) },
+  { id: 'rb3', bands: 'B', on: 'h', make: (th) => rule(`Nobody is allowed to crawl under the ${th}.`, 'Nobody is allowed to crawl', ['jump', 'touch'], ['touch'], ['jump', 'touch']) },
+  { id: 'rb4', bands: 'B', on: 'h', make: (th) => rule(`Crawling under the ${th} is allowed, but touching it isn't.`, 'touching it isn\'t', ['jump', 'crawl'], ['jump', 'crawl'], ['jump']) },
+  { id: 'rb5', bands: 'B', on: 'h', nap: 'maybe', make: (th, a) => (a ? rule(`You must jump over the ${th} unless an animal is asleep on it.`, 'unless an animal is asleep', ['crawl'], ['crawl'], ['crawl'], []) : rule(`You must jump over the ${th} unless an animal is asleep on it.`, 'unless an animal is asleep', ['jump', 'touch'], ['touch'], ['jump', 'touch'])) },
+  { id: 'rb6', bands: 'B', on: 'bell', make: () => rule('The bell must be rung at least twice.', 'at least twice', [2, 3], [3], [1, 3], [1]) },
+  { id: 'rb7', bands: 'B', on: 'bell', make: () => rule('The bell mustn\'t be rung more than twice.', 'more than twice', [1, 2], [1], [1, 2], [3]) },
+  { id: 'rb8', bands: 'B', on: 'bridge', make: () => rule('You must cross the bridge without stopping.', 'without stopping', ['', 'before', 'after'], ['before', 'after'], ['', 'before']) },
+  { id: 'rb9', bands: 'B', on: 'bridge', make: () => rule('You mustn\'t clap until you have crossed the bridge.', 'until you have crossed', ['after', ''], ['after'], ['after'], ['before']) },
+  { id: 'rb10', bands: 'B', on: 'start', make: () => rule('Nobody may start until the whistle blows.', 'until the whistle blows', ['wait'], [], ['early']) },
+  { id: 'rb11', bands: 'B', on: 'end', make: () => rule('As soon as you have finished, you must bow.', 'you must bow', ['bow'], [], ['']) },
+  { id: 'rb12', bands: 'B', on: 'bell', make: () => rule('If you don\'t ring the bell, you are out of the race.', 'If you don\'t ring', [1, 2, 3], [2, 3], [2, 3]) },
+];
+export const ruleIds = (grade) => mine(RULES, grade).map((f) => f.id);
+/** What was wrong or odd at one place, said in the past about who ('Ben' or 'I'): [the words, is it true for this value?]. */
+export function claims(at, thing, who, grade) {
+  const B = bandOf(grade) === 'B', c = (s, ...vals) => ({ s: `${who} ${s}.`, vals });
+  if (at === 'h1' || at === 'h2') return [c(`jumped over the ${thing}`, 'jump', 'touch'), c(`crawled under the ${thing}`, 'crawl'), c(`touched the ${thing}`, 'touch'), c(`didn't touch the ${thing}`, 'jump', 'crawl')];
+  if (at === 'bell') return [c('didn\'t ring the bell', 0), c('rang the bell only once', 1), c('rang the bell twice', 2), c('rang the bell three times', 3)];
+  if (at === 'bridge') return [c('stopped on the bridge', 'stop'), c(B ? 'crossed the bridge without stopping' : 'didn\'t stop on the bridge', '', 'before', 'after'), c(B ? 'clapped before crossing the bridge' : 'clapped before the bridge', 'before'), c(B ? 'clapped after crossing the bridge' : 'clapped after the bridge', 'after'), c('didn\'t clap at all', '', 'stop')];
+  if (at === 'start') return [c(B ? 'started too early' : 'started before the whistle', 'early'), c('waited for the whistle', 'wait')];
+  return [c(B ? 'finished without bowing' : 'didn\'t bow at the end', ''), c('bowed at the end', 'bow')];
+}
+const thingAt = (sheet, at) => (at === 'h1' ? sheet.hs[0] : at === 'h2' ? sheet.hs[1] : at);
+/** One run on a sheet. broken: the number of the rule it breaks, or -1. */
+function makeRunner(sheet, broken, who, rnd) {
+  const v = { start: 'wait', h1: pick(['jump', 'jump', 'crawl'], rnd), h2: pick(['jump', 'crawl'], rnd), bell: 1, bridge: '', end: '' }, ruled = new Set(sheet.rules.map((r) => r.at));
+  sheet.rules.forEach((r, k) => { v[r.at] = k === broken ? pick(r.bad, rnd) : pick(r.bait.length && rnd() < 0.6 ? r.bait : r.good, rnd); });
+  const nap = sheet.nap && sheet.nap.at, odd = sheet.rules.some((r, k) => k !== broken && r.bait.includes(v[r.at])), places = ['h1', 'h2', 'bell', 'bridge'].filter((a) => !ruled.has(a) && a !== nap);
+  // never a false start without the rule about it: every child knows that a race waits for the whistle, and would be right to call it
+  if (places.length && (!odd || rnd() < 0.35)) { const a = pick(places, rnd); v[a] = { h1: 'touch', h2: 'touch', bell: pick([2, 3], rnd), bridge: 'stop' }[a]; }
+  return { who, broken, v };
+}
+export const breaks = (sheet, run) => sheet.rules.findIndex((r) => r.bad.includes(run.v[r.at]));
+/** A sheet of rules with its runs. ids: the rules in the order in which they are wanted; broken: true or false for each run; who: the runners. */
+export function makeSheet(ids, { by = 'Bluebell', broken = [true, false], who = ['Ben', 'Lily'], one: single = '', rnd = Math.random } = {}) {
+  for (let k = 0; k < 900; k++) {
+    const hs = mixed(HURDLES, rnd).slice(0, 2), course = mixed(['h1', 'h2', 'bell', 'bridge'], rnd), rules = []; let nap = null; const order = single ? [single] : k < 40 ? ids : mixed(ids, rnd);
+    for (const id of order) {
+      const f = RULES.find((x) => x.id === id), at = f.on === 'h' ? (rules.some((r) => r.at === 'h1') ? 'h2' : 'h1') : f.on; if (rules.length === 3 || rules.some((r) => r.at === at || (f.free && r.free))) continue;
+      const animal = f.nap && !nap && (f.nap === true || rnd() < 0.5) ? pick(SLEEPERS, rnd) : ''; if (f.nap === true && !animal) continue; if (animal) nap = { at, animal };
+      const r = f.make(f.on === 'h' ? hs[at === 'h1' ? 0 : 1] : '', animal), all = VALUES[f.on === 'h' ? 'h' : f.on]; rules.push({ id, at, free: !!f.free, ...r, bad: r.bad || all.filter((x) => !r.good.includes(x)) });
+    }
+    if (rules.length < (single ? 1 : 3)) continue; const sheet = { by, hs, course, things: course.map((a) => (a[0] === 'h' ? hs[a === 'h1' ? 0 : 1] : a)), nap, rules: mixed(rules, rnd) }, can = mixed(sheet.rules.map((_, i) => i).filter((i) => sheet.rules[i].bad.length), rnd); if (can.length < broken.filter(Boolean).length || (by === 'Flora' && !sheet.rules.some((r) => r.bait.length))) continue;
+    let n = 0; sheet.runs = broken.map((b, i) => makeRunner(sheet, b ? can[n++] : -1, who[i], rnd)); if (sheet.runs.every((r) => breaks(sheet, r) === r.broken) && new Set(sheet.runs.map((r) => JSON.stringify(r.v))).size === sheet.runs.length) return sheet;
+  }
+  throw new Error('no sheet');
+}
+/** The sheets of a visit: two of Bluebell, then the one of Flora with the child as the second runner. */
+export function makeSheets(grade, rnd = Math.random, prefer = (ids) => ids) {
+  const ids = prefer(mixed(ruleIds(grade), rnd)), used = [], who = mixed(RUNNERS, rnd), luck = mixed([true, true, true, false, false, rnd() < 0.5], rnd), out = [];
+  for (let i = 0; i < 3; i++) { const fresh = ids.filter((x) => !used.includes(x)), s = makeSheet([...fresh, ...ids.filter((x) => used.includes(x))], { by: i < 2 ? 'Bluebell' : 'Flora', broken: luck.slice(i * 2, i * 2 + 2), who: i < 2 ? who.slice(i * 2, i * 2 + 2) : [who[4], 'you'], rnd }); used.push(...s.rules.map((r) => r.id)); out.push(s); }
+  return out;
+}
+/** What the runner does, step by step: { steps: [{ k, i: station or -1, d: seconds }], total, whistle: when it is blown }. */
+export function runSteps(sheet, run) {
+  const v = run.v, early = v.start === 'early', steps = [{ k: 'wait', i: -1, d: early ? 0.5 : 1.4 }], add = (k, i, d, n = 0) => steps.push({ k, i, d, n });
+  sheet.course.forEach((at, i) => { add('go', i, i ? 0.42 : 0.5); const x = v[at]; if (at === 'bell') { if (x) add('ring', i, 0.35 + 0.5 * x, x); else add('pass', i, 0.35); } else if (at === 'bridge') { if (x === 'before') add('clap', i, 1); add(x === 'stop' ? 'halt' : 'cross', i, x === 'stop' ? 2.2 : 0.9); if (x === 'after') add('clap', i, 1); } else add(x, i, { jump: 0.85, crawl: 1.25, touch: 1.3 }[x]); });
+  add('end', 4, 0.6); add(v.end === 'bow' ? 'bow' : 'rest', 4, 1.1); return { steps, total: steps.reduce((s, x) => s + x.d, 0), whistle: early ? 1.35 : 0.9 };
+}
+/** Where a place of the course can be seen again in slow motion: [from, to] in seconds. */
+export function partOf(sheet, run, at) { const { steps, total } = runSteps(sheet, run), i = at === 'start' ? -1 : at === 'end' ? 4 : sheet.course.indexOf(at); let t = 0, a = -1, b = 0; for (const s of steps) { if (s.i === i || (at === 'start' && t < 1.6)) { if (a < 0) a = t; b = t + s.d; } t += s.d; } return [Math.max(0, a - 0.1), Math.min(total, b + 0.1)]; }
+/** Is this call right? call: 0-2 = that rule was broken, 3 = the green flag. */
+export const callRight = (run, call) => (run.broken < 0 ? call === 3 : call === run.broken);
+/** Why a call was wrong: { line, k: the rule to read again, at: the place to watch again }. It names the rule and the place, not what happened there. */
+export function callReason(sheet, run, call) {
+  const k = run.broken >= 0 ? run.broken : call >= 0 && call < 3 ? call : 0, r = sheet.rules[k], place = r.at === 'start' ? 'the start' : r.at === 'end' ? 'the finish' : `the ${thingAt(sheet, r.at)}`;
+  return { k, at: r.at, line: run.broken < 0 ? (call < 0 ? 'Time is up! This run was fair.' : `Rule ${k + 1} was not broken. Watch ${place} again!`) : `Rule ${k + 1} was broken. Watch ${place} again!` };
+}
+/** What Flora asks after a call in her sheet, and the three answers: { text, options, a, why: a line, half }. After a run with a mistake: the one thing that
+ *  was against the rules (a lie about the same place, and a true thing that is allowed). After a fair run: the only true sentence. */
+export function makeWhy(sheet, run, grade, rnd = Math.random) {
+  const who = run.who === 'you' ? 'I' : run.who, name = run.who === 'you' ? 'you' : run.who, of = (at) => claims(at, thingAt(sheet, at), who, grade), tru = (at) => of(at).filter((x) => x.vals.includes(run.v[at])), lies = (at) => of(at).filter((x) => !x.vals.includes(run.v[at]));
+  if (run.broken >= 0) {
+    const at = sheet.rules[run.broken].at, r = sheet.rules[run.broken], right = tru(at).filter((x) => !x.vals.some((v) => r.good.includes(v))), others = sheet.rules.filter((x) => x.at !== at).flatMap((x) => tru(x.at)), a = pick(right, rnd).s, list = [a, pick(lies(at), rnd).s, pick(others, rnd).s];
+    const options = mixed(list, rnd); return { kind: 'broken', text: run.who === 'you' ? 'Be honest! What did you do wrong in this run?' : `Why isn't it fair? What did ${name} do wrong?`, options, a: options.indexOf(a), lie: options.indexOf(list[1]), why: (i) => (i === options.indexOf(list[2]) ? 'That is true, but it didn\'t break a rule!' : `That isn't true! The answer: "${a}"`) };
+  }
+  const ruleAt = (p) => sheet.rules.find((r) => r.at === p), ats = mixed(sheet.rules.map((r) => r.at), rnd).filter((p) => ruleAt(p).bad.length).sort((p, q) => Number(ruleAt(q).bait.includes(run.v[q])) - Number(ruleAt(p).bait.includes(run.v[p]))), at = ats[0], claim = pick(lies(at).filter((x) => !x.vals.some((v) => ruleAt(at).good.includes(v))), rnd).s, about = (x) => (/touch/.test(x) ? 1 : /clap/.test(x) ? 2 : /stop/.test(x) ? 3 : 0), near = tru(at).filter((x) => about(x.s) === about(claim)), a = pick(near.length ? near : tru(at), rnd).s, other = pick(lies(pick(sheet.rules.map((r) => r.at).filter((p) => p !== at), rnd)), rnd).s, options = mixed([a, claim, other], rnd), her = run.who === 'you' ? claim.replace(/^I /, 'You ') : claim;
+  return { kind: 'fair', text: `Stop! It wasn't fair! ${her.replace(/\.$/, '!')}`, options, a: options.indexOf(a), lie: options.indexOf(claim), why: () => `That didn't happen! The truth: "${a}"` };
+}
+
+// ---------------------------------------------------------------- level 5: the captain's list
+export const VERB = { toss: 'throw', hop: 'hop', dance: 'dance', hats: 'find things' };
+const GERUND = { toss: 'throwing', hop: 'hopping', dance: 'dancing', hats: 'finding things' }, NAME = (e) => EVENT_NAME[e], notIn = (...x) => EVENTS.filter((e) => !x.includes(e)), LEGS = ['hop', 'dance'];
+export const FRIENDS = ['frog', 'rabbit', 'cat', 'owl', 'dog', 'bird', 'sheep'];
+const said = (text, can, mark, half, not = null) => ({ text, can, mark, half, ...(not ? { not } : {}) });
+/** The words that speak against this event: "I don't want to hop" when she was sent to the hop, else the ones that always decide. */
+export const markFor = (f, ev) => (f.not && f.not[ev]) || f.mark;
+/** What a friend says about the events. make([a, b, c, d]: the four events mixed) → { text, can, mark, half: the events a hasty reader would choose } or null. */
+export const CLUES = [
+  { id: 'fa1', bands: 'A', make: ([a, b]) => LEGS.includes(a) && !LEGS.includes(b) && said(`I love ${GERUND[a]}, but my foot hurts. Today I can only ${VERB[b]}.`, [b], `I can only ${VERB[b]}`, [a]) },
+  { id: 'fa2', bands: 'A', make: ([a, b, c, d]) => said(`I can't ${VERB[a]} or ${VERB[b]}, and I don't want to ${VERB[c]}.`, [d], `I can't ${VERB[a]} or ${VERB[b]}`, [a, b, c], { [c]: `I don't want to ${VERB[c]}` }) },
+  { id: 'fa3', bands: 'A', make: ([a, b]) => said(`Please, not the ${NAME(a)}! I only want the ${NAME(b)}.`, [b], `I only want the ${NAME(b)}`, [a], { [a]: `not the ${NAME(a)}` }) },
+  { id: 'fa4', bands: 'A', make: ([a, b]) => said(`I'm only good at ${GERUND[a]} and ${GERUND[b]}.`, [a, b], `only good at ${GERUND[a]} and ${GERUND[b]}`, [a, b]) },
+  { id: 'fa5', bands: 'A', make: ([a, b]) => said(`I can't ${VERB[a]}, and I can't ${VERB[b]}. The other two are fine.`, notIn(a, b), `I can't ${VERB[a]}, and I can't ${VERB[b]}`, [a, b]) },
+  { id: 'fa6', bands: 'A', make: ([a]) => said(`I can do everything except the ${NAME(a)}.`, notIn(a), `except the ${NAME(a)}`, [a]) },
+  { id: 'fa7', bands: 'A', make: () => said('I\'m afraid of water, so I can\'t hop over the pond.', notIn('hop'), 'I can\'t hop', ['hop']) },
+  { id: 'fb1', bands: 'B', make: ([a, b]) => said(`I used to be good at ${GERUND[a]}, but now I can only ${VERB[b]}.`, [b], `now I can only ${VERB[b]}`, [a]) },
+  { id: 'fb2', bands: 'B', make: ([a, b]) => LEGS.includes(a) && !LEGS.includes(b) && said(`If my foot didn't hurt, I would ${VERB[a]}. Today I can only ${VERB[b]}.`, [b], `I can only ${VERB[b]}`, [a]) },
+  { id: 'fb3', bands: 'B', make: ([a, b]) => said(`I can neither ${VERB[a]} nor ${VERB[b]}. The other two are fine.`, notIn(a, b), `neither ${VERB[a]} nor ${VERB[b]}`, [a, b]) },
+  { id: 'fb4', bands: 'B', make: ([a]) => said(`I'll be happy in any event but the ${NAME(a)}.`, notIn(a), `any event but the ${NAME(a)}`, [a]) },
+  { id: 'fb5', bands: 'B', make: ([a, b]) => said(`Give me either the ${NAME(a)} or the ${NAME(b)}, but nothing else.`, [a, b], `either the ${NAME(a)} or the ${NAME(b)}`, [a, b]) },
+  { id: 'fb6', bands: 'B', make: () => said('The music is so loud that I can\'t dance. I don\'t mind the other events.', notIn('dance'), 'I can\'t dance', ['dance']) },
+  { id: 'fb7', bands: 'B', make: ([a, b]) => said(`Everybody tells me to ${VERB[a]}, although I can only ${VERB[b]}.`, [b], `I can only ${VERB[b]}`, [a]) },
+];
+export const clueIds = (grade) => mine(CLUES, grade).map((f) => f.id);
+/** All ways to give each event a different friend who can do it: [[friend of evs[0], friend of evs[1], …], …]. */
+export function lineups(friends, evs) { const out = [], go = (i, used) => { if (i === evs.length) { out.push([...used]); return; } friends.forEach((f, k) => { if (!used.includes(k) && f.can.includes(evs[i])) go(i + 1, [...used, k]); }); }; go(0, []); return out; }
+/** The captain's list: { evs: the events in the order of the day, friends: [{ animal, id, text, can, mark, half }], sol: the friend of each event }. Only one list works. */
+export function makeTeam(ids, grade, rnd = Math.random, small = false) {
+  const animals = mixed(FRIENDS, rnd); if (small) { const evs = mixed(['toss', 'dance'], rnd), [p, q] = mixed(evs, rnd); return { small, evs, friends: [{ animal: animals[0], id: 'f0', ...said(`I can only ${VERB[p]}.`, [p], `only ${VERB[p]}`, [p]) }, { animal: animals[1], id: 'f0', ...said(`I can't ${VERB[p]}, but I can ${VERB[q]}.`, [q], `can't ${VERB[p]}`, [p]) }], sol: null }; }
+  for (let k = 0; k < 6000; k++) {
+    const evs = mixed(EVENTS, rnd), want = k < 1200 ? [...ids.slice(0, 2), ...mixed(ids.slice(2), rnd).slice(0, 2)] : mixed(ids, rnd).slice(0, 4), friends = mixed(want, rnd).map((id, i) => { const f = CLUES.find((x) => x.id === id); for (let n = 0; n < 12; n++) { const q = f.make(mixed(EVENTS, rnd)); if (q) return { animal: animals[i], id, ...q }; } return null; });
+    if (friends.includes(null)) continue; const ways = lineups(friends, evs), alone = friends.filter((f) => f.can.length === 1).length; if (ways.length !== 1 || alone > 2) continue; return { evs, friends, sol: ways[0] };
+  }
+  throw new Error('no team');
+}
+/** What a hasty captain does: each friend gets an event that is named, when it is still free. list: the friend of each event. */
+export function hastyList(q, rnd) { const out = q.evs.map(() => -1); q.friends.forEach((f, i) => { const k = mixed(q.evs.map((_, e) => e), rnd).find((e) => out[e] < 0 && f.half.includes(q.evs[e])); if (k !== undefined) out[k] = i; }); const rest = q.friends.map((_, i) => i).filter((i) => !out.includes(i)); return out.map((x) => (x >= 0 ? x : rest.shift())); }
+/** The news after two events: one of the two friends who are left has eaten too much cake (or not). make(a: the event she was to do, b: the other one). */
+export const ILL = [
+  { id: 'ia1', bands: 'A', make: (a, b) => said(`I have eaten too much cake. I can't ${VERB[a]} now, but I can ${VERB[b]}.`, [b], `I can't ${VERB[a]} now`, [a]) },
+  { id: 'ia2', bands: 'A', make: (a, b) => said(`Oh no, my foot hurts! Now I can only ${VERB[b]}.`, [b], `I can only ${VERB[b]}`, [a]) },
+  { id: 'ia3', bands: 'A', still: true, make: (a) => said(`I have eaten four cakes, but I can still ${VERB[a]}!`, [a], `I can still ${VERB[a]}`, []) },
+  { id: 'ia4', bands: 'A', make: () => said('I feel terrible. I have to stay in bed today.', [], 'I have to stay in bed', []) },
+  { id: 'ib1', bands: 'B', make: () => said('I have eaten so much cake that I can\'t move at all!', [], 'I can\'t move at all', []) },
+  { id: 'ib2', bands: 'B', make: (a, b) => said(`I can't ${VERB[a]} any more, but I don't mind ${GERUND[b]} instead.`, [b], `I can't ${VERB[a]} any more`, [a]) },
+  { id: 'ib3', bands: 'B', still: true, make: (a) => said(`I'm a little tired, but I will ${VERB[a]}, as I promised.`, [a], `I will ${VERB[a]}`, []) },
+  { id: 'ib4', bands: 'B', make: (a, b) => said(`My foot hurts, so somebody else must ${VERB[a]}. I'll ${VERB[b]}.`, [b], `somebody else must ${VERB[a]}`, [a]) },
+];
+export const PIPS = [
+  { id: 'pa1', bands: 'A', make: (a) => said(`I can ${VERB[a]}, but I can't do anything else.`, [a], `I can't do anything else`, [a]) }, { id: 'pa2', make: (a, b) => said(`I can ${VERB[a]} or ${VERB[b]}. You choose!`, [a, b], `${VERB[a]} or ${VERB[b]}`, [a, b]) }, { id: 'pb1', bands: 'B', make: (a, b) => said(`I'd be glad to ${VERB[a]}, but please don't ask me to ${VERB[b]}!`, [a], `don't ask me to ${VERB[b]}`, [a, b]) },
+];
+/** rest: the two friends who are left [the one of evs[0], the one of evs[1]], evs: the two events. Gives { evs, friends: the two and Pip, ill: who has news, list: [0, 1] as it was planned, ways: every list that works (one, when it can be done), still }. */
+export function makeSwap(rest, evs, grade, rnd = Math.random) {
+  const calm = rnd() < 0.3, ills = mine(ILL, grade).filter((f) => !!f.still === calm);
+  for (let k = 0; k < 400; k++) {
+    const x = Math.floor(rnd() * 2), f = pick(ills, rnd), p = pick(mine(PIPS, grade), rnd), pe = mixed(evs, rnd); if (/foot/.test(f.make(evs[x], evs[1 - x]).text) && (!LEGS.includes(evs[x]) || LEGS.includes(evs[1 - x]))) continue;
+    const friends = [...rest.map((q, i) => (i === x ? { animal: q.animal, id: f.id, ...f.make(evs[x], evs[1 - x]), news: true } : q)), { animal: 'pip', id: p.id, ...p.make(pe[0], pe[1]) }], ways = lineups(friends, evs), q = { evs, friends, ill: x, list: [0, 1], ways, still: ways.some((w) => w[0] === 0 && w[1] === 1) };
+    if (ways.length && ways.length <= (k < 200 ? 2 : 4) && q.still === calm) return q;
+  }
+  const f = mine(ILL, grade).find((x) => x.still), friends = [{ animal: rest[0].animal, id: f.id, ...f.make(evs[0], evs[1]), news: true }, rest[1], { animal: 'pip', id: 'pa2', ...PIPS[1].make(evs[0], evs[1]) }], ways = lineups(friends, evs);
+  return { evs, friends, ill: 0, list: [0, 1], ways, still: ways.some((w) => w[1] === 1) };
+}
+/** How a friend's event went: one line. */
+const CHEER = { toss: (n) => `${n}'s ring landed on the peg!`, hop: (n) => `${n} hopped over the pond!`, dance: (n) => `Everybody loved ${n.replace('The', 'the')}'s dance!`, hats: (n) => `${n} found the ring!` };
+export const animalName = (a) => (a === 'pip' ? 'Pip' : `the ${a}`);
+export const mateLine = (f, ev, ok) => (ok ? CHEER[ev](f.animal === 'pip' ? 'Pip' : `The ${f.animal}`) : `Remember the words: "${markFor(f, ev)}"!`);
+
+// ---------------------------------------------------------------- level 5: the medals
+const SPORT = { run: { v: 'run', did: 'ran', adj: 'fast', er: 'faster' }, jump: { v: 'jump', did: 'jumped', adj: 'high', er: 'higher' }, throw: { v: 'throw', did: 'threw', adj: 'far', er: 'further' } };
+export const SPORTS = Object.keys(SPORT), SPORT_NAME = { run: 'The Race', jump: 'The High Jump', throw: 'The Long Throw' };
+const won = (text, seq, mark) => ({ text, seq, mark });
+// make(a, b, c: three animals in mixed order, s: the sport) → { text, seq: gold, silver, bronze, mark }. The animals are named in another order than they won.
+export const MEDALS = [
+  { id: 'ma1', bands: 'A', make: (a, b, c, s) => won(`The ${a} ${s.did} ${s.er} than the ${b}, but not as ${s.adj} as the ${c}.`, [c, a, b], `not as ${s.adj} as the ${c}`) },
+  { id: 'ma2', bands: 'A', make: (a, b, c) => won(`The ${a} wasn't first, and the ${b} was last. The ${c} did very well!`, [c, a, b], 'wasn\'t first') },
+  { id: 'ma3', bands: 'A', make: (a, b, c, s) => won(`The ${a} won. The ${b} didn't ${s.v} as ${s.adj} as the ${c}.`, [a, c, b], `didn't ${s.v} as ${s.adj} as the ${c}`) },
+  { id: 'ma4', bands: 'A', only: 'run', make: (a, b, c) => won(`The ${a} came after the ${b}, but before the ${c}.`, [b, a, c], `after the ${b}`) },
+  { id: 'ma5', bands: 'A', make: (a, b, c, s) => won(`The ${a} didn't win, but it ${s.did} ${s.er} than the ${b}. Look at the ${c}!`, [c, a, b], 'didn\'t win') },
+  { id: 'ma6', bands: 'A', make: (a, b, c, s) => won(`The ${a} was good and the ${b} was better, but the ${c} was the best.`, [c, b, a], `the ${c} was the best`) },
+  { id: 'mb1', bands: 'B', make: (a, b, c, s) => won(`Nobody but the ${b} ${s.did} ${s.er} than the ${a}. The ${c} did its best.`, [b, a, c], `Nobody but the ${b}`) },
+  { id: 'mb2', bands: 'B', make: (a, b, c) => won(`Neither the ${a} nor the ${b} won, and the ${a} was last. What a day for the ${c}!`, [c, b, a], `Neither the ${a} nor the ${b} won`) },
+  { id: 'mb3', bands: 'B', make: (a, b, c) => won(`The ${a} was beaten only by the ${b}. The ${c} was tired today.`, [b, a, c], `was beaten only by the ${b}`) },
+  { id: 'mb4', bands: 'B', make: (a, b, c, s) => won(`Although the ${a} ${s.did} well, the other two were better. The ${b} didn't win.`, [c, b, a], 'the other two were better') },
+  { id: 'mb5', bands: 'B', only: 'run', make: (a, b, c) => won(`When the ${a} finished, the ${b} had already finished, but the ${c} hadn't.`, [b, a, c], 'had already finished') },
+  { id: 'mb6', bands: 'B', make: (a, b, c, s) => won(`The ${a} didn't ${s.v} as ${s.adj} as the ${b}, but the ${c} was even worse.`, [b, a, c], 'even worse') },
+];
+export const medalIds = (grade) => mine(MEDALS, grade).map((f) => f.id);
+/** One prize-giving: { kind, id, sport, all: the three as they stand in the row, text, seq (animals: gold, silver, bronze), mark, half }. */
+export function makeMedals(id, sport, rnd = Math.random) { const f = MEDALS.find((x) => x.id === id), sp = f.only || sport, [a, b, c] = mixed(FRIENDS, rnd), q = f.make(a, b, c, SPORT[sp]); return { kind: 'medals', id, sport: sp, all: mixed([a, b, c], rnd), ...q, half: () => [a, b, c] }; }
+
 // ---------------------------------------------------------------- the plan of a visit, as data
-/** The stages of a level: [{ st: 'race' | 'event' | 'plan' | 'news' | 'report', n: points, ev }]. In level 3 the events are filled in while she plays. */
+/** The stages of a level: [{ st: 'race' | 'event' | 'plan' | 'news' | 'report' | 'ref' | 'team' | 'swap' | 'medals', n: points, ev }]. In level 3 the events are filled in while she plays. */
 export function stagesOf(level) {
   if (level === 1) return [{ st: 'race', n: RACE }, { st: 'event', ev: 'toss', n: 4 }, { st: 'event', ev: 'hop', n: 3 }, { st: 'report', n: REPORT }];
   if (level === 2) return [{ st: 'race', n: RACE, forks: true }, { st: 'event', ev: 'hats', n: 4 }, { st: 'event', ev: 'dance', n: 3 }, { st: 'report', n: REPORT }];
+  if (level === 4) return [{ st: 'race', n: 3 }, { st: 'ref', n: CALLS }, { st: 'report', n: REPORT }];
+  if (level === 5) { const e = (k) => ({ st: 'event', ev: '', n: 2, mate: k }); return [{ st: 'team', n: 0 }, e(0), e(1), { st: 'swap', n: 0 }, e(2), e(3), { st: 'race', n: 3, forks: true, final: true }, { st: 'medals', n: 3 }]; }
   return [{ st: 'race', n: RACE }, { st: 'plan', n: 1 }, { st: 'event', ev: '', n: 3 }, { st: 'news', n: 1 }, { st: 'event', ev: '', n: 2 }, { st: 'report', n: REPORT }];
 }
 
 // ---------------------------------------------------------------- for tests/deep_print.mjs
 const seeGate = (g) => `${g.thing}${g.animal ? ` (a ${g.animal} sleeps on it)` : ''}${g.flag ? ` (${g.flag} flag)` : ''}${g.arrow ? ` (the arrow points ${g.arrow})` : ''}`;
 export function sample(level, grade, rnd) {
+  if (level === 4) return sample4(grade, rnd); if (level === 5) return sample5(grade, rnd);
   const out = [], run = (id) => { const q = makeRun([id], { rnd }); out.push({ id, ask: `${q.text}\n   gates: ${q.gates.map(seeGate).join(', then ')}`, answer: q.gates.map((g) => BASE[g.move]).join(', then ') }); };
   [...runIds(level, grade, 'warm'), ...runIds(level, grade), ...(level === 2 ? runIds(level, grade, 'pair') : [])].forEach(run);
   for (const ev of level === 1 ? ['toss', 'hop'] : level === 2 ? ['hats', 'dance'] : EVENTS) for (const id of eventIds(ev, grade)) { const q = makeTask(ev, id, rnd), see = q.pegs ? q.pegs.map((p, i) => `${i + 1} ${p.colour} height ${p.h}`).join(' | ') : q.hats ? q.hats.map((h, i) => `${i + 1} ${h.size} ${h.colour}${h.sign ? ' with a ' + h.sign : ' plain'}`).join(' | ') : q.colours ? q.colours.map((c, i) => `${i + 1} ${c}`).join(' | ') : `${q.frogs} frogs, Pip is ${q.asleep ? 'asleep' : 'awake'}`; out.push({ id, ask: `${see}\n   ${q.text}`, answer: q.colours ? q.seq.map((i) => i + 1).join(' ') : q.seq ? q.seq.join(' ') : String(q.a + 1) }); }
@@ -336,5 +552,22 @@ export function sample(level, grade, rnd) {
   if (level === 3) for (const id of newsIds(grade)) { const [P, O, X] = mixed(EVENTS, rnd), q = makeNews({ P, O, X }, id, rnd); out.push({ id, ask: `Closed until now: ${EVENT_NAME[X]}. Left: ${q.all.map((e) => EVENT_NAME[e]).join(', ')}\n   ${q.text}`, answer: EVENT_NAME[q.a] }); }
   const evs = level === 1 ? ['toss', 'hop'] : level === 2 ? ['hats', 'dance'] : ['hop', 'hats']; for (let i = 0; i < 3; i++) { const c = (n) => { const ok = Math.floor(rnd() * (n + 1)); return { n, ok, wet: n - ok }; }, log = { race: ['rope', 'bell', 'log', 'bridge'].map((thing) => { const move = kindOf(thing) === 'turn' ? pick(SIDES, rnd) : pick(['jump', 'crawl'], rnd); return { thing, move, ok: true }; }), short: level === 2 ? 1 + Math.floor(rnd() * 4) : 0, events: evs, toss: c(4), hop: c(3), dance: c(3), hats: c(4), closed: level === 3 ? 'toss' : '' }, q = makeReport(log, grade, rnd);
     out.push({ id: 'report', ask: `What happened: ${log.race.map((g) => `${DID[g.move]}${kindOf(g.thing) === 'turn' ? ' at' : ''} the ${g.thing}`).join('; ')}${log.short ? `; ${log.short} short ways` : ''}; ${evs.map((e) => `${EVENT_NAME[e]}: ${log[e].ok} of ${log[e].n} right`).join('; ')}${log.closed ? '; Ring Toss closed' : ''}\n   ${q.gaps.map((g) => `${g.before} ___ ${g.after}`).join('\n   ')}\n   tiles: ${q.tiles.join(' / ')}`, answer: q.gaps.map((g) => g.right).join(' / ') }); }
+  return out;
+}
+/** What the reader of the print sees of a run. */
+const seeRun = (sheet, run) => [run.v.start === 'early' ? 'starts, then the whistle' : 'whistle, then starts', ...sheet.course.map((at) => { const x = run.v[at], th = thingAt(sheet, at); return at === 'bell' ? `bell: rings ${x} times` : at === 'bridge' ? `bridge: ${{ '': 'crosses', stop: 'crosses, stands still on it for a while', before: 'claps, then crosses', after: 'crosses, then claps' }[x]}` : `${th}${sheet.nap && sheet.nap.at === at ? ` (${an(sheet.nap.animal).toLowerCase()} sleeps on it)` : ''}: ${{ jump: 'jumps over', crawl: 'crawls under', touch: 'jumps over and hits it with a foot' }[x]}`; }), run.v.end ? 'finish, bows' : 'finish, stands'].join(' > ');
+function sample4(grade, rnd) {
+  const out = [], ids = ruleIds(grade), sheet = (s) => s.runs.forEach((r) => { out.push({ id: s.rules.map((x) => x.id).join(' '), ask: `Rules: ${s.rules.map((x, i) => `(${i + 1}) ${x.text}`).join(' ')}\n   ${r.who}: ${seeRun(s, r)}\n   Which rule was broken, or was it fair?`, answer: r.broken < 0 ? 'fair' : String(r.broken + 1) }); if (s.by === 'Flora') { const q = makeWhy(s, r, grade, rnd); out.push({ id: 'why', ask: `(the same run; it was ${r.broken < 0 ? 'fair' : `not fair, rule ${r.broken + 1}`}) Flora: "${q.text}"\n   ${q.options.map((o, i) => `(${i + 1}) ${o}`).join(' ')}`, answer: String(q.a + 1) }); } });
+  for (const id of ids) sheet(makeSheet([id, ...mixed(ids.filter((x) => x !== id), rnd)], { broken: [rnd() < 0.5], who: [pick(RUNNERS, rnd)], rnd })); for (let i = 0; i < 4; i++) makeSheets(grade, rnd).forEach(sheet);
+  for (let i = 0; i < 4; i++) { const n = 6, l = { race: ['rope', 'bell', 'log'].map((thing) => ({ thing, move: kindOf(thing) === 'turn' ? pick(SIDES, rnd) : pick(['jump', 'crawl'], rnd), ok: true })), short: 0, events: ['ref', 'why'], ref: { n, ok: 4, green: 1 + Math.floor(rnd() * 4), asked: 1, why: 1 }, closed: '' }, q = makeReport(l, grade, rnd); out.push({ id: 'report', ask: `What happened: ${l.race.map((g) => `${DID[g.move]}${kindOf(g.thing) === 'turn' ? ' at' : ''} the ${g.thing}`).join('; ')}; 6 runs, the green flag ${l.ref.green} times; Flora was not happy at first and asked why it wasn't fair\n   ${q.gaps.map((g) => `${g.before} ___ ${g.after}`).join('\n   ')}\n   tiles: ${q.tiles.join(' / ')}`, answer: q.gaps.map((g) => g.right).join(' / ') }); }
+  return out;
+}
+function sample5(grade, rnd) {
+  const out = [], ids = clueIds(grade), names = (q, w) => w.map((f, i) => `${EVENT_NAME[q.evs[i]]}: ${animalName(q.friends[f].animal)}`).join(', ');
+  for (let i = 0; i < 10; i++) { const q = makeTeam(mixed(ids, rnd), grade, rnd); out.push({ id: q.friends.map((f) => f.id).join(' '), ask: `Events: ${q.evs.map(NAME).join(', ')}. One friend for each.\n   ${q.friends.map((f) => `${f.animal}: "${f.text}"`).join('\n   ')}`, answer: names(q, q.sol) });
+    const w = makeSwap([q.friends[q.sol[2]], q.friends[q.sol[3]]], q.evs.slice(2), grade, rnd); out.push({ id: w.friends.map((f) => f.id).join(' '), ask: `News! Events left: ${w.evs.map(NAME).join(', ')}. Two of these three friends go.\n   ${w.friends.map((f) => `${f.animal}${f.news ? ' (NEW)' : ''}: "${f.text}"`).join('\n   ')}`, answer: w.ways.map((x) => names(w, x)).join(' or ') }); }
+  for (const id of medalIds(grade)) for (const sp of SPORTS.slice(0, 2)) { const q = makeMedals(id, sp, rnd); out.push({ id, ask: `${SPORT_NAME[q.sport]}. ${q.all.join(', ')}.\n   ${q.text}\n   Gold, silver, bronze?`, answer: q.seq.join(', ') }); }
+  for (let i = 0; i < 6; i++) { const q = makeRun(mixed(runIds(5, grade, 'pair'), rnd), { rnd }); out.push({ id: q.id, ask: `${q.text}\n   gates: ${q.gates.map(seeGate).join(', then ')}`, answer: q.gates.map((g) => BASE[g.move]).join(', then ') }); }
+  for (const ev of EVENTS) { const q = makeTask(ev, pick(eventIds(ev, grade), rnd), rnd), see = q.pegs ? q.pegs.map((p, i) => `${i + 1} ${p.colour} height ${p.h}`).join(' | ') : q.hats ? q.hats.map((h, i) => `${i + 1} ${h.size} ${h.colour}${h.sign ? ' with a ' + h.sign : ' plain'}`).join(' | ') : q.colours ? q.colours.map((c, i) => `${i + 1} ${c}`).join(' | ') : `${q.frogs} frogs, Pip is ${q.asleep ? 'asleep' : 'awake'}`; out.push({ id: q.id, ask: `${see}\n   ${q.text}`, answer: q.colours ? q.seq.map((i) => i + 1).join(' ') : q.seq ? q.seq.join(' ') : String(q.a + 1) }); }
   return out;
 }

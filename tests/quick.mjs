@@ -990,11 +990,11 @@ await run('own', async () => {        // (23/12) lands 4-12: the land's own stor
       presses++; await ev(([x, z]) => { __eq.teleport(x, z + 1.5); __eq.cam.yaw = __eq.cam.tYaw = 0.35; __eq.cam.pitch = __eq.cam.tPitch = 0.3; __eq.cam.dist = __eq.cam.tDist = __eq.cam.cur = 7; }, [w.x, w.z]);
       if (!await until((t) => { const e = document.getElementById('prompt'); return !e.classList.contains('hidden') && e.textContent.trim() === t; }, w.text, 60000)) { bad = `step ${w.n} ${w.id}: E is "${await page.textContent('#prompt')}", not "${w.text}"`; await shot(`${land}_bad`); break; }
       if (S && !(w.person && w.n > 0) && seen !== w.n * 20 + w.k) { seen = w.n * 20 + w.k; await wait(700); await shot(`${land}_${w.n}_${w.id}`); }
-      await page.keyboard.press('KeyE'); await until(() => __eq.ui.busy, null, 5000);
-      for (let k = 0; k < 40 && await ev(() => __eq.ui.busy); k++) {      // the talk: pages with E, questions with their number, a sentence with its tiles
-        const d = await ev(async (l) => { const O = await import('./src/core/landquests.js'), ui = __eq.ui; if (ui.input) return { build: 1 }; if (!ui.onPick) return { page: 1 };
-          const out = []; const walk = (o) => { if (!o || typeof o !== 'object') return; if (o.q && Array.isArray(o.o) && !o.then) out.push(o); for (const v of Object.values(o)) walk(v); }; walk(O.OWN[l].steps);
-          const both = (v) => (Array.isArray(v) ? v : [v]), a = out.find((o) => both(o.q).includes(ui.pages[0].en) && both(o.o[0]).some((x) => ui.options.includes(x))); return { i: a ? ui.options.findIndex((x) => both(a.o[0]).includes(x)) : 0 }; }, land);
+      await page.keyboard.press('KeyE'); await until(() => __eq.ui.busy, null, 30000);
+      for (let k = 0; k < 40 && await until(() => __eq.ui.busy, null, 5000); k++) {      // (on a slow computer the window is shut for a moment between two questions: wait before saying that it is over) the talk: pages with E, questions with their number, a sentence with its tiles
+        const d = await ev(async ([l, here]) => { const O = await import('./src/core/landquests.js'), ui = __eq.ui; if (ui.input) return { build: 1 }; if (!ui.onPick) return { page: 1 };
+          const out = []; const walk = (o, id) => { if (!o || typeof o !== 'object') return; id = o.id || id; if (o.q && Array.isArray(o.o) && !o.then) { if (id === here) out.unshift(o); else out.push(o); } for (const v of Object.values(o)) walk(v, id); }; walk(O.OWN[l].steps, '');
+          const both = (v) => (Array.isArray(v) ? v : [v]), a = out.find((o) => both(o.q).includes(ui.pages[0].en) && both(o.o[0]).some((x) => ui.options.includes(x))); return { i: a ? ui.options.findIndex((x) => both(a.o[0]).includes(x)) : 0 }; }, [land, w.id]);      // the questions of this very place come first: three signs of the volcano ask the same words
         if (d.build) { await buildNow(); await wait(300); await page.keyboard.press('Enter'); await wait(900); } else { await page.keyboard.press(d.page ? 'KeyE' : 'Digit' + (d.i + 1)); await wait(200); }
       }
     }

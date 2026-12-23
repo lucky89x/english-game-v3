@@ -11,6 +11,7 @@ const LAND = {
   lava: { land: '#a9b062', dark: '#8a9450', goo: '#e8501e', rim: '#8e2412', top: '#ff9a34' }, storm: { land: '#7ea873', dark: '#668f60', goo: '#5b6a86', rim: '#333f58', top: '#8494b0' }, flood: { land: '#8fc06a', dark: '#76a856', goo: '#4a94c8', rim: '#235c8a', top: '#86c6ea' },
   quake: { land: '#c2b36e', dark: '#a89a58', goo: '#7a5a36', rim: '#3e2814', top: '#9c7a4c' }, fire: { land: '#b3ad5a', dark: '#97924a', goo: '#5a3a2a', rim: '#321c14', top: '#8a4a2a' }, rocks: { land: '#9db368', dark: '#849a56', goo: '#a08a6e', rim: '#5a4a38', top: '#bfa988' },
   wave: { land: '#9ecb76', dark: '#84b462', goo: '#3f9ec4', rim: '#1d5f80', top: '#8fdcea' }, snow: { land: '#dbe8ee', dark: '#bfd2de', goo: '#f7fbff', rim: '#8aa8c0', top: '#ffffff' },
+  night: { land: '#5f8478', dark: '#4e7067', goo: '#e8501e', rim: '#8e2412', top: '#ff9a34' }, ash: { land: '#5f8478', dark: '#4e7067', goo: '#827d88', rim: '#4a4552', top: '#b4afba' },
 };
 const isle = (c, col = '#8fcb62') => { K.oval(c, 0, 38, 47, 9, K.darker(col, 0.16), null); K.oval(c, 0, 36.4, 47, 8, col, null); };
 const pane = (c, x, y, w = 11, h = 12, col = '#9fd8ee') => { K.box(c, x - w / 2, y - h / 2, w, h, 1.5, col, INK, 2); K.line(c, [[x, y - h / 2], [x, y + h / 2]], INK, 1.3); };
@@ -45,6 +46,7 @@ function debris(c, kind, x, y, seed) {
 function stir(c, kind, x, y, t, seed) {
   const q = (i) => K.chance(seed * 17 + i);
   if (kind === 'lava') for (let i = 0; i < 4; i++) { const k = (t * 0.45 + q(i)) % 1, a = x - 36 + q(i + 5) * 72, b = y + 4 + q(i + 11) * 26; c.globalAlpha = 1 - k * k; K.oval(c, a, b - k * 7, 2 + k * 5, 2 + k * 4, '#ffd05a', '#b8321c', 1.6); c.globalAlpha = 1; }
+  else if (kind === 'ash') { for (let i = 0; i < 7; i++) { const k = (t * 0.22 + q(i)) % 1; c.globalAlpha = Math.min(1, (1 - k) * 3); K.oval(c, x - 42 + q(i + 3) * 84 + Math.sin(t * 1.3 + i * 2) * 5, y - 34 + k * 66, 2.6, 2.2, '#e4e0ea', '#6a6472', 1.2); } c.globalAlpha = 1; }
   else if (kind === 'fire') for (let i = 0; i < 5; i++) { const a = x - 40 + i * 20, b = y + 30 + (i % 2) * 6, s = 20 + q(i) * 12, w = Math.sin(t * 6 + i * 2 + seed) * 3, h = s * (1.1 + Math.sin(t * 8 + i) * 0.12); for (const [m, col] of [[1, '#f2682a'], [0.55, '#ffd25a']]) K.shape(c, () => { c.moveTo(a - s * 0.36 * m, b); c.bezierCurveTo(a - s * 0.6 * m, b - h * 0.5 * m, a - 1, b - h * 0.5 * m, a + w * m, b - h * m); c.bezierCurveTo(a + s * 0.12 * m, b - h * 0.55 * m, a + s * 0.6 * m, b - h * 0.45 * m, a + s * 0.36 * m, b); }, col, null); }
   else if (kind === 'flood' || kind === 'wave') { for (let i = 0; i < 4; i++) { const a = x - 40 + ((t * 9 + q(i) * 80) % 74), b = y + 6 + i * 8; K.bend(c, [a - 8, b], [a, b - 4], [a + 8, b], '#eafaff', 2.4); } if (kind === 'wave') for (let i = 0; i < 5; i++) K.oval(c, x - 42 + i * 21, y + 34 + Math.sin(t * 2 + i) * 2, 9, 5, '#ffffff', null); }
   else if (kind === 'snow') { c.fillStyle = '#ffffff'; for (let i = 0; i < 9; i++) { const k = (t * 0.35 + q(i)) % 1; c.beginPath(); c.arc(x - 44 + q(i + 3) * 88 + Math.sin(t + i) * 5, y - 36 + k * 74, 2.4, 0, K.TAU); c.fill(); } }
@@ -57,20 +59,22 @@ const strip = (c, a, b, col, w) => { c.beginPath(); c.moveTo(a.x, a.y + 14); c.l
 export const landOf = (kind) => K.lighter(LAND[kind].land, 0.12);
 /** Everything of the map that stands still: the land, the roads, the places with their names, the dangers that have arrived. */
 export function paintMap(c, M, kind, under) {
-  const T = M.town, L = LAND[kind], snow = kind === 'snow', g = c.createLinearGradient(0, 0, 0, 560); g.addColorStop(0, K.lighter(L.land, 0.12)); g.addColorStop(1, K.darker(L.land, 0.1)); c.fillStyle = g; c.fillRect(0, 0, 560, 560);
+  const T = M.town, has = (i) => (M.kinds ? M.kinds[i] || 'lava' : kind), night = kind === 'night', L = LAND[kind], snow = kind === 'snow', g = c.createLinearGradient(0, 0, 0, 560); g.addColorStop(0, K.lighter(L.land, 0.12)); g.addColorStop(1, K.darker(L.land, 0.1)); c.fillStyle = g; c.fillRect(0, 0, 560, 560);
   for (let i = 0; i < 9; i++) K.oval(c, K.chance(i + 3) * 560, 110 + K.chance(i + 40) * 420, 70 + K.chance(i) * 60, 26 + K.chance(i + 8) * 18, i % 2 ? L.dark : K.lighter(L.land, 0.16), null);
   for (let i = 0; i < 44; i++) { const x = K.chance(i + 70) * 560, y = 108 + K.chance(i + 160) * 440; if (snow) K.oval(c, x, y, 3, 1.6, '#ffffff', null); else K.grass(c, x, y, 0.8, K.darker(L.land, 0.24)); }
-  const pairs = [...T.roads].map((e) => e.split('-').map(Number)); for (const [w, col] of [[21, 'rgba(60,34,10,.2)'], [18, '#a8763c'], [13.4, snow ? '#e9dcc4' : '#f2d9a0']]) for (const [a, b] of pairs) strip(c, cell(a), cell(b), col, w);
+  const pairs = [...T.roads].map((e) => e.split('-').map(Number)); for (const [w, col] of [[21, 'rgba(60,34,10,.2)'], [18, '#a8763c'], [13.4, snow ? '#e9dcc4' : night ? '#d8c496' : '#f2d9a0']]) for (const [a, b] of pairs) strip(c, cell(a), cell(b), col, w);
   for (const [a, b] of pairs) { const p = cell(a), q = cell(b); c.setLineDash?.([5, 8]); strip(c, p, q, '#cfa869', 1.8); c.setLineDash?.([]); }
   // trees, rocks and bushes in the corners between the places
   for (let r = 0; r < 2; r++) for (let k = 0; k < COLS - 1; k++) { if (!r && k === 2) continue; const i = r * COLS + k, x = 144 + k * 136, y = 206 + r * 99, q = K.chance(i * 7 + T.origin + 1); if (snow) K.pine(c, x, y + 12, 38, { snow: true }); else if (kind === 'lava' || kind === 'fire') { if (q < 0.6) K.bush(c, x, y + 8, 28, { col: '#8a8a3c' }); else K.stamp(c, 'rock', x, y, 22); } else if (kind === 'rocks' && q < 0.5) K.stamp(c, 'rock', x, y, 26); else if (q < 0.4) K.tree(c, x, y + 14, 38); else if (q < 0.75) K.bush(c, x, y + 6, 30, { dots: q < 0.6 ? C.pink : null }); else K.pine(c, x, y + 12, 36); }
-  for (const [w, col] of [[36, L.rim], [31, L.goo]]) for (const [a, b] of pairs) if (under.includes(a) && under.includes(b)) strip(c, cell(a), cell(b), col, w); for (const i of under) puddle(c, kind, cell(i).x, cell(i).y, i + 1);
-  T.at.forEach((id, i) => { const p = cell(i), off = under.includes(i); if (!off) K.oval(c, p.x, p.y + 23, 41, 13, 'rgba(60,40,10,.16)', null); K.at(c, 0, 0, { a: off ? 0.5 : 1 }, () => place(c, id, p.x, p.y, 62)); if (off) debris(c, kind, p.x, p.y, i + 1); nameAt(c, id, i, off); });
+  for (const [w, col] of [[36, 'rim'], [31, 'goo']]) for (const [a, b] of pairs) if (under.includes(a) && under.includes(b) && has(a) === has(b)) strip(c, cell(a), cell(b), LAND[has(a)][col], w); for (const i of under) puddle(c, has(i), cell(i).x, cell(i).y, i + 1);
+  T.at.forEach((id, i) => { const p = cell(i), off = under.includes(i); if (!off) { if (night) glow(c, p.x, p.y + 4); K.oval(c, p.x, p.y + 23, 41, 13, 'rgba(60,40,10,.16)', null); } K.at(c, 0, 0, { a: off ? 0.5 : 1 }, () => place(c, id, p.x, p.y, 62)); if (off) debris(c, has(i), p.x, p.y, i + 1); nameAt(c, id, i, off); });
 }
 /** The name under place i. The messages use the names of all twelve places, so nothing may cover them. */
 export const nameAt = (c, id, i, off = false) => K.label(c, up(PLACES[id][0].slice(4)), cell(i).x, cell(i).y + 38, 16, off ? '#5c4a3a' : K.TEXT, { halo: off ? '#efe4cf' : '#fffdf0' });
-/** The moving parts of the places the danger has. */
-export const stirAll = (c, kind, under, t) => { for (const i of under) stir(c, kind, cell(i).x, cell(i).y, t, i + 1); };
+/** Light in the windows at night. */
+const glow = (c, x, y) => { const g = c.createRadialGradient(x, y, 6, x, y, 52); g.addColorStop(0, 'rgba(255,232,150,.7)'); g.addColorStop(1, 'rgba(255,232,150,0)'); c.fillStyle = g; c.fillRect(x - 54, y - 54, 108, 108); };
+/** The moving parts of the places the danger has. kinds: what is where in the long night (level 6). */
+export const stirAll = (c, kind, under, t, kinds = null) => { for (const i of under) stir(c, kinds ? kinds[i] || 'lava' : kind, cell(i).x, cell(i).y, t, i + 1); };
 /** A place the danger will take: a dashed ring and the moves that are left. */
 export function warnRing(c, i, left, t, kind) { const p = cell(i), hot = left <= 1, k = hot ? 1 + Math.sin(t * 7) * 0.05 : 1, col = left <= 3 ? '#d6321a' : '#c8641e'; c.setLineDash?.([9, 6]); K.oval(c, p.x, p.y + 8, 52 * k, 36 * k, left <= 3 ? 'rgba(226,60,24,.2)' : null, col, left <= 3 ? 4 : 2.6); c.setLineDash?.([]); K.at(c, p.x + 36, p.y - 21, { s: left <= 3 ? k : 0.84 }, () => { K.poly(c, [[0, -16], [16, 12], [-16, 12]], left <= 3 ? '#ffd84a' : '#ffeeb0', INK, 2.6); K.label(c, String(left), 0, 4.5, 16, hot ? '#b81c08' : K.TEXT); }); }
 /** A flag on a place: the shelter (s: its size, 0-1), or a number to choose. */

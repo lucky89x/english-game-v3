@@ -331,7 +331,7 @@ export const TRIAL4 = { id: '', word: 'beautiful', vi: 'đẹp', gap: 'Look at a
 
 // ---------------------------------------------------------------- level 5: the Storm King
 /** What he does to the words of each storm. blow: so many letters fly out, gust: he blows the balloon away, too; swap: so many letters are wrong. */
-export const STORMS = [[{ blow: 2 }, { blow: 3 }], [{ blow: 3 }, { swap: 1 }], [{ blow: 3, gust: true }, { swap: 1 }, { blow: 3 }], [{ blow: 4 }, { swap: 1 }, { blow: 3, gust: true }], [{ blow: 4, gust: true }, { swap: 2 }, { blow: 4 }]];
+export const STORMS = [[{ blow: 2 }, { blow: 3 }], [{ blow: 2 }, { swap: 1 }], [{ blow: 3, gust: true }, { swap: 1 }, { blow: 2 }], [{ blow: 3 }, { swap: 1 }, { blow: 3, gust: true }], [{ blow: 4, gust: true }, { swap: 2 }, { blow: 3 }]];
 /** Level 5: thirteen words, the golden letters of the first words of the storms and the secret word they make. */
 export function makeStorm({ cards = [], st = null, meaning = null, fresh, rnd = Math.random }) {
   const fits = (l) => l.filter((x) => x.word.length >= 5 && x.word.length <= 9), spare = SECRETS.map((s) => task('s:' + s.w, s.w, s.vi, ''));
