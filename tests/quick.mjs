@@ -219,7 +219,7 @@ await run('arcade', async () => {        // (24/11) a mini game costs gold, asks
     await wait(300);
     const en = await ev(() => ({ gold: __eq.profile.stats.gold, exp: __eq.profile.stats.exp, lv: __eq.profile.stats.level }));
     check(en.gold === st.gold && en.exp === st.exp && en.lv === st.lv, 'The race pays no gold and no EXP');
-    check((await page.textContent('#dialog')).includes('luyện tập'), 'The host says it is practice only: EXP comes from quests and monsters');
+    { const said = await page.textContent('#dialog'); check(/Màn 1|màn 2/.test(said) && !/\+\d+ (gold|EXP|vàng)/.test(said), `After a level of the race its line stands there, and no pay [${said.slice(0, 160)}]`); }      // (23/12, turn 143) the race has levels: their line stands where 'practice only' stood
     await closeDialogs();
   }
   check(await ev(() => !__eq.wild.bosses.some((b) => b.def.flag === 'boss2' && b.g.visible)), 'The Ancient Golem belongs to the forest, not the village');
