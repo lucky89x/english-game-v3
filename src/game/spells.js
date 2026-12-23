@@ -219,7 +219,7 @@ export class Spells {
   mark(at, kind, el, r, life, o = {}) {
     const C = PAL[el], ice = el === 'ice', who = at && at.def ? at : null, hold = o.hold ?? 0.75, mat = V.groundMat({ core: o.core ?? 0xffffff, mid: o.mid ?? (ice ? 0x7fd0ff : C.core), deep: o.deep ?? (ice ? 0x2a7fe0 : C.mid) }, { kind: 'map', map: V.markTex(kind), spin: o.spin ?? 0.5, soft: 0.25, add: !ice && !o.paint, boost: o.boost ?? (ice ? 1.12 : 1.4) });      // ice marks are painted, not added: added light on bright grass turns white and the blue is lost
     const m = new THREE.Mesh(V.groundGeo(r), mat), put = () => { const x = who ? who.x : at.x, z = who ? who.z : at.z; m.position.set(x, this.y(x, z) + 0.09, z); }; put(); m.renderOrder = 8;
-    this.play(m, [mat], life, (k, f) => { if (who) { if (who.dead || !who.g.visible) { f.t = 1e9; return; } put(); } mat.uniforms.uReveal.value = Math.min(1, f.t * 6); mat.uniforms.uErode.value = Math.max(0, (k - hold) / (1 - hold)) * 1.5; m.scale.setScalar(0.7 + 0.3 * V.overshoot(Math.min(1, f.t * 5))); });
+    return this.play(m, [mat], life, (k, f) => { if (who) { if (who.dead || !who.g.visible) { f.t = 1e9; return; } put(); } mat.uniforms.uReveal.value = Math.min(1, f.t * 6); mat.uniforms.uErode.value = Math.max(0, (k - hold) / (1 - hold)) * 1.5; m.scale.setScalar(0.7 + 0.3 * V.overshoot(Math.min(1, f.t * 5))); });
   }
   /** The spiky star where a monster is hit. */
   burst(m, el, k = 1) { const b = this.bulk(m); this.sprite('burst_' + el, new THREE.Vector3(m.x, this.y(m.x, m.z) + b.h * 0.55, m.z), (1.6 + b.r * 1.6) * k, 0.28, { grow: 0.35, rot: rnd(0.01, 6), snap: 16, add: el === 'thunder' }); }
@@ -240,6 +240,7 @@ export class Spells {
     const g = new THREE.Group(), a = new THREE.Mesh(V.groundGeo(r * 1.12), glow), b = new THREE.Mesh(V.groundGeo(r), ring); b.position.y = 0.02; g.add(a, b); g.position.set(at.x, y, at.z);
     this.play(g, [glow, ring], life, (k, f) => { const end = Math.max(0, (k - 0.6) / 0.4); ring.uniforms.uReveal.value = Math.min(1, f.t * (slow ? 3.2 : 8)); ring.uniforms.uErode.value = end * 1.5; glow.uniforms.uErode.value = 0.05 + end * 1.3; glow.uniforms.uAlpha.value = ga * Math.min(1, k * 6); g.scale.setScalar(0.6 + 0.4 * V.overshoot(k * 3.2)); });
     for (let i = 0; i < 16; i++) { const an = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * r * 0.9; this.parts.one({ x: at.x + Math.cos(an) * rr, y: y + 0.05, z: at.z + Math.sin(an) * rr, vy: rnd(1.4, 3.2), life: rnd(0.5, 0.9), size: rnd(0.14, 0.3), size1: 0.04, color: C.core, color1: C.mid, glow: true, cell: i % 3 ? 0 : 1, fadeIn: 0.1 }); }
+    return g;
   }
   /** A crescent swept in front of the hero: a band of the element with a white-hot leading edge, eaten away from its tail. */
   slash(at, yaw, el, r, o = {}) {
@@ -422,9 +423,10 @@ export class Spells {
   }
   /** The circle that shows where something heavy will land: the element's magic circle, drawn slowly, with a wave closing in. */
   warn(at, el, r, life) {
-    this.runes(at, el, r, life + 0.35, true);
+    const circle = this.runes(at, el, r, life + 0.35, true);
     const C = PAL[el], mat = V.groundMat({ core: C.core, mid: C.deep, deep: C.deep }, { kind: 'ring', tile: [6, 1], scroll: [0.5, 0], soft: 0.2, width: 0.07, add: true, boost: 1.1 }), m = new THREE.Mesh(V.groundGeo(r), mat); m.position.set(at.x, this.y(at.x, at.z) + 0.1, at.z);
     this.play(m, [mat], life, (k) => { mat.uniforms.uRadius.value = 0.95 - 0.85 * k * k; mat.uniforms.uAlpha.value = Math.min(1, k * 5); });
+    return [circle, m];
   }
   /** A burning rock that falls from the sky with a long tail of fire. */
   meteor(at, land) {

@@ -40,6 +40,7 @@ export class Journal {
       if (b.dataset.a === 'main') this.api.claimMain(b.dataset.v);
       if (b.dataset.a === 'daily') this.api.claimDaily(b.dataset.v);
       if (b.dataset.a === 'ship') this.api.claimShip();
+      if (b.dataset.a === 'closing') { this.close(); this.api.closing(); return; }      // (23/12, point 40) the closing talk once more
       this.render();
     });
   }
@@ -55,14 +56,14 @@ export class Journal {
     this.btn.classList.remove('hidden'); if (this.open) this.render();
   }
   render() {
-    const p = this.api.profile(), day = this.api.today(), first = mainCurrent(p), cur = goalNow(p, day).q, claimed = mainState(p);
+    const p = this.api.profile(), day = this.api.today(), first = mainCurrent(p), cur = goalNow(p, day).q, claimed = mainState(p), viOf = (q) => (q.now && !q.done(p) ? q.now(p) : q.vi);      // (23/12) a land's own story says the step she is at
     let body = '';
     if (this.tab === 'main') {
       let seenCur = false;
       body = `<div class="note">Nhiệm vụ chính tuyến: làm lần lượt để lên cấp và mở map mới. Xong việc nào bấm <b>Nhận thưởng</b>.</div>` + MAIN.map((q) => {
         const done = q.done(p), isCur = q === cur, free = !done && !isCur && anyTime(p, q), lock = !done && !isCur && !free && seenCur; if (q === first || isCur) seenCur = true;
         const reward = [q.gold && `${q.gold} vàng`, q.exp && `${questExp(p.stats.level, q)} EXP`, q.unlock && `mở ${q.unlock}`].filter(Boolean).join(' · ');
-        return `<div class="q ${isCur ? 'cur' : ''} ${lock ? 'lock' : ''}"><span class="ic">${done ? '✅' : isCur ? '⭐' : free ? '▫' : '🔒'}</span><div><b>${q.en}</b><div class="vi">${lock ? 'Làm xong nhiệm vụ trước để mở.' : free ? 'Con có thể làm việc này bất cứ lúc nào: ' + q.vi : q.vi}</div><div class="rw">Thưởng: ${reward}</div></div>
+        return `<div class="q ${isCur ? 'cur' : ''} ${lock ? 'lock' : ''}"><span class="ic">${done ? '✅' : isCur ? '⭐' : free ? '▫' : '🔒'}</span><div><b>${q.en}</b><div class="vi">${lock ? 'Làm xong nhiệm vụ trước để mở.' : free ? 'Con có thể làm việc này bất cứ lúc nào: ' + viOf(q) : viOf(q)}</div><div class="rw">Thưởng: ${reward}</div></div>
           <div>${done ? (claimed[q.id] ? '<span class="rw">Đã nhận</span>' : `<button data-a="main" data-v="${q.id}">Nhận thưởng</button>`) : ''}</div></div>`;
       }).join('');
     } else if (this.tab === 'journey') {
@@ -92,6 +93,7 @@ export class Journal {
       <div class="q cur"><span class="ic">${r.icon}</span><div><b>${p.name} · ${r.en} Word Keeper</b><div class="vi">Hạng: ${r.vi}${rank > 1 ? ` (+${SAGA.rankAtk(p)} công, +${SAGA.rankHp(p)} máu)` : ''}${rank < SAGA.RANKS.length - 1 ? ` · hạng sau: ${SAGA.RANKS[rank + 1].en} (${SAGA.RANKS[rank + 1].vi})` : ''}</div></div><div></div></div>
       <div class="q"><span class="ic">🧭</span><div><b>Language Compass: ${got.length}/${SAGA.LANDS.length}</b><div>${ring}</div><div class="vi">Mảnh đã tìm được đặt trên bệ La Bàn trong nhà của con.</div></div><div></div></div>
       <div class="q cur"><span class="ic">➡️</span><div><b>Next step · Việc tiếp theo</b><div class="vi">${SAGA.nextGoal(p)}</div></div><div></div></div>
+      ${p.flags.closing ? '<div class="q cur"><span class="ic">💛</span><div><b>What everybody said to you</b><div class="vi">Nghe lại lời cảm ơn của mười hai vùng đất và của Hugh.</div></div><div><button data-a="closing">Nghe lại</button></div></div>' : ''}
       <h3 style="margin:10px 0 2px">Twelve lands · 12 vùng đất</h3>
       ${SAGA.LANDS.map((l) => { const done = l.piece && p.flags[l.piece], here = l.map === atLand, open = l.map <= atLand;
         return `<div class="q ${here ? 'cur' : ''} ${open ? '' : 'lock'}"><span class="ic">${done ? '🧭' : here ? '📍' : open ? '🗺' : '🔒'}</span><div><b>Map ${l.map}: ${l.en}</b><div class="vi">${l.vi}${l.guard ? ` · giữ mảnh: ${l.guard}` : ''}${!l.piece ? ' · đang xây' : ''}</div></div><div class="rw">${done ? 'Đã có mảnh' : ''}</div></div>`; }).join('')}`;

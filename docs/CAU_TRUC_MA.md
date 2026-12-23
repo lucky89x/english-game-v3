@@ -140,3 +140,14 @@ Báo cáo: `docs/RA_SOAT_MAT_TRE_EM.md` (40 mục). Đã sửa mục 1–23, 24 
 - `main.js`: `teacherHas`, `teacherMark` (dấu "!" của người dạy), `noHuntArrow` (cuối `pickGoal`), `quietNews` (mỗi 3 giây yên tĩnh báo một điều; trường lưu mới `toldMain`, `keysTold`, `toldSword`, `guestTold`), `firstStory`, `KEY_PAGES`, `NOTES_VI`, `lessonPays`; `game.goal` cho bài thử đọc đích mũi tên.
 - `core/quests.js`: `goalNow(p, today)`, `anyTime(p, q)`, `HOME_MAPS`, `VILLAGE_ONLY`; `core/regions/village.js SAM_HOME`; `core/rules.js` (thứ tự bảng Rừng, EXP việc phải đọc); `ui/journal.js` (thẻ "hôm nay": bài học, trang truyện của Mai, khách).
 - Bài thử: `tests/game_eyes.test.mjs`, nhóm quick `eyes` (`SHOTS=<thư mục>`).
+
+## Chuyện riêng của từng vùng 4–12 và lời kết (23/12)
+- `core/landquests.js` (thuần, không DOM): `OWN` (chín chuyện: `steps` kiểu `talk`, `find`, `each`, `seq`; `set` = thứ ở lại; `after` = lời chào mới của cư dân), `targets`, `play` (mọi hộp thoại, câu hỏi, chấm đúng sai), `card` (thẻ nhiệm vụ), `marks`, `searching`, `props`, `greeting`, `nowVi`; `CLOSING`, `closingWaits`. Lưu ở `profile.own[vùng] = { s, got, no, n, k, pick, done }` (bản lưu cũ không có). Trong `ask`, lựa chọn ĐẦU là đáp án; `key` là câu con đã đọc có chứa đáp án (phần dễ|phần khó), bài thử kiểm câu đó nằm ở bước trước.
+- `world/ownprops.js` `OwnProps`: hình vẽ bằng mã, không cản đường, dựng lại khi danh sách đổi. `main.js`: `ownTarget`, `playOwn`, `syncOwn`, `ownIsGoal`, `ownFirst`, `closingTalk`, `landShop`. Sổ nhiệm vụ dùng `q.now(p)`. Lời kết mở từ `quietNews()` (ba giây yên, không có bảng nào mở), KHÔNG từ `refresh()` (lời của bài thi cuối sẽ đè mất); cờ `flags.closing` chỉ đặt khi nghe hết. Khi đang đọc, tìm (`Own.searching`) thì không mũi tên nào dẫn đi, kể cả của bảng săn. Đồ nằm sát đất (`FLAT`) nghiêng theo dốc. Sửa lời thoại thì giữ đúng hướng, chỗ và chuyện cũ của người nói (sổ tay ở `core/residents.js`): bài thử `compass, places and heights…` và `nothing said against…` giữ việc này.
+- Sửa lời hoặc đổi chỗ đặt đồ: chạy `node tests/unit_all.mjs landquests` (đi tới được, tránh bãi quái, rương, bong bóng chữ, trò chơi; mọi từ có trong `explain.js`; chơi thử cả chín chuyện, lớp 6 và 8, đọc đúng và chọn sai hết). CHƯA thử trong trình duyệt.
+
+## Chiêu riêng của trùm, bản chữ thứ hai của bảng săn, lời của Kit (23/12)
+- `core/bossmoves.js` (luật thuần: năm kiểu `ring`, `wave`, `sign`, `shade`, `helpers`; thời gian báo trước, sát thương), `game/bossmoves.js` (hình, chạy trong `combat.js`; mọi hình phải được dọn khi trùm chết, bé ngã, vào nhà, đổi vùng), `core/kindwords.js` (câu tử tế cho Hush, lớp 6–7 và 8–9).
+- `core/rules.js`: `SECOND`, `huntsOf(vùng, vòng)`, `jobNow(p, vùng)`: hỏi việc đang làm thì luôn dùng `jobNow`, đừng tự lấy `huntsOf(...)[i]`.
+- `core/buddies.js`: `KIT_THANKS`, `kitThanks(n, down)`.
+- Thử: `tests/game_bossmoves.test.mjs` (gọi `tests/boss_play.mjs`: đánh năm trùm bằng lớp `Wild` thật trong node).

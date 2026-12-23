@@ -258,3 +258,11 @@
   - Việc phải đọc ở bảng săn vùng 1–3 trả EXP theo cùng công thức với vùng 4–12 (luật (ax)): trước đây một công thức cũ chỉ trả một phần mười.
   - Truyện mở đầu ở Làng chưa xong thì Kit, Mai, hội chợ và trò khách chưa chen vào; bảng phím lúc đầu chỉ dạy đi và nói chuyện, cách đánh dạy khi gặp quái đầu tiên, túi đồ dạy khi có món đầu tiên.
   - Sau khi Hugh là bạn, Chúa tể Im Lặng không hiện lại để đánh nữa.
+
+(cp) **(23/12, mục 37 và 40 của `docs/RA_SOAT_MAT_TRE_EM.md`)** **Mỗi vùng 4–12 có một câu chuyện riêng** (nhiệm vụ `<vùng>_own`, giữa lá thư và ba buổi học). Phần thưởng lấy từ chính tổng cũ: gặp 0,15 · săn 0,25 · thư 0,25 · chuyện riêng 0,35 · ba buổi học 0,35 thanh EXP (vẫn 1,35), vàng vẫn 750. Con đọc lời dặn tiếng Anh rồi tự đi tìm: thẻ nhiệm vụ nói bằng tiếng Việt cần làm KIỂU việc gì, không nói đáp án; mũi tên và dấu "!" chỉ dẫn tới người giao việc. Chọn sai không bị phạt: có gợi ý mới, làm lại, thưởng như nhau; sai hai lần thì lời dặn hiện kèm nghĩa, hỏi lại người dặn cũng được nghe kèm nghĩa. Bỏ dở lúc nào cũng được, quay lại làm tiếp từ bước đó. Vùng đã hạ trùm thì tính là xong, nhưng chuyện vẫn chơi được. Xong chuyện thì trong vùng có một thứ ở lại và hai cư dân nói lời mới. **Lời kết**: cấp 70 và xong hết nhiệm vụ chính thì người giữ mười hai vùng đất, cuối cùng là Hugh, mỗi người nói một câu (một lần; nghe lại ở sổ nhiệm vụ, tab Hành trình).
+
+(cq) **(23/12, mục 36, 38, 39 của `docs/RA_SOAT_MAT_TRE_EM.md`)** **Bảng săn, trùm và Kit không lặp lại y hệt nữa.**
+  - Bảng săn cả 12 vùng có hai bản chữ: hết một vòng thì bản thứ hai hiện ra (món đồ, địa danh, chuyện khác), số quái, tiền và EXP giữ nguyên (`rules.js SECOND`, `jobNow`).
+  - Mỗi trùm vùng 4–12 có MỘT chiêu riêng, luôn báo trước ít nhất 1,3 giây bằng hình trên mặt đất: vòng tròn (Rồng Cát, Titan), sóng phải nhảy hoặc lăn qua (Rồng Băng, Rồng Pha Lê), bức tường mở bằng cách đứng lên đúng chữ (Khổng Lồ Đá, Quản Giáo Sắt, Hush), bóng râm (Rồng Mặt Trời), hai cây con (Nữ Hoàng Gai). Bé không né thì mất máu ngang trước đây (chênh không quá 10%); bé đọc đúng thì trùm choáng vài giây. Khiên chữ vẫn ở 75, 50, 25%.
+  - Chúa tể Im Lặng là cậu bé Hugh bị tổn thương: ở khiên của ông, con chọn câu TỬ TẾ trong ba câu đúng ngữ pháp (`core/kindwords.js`), ông không cười nhạo.
+  - Kit có 12 lời cảm ơn, giữ đúng điều đã hứa khi giao việc (`buddies.js kitThanks`).

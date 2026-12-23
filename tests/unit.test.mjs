@@ -2220,7 +2220,7 @@ test('review step 4.4: two of the four jobs of every land describe the monster i
   const R = await import('../src/core/rules.js'), Z = await import('../src/core/zones.js'), S = await import('../src/core/save.js');
   assert.equal(R.compassOf(10, 0), 'east'); assert.equal(R.compassOf(0, 10), 'south'); assert.equal(R.compassOf(-10, -10), 'north-west'); assert.equal(R.compassOf(-62, -24), 'west');
   assert.equal(Object.keys(R.LAND_READ).length, 9);
-  for (const [land, list] of Object.entries(R.LAND_HUNTS)) {
+  for (const [land, list] of [0, 1].flatMap((round) => Object.keys(R.LAND_HUNTS).map((l) => [l, R.huntsOf(l, round)]))) {      // (23/12) both texts of a board
     assert.equal(list.length, 4); assert.deepEqual(list.map((h) => h.type || 'hunt'), ['hunt', 'fetch', 'spot', 'hunt'], land);
     for (const q of list.filter((h) => h.type)) {
       const m = R.MONSTERS[q.kind], z = Z.ZONES[land].find((x) => x.kind === q.kind), where = R.compassOf(z.x, z.z); assert.ok(z.n >= q.need, land);
@@ -2250,7 +2250,7 @@ test('review step 4.4: two of the four jobs of every land describe the monster i
   n = R.killNews(p, 'djinn', 'desert'); assert.deepEqual(n.seen, { name: 'Dust Djinn', got: 1, need: 3 }); assert.equal(R.countKill(p, 'djinn'), false); assert.equal(R.countKill(p, 'djinn'), true);
   for (let k = 0; k < 20; k++) { const ask = R.spotQuestion('desert', s); assert.equal(ask.options.length, 3); assert.equal(new Set(ask.options).size, 3); assert.equal(ask.options[ask.a], 'Dust Djinn'); }
   // every line a board can show is explained word by word when the child asks ("Chưa hiểu")
-  const { explain: ex } = await import('../src/core/explain.js'), lines = [...R.HUNTS, ...R.FOREST_HUNTS, ...R.HARBOR_HUNTS, ...Object.values(R.LAND_HUNTS).flat()].flatMap((x) => Object.values(x.en));
+  const { explain: ex } = await import('../src/core/explain.js'), lines = Object.keys(R.HUNT_KEY).flatMap((l) => [...R.huntsOf(l), ...R.huntsOf(l, 1)]).flatMap((x) => [...Object.values(x.en), ...(x.item ? ['You found a ' + x.item.en + '!'] : [])]);
   for (const t of [...lines, 'Which monster was it?', 'Not that one. Beat one more and read its name!', '2 of 3. Keep looking!']) assert.deepEqual(ex(t).unknown, [], t);
   // the plain jobs of the first three maps are as they were
   const v = R.hunt(p, 'village'); v.active = true; v.got = 0; const first = R.HUNTS[0]; for (let k = 0; k < first.need - 1; k++) assert.equal(R.countKill(p, first.kind), false); assert.equal(R.countKill(p, first.kind), true);
@@ -2276,7 +2276,7 @@ test('review step 4.3: every land of maps 1-12 has a letter to read (two levels,
   }
   // the save: a new field, absent in old saves; the land's quest list has the reading job after the hunt job
   const p = S.newProfile('An', 6); assert.equal(Lt.letterRead(p, 'desert'), false); assert.equal(Lt.markLetter(p, 'desert'), true); assert.equal(Lt.letterRead(p, 'desert'), true); assert.equal(Lt.letterRead(p, 'sky'), false); assert.equal(Lt.markLetter(p, 'isle'), false);
-  const ids = Q.MAIN.map((q) => q.id), at = ids.indexOf('desert_read'); assert.ok(at > 0 && ids[at - 1] === 'desert_hunt' && ids[at + 1] === 'desert_lesson');
+  const ids = Q.MAIN.map((q) => q.id), at = ids.indexOf('desert_read'); assert.ok(at > 0 && ids[at - 1] === 'desert_hunt' && ids[at + 1] === 'desert_own' && ids[at + 2] === 'desert_lesson');
   const job = Q.MAIN[at], fresh = S.newProfile('Bi', 6); assert.equal(job.done(fresh), false); assert.equal(job.done(p), true);
   fresh.flags.boss5 = true; assert.equal(job.done(fresh), true, 'a child who already beat the land\'s guard is not sent back for the letter');
   for (const land of [...LAND_IDS, 'village', 'harbor', 'forest']) assert.ok(ids.includes(land + '_read'), land);
@@ -2463,7 +2463,7 @@ test('the boards of the first three maps have reading jobs too, late in their li
   const R = await import('../src/core/rules.js'), Z = await import('../src/core/zones.js'), { explain: ex } = await import('../src/core/explain.js');
   const kinds = (list) => list.map((h) => h.type || 'hunt').join(' ');
   assert.equal(kinds(R.HUNTS), 'hunt hunt hunt hunt spot hunt'); assert.equal(kinds(R.FOREST_HUNTS), 'hunt hunt hunt hunt fetch spot hunt'); assert.equal(kinds(R.HARBOR_HUNTS), 'hunt hunt hunt fetch spot hunt');
-  for (const [reg, list] of [['village', R.HUNTS], ['forest', R.FOREST_HUNTS], ['harbor', R.HARBOR_HUNTS]]) for (const q of list.filter((h) => h.type)) {
+  for (const [reg, list] of [0, 1].flatMap((round) => ['village', 'forest', 'harbor'].map((l) => [l, R.huntsOf(l, round)]))) for (const q of list.filter((h) => h.type)) {      // (23/12) both texts of a board
     const m = R.MONSTERS[q.kind], z = Z.ZONES[reg].find((x) => x.kind === q.kind), where = R.compassOf(z.x, z.z); assert.ok(z.n >= q.need && q.exp > 0 && q.gold > 0, reg);
     const twins = Z.ZONES[reg].filter((x) => { const o = R.MONSTERS[x.kind]; return o.level === m.level && o.el === m.el && R.compassOf(x.x, x.z) === where; });
     assert.equal(twins.length, 1, `${reg} ${q.kind}: element, level and place name one hunting ground only`);
@@ -2479,6 +2479,41 @@ test('the boards of the first three maps have reading jobs too, late in their li
     assert.equal(Z.ZONES[land].filter((x) => { const o = R.MONSTERS[x.kind]; return o.level === m.level && o.el === m.el && R.compassOf(x.x, x.z) === where; }).length, 1, land + ' ' + q.kind); }
   // the first job of every board is still a plain one (the browser tests and a beginner start there)
   for (const list of [R.HUNTS, R.FOREST_HUNTS, R.HARBOR_HUNTS]) assert.equal(list[0].type, undefined);
+});
+// (23/12, point 36 of docs/RA_SOAT_MAT_TRE_EM.md)
+test('a board that starts again shows its second texts: the same monster and number, another story, thing and place words that are true on the map', async () => {
+  const R = await import('../src/core/rules.js'), Z = await import('../src/core/zones.js'), S = await import('../src/core/save.js'), L = await import('../src/core/layout.js'), { LAND } = await import('../src/core/regions/lands.js'), { PLAY } = await import('../src/core/regions/harbor.js');
+  const boards = { village: { x: -6.2, z: 0.6 }, forest: { x: -33.5, z: 46 }, harbor: PLAY.board }, seen = new Set();
+  for (const region of Object.keys(R.HUNT_KEY)) {
+    const one = R.huntsOf(region), two = R.huntsOf(region, 1), board = boards[region] || LAND[region].board; assert.equal(two.length, one.length); assert.equal(R.SECOND[region].length, one.length, region); assert.equal(R.huntsOf(region, 2), one);
+    one.forEach((a, k) => { const b = two[k], id = region + ' ' + k;
+      for (const f of ['kind', 'type', 'need', 'drop', 'gold', 'exp']) assert.equal(b[f], a[f], id + ' ' + f);
+      for (const lv of ['easy', 'hard']) { const t = b.en[lv]; assert.notEqual(t, a.en[lv], id); assert.ok(!seen.has(t), t); seen.add(t); assert.ok(!/[àáảãạăâđêôơư]/i.test(t)); assert.ok(/[.!?]$/.test(t), t); assert.ok(t.length < (lv === 'easy' ? 210 : 270), `${id} ${lv}: ${t.length}`); }
+      assert.ok(b.en.easy.length < b.en.hard.length, id);
+      if (!b.type) { const words = b.en.easy.toLowerCase(), names = R.MONSTERS[b.kind].name.toLowerCase().split(' '); assert.ok(names.some((w) => words.includes(w.slice(0, -1))), id + ': a plain job names its monster'); assert.equal(b.at, undefined); return; }
+      if (b.type === 'fetch') { assert.notEqual(b.item.en, a.item.en); assert.notEqual(b.item.vi, a.item.vi); for (const t of Object.values(b.en)) assert.ok(t.includes(b.item.en.split(' ').pop().slice(0, -1)), id + ': the thing is in the text'); }
+      // the place words are measured: near = 36 m at most; past = the same way from the board (35 degrees) and farther out; a wind = the ground lies on that side of it
+      const [how, mark] = b.at, l = L.REGIONS[region].LANDMARKS.find((x) => x.id === mark), z = Z.ZONES[region].find((x) => x.kind === b.kind); assert.ok(l, id + ' ' + mark); const [mx, mz] = l.spot || [l.x, l.z], name = { sky: { belltower: 'bell tower' } }[region]?.[mark] || l.en;
+      if (how === 'near') assert.ok(Math.hypot(mx - z.x, mz - z.z) <= 36, id);
+      else if (how === 'past') { const p = Math.atan2(mz - board.z, mx - board.x), g = Math.atan2(z.z - board.z, z.x - board.x), d = Math.abs(Math.atan2(Math.sin(p - g), Math.cos(p - g))); assert.ok(d < 35 / 57.3 && Math.hypot(mx - board.x, mz - board.z) < Math.hypot(z.x - board.x, z.z - board.z), id); }
+      else assert.equal(R.compassOf(z.x - mx, z.z - mz), how, id);
+      const say = how === 'near' ? '(near|close to|not far from)' : how === 'past' ? '(past|beyond)' : how + ' of';
+      for (const t of Object.values(b.en)) { assert.ok(new RegExp(`${say} the (${name}|old gate)`).test(t), `${id}: ${t}`); for (const other of ['fire', 'ice', 'wind', 'thunder'].filter((e) => e !== R.MONSTERS[b.kind].el)) assert.ok(!new RegExp(`\\b${other}\\b`).test(t), `${id}: "${other}" would mislead`); }
+    });
+  }
+  // a hint about magic is true: the element it names beats the monster's (the stone turtles are thunder: ice, never wind)
+  const { elementFactor } = await import('../src/core/skills.js'); let hints = 0;
+  for (const region of Object.keys(R.HUNT_KEY)) for (const round of [0, 1]) for (const q of R.huntsOf(region, round)) for (const t of Object.values(q.en)) {
+    const h = /\b(fire|ice|wind|thunder) (?:works well on|beats|melts|cools) (\w+)/i.exec(t); if (!h) continue; hints += 1;
+    assert.equal(h[2].toLowerCase(), R.MONSTERS[q.kind].el, `${region}: the hint names the element: ${t}`); assert.ok(elementFactor(h[1].toLowerCase(), R.MONSTERS[q.kind].el) > 1, `${region}: ${t}`);
+  }
+  assert.ok(hints >= 6, String(hints));
+  // the round follows from the number of jobs done; a save in the middle of a job goes on
+  const p = S.newProfile('An', 6), h = R.hunt(p, 'desert'), list = R.huntsOf('desert');
+  for (const [i, round] of [[0, 0], [3, 0], [4, 1], [7, 1], [8, 0], [13, 1]]) { h.i = i; assert.equal(R.jobNow(p, 'desert'), R.huntsOf('desert', round)[i % list.length], String(i)); }
+  h.i = 5; h.active = true; h.got = 1; const n = R.killNews(p, 'scorpion', 'desert', () => 0.1); assert.deepEqual(n.found, { en: 'water bottle', vi: 'bình nước', got: 2, need: 3 });
+  assert.equal(R.jobNow(S.newProfile('B', 8), 'village').kind, 'slime');
+  const c = srcOf('game/combat.js'), m = srcOf('main.js'); assert.ok(!c.includes('huntsOf(') && !m.includes('huntsOf('), 'the game always asks for the job of the round (jobNow)');
 });
 test('review bug 26 and 27: a focused window is never left paused; the way back to an earlier map is always open', async () => {
   const W = await import('../src/core/world.js'), S = await import('../src/core/save.js');

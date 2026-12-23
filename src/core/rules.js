@@ -457,7 +457,7 @@ export const LAND_HUNTS = {
     J('ghost', 5, 'Thunder ghosts scare the diggers. Please chase away five!', "Thunder ghosts keep frightening the diggers at night. Could you chase five of them away?"),
     J('moonfox', 5, 'Moon foxes took our maps. Please catch five!', "The moon foxes have run off with our old maps. Would you catch five of them?"),
     J('wraith', 4, 'Hush wraiths whisper near the broken tower. Please stop four!', "Four hush wraiths are whispering near the broken tower, and the books are losing their words. Please stop them!"),
-    J('turtle', 2, 'Two stone turtles sleep on the road. Wake them gently… with your sword!', "Two stone turtles have fallen asleep in the middle of the west road. Could you move them on? Wind works well on them!"),
+    J('turtle', 2, 'Two stone turtles sleep on the road. Wake them gently… with your sword!', "Two stone turtles have fallen asleep in the middle of the west road. Could you move them on? Ice works well on thunder!"),
   ],
   sky: [
     J('skybird', 5, 'Wind birds stole the bell ropes. Please catch five!', "The wind birds have stolen the ropes of the wind bells. Could you catch five of them?"),
@@ -565,7 +565,100 @@ for (const [list, jobs] of [[HUNTS, EARLY_READ.village], [FOREST_HUNTS, EARLY_RE
 }
 // a job that makes the child read pays a quarter more; a fetch job is paid for the monsters it takes on average (need / drop)
 for (const list of Object.values(LAND_HUNTS)) for (const h of list) { const m = MONSTERS[h.kind], n = (h.type === 'fetch' ? h.need / h.drop : h.need) * (h.type ? 2.5 : 1); h.exp = Math.round(m.exp * n * HUNT_PAY); h.gold = Math.round(m.gold * n * 1.6 / 5) * 5 || 5; }
-export const huntsOf = (region) => (LAND_HUNTS[region] || (region === 'forest' ? FOREST_HUNTS : region === 'harbor' ? HARBOR_HUNTS : HUNTS));
+/** (23/12, point 36 of docs/RA_SOAT_MAT_TRE_EM.md) A board that had been worked through began again with the same texts and the same answers.
+ *  Every job has a SECOND text, shown every other time the board goes round: the same monster and the same number (so a job in hand goes on),
+ *  another story, for a fetch job another thing to bring back, and for a reading job other words for the place. `at` says what those words
+ *  claim, [how, landmark id]: 'near' it, 'past' it (seen from the board) or a wind, 'west' of it; tests/unit.test.mjs measures it on the map. */
+const T = (easy, hard) => ({ en: { easy, hard } });
+const TF = (item, vi, at, easy, hard) => ({ item: { en: item, vi }, at, en: { easy, hard } });
+const TS = (at, easy, hard) => ({ at, en: { easy, hard } });
+export const SECOND = {
+  village: [
+    T('The water slimes are back in my garden. Please defeat three!', 'The water slimes are back, and now they are sitting on my cabbages. Could you get rid of three of them?'),
+    T('Watch your feet! Four snap flowers are hungry again. Please stop them.', 'The snap flowers are hungry again, and they have eaten my new shoes. Could you stop four of them before they eat my hat?'),
+    T('The shadow wolves sang all night. Please chase away four!', 'The shadow wolves sang to the moon all night, so nobody could sleep. Could you chase four of them away? Fire works well on ice!'),
+    T('Red slimes are jumping on our picnic. Please stop five!', 'We wanted to have a picnic, but red slimes keep jumping on the blanket. Would you mind stopping five of them?'),
+    TS(['past', 'orchard'], "The farmer's hay is burning! It was a fire monster. It is level 5 and it lives in the east, past the orchard. Find it and break three.", "Somebody set the farmer's hay on fire last night. It was a fire monster of level 5 that lives in the east of the valley, past the orchard. Could you find it and break three of them?"),
+    T('The lava golem is back, east of the orchard. Please be careful!', 'The lava golem has come back to its old place, east of the orchard. Could you stop it again? Please be careful!'),
+  ],
+  forest: [
+    T('Shadow bats are sleeping in our tents. Please chase away three!', 'We opened our tents this morning and found shadow bats asleep inside. Could you chase three of them away?'),
+    T('The bats are having a party over the path. Can you chase away five?', 'The bats were so noisy last night that nobody in the camp could sleep. Could you chase away five of them?'),
+    T('Two giant mushrooms are dancing in the east. The ground is shaking! Please stop them.', 'Two giant mushrooms are dancing in the east of the forest, and the ground shakes at every step. Would you mind stopping them?'),
+    T('The giant mushrooms are growing again. Can you stop four?', 'It rained last night, so the giant mushrooms have grown again. Do you think you can stop four of them?'),
+    TF('blanket', 'tấm chăn', ['near', 'camp'], 'Our campers are cold! Someone took three blankets. The thief is a thunder monster. It is level 12 and it lives in the south, near the camp. Please bring the blankets back.', 'Our campers could not sleep because three blankets had gone. The thieves are thunder monsters of level 12 that live in the south of the forest, not far from the camp. Could you bring the blankets back?'),
+    TS(['near', 'ruins'], 'Who burnt the signs on the path? It was a fire monster. It is level 14 and it lives in the north-west, near the ruins. Find it and stop three.', 'Somebody has burnt the wooden signs on the path, so travellers are getting lost. It is a level 14 fire monster that lives in the north-west of the forest, close to the ruins. Could you find it and stop three of them?'),
+    T('Elder treants are walking on our flowers. Please stop three!', 'The elder treants never look down, and they have walked on all our flowers. Could you stop three of them? Thunder beats wind!'),
+  ],
+  harbor: [
+    T('Beach crabs are hiding in our shoes! Please chase away three.', 'Never leave your shoes on the sand: the beach crabs are hiding in them again. Could you chase three of them away?'),
+    T('Glowing jellyfish are in the west of the harbour. We cannot swim there! Please stop three.', 'Nobody can swim in the west of the harbour, because glowing jellyfish are floating there. Would you mind stopping three of them?'),
+    T('Two little pirates took the flag of our ship! Please stop them.', 'Two little pirates have taken the flag of our ship, and now they are playing with it. Please put a stop to it!'),
+    TF('lunch box', 'hộp cơm trưa', ['past', 'market'], 'Someone took three lunch boxes from our boats! The thief is an ice monster. It is level 5 and it lives in the south, past the fish market. Please bring the boxes back.', 'The sailors are hungry because three lunch boxes have gone from their boats. The thieves are ice monsters of level 5 that live in the south of the harbour, beyond the fish market. Could you bring the boxes back?'),
+    TS(['past', 'lighthouse'], "Something took Captain Mira's hat! It is a wind monster. It is level 8 and it lives in the north, past the lighthouse. Find it and chase away three.", "Something flew down and took Captain Mira's hat right off her head. It is a wind monster of level 8 that lives in the north of the harbour, beyond the lighthouse. Could you find it and chase three away?"),
+    T('Four little pirates want to take our ship. Be brave!', "Four little pirates are planning to take our ship tonight. You'll need to be brave to stop them!"),
+  ],
+  desert: [
+    T('Spark cacti are burning the road signs. Please stop five!', 'The spark cacti have burnt the road signs, so the traders keep getting lost. Could you stop five of them?'),
+    TF('water bottle', 'bình nước', ['west', 'inn'], 'The travellers are thirsty! Someone took three water bottles. The thief is a fire monster. It is level 21 and it lives in the south-west, west of the inn. Please bring the bottles back.', 'The travellers are very thirsty because three water bottles have gone. The thieves are fire monsters of level 21 that live in the south-west of the desert, to the west of the inn. Could you bring the bottles back?'),
+    TS(['near', 'ruins'], 'Something blew our tents away! It is a wind monster. It is level 23 and it lives in the north-west, near the ruins. Find it and stop three.', 'Something blew our tents away while we were having lunch. It is a wind monster of level 23 that lives in the north-west of the desert, close to the ruins. Could you find it and stop three of them?'),
+    T('Two fire dinos are running after our camels. Be careful!', 'Two fire dinos keep running after our camels, and the poor animals are tired. They are strong, so be careful!'),
+  ],
+  mountain: [
+    T('Snow bunnies are digging holes in the path. Please stop five!', 'The snow bunnies have dug so many holes that people keep falling over on the path. Could you chase five of them away?'),
+    TF('warm scarf', 'chiếc khăn ấm', ['near', 'tower'], 'Someone took three warm scarves from the lodge! The thief is an ice monster. It is level 26 and it lives in the south-east, near the watchtower. Please bring the scarves back.', 'Three warm scarves have disappeared from the lodge, and our guests are cold. The thieves are ice monsters of level 26 that live in the south-east of the peaks, not far from the watchtower. Would you bring the scarves back?'),
+    TS(['past', 'tower'], 'Who broke our sledge? It was an ice monster. It is level 28 and it lives in the east, past the watchtower. Find it and stop three.', 'Somebody big and heavy sat on our best sledge and broke it. It was a level 28 ice monster that lives in the east of the peaks, beyond the watchtower. Could you find it and stop three of them?'),
+    T('Two ice golems are throwing ice at the travellers. Be brave!', 'Two ice golems are throwing big blocks of ice at the travellers. You will need to be brave to stop them!'),
+  ],
+  ruins: [
+    T('Thunder ghosts hide our tools every night. Please chase away five!', 'Every morning our tools are in a different place, because the thunder ghosts play with them at night. Could you chase five of them away?'),
+    TF('old key', 'chiếc chìa khoá cũ', ['west', 'gate'], 'Three old keys are missing, so we cannot open the doors! The thief is an ice monster. It is level 31 and it lives in the south-west, west of the old gate. Please find the keys.', 'We cannot open the doors of the library because three old keys are missing. The thieves are ice monsters of level 31 that hide in the south-west of the ruins, to the west of the old gate. Could you find the keys?'),
+    TS(['near', 'tower'], 'Who puts out our lamps at night? It is a wind monster. It is level 32 and it lives in the east, near the fallen tower. Find it and stop three.', 'Somebody puts out our lamps every night, just when we start reading. It is a wind monster of level 32 that lives in the east of the ruins, close to the fallen tower. Could you find it and stop three of them?'),
+    T('Two stone turtles are sitting on our maps. Please move them!', 'Two stone turtles sat down on our maps an hour ago, and they are too heavy to lift. Could you move them? Ice works well on thunder!'),
+  ],
+  sky: [
+    T('Wind birds are singing at midnight. Please catch five!', 'The wind birds have started singing at midnight, so the whole palace is awake. Could you catch five of them?'),
+    TF('kite', 'con diều', ['near', 'belltower'], 'Someone took three kites from the children! The thief is an ice monster. It is level 37 and it lives in the south-east, near the bell tower. Please bring the kites back.', 'The children cannot play because three of their kites have been stolen. The thieves are level 37 ice monsters that float in the south-east of the island, not far from the bell tower. Could you get them back?'),
+    TS(['past', 'lookout'], 'Something burnt our bread at the picnic! It is a fire monster. It is level 39 and it lives in the west, past the lookout. Find it and chase away three.', 'Something ran through our picnic and burnt all the bread. It is a fire monster of level 39 that lives in the west of the island, beyond the lookout. Could you find it and chase three away?'),
+    T('Two storm golems are too loud. The babies cannot sleep! Be brave.', "Two storm golems are making so much noise that the babies cannot sleep. You'll need all your courage to stop them!"),
+  ],
+  fairy: [
+    T('Firefly pixies are hiding the dancing shoes. Please chase away five!', 'The firefly pixies think it is funny to hide our dancing shoes before every show. Could you chase five of them away?'),
+    TF('silver bell', 'chiếc chuông bạc', ['near', 'mill'], 'Three silver bells are gone! A wind monster took them. It is level 46 and it lives in the south-east, near the windmill. Please bring back three bells.', 'We cannot start the music because three silver bells are missing. We believe the level 46 wind monsters in the south-east of the isle, close to the windmill, have them. Would you bring them back?'),
+    TS(['past', 'flower'], 'Something is eating our cakes! It is a wind monster. It is level 48 and it lives in the north-west, past the giant flower. Find it and stop three.', 'Something jumps onto the tables at night and eats all our cakes. It is a level 48 wind monster that lives in the north-west of the isle, beyond the giant flower. Could you find it and stop three of them?'),
+    T('Two thorn treants are standing on the running track. Be brave!', 'Two thorn treants are standing in the middle of the running track, and they do not want to move. You will need to be brave!'),
+  ],
+  volcano: [
+    T('Ash beetles are eating our boots. Please stop five!', 'We left our boots outside, and the ash beetles were eating them all night. Could you stop five of them?'),
+    TF('helmet', 'mũ bảo hộ', ['west', 'forge'], 'We cannot climb! Someone took three helmets. The thief is a fire monster. It is level 51 and it lives in the south-west, west of the forge. Please bring the helmets back.', 'We cannot climb safely because three of our helmets were taken last night. The thieves are fire monsters of level 51 that live in the south-west of the valley, to the west of the forge. Could you bring them back?'),
+    TS(['past', 'forge'], 'Something wakes us every night with its noisy wings! It is a wind monster. It is level 52 and it lives in the west, past the forge. Find it and stop three.', 'While we were sleeping, something with noisy wings was flying round our tents. It is a wind monster of level 52 that lives in the west of the valley, beyond the forge. Could you find it and stop three of them?'),
+    T('Two lava golems are playing football with big rocks. Be careful!', 'Two lava golems were playing football with rocks as big as houses this morning. They are very strong, so be careful!'),
+  ],
+  crystal: [
+    T('Cave bats are sleeping on our washing. Please chase away five!', 'The cave bats like to sleep on our clean washing, so we have to wash it again. Could you chase five of them away?'),
+    TF('silver spoon', 'chiếc thìa bạc', ['east', 'camp'], "Someone took three silver spoons from the kitchen! The thief is an ice monster. It is level 56 and it lives in the south-east, east of the miners' camp. Please bring them back.", "The miners are eating soup with their hands because three silver spoons are missing. The level 56 ice monsters that live in the south-east of the cave, to the east of the miners' camp, have them. Would you bring them back?"),
+    TS(['past', 'tunnel'], 'Something calls our names all night! It is an ice monster. It is level 58 and it lives in the west, past the tunnel. Find it and break three.', 'We say one name, and something calls it back ten times. It is a level 58 ice monster that lives in the west of the cave, beyond the tunnel. Could you find it and break three of them?'),
+    T('Two crystal golems are standing on our railway. Be brave!', "Two crystal golems are standing on the railway, so the miners cannot move their stones. You'll need all your courage!"),
+  ],
+  city: [
+    T('Spark drones are turning the street lights off. Please stop five!', 'The spark drones keep turning the street lights on and off, and nobody can sleep. Could you stop five of them?'),
+    TF('train ticket', 'vé tàu', ['west', 'station'], 'Three train tickets are missing! The thief is a wind machine. It is level 61 and it lives in the south-west, west of the station. Please bring the tickets back.', 'Three passengers cannot travel because somebody has taken their train tickets. The thieves are wind machines of level 61 that race in the south-west of the city, to the west of the station. Could you bring the tickets back?'),
+    TS(['past', 'port'], "Something put everybody's bags in one big pile! It is a fire machine. It is level 62 and it lives in the east, past the spaceport. Find it and stop three.", "The passengers cannot find their bags, because something has put them all in one huge pile. It is a fire machine of level 62 that works in the east of the city, beyond the spaceport. Could you find it and stop three of them?"),
+    T('Two guard bots say no to everybody. Be careful!', 'Two guard bots will not let anybody pass, not even the mayor. They are the strongest robots in the city, so be careful!'),
+  ],
+  dream: [
+    T('Grumpy clouds are raining on the beds. Please chase away five!', 'The grumpy clouds are raining on the beds, so the sleepers are getting wet. Could you chase five of them away?'),
+    TF('story book', 'cuốn truyện', ['south', 'bridge'], 'Someone took three story books from our beds! The thief is an ice monster. It is level 66 and it lives in the south-west, south of the moon bridge. Please bring the books back.', 'The children cannot fall asleep because three story books have disappeared. The thieves are level 66 ice monsters that live in the south-west of the kingdom, to the south of the moon bridge. Could you bring the books back?'),
+    TS(['past', 'garden'], 'Something puts out the night lamps! It is a wind monster. It is level 67 and it lives in the east, past the pillow garden. Find it and stop three.', 'Somebody has been putting out the night lamps, and the children are afraid of the dark. It is a wind monster of level 67 that lives in the east of the kingdom, beyond the pillow garden. Could you find it and stop three of them?'),
+    T('Two nightmare golems are too noisy. Nobody can sleep! Be brave.', 'Two nightmare golems are walking up and down outside the castle, and nobody can sleep. You need to be brave to stop them!'),
+  ],
+};
+const firstHunts = (region) => (LAND_HUNTS[region] || (region === 'forest' ? FOREST_HUNTS : region === 'harbor' ? HARBOR_HUNTS : HUNTS));
+const SECOND_HUNTS = Object.fromEntries(Object.entries(SECOND).map(([region, list]) => [region, firstHunts(region).map((q, k) => ({ ...q, ...list[k] }))]));
+/** The jobs of a board, in order. `round`: how many times the board has been worked through already (0, 1, 2…); every odd one shows the second texts. */
+export const huntsOf = (region, round = 0) => (round % 2 === 1 && SECOND_HUNTS[region]) || firstHunts(region);
+/** The job a board offers (or that is in hand) now: the place in the list and the round both follow from how many jobs were done there. */
+export function jobNow(profile, region = 'village') { const h = hunt(profile, region), n = firstHunts(region).length; return huntsOf(region, Math.floor(h.i / n))[h.i % n]; }
 export const huntLine = (h, grade) => h.en[grade >= 8 ? 'hard' : 'easy'];
 /** The hunt in progress for a board: profile.hunt (village), profile.hunt2 (forest) or profile.hunt3 (harbor). */
 export const HUNT_KEY = { village: 'hunt', forest: 'hunt2', harbor: 'hunt3', desert: 'hunt4', mountain: 'hunt5', ruins: 'hunt6', sky: 'hunt7', fairy: 'hunt8', volcano: 'hunt9', crystal: 'hunt10', city: 'hunt11', dream: 'hunt12' };
@@ -596,7 +689,7 @@ export function spotQuestion(region, q, rnd = Math.random) {
 export function killNews(profile, kind, region = null, rnd = Math.random) {
   const out = { done: false, found: null, seen: null, wrong: false };
   for (const r of Object.keys(HUNT_KEY)) {
-    const h = hunt(profile, r), list = huntsOf(r), q = list[h.i % list.length];
+    const h = hunt(profile, r), q = jobNow(profile, r);
     if (!h.active || h.got >= q.need) continue;
     if (q.kind !== kind) { if (q.type && r === region) { h.miss = (h.miss || 0) + 1; if (h.miss % 4 === 0) out.wrong = true; } continue; }
     if (q.type === 'fetch') {

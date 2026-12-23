@@ -80,12 +80,14 @@ import { Chests, CHEST_SPOTS, FOREST_CHESTS, HARBOR_CHESTS } from './game/chests
 import { armorMesh, charmMesh, GEAR_FILE } from './game/gear.js';
 import { Walkers } from './game/walkers.js';
 import { ShopWindow } from './ui/shop.js';
-import { ITEMS, bag, wear, buy, eat, shopList, map2Ready, map3Ready, playerAtk, useQuick, MONSTERS, hunt, huntsOf } from './core/rules.js';
+import { ITEMS, bag, wear, buy, eat, shopList, map2Ready, map3Ready, playerAtk, useQuick, MONSTERS, hunt, jobNow, LAND_BOSSES } from './core/rules.js';
 import * as HomePlay from './core/homeplay.js';
 import * as Guests from './core/guests.js';
 import * as Buddies from './core/buddies.js';
 import * as Letters from './core/letters.js';
 import * as Residents from './core/residents.js';
+import * as Own from './core/landquests.js';
+import { OwnProps } from './world/ownprops.js';
 import * as Readings from './core/readings.js';
 import * as LandGames from './core/landgames.js';
 import { bazaarGame, slideGame, mineGame, runeGame, balloonGame, robotGame, rescueGame, dreamGame, shroomGame, fairyGame } from './ui/landgames.js';
@@ -121,6 +123,7 @@ import { cullCheck, cullShadows } from './render/cull.js';
 import { Minimap } from './ui/minimap.js';
 import { initTouch, touchWanted } from './ui/touch.js';
 import { sfx, setSound, soundOn, unlock, setMusic, musicOn, playMusic } from './audio.js';
+import * as Kind from './core/kindwords.js';
 import { voiceOn, voiceWanted, setVoice, speak, speakThen, paceOf, nextPace, noEnglishVoice, VOICE_STEPS } from './ui/speech.js';
 import { ReadAloud, disable as voiceDisable } from './ui/voice.js';
 import { relaxArms, thicken, isPerson } from './game/relax.js';
@@ -345,7 +348,35 @@ const NOTES_VI = {      // (23/12, turn 149) the first day is the hardest to rea
 /** (26/11) The next land (after the desert) the hero has just earned and has not been told about yet. */
 function pendingLand() { if (!profile || profile.admin) return null; for (const l of LAND_IDS) if (l !== 'desert' && !profile.flags['open_' + l] && WORLD.canGo(profile, LAND[l].from, l).ok) return l; return null; }
 /** (26/11) The goal card after the opening story: the current main quest in English with the Vietnamese "where / what" under it. */
-function questNote() { const { q: mq, wait } = Q.goalNow(profile, Review.today()); return mq ? { en: `Quest: ${mq.en}  (N)`, vi: (wait ? `Hôm nay con học xong rồi, mai học tiếp nhé (${wait}/3 buổi). Bây giờ: ` : '') + mq.vi } : null; }
+function questNote() {
+  const mine = isLand(L.NAME) ? Own.card(profile, L.NAME, profile.grade) : null; if (mine) return mine;      // (23/12) the land's own story runs: its clue in English, what kind of thing to do in Vietnamese
+  const { q: mq, wait } = Q.goalNow(profile, Review.today()); if (!mq) return null; const own = /^(.+)_own$/.exec(mq.id), away = own && own[1] !== L.NAME ? `Về ${LAND[own[1]].vi}. ` : '';
+  return { en: `Quest: ${mq.en}  (N)`, vi: (wait ? `Hôm nay con học xong rồi, mai học tiếp nhé (${wait}/3 buổi). Bây giờ: ` : '') + away + (mq.now ? mq.now(profile) : mq.vi) };
+}
+/** (23/12, point 37) The own story of a land (core/landquests.js): is it the quest of the goal card, what does E do for it here, what stands in the world.
+ *  The giver's notebook and message come before the story, unless the story is the current quest. */
+const ownIsGoal = () => { const q = Q.goalNow(profile, Review.today()).q; return !!q && q.id === L.NAME + '_own'; };
+const ownFirst = () => { const q = Own.OWN[L.NAME]; return !!q && (ownIsGoal() || !['note', 'carry', 'deliver'].includes(Residents.stateOf(profile, q.giver))); };
+let ownProps = null;
+function syncOwn() { if (!ownProps) ownProps = new OwnProps(scene); const R0 = L.REGIONS[L.NAME]; ownProps.sync(L.NAME, isLand(L.NAME) ? Own.props(profile, L.NAME) : [], (x, z) => (R0.camFloor || R0.groundHeight)(x, z)); }
+function ownTarget() {
+  const land = L.NAME, kinds = ['do', 'help', 'keep'];
+  const at = Own.targets(profile, land, ownFirst()).map((o) => { const f = o.who && friends.find((x) => x.region === land && (x.resident === o.id || x.role === o.id)), x = f && o.id !== 'merchant' ? f.npc.x : o.at[0], z = f && o.id !== 'merchant' ? f.npc.z : o.at[1]; return { o, d: Math.hypot(x - player.pos.x, z - player.pos.z) }; }).filter((e) => e.d < e.o.r).sort((a, b) => kinds.indexOf(a.o.kind) - kinds.indexOf(b.o.kind) || a.d - b.d)[0];
+  return at ? { text: at.o.text, kind: at.o.kind, run: () => playOwn(land, at.o.id) } : null;
+}
+function playOwn(land, id) {
+  player.emote('Interact');
+  Own.play(profile, land, id, {
+    grade: profile.grade, ui, sound: (n) => sfx(n), toast: (t) => ui.toast(t), answer: (ok) => Save.recordSkill(profile, 'reading', ok, 0), changed: () => { const was = holdAnnounce; holdAnnounce = true; save(); refresh(); holdAnnounce = was; },      // no announcement may open now: the story's own lines come next
+    other: (who) => { if (who === 'keeper') { const h = teacherHas(land); if (h.lesson || h.letter || h.passage) keeperTalk(land); } else if (who === 'merchant') landShop(land); else if (['note', 'carry', 'deliver'].includes(Residents.stateOf(profile, who))) residentTalk(who); },
+    end: () => {      // one message only: quietNews() must not tell of the same quest again, and a child who had her pay already (the guard was beaten first) is not promised another
+      const id = land + '_own', pay = Q.mainToClaim(profile).some((q) => q.id === id); if (profile.toldMain) profile.toldMain[id] = 1;
+      sfx('fanfare'); player.emote('Celebrate'); save(); refresh(); ui.toast('✔ Xong chuyện riêng của vùng này!' + (pay ? ' Mở sổ nhiệm vụ (N) để nhận thưởng.' : ''));
+    },
+  });
+}
+/** (23/12, point 40) The keepers of the twelve lands and Hugh, once, when nothing is left to do; again from the Journey tab. */
+function closingTalk() { ui.dialogue(Own.CLOSING.map((l) => ({ ...l })), () => { profile.flags.closing = true; save(); refresh(); sfx('fanfare'); player.emote('Celebrate'); }); }      // the flag only at the end: a talk that something cuts short comes again
 let shownLevel = 0, holdAnnounce = false;
 function refresh() {
   if (!profile) return;
@@ -364,6 +395,7 @@ function refresh() {
     profile.flags['open_' + nl] = true; save(); sfx('fanfare'); const m = WORLD.mapById(nl);
     ui.dialogue([{ who: 'Pip', en: `A new land is open: the ${m.en}!`, vi: `Đã mở ${m.vi} (cấp ${Math.max(m.lv[0], WORLD.mapById(LAND[nl].from).lv[1])}–${m.lv[1]}, Unit ${m.no}): đi theo đường tới cổng có biển ${m.vi.split(' · ').pop()} ở rìa bản đồ.` }, { who: '🧭 Word Keeper badge', en: 'Rank up!', vi: 'Lên một hạng Người Giữ Chữ: mạnh hơn (+4 công, +30 máu).' }]);
   } }
+  syncOwn();
   trophyNews();      // (27/11) a beaten guard's trophy goes to the home
   buddyNews();      // (27/11, turn 66) a friend's job is done
   const learned = Review.learned(profile.words); if (journal) journal.sync(); if (toolbar) toolbar.sync(profile);
@@ -445,16 +477,18 @@ function huntGoal() {
 function pickGoal(markers) {
   if (Save.gateWaiting(profile) && isLand(L.NAME)) { const ow = friends.find((f) => f.region === L.NAME && f.role === 'owl'); if (ow) return { x: ow.npc.x, z: ow.npc.z, text: 'Cú Mèo' }; }
   if (Save.gateWaiting(profile)) return L.NAME === 'village' ? { x: OWL.x, z: OWL.z, text: 'Cú Mèo' } : (() => { const g = [...WORLD.gatesOf(L.NAME)].sort((a, b) => WORLD.mapNo(a.to) - WORLD.mapNo(b.to))[0] || L.EXITS[0]; return { x: g.x, z: g.z, text: 'Về làng gặp Cú Mèo' }; })();      // the owl lives in the village
-  const story = markers.find((m) => !m.host && !m.color && ['!', '?', '✉', '★'].includes(m.text));
+  const reading = isLand(L.NAME) && Own.searching(profile, L.NAME);      // (23/12) she searches by reading and the goal card shows her clue: no "!" of somebody else and no hunt may pull her away
+  const story = !reading && markers.find((m) => !m.host && !m.color && ['!', '?', '✉', '★'].includes(m.text));
   if (story) return { x: story.x, z: story.z, text: story.text === '✉' ? 'Bức thư' : 'Nhiệm vụ' };
-  const job = wild ? wild.guide(player.pos) : null; if (job) return job;
+  const job = wild && !reading ? wild.guide(player.pos) : null; if (job) return job;
   return noHuntArrow() ? null : huntGoal();
 }
 /** (23/12, turn 149) The child has to read, to serve or to search now: an arrow to a monster ground would lead her away from it (law (ad)). */
 function noHuntArrow() {
   if (L.NAME === 'village' && (story.step !== 'done' || story.market)) return true;
   if (L.NAME === 'forest' && quest.step === 'seek') return true;
-  if (!wild || !wild.on(L.NAME, profile)) return false; const w = hunt(profile, L.NAME), list = huntsOf(L.NAME), q = list[w.i % list.length];
+  if (isLand(L.NAME) && Own.searching(profile, L.NAME)) return true;
+  if (!wild || !wild.on(L.NAME, profile)) return false; const w = hunt(profile, L.NAME), q = jobNow(profile, L.NAME);
   return !!w.active && !!q.type && w.got < q.need;
 }
 function guideArrow(dt) {
@@ -587,7 +621,7 @@ async function enterRegionNow(name, at, view = null) {
   const unit0 = profile ? Save.unitOf(profile) : 0; L.setRegion(name); if (profile) profile.region = name;
   dayNight.lift = L.REGIONS[name].lift || null;      // (16/12, Gói 3 D1) the cave's lifted light (game/daynight.js)
   dayNight.force = L.REGIONS[name].hour ?? null;      // (26/11, turn 63) some lands have their own hour: the cave is always night, the volcano always late afternoon, the dream kingdom always dusk
-  for (const m of digMeshes.splice(0)) m.removeFromParent(); digMixers.length = 0; if (spells) spells.clear();
+  for (const m of digMeshes.splice(0)) m.removeFromParent(); digMixers.length = 0; if (spells) spells.clear(); if (ownProps) ownProps.clear();
   if (name === 'harbor' && profile) profile.flags.harbor_seen = true;      // main quest: sail to Sunny Harbour
   if (world) world.dispose();
   jarKey = '';
@@ -596,7 +630,7 @@ async function enterRegionNow(name, at, view = null) {
   scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { if (m && typeof m === "object") m.needsUpdate = true; }); });
   // (01/12) the portal arches carry a point light each: they must stand BEFORE the shaders are compiled, or every lit material is
   // compiled a second time at the first frame (the number of lights is part of the program)
-  placeHomeDoor(name); buildPortals();
+  placeHomeDoor(name); buildPortals(); if (profile) syncOwn();
   minimap.rebuild(); placeActors(); if (walkers) walkers.setRegion(name); if (mini) mini.setRegion(name); if (wild) { if (name === 'harbor') await wild.addHarbor(seaModel); if (isLand(name)) await wild.addLand(name, landModel); wild.setRegion(name); } if (chests) chests.setRegion(name); if (spots) spots.setRegion(name); if (homes) homes.setRegion(name); if (forestStall) forestStall.visible = name === 'forest'; showOuter(name);
   // no hitch when new things come into view: every shader of the scene is compiled now, for the target the scene is really drawn into
   // (01/12: it compiled for the screen, which is another program when the post effect is on), the spells' shaders included;
@@ -685,6 +719,17 @@ function learning(p, units) {
 /** (26/11) Maps 4-7. The keeper of a land tells what the Dark Wind took (grades 6-7 get the short lines, 8-9 the long ones), and
  *  once a day gives a WORD LESSON: five words of the land's unit shown and read, then asked back (meaning, word, listening).
  *  Every right answer pays a little EXP; three lessons finish the land's lesson quest. */
+/** (23/12, point 38) Lord Hush is Hugh, a boy who was laughed at. At each of his three shields he says something sad; the child gives him the KIND
+ *  one of three correct English sentences (core/kindwords.js). A cruel one hurts him: he closes up again, and nobody laughs at anybody. */
+const kindUsed = { easy: new Set(), hard: new Set() }; let kindN = 0;
+function kindShield(who, done) {
+  const q = Kind.kindQuestion(profile.grade, kindUsed[profile.grade >= 8 ? 'hard' : 'easy']);
+  ui.choose({ who: '🌑 ' + who, en: q.sad, vi: `"${q.sadVi}" Chọn câu TỬ TẾ nhất để nói với ông ấy.` }, q.options, (i) => {
+    const ok = i === q.a; Save.recordSkill(profile, 'reading', ok, 0); save(); done(ok);
+    if (ok) { const m = Kind.MOVED[kindN % Kind.MOVED.length]; kindN += 1; ui.dialogue([{ who: 'Ngọc', en: q.right, vi: q.vi }, { who: '🌑 ' + who, en: m.en, vi: m.vi }]); }
+    else { const h = Kind.HURT[Math.floor(Math.random() * Kind.HURT.length)]; ui.dialogue([{ who: '🌑 ' + who, en: h.en, vi: `${h.vi} Câu tử tế là: "${q.right}" (${q.vi}) Bấm E để nói lại với ông ấy nhé.` }]); }
+  });
+}
 let quizN = 0;      // counts the boss shields asked in this session (see `quiz` in the combat api)
 const lessonPays = () => (Save.atCap(profile) ? '. Con đang ở cấp cao nhất của vùng nên bài này không cộng EXP, nhưng từ vẫn được ghi nhớ.' : ', mỗi câu đúng được EXP.');
 const lessonReady = (land) => !(profile.lessonDay && profile.lessonDay[land] === Review.today());
@@ -765,6 +810,7 @@ function residentTalk(id) {
     return;
   }
   if (st === 'wait') { ui.dialogue([{ who, en: r.hello.en, vi: r.hello.vi }, { who, en: r.wait.en, vi: r.wait.vi }]); return; }
+  const news = Own.greeting(profile, r.land, id, profile.grade); if (news) { ui.dialogue([{ who, ...news }]); return; }      // (23/12) after the land's own story they talk about it
   ui.dialogue([{ who, en: r.hello.en, vi: r.hello.vi }, { who, en: r.thanks ? 'Thank you again for the message!' : 'Thank you for reading my notebook!', vi: 'Cảm ơn con đã giúp.' }]);
 }
 /** (16/12, Gói 4 A1) The READING PASSAGE of a land (core/readings.js): the title, six to eight lines (no Vietnamese under them: H explains
@@ -992,6 +1038,7 @@ function quietNews() {
   const done = Q.mainToClaim(profile), told = profile.toldMain, day = Review.today();
   if (!told) { profile.toldMain = Object.fromEntries(done.map((q) => [q.id, 1])); save(); if (done.length) { ui.toast(`🎁 Con có ${done.length} phần thưởng chưa nhận. Bấm N để mở sổ nhiệm vụ nhé!`); sfx('fanfare'); return; } }
   else { const q = done.find((x) => !told[x.id]); if (q) { told[q.id] = 1; save(); ui.toast(`🎁 Con làm xong nhiệm vụ "${q.en}" rồi! Bấm N để nhận thưởng.`); sfx('fanfare'); return; } }
+  if (!switching && Own.closingWaits(profile, () => !Q.mainCurrent(profile))) { sfx('fanfare'); closingTalk(); return; }      // (23/12, point 40) here and not in refresh(): the last quest ends in an exam talk or in the open quest book, and the thanks must not come over (or under) either
   const keys = profile.keysTold;      // only a child who met the short first lesson of keys has it
   if (keys && !keys.fight && wild && wild.on(L.NAME, profile) && wild.mobs.some((m) => !m.dead && m.region === L.NAME && Math.hypot(m.x - player.pos.x, m.z - player.pos.z) < 22)) { keys.fight = 1; save(); ui.dialogue([{ who: 'Pip', en: 'Look, monsters! Do you want to fight? Here is how.', vi: 'Có quái phía trước! Con muốn đánh thì làm thế này nhé.' }, KEY_PAGES.fight]); return; }
   if (keys && !keys.bag && (bag(profile).owned.length || bag(profile).food)) { keys.bag = 1; save(); ui.dialogue([KEY_PAGES.bag]); return; }
@@ -1335,7 +1382,8 @@ function buddyTalk(b) {
   if (st.status === 'ready') {
     const out = Buddies.turnIn(profile, b.id), { e, gold } = learnPay(LEARN.gate, out.gold); if (b.id === 'mai') profile.stats.hp = Math.min(Save.maxHp(profile), (profile.stats.hp ?? 0) + Buddies.MAI_HP);
     save(); refresh(); sfx('fanfare'); track('shopquest');
-    const pages = b.id === 'kit' ? [{ who, en: 'Ha! Not bad at all. Give me your weapon… there. It hits a little harder now.', vi: `Xong việc của Kit: +${gold} vàng${e ? `, +${e} EXP` : ''}, vũ khí mạnh hơn mãi mãi (+${Buddies.KIT_ATK} công). Đã giúp Kit ${r.kit}/12 việc.` }]
+    const own = Saga.LANDS[out.quest.map - 1], said = b.id === 'kit' ? Buddies.kitThanks(out.quest.map, !!(own && profile.flags[own.piece])) : null;      // (23/12, point 39) Kit keeps what he promised in the job
+    const pages = b.id === 'kit' ? [{ who, en: said.en[0] }, { who, en: said.en[1], vi: said.vi }, { who, en: 'Now give me your weapon… there. It hits a little harder now.', vi: `Xong việc của Kit: +${gold} vàng${e ? `, +${e} EXP` : ''}, vũ khí mạnh hơn mãi mãi (+${Buddies.KIT_ATK} công). Đã giúp Kit ${r.kit}/12 việc.` }]
       : [{ who, en: 'Thank you! Take this lucky charm. And here is a page of my diary.', vi: `Xong việc của Mai: +${gold} vàng${e ? `, +${e} EXP` : ''}, bùa may (+${Buddies.MAI_HP} máu mãi mãi). Đã giúp Mai ${r.mai}/12 việc.` }, { who: `📖 Mai's diary ${r.mai}/12`, en: out.page, vi: Buddies.MAI_PAGES_VI[r.mai - 1] || 'Một trang nhật ký của Mai.' }];
     ui.dialogue(pages, () => { const nx = Buddies.state(profile, b.id); if (nx.status === 'later') ui.toast(`${who} sẽ có việc mới khi con tới vùng tiếp theo.`); });
     return;
@@ -2071,6 +2119,11 @@ function spyStep(dt) {
   spy.at.lerp(AIM.set(a[0], a[1], a[2]), cut ? 1 : k); spy.ring.style.opacity = a[4] ? '1' : '0'; camera.lookAt(spy.at); camera.fov += (a[3] - camera.fov) * (cut ? 1 : k); camera.updateProjectionMatrix();
 }
 const AIM = new THREE.Vector3();
+/** The stall of a land's merchant. */
+function landShop(land) {
+  const d = LAND[land], m = friends.find((f) => f.region === land && f.role === 'merchant');
+  ui.dialogue((m ? m.lines : []).map((en) => ({ who: m.who, en })), () => { enterRoom('forest'); shopWin.show(`${m ? m.who : 'Merchant'}'s Shop`, [land, 'healer', 'rose'], { [land]: { name: m ? m.who : 'Merchant', icon: '🧳', title: `🧳 ${m ? m.who : 'Merchant'}'s goods`, sub: `Gear and souvenirs of this land · vũ khí, giáp và quà lưu niệm của ${d.vi}`, talk: m ? m.lines : [] } }); });
+}
 function interactTarget() {
   if (mini && mini.active && mini.active.deep) return mini.interact(player.pos);
   for (const b of buddies) if (!b.follow && b.mode === 'come' && b.npc.root.visible && near(b.npc.x, b.npc.z, 2.6)) return { text: `E · ${b.who} muốn nói chuyện với con`, run: () => buddyTalk(b) };      // (27/11) only a friend who has walked up to the hero comes first; one who just stands near no longer takes E from the owl, a shop or a chest
@@ -2100,13 +2153,14 @@ function interactTarget() {
     return friendTarget();
   }
   if (isLand(L.NAME)) {
-    const d = LAND[L.NAME];
+    const d = LAND[L.NAME], own = ownTarget(); if (own && own.kind !== 'keep') return own;      // (23/12) the land's own story
     for (const f of friends) if (f.region === L.NAME && near(f.npc.x, f.npc.z, 2.8)) {
       if (f.role === 'keeper') return { text: `E · Nói chuyện với ${f.who}`, run: () => keeperTalk(L.NAME) };
       if (f.role === 'owl') return { text: 'E · Cú Mèo: ôn tập và bài thi', run: () => owlReview() };
       if (f.resident) { const st = Residents.stateOf(profile, f.resident); return { text: `E · Nói chuyện với ${f.who}${st === 'note' ? ' (nhờ con đọc sổ tay)' : st === 'deliver' ? ' (đưa lời nhắn)' : ''}`, run: () => residentTalk(f.resident) }; }
     }
-    if (near(d.shopAt[0], d.shopAt[1], 2.6)) { const m = friends.find((f) => f.region === L.NAME && f.role === 'merchant'); return { text: `E · Cửa hàng của ${m ? m.who : 'thương nhân'} (vũ khí, giáp, thuốc)`, run: () => ui.dialogue((m ? m.lines : []).map((en) => ({ who: m.who, en })), () => { enterRoom('forest'); shopWin.show(`${m ? m.who : 'Merchant'}'s Shop`, [L.NAME, 'healer', 'rose'], { [L.NAME]: { name: m ? m.who : 'Merchant', icon: '🧳', title: `🧳 ${m ? m.who : 'Merchant'}'s goods`, sub: `Gear and souvenirs of this land · vũ khí, giáp và quà lưu niệm của ${d.vi}`, talk: m ? m.lines : [] } }); }) }; }
+    if (near(d.shopAt[0], d.shopAt[1], 2.6)) { const m = friends.find((f) => f.region === L.NAME && f.role === 'merchant'); return { text: `E · Cửa hàng của ${m ? m.who : 'thương nhân'} (vũ khí, giáp, thuốc)`, run: () => landShop(L.NAME) }; }
+    if (own && own.kind === 'keep') return own;
     for (const f of [mini, wild, chests, spots]) { const c = f && f.interact(p); if (c) return c; }      // (27/11, turn 68) mini was missing: the game masters of maps 4-12 could not be spoken to
     return friendTarget();
   }
@@ -2295,7 +2349,7 @@ async function boot() {
   // inside the home, closing it used to throw the child out of the house and lose the guest's visit
   journal = new Journal({ profile: () => profile, today: () => Review.today(), onClose: () => { if (room && (room.kind === 'hall' || room.kind === 'herb')) leaveRoom(); },
     store: () => store, claimShip: () => { const r = Family.claim(store, profile); if (r) { sfx('fanfare'); save(); refresh(); ui.toast(`⚓ Thưởng tàu gia đình: +${r.gold} vàng`); } },
-    claimMain: (id) => claimReward(Q.claimMain(profile, id), 'Nhiệm vụ chính', true), claimDaily: (id) => claimReward(Q.claimDaily(profile, Review.today(), id), 'Nhiệm vụ ngày') });
+    claimMain: (id) => claimReward(Q.claimMain(profile, id), 'Nhiệm vụ chính', true), claimDaily: (id) => claimReward(Q.claimDaily(profile, Review.today(), id), 'Nhiệm vụ ngày'), closing: () => closingTalk() });
   Save.hooks.skill = (p, ok) => { if (ok && p === profile) track('right'); };
   dexPanel = new DexPanel({ profile: () => profile, onClose: () => {} });
   wardPanel = new WardrobePanel({ profile: () => profile, changed: () => { applyLook(); save(); refresh(); }, mirror: () => creator.show('mirror').then(() => { save(); refresh(); }) });
@@ -2359,8 +2413,9 @@ async function boot() {
       teach([card], () => arcade.start(g));
     } });
   floaters = new Floaters(scene);
-  wild = new Wild({ scene, player, ui, sfx, profile: () => profile, save, gainItems, owns: (c) => WR.wardrobe(profile).owned.includes(WR.itemId(c.kind, c.color)), onChange: refresh, floater: (x, z, t, c, k) => floaters.add(x, z, t, c, k), hitStop: fxStop, fx: () => spells, wave: (at, k) => post.wave(at, k), goldMul: petGoldMul, onKill: (m) => { track('kill'); if (m && m.region === 'harbor') track('sea_kill'); if (m && m.region === 'harbor') seaFound(m.kind); }, onJob: (region) => { if (region === 'harbor') track('sea_job'); },
+  wild = new Wild({ scene, player, ui, sfx, profile: () => profile, save, gainItems, owns: (c) => WR.wardrobe(profile).owned.includes(WR.itemId(c.kind, c.color)), onChange: refresh, floater: (x, z, t, c, k) => floaters.add(x, z, t, c, k), hitStop: fxStop, fx: () => spells, wave: (at, k) => post.wave(at, k), say: (t) => speak(t), goldMul: petGoldMul, onKill: (m) => { track('kill'); if (m && m.region === 'harbor') track('sea_kill'); if (m && m.region === 'harbor') seaFound(m.kind); }, onJob: (region) => { if (region === 'harbor') track('sea_job'); },
     quiz: (bossName, done) => {       // word shield: pick the English word for the Vietnamese meaning (unit vocabulary, due words first)
+      if (bossName === LAND_BOSSES.dream.name) { kindShield(bossName, done); return; }      // (23/12, point 38) Lord Hush asks for no magic word
       // (26/11, turn 63) maps 4-12: every second shield of a land's guard is a GRAMMAR shield, a sentence of the land's unit to complete
       // (the guard holds the kind of words the land lost); units without grammar keep word shields only
       quizN += 1; const gi = isLand(L.NAME) && quizN % 2 === 0 ? grammarFor(profile.grade, Save.unitOf(profile), 1)[0] : null;
@@ -2536,6 +2591,7 @@ function frame() {
       const kp = friends.find((f) => f.region === L.NAME && f.role === 'keeper'), ow = friends.find((f) => f.region === L.NAME && f.role === 'owl');
       if (kp) { if (!profile.flags['met_' + L.NAME]) markers.push({ x: kp.npc.x, z: kp.npc.z, text: '!' }); else markers.push(...teacherMark(kp.npc, L.NAME)); }
       if (ow && Save.gateWaiting(profile)) markers.push({ x: ow.npc.x, z: ow.npc.z, text: '🦉' });
+      markers.push(...Own.marks(profile, L.NAME, ownIsGoal(), player.pos.x, player.pos.z, ownFirst()));      // (23/12, point 37)
       for (const rid of Residents.waiting(profile, L.NAME)) { const rf = friends.find((f) => f.resident === rid); if (rf) markers.push({ x: rf.npc.x, z: rf.npc.z, text: '!' }); }      // (14/12, Gói 3 B1) a notebook to read, a message to deliver
       markers.push(...mini.markers(), ...wild.markers(), ...chests.markers(), ...spots.markers()); if (peers) markers.push(...peers.markers());      // (23/12) mini: the ♪ of the game hosts was missing on maps 4-12
       for (const b of buddies) if (b.npc.x < 1e5) { const st = Buddies.state(profile, b.id).status; if (st === 'offer' || !Buddies.record(profile).met[b.id]) markers.push({ x: b.npc.x, z: b.npc.z, text: '!' }); else if (st === 'ready') markers.push({ x: b.npc.x, z: b.npc.z, text: '?' }); }      // (27/11, turn 66)

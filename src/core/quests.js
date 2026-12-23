@@ -4,6 +4,7 @@
 // counters fed by game events (track); each pays when claimed, all three pay a bonus.
 import { dexCount } from './sea.js';
 import { expNeed, questExp, DAILY_SHARE } from './progress.js';
+import { OWN, finished as ownFinished, nowVi as ownNow } from './landquests.js';
 
 const VILLAGE_ORDER = ['arrive', 'letter_find', 'letter_return', 'jars', 'jars_play', 'tom_bridge', 'bridge', 'gather', 'plan', 'open', 'done'];
 const past = (p, step) => VILLAGE_ORDER.indexOf((p.quests && p.quests.village && p.quests.village.step) || 'arrive') > VILLAGE_ORDER.indexOf(step);
@@ -44,11 +45,13 @@ export const MAIN = [
     ['crystal', 'Crystal Cave', 'Hang tinh thể', 'Opal', 'hunt10', 'boss11', 'Crystal Dragon', 'Rồng Pha Lê ở Hốc Rồng', 60, 'Map 11'], ['city', 'Future City', 'Thành phố tương lai', 'Nova', 'hunt11', 'boss12', 'Iron Warden', 'Người Máy Canh Gác ở Trung tâm điều khiển', 65, 'Map 12'],
     ['dream', 'Dream Kingdom', 'Vương quốc mộng mơ', 'Luma', 'hunt12', 'boss13', 'Lord Hush', 'Chúa tể Im Lặng trước Lâu đài Ngôi Sao', 70, '']]
     .flatMap(([land, en, vi, keeper, hk, flag, boss, bossVi, top, unlock]) => [
-      { id: `${land}_meet`, en: `Travel to the ${en}`, vi: `Đi theo đường qua cổng ở rìa bản đồ tới ${vi} và nói chuyện với ${keeper} ở thị trấn.`, done: (p) => !!(p.flags && p.flags['met_' + land]), gold: 150, exp: 300, share: 0.2 },
-      { id: `${land}_hunt`, en: `${en} hunter`, vi: `Hoàn thành 2 việc ở bảng săn quái của ${vi}.`, done: (p) => !!(p[hk] && p[hk].done >= 2), gold: 200, exp: 400, share: 0.35 },
+      { id: `${land}_meet`, en: `Travel to the ${en}`, vi: `Đi theo đường qua cổng ở rìa bản đồ tới ${vi} và nói chuyện với ${keeper} ở thị trấn.`, done: (p) => !!(p.flags && p.flags['met_' + land]), gold: 100, exp: 300, share: 0.15 },
+      { id: `${land}_hunt`, en: `${en} hunter`, vi: `Hoàn thành 2 việc ở bảng săn quái của ${vi}.`, done: (p) => !!(p[hk] && p[hk].done >= 2), gold: 150, exp: 300, share: 0.25 },
       // (01/12, review step 4.3) the land's reading job (core/letters.js); a child who already beat the land's guard is not sent back for it
-      { id: `${land}_read`, en: `A letter for ${keeper}`, vi: `Nói chuyện với ${keeper}, chọn "Read the letter": đọc lá thư tiếng Anh rồi trả lời đúng cả 3 câu hỏi về nó (chưa hiểu từ nào thì bấm H).`, done: (p) => !!((p.letters && p.letters[land]) || p.flags[flag]), gold: 200, exp: 400, share: 0.35 },
-      { id: `${land}_lesson`, en: `${keeper}'s lessons`, vi: `Học 3 buổi với ${keeper} (mỗi ngày một buổi: 5 từ và 1 trang ngữ pháp của Unit).`, done: (p) => !!(p.lessons && p.lessons[land] >= 3), gold: 200, exp: 400, share: 0.45 },
+      { id: `${land}_read`, en: `A letter for ${keeper}`, vi: `Nói chuyện với ${keeper}, chọn "Read the letter": đọc lá thư tiếng Anh rồi trả lời đúng cả 3 câu hỏi về nó (chưa hiểu từ nào thì bấm H).`, done: (p) => !!((p.letters && p.letters[land]) || p.flags[flag]), gold: 150, exp: 300, share: 0.25 },
+      // (23/12, point 37 of docs/RA_SOAT_MAT_TRE_EM.md) the land's own story (core/landquests.js); its share comes out of the other four, so a land still pays 1.35 bars. `now`: the step she is at
+      { id: `${land}_own`, en: OWN[land].en, vi: OWN[land].vi, now: (p) => ownNow(p, land), done: (p) => ownFinished(p, land) || !!(p.flags && p.flags[flag]), gold: 200, exp: 300, share: 0.35 },
+      { id: `${land}_lesson`, en: `${keeper}'s lessons`, vi: `Học 3 buổi với ${keeper} (mỗi ngày một buổi: 5 từ và 1 trang ngữ pháp của Unit).`, done: (p) => !!(p.lessons && p.lessons[land] >= 3), gold: 150, exp: 300, share: 0.35 },
       { id: `${land}_boss`, en: `Compass piece: ${boss === 'Lord Hush' ? '' : 'the '}${boss}`, vi: `Đạt cấp ${top - 1} và đánh bại ${bossVi} để lấy mảnh La Bàn của ${vi}.`, done: (p) => !!p.flags[flag], gold: 400, exp: 0 },
       { id: `${land}_exam`, en: `The ${en} exam`, vi: `Lên cấp ${top} (cấp cao nhất của ${vi}) rồi làm bài thi 10 câu của Cú Mèo ở cạnh cổng.`, done: (p) => gate(p, top), gold: 400, exp: 0, unlock },
     ]),
@@ -63,7 +66,7 @@ export function goalNow(p, today) {
   const next = MAIN.slice(MAIN.indexOf(q) + 1).find((x) => !x.done(p) && x.id.startsWith(m[1] + '_')); return next ? { q: next, wait: (p.lessons || {})[m[1]] || 1 } : { q, wait: 0 };
 }
 /** Quests of a land the child has reached that need no other quest first (only a level or a day): the book must not call them locked. */
-export const anyTime = (p, q) => { const m = /^(.+)_(hunt|read|lesson|boss|exam)$/.exec(q.id); return !!(m && p.flags && p.flags['met_' + m[1]]); };
+export const anyTime = (p, q) => { const m = /^(.+)_(hunt|read|own|lesson|boss|exam)$/.exec(q.id); return !!(m && p.flags && p.flags['met_' + m[1]]); };
 /** Main quests that are finished but not claimed yet. */
 export const mainToClaim = (p) => MAIN.filter((q) => q.done(p) && !mainState(p)[q.id]);
 export function claimMain(p, id) { const q = MAIN.find((x) => x.id === id); if (!q || !q.done(p) || mainState(p)[id]) return null; mainState(p)[id] = true; return { gold: q.gold, exp: questExp(p.stats.level, q) }; }      // (25/11) reward written in old units, scaled to the bar of the hero's level; (12/12) or a `share` of the bar (the forest and the lands)

@@ -5,11 +5,13 @@ import * as THREE from 'three';
 import * as L from '../core/layout.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { PLAY } from '../core/regions/harbor.js';
-import { ITEMS, bag, lootRoll, giveLoot, lootCloth, MONSTERS, SPAWNS, FOREST_SPAWNS, HARBOR_SPAWNS, HUNT_KEY, forestChapter, inSafe, CHASE, RESPAWN, playerAtk, hurt, inArc, huntsOf, hunt, countKill, killNews, huntVi, huntMark, spotQuestion, huntLine, BOSSES, BOSS4, shieldDue, LAND_BOSSES, BOSS_VI } from '../core/rules.js';
+import { ITEMS, bag, lootRoll, giveLoot, lootCloth, MONSTERS, SPAWNS, FOREST_SPAWNS, HARBOR_SPAWNS, HUNT_KEY, forestChapter, inSafe, CHASE, RESPAWN, playerAtk, hurt, inArc, jobNow, hunt, countKill, killNews, huntVi, huntMark, spotQuestion, huntLine, BOSSES, BOSS4, shieldDue, LAND_BOSSES, BOSS_VI } from '../core/rules.js';
 import { LAND, isLand } from '../core/regions/lands.js';
 import { spawnsOf } from '../core/zones.js';
 import { cullable } from '../render/cull.js';
 import { mobIntent, tickAggro, homeHeal, tickStun, canShoot, asleep } from '../core/mobstep.js';
+import { VOLLEY, BITE, BALL } from '../core/bossmoves.js';
+import { BossMoves } from './bossmoves.js';
 
 // BOARD: on the Quest Square since 17/11 (was out at 29, -14), facing the fountain
 export const BOARD = { x: -6.2, z: 0.6 }, BOSS_AT = { x: 47.2, z: -52 }, BOSS2_AT = { x: 58, z: -44 };      // (26/11) beside the watchtower, not inside it      // (24/11) the Slime King in the meadow's far north, the Ancient Golem on the clearing in the north-east of the FOREST
@@ -29,6 +31,8 @@ import { ZONES } from '../core/zones.js';
 import { bossWake } from './saga.js';
 import { ELEMENTS, elementFactor, comboOf, powers } from '../core/skills.js';
 
+/** What the child is told when a guard raises its shield. Lord Hush has no magic word: he needs a kind one (core/kindwords.js). */
+const shieldText = (m) => (m.def.flag === 'boss13' ? '🤫 He covers his ears… Press E and say something kind · Ông ấy bịt tai lại: bấm E và nói một câu tử tế.' : '🛡️ Word shield! Press E · Khiên chữ! Đánh không vào đâu: bấm E để trả lời.');
 /** Round badge texture per element, drawn once: a coloured disc with a light rim and the element's emoji (🔥 ❄️ 🌪️ ⚡). */
 const ELTEX = {}, LVTEX = {};
 function elementTex(el) {
@@ -42,7 +46,7 @@ function elementTex(el) {
 export class Wild {
   /** api: { scene, player, ui, sfx(name), profile() -> profile, save(), onChange(), respawn(), quiz(bossName, done(ok)) } */
   constructor(api) {
-    this.api = api; this.shots = []; this.root = new THREE.Group(); api.scene.add(this.root); this.cool = 0; this.t = 0; this.regen = 0;
+    this.api = api; this.shots = []; this.moves = new BossMoves(this); this.root = new THREE.Group(); api.scene.add(this.root); this.cool = 0; this.t = 0; this.regen = 0;
     const eye = new THREE.MeshBasicMaterial({ color: 0x24140c }), white = new THREE.MeshBasicMaterial({ color: 0xffffff });
     this.mobs = [...SPAWNS.map((r) => [...r, 'village']), ...FOREST_SPAWNS.map((r) => [...r, 'forest'])].map(([kind, x, z, region], i) => {
       const def = MONSTERS[kind], g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ color: def.color, roughness: kind === 'golem' ? 0.95 : 0.2, transparent: kind !== 'golem', opacity: kind === 'golem' ? 1 : 0.9, emissive: def.color, emissiveIntensity: 0.12, flatShading: kind === 'golem' });
@@ -171,7 +175,7 @@ export class Wild {
   }
   /** Village: meadow monsters, bosses and the board. Forest: Map 2 monsters, only once Map 2 is open. */
   setRegion(name) {
-    this.clearShots(); this.target = this.hover = null; this.region = name; this.root.visible = name === 'village' || name === 'forest' || name === 'harbor' || isLand(name); for (const b of this.boards || []) b.g.visible = b.region === name;
+    this.clearShots(); this.moves.clear(); this.target = this.hover = null; this.region = name; this.root.visible = name === 'village' || name === 'forest' || name === 'harbor' || isLand(name); for (const b of this.boards || []) b.g.visible = b.region === name;
     for (const m of this.mobs) { if (m.region === name) this.place(m); else m.g.visible = false; if (!m.lvTag && m.bar) this.tagLevel(m); }
     for (const sg of this.signs || []) sg.visible = sg.userData.region === name;
   }
@@ -239,6 +243,7 @@ export class Wild {
     this.lands = this.lands || {}; if (this.lands[region] || !isLand(region)) return; this.lands[region] = true;
     const bossDef = LAND_BOSSES[region], spawns = spawnsOf(region), keys = [...new Set([...spawns.map(([k]) => MONSTERS[k].model), bossDef.model])], src = {};
     for (const k of keys) { try { src[k] = await load(k); } catch { src[k] = null; } }
+    (this.landSrc = this.landSrc || {})[region] = src;      // (23/12) a guard's helpers are small copies of a monster of its land
     const eye = new THREE.MeshBasicMaterial({ color: 0x24140c });
     spawns.forEach(([kind, x, z], n) => {
       const def = MONSTERS[kind], i = this.mobs.length, gl = src[def.model]; let g, body = null, parts = {}, top = 1.3;
@@ -312,16 +317,16 @@ export class Wild {
     return hits;
   }
   /** The monsters the hero can hit now (alive, in this region, shown). */
-  targets(p = this.api.profile()) { return this.root.visible && p ? this.mobs.filter((m) => !m.dead && this.here(m, p) && m.g.visible) : []; }
+  targets(p = this.api.profile()) { return this.root.visible && p ? [...this.mobs.filter((m) => !m.dead && this.here(m, p) && m.g.visible), ...this.moves.live()] : []; }
   /** One hit on a monster (20/11, magic): element factor (Fire > Ice > Thunder > Wind > Fire), the combo when the element
    *  feeding this one marked it, a critical hit, then the status (burn / slow / stun), the mark, a knock back and the
    *  floating number. A word shield still blocks everything: only English breaks it. Returns the damage dealt. */
   damage(m, amount, el = '', o = {}) {
     const p = this.api.profile(); if (!p || m.dead) return 0;
-    if (m.shieldOn) { m.flash = 0.1; if (!this.shieldTold) { this.shieldTold = true; this.api.ui.toast('🛡️ Word shield! Press E · Khiên chữ! Đánh không vào đâu: bấm E để trả lời.'); } return 0; }
+    if (m.shieldOn) { m.flash = 0.1; if (!this.shieldTold) { this.shieldTold = true; this.api.ui.toast(shieldText(m)); } return 0; }
     m.aggro = 6;
     const pw = powers(p), f = elementFactor(el, m.def.el), combo = el && m.mark && m.mark.t > 0 ? comboOf(m.mark.el, el) : null;
-    const crit = Math.random() < pw.crit, dmg = Math.max(1, Math.round(amount * f * (combo ? 1 + combo.bonus : 1) * (crit ? 1.8 : 1)));
+    const crit = Math.random() < pw.crit, dmg = Math.max(1, Math.round(amount * f * (combo ? 1 + combo.bonus : 1) * (crit ? 1.8 : 1) * (m.mv ? m.mv.guard : 1)));      // (23/12) a guard hiding behind its wall takes half
     m.hp -= dmg; m.flash = 0.18; this.cue(m, 'Hit'); this.feel(m, o, crit); this.landed(m, el, o, crit);
     if (pw.lifesteal && o.spell) { const max = maxHp(p); p.stats.hp = Math.min(max, (p.stats.hp ?? max) + Math.max(1, Math.round(dmg * pw.lifesteal))); }
     if (o.burn) m.burn = { t: o.burn, dps: Math.max(1, Math.round(dmg * 0.2)) };
@@ -336,8 +341,8 @@ export class Wild {
     const { player } = this.api;
     if (o.knock) { const dx = m.x - player.pos.x, dz = m.z - player.pos.z, d = Math.hypot(dx, dz) || 1, k = m.boss ? o.knock * 0.3 : o.knock, nx = m.x + dx / d * k, nz = m.z + dz / d * k; if (L.walkable(nx, nz, 0.5)) { m.slideX = (m.slideX || 0) + m.x - nx; m.slideZ = (m.slideZ || 0) + m.z - nz; m.x = nx; m.z = nz; } }      // the monster IS at the new place at once (rules unchanged); it is drawn sliding there
     this.api.floater(m.x, m.z, (crit ? '💥' : '') + dmg + (f > 1 ? ' ▲' : f < 1 ? ' ▼' : ''), f > 1 ? '#ffe04a' : f < 1 ? '#b8c4d0' : el ? ELEMENTS[el].color : '#ffffff', crit ? 1.15 : 0.9);
-    if (m.boss && shieldDue(m.hp, m.def.hp, m.broken)) { m.shieldOn = true; m.shield.visible = true; this.shieldTold = false; this.api.ui.toast('🛡️ Word shield! Press E · Khiên chữ! Đánh không vào đâu: bấm E để trả lời.'); this.api.sfx('wrong'); m.hp = Math.max(m.hp, 1); }
-    if (m.hp <= 0) this.kill(m, p);
+    if (m.boss && shieldDue(m.hp, m.def.hp, m.broken)) { m.shieldOn = true; m.shield.visible = true; this.shieldTold = false; this.api.ui.toast(shieldText(m)); this.api.sfx('wrong'); m.hp = Math.max(m.hp, 1); }
+    if (m.hp <= 0) { if (m.helper) this.moves.drop(m); else this.kill(m, p); }
     return dmg;
   }
   /** (29/11, turn 78) What a hit FEELS like, pictures only: the monster is punched back a hand's width away from the hero and
@@ -357,6 +362,7 @@ export class Wild {
     if (this.api.hitStop) this.api.hitStop(crit || (o.knock || 0) >= 2 ? 0.08 : 0.05);
   }
   kill(m, p) {
+    if (m.boss) this.moves.clear(m);
     m.stunEl = null; m.slideX = m.slideZ = 0; m.punch = 0; if (m.squash > 0) { m.squash = 0; m.g.scale.setScalar(m.def.size); }
     m.dead = m.boss ? RESPAWN.boss : m.def.elite ? RESPAWN.elite : RESPAWN.normal; m.burn = null; m.stun = 0; m.slow = 0; m.mark = null;      // (21/11) slower comeback
     const death = m.acts && m.acts.Death;      // (20/11) monsters with a Death clip fall down first, then vanish
@@ -384,8 +390,8 @@ export class Wild {
   interact(pos) {
     if (!this.root.visible) return null;
     const p = this.api.profile();
-    for (const b of this.bosses) if (b.g.visible && b.shieldOn && this.here(b, p) && Math.hypot(pos.x - b.x, pos.z - b.z) < 2.2 + b.def.size * 0.5) return { text: 'E · Phá khiên chữ của ' + BOSS_NAMES[b.def.flag], run: () => this.api.quiz(b.def.name, (ok) => {
-      if (ok) { b.shieldOn = false; b.shield.visible = false; b.broken += 1; this.api.sfx('fanfare'); this.api.ui.toast('Shield broken!'); }
+    for (const b of this.bosses) if (b.g.visible && b.shieldOn && this.here(b, p) && Math.hypot(pos.x - b.x, pos.z - b.z) < 2.2 + b.def.size * 0.5) return { text: b.def.flag === 'boss13' ? 'E · Nói một câu tử tế với Chúa tể Im Lặng' : 'E · Phá khiên chữ của ' + BOSS_NAMES[b.def.flag], run: () => this.api.quiz(b.def.name, (ok) => {
+      if (ok) { b.shieldOn = false; b.shield.visible = false; b.broken += 1; this.api.sfx('fanfare'); this.api.ui.toast(b.def.flag === 'boss13' ? 'The silence is getting thinner… · Lớp im lặng mỏng đi rồi.' : 'Shield broken!'); }
       else { b.hp = Math.min(b.def.hp * [1, 0.75, 0.5][b.broken], b.hp + b.def.hp * 0.07); this.api.sfx('wrong'); }
       this.api.onChange(); }) };
     for (const bd of this.boards) if (bd.region === this.region && Math.hypot(pos.x - bd.at.x, pos.z - bd.at.z) < 2.2) {
@@ -395,7 +401,7 @@ export class Wild {
     return null;
   }
   board() {
-    const { ui, profile } = this.api, p = profile(), list = huntsOf(this.region), h = hunt(p, this.region), q = list[h.i % list.length], name = MONSTERS[q.kind].name;
+    const { ui, profile } = this.api, p = profile(), h = hunt(p, this.region), q = jobNow(p, this.region), name = MONSTERS[q.kind].name;
     if (!h.active) { ui.dialogue([{ who: 'Quest board', en: huntLine(q, p.grade), vi: huntVi(q, name) }], () => { h.active = true; h.got = 0; h.miss = 0; h.dry = 0; this.api.sfx('tick'); this.api.save(); this.api.onChange(); }); return; }
     // (01/12, review step 4.4) a reading job shows its description again, and never the monster's name
     if (h.got < q.need) { ui.dialogue(q.type ? [{ who: 'Quest board', en: huntLine(q, p.grade), vi: 'Đọc lại lời tả: hệ gì, cấp mấy, sống ở hướng nào?' }, { who: 'Quest board', en: `${h.got} of ${q.need}. Keep looking!`, vi: q.type === 'fetch' ? `Đã có ${h.got} trên ${q.need} ${q.item.vi}.` : `Đã hạ ${h.got} trên ${q.need} con.` }] : [{ who: 'Quest board', en: `${name}: ${h.got} of ${q.need}. Keep going!`, vi: `${name}: ${h.got} trên ${q.need}. Cố lên!` }]); return; }
@@ -411,9 +417,10 @@ export class Wild {
     });
   }
   /** Short text for the HUD while a hunt of this region's board is running. */
-  huntNote() { const p = this.api.profile(); if (!p) return ''; const k = HUNT_KEY[this.region] || 'hunt', h = p[k]; if (!h || !h.active) return ''; const list = huntsOf(this.region), q = list[h.i % list.length]; return huntMark(q, h); }
+  huntNote() { const p = this.api.profile(); if (!p) return ''; const k = HUNT_KEY[this.region] || 'hunt', h = p[k]; if (!h || !h.active) return ''; return huntMark(jobNow(p, this.region), h); }
   update(dt, frozen, indoors = false) {
     if (!this.root.visible) return;
+    if (indoors && this.moves.busy) this.moves.clear();      // (23/12) a guard's move does not wait outside the door
     if (indoors) { this.fighting = false; return; }      // (30/11, review step 2.1) the hero is inside a house: the world outside is not drawn, so nothing out there is worked out
     const { player, profile } = this.api, p = profile(); if (!p) return;
     this.t += dt; this.cool = Math.max(0, this.cool - dt); this.rollCool = Math.max(0, (this.rollCool || 0) - dt); this.iframes = Math.max(0, (this.iframes || 0) - dt);
@@ -445,6 +452,8 @@ export class Wild {
       if (m.slow > 0) m.slow -= dt;
       if (m.mark && (m.mark.t -= dt) <= 0) m.mark = null;
       if (m.burn) { m.burn.t -= dt; m.burnTick = (m.burnTick || 0) + dt; if (m.burnTick >= 1 && !m.shieldOn) { m.burnTick = 0; m.hp -= m.burn.dps; m.flash = 0.08; this.api.floater(m.x, m.z, String(m.burn.dps), '#ff8a3a', 0.75); if (m.hp <= 0) { m.burn = null; this.kill(m, p); continue; } } if (m.burn && m.burn.t <= 0) m.burn = null; }
+      // (23/12, point 38) the guard's own move (core/bossmoves.js): while it gathers its strength it neither walks, bites nor throws
+      const mv = m.boss ? this.moves.update(m, dt, { p, frozen, fight: intent === 'chase' && !m.shieldOn && !(m.stun > 0) }) : null; if (mv && mv.faint) return; if (mv && mv.hold) vx = vz = 0;
       if (!m.elDot) this.elementDot(m);
       if (m.elDot) { m.elDot.position.y = m.bar.position.y; const want = m.mark ? m.mark.el : m.def.el; if (m.elShown !== want) { m.elShown = want; m.elDot.material.map = elementTex(want); m.elDot.material.needsUpdate = true; } }
       const sp = m.def.speed * (chasing ? CHASE : 1) * (m.slow > 0 ? 0.5 : 1), nx = m.x + vx * sp * dt, nz = m.z + vz * sp * dt; if ((vx || vz) && L.walkable(nx, nz, 0.45) && !inSafe(this.region, nx, nz, 1)) { m.x = nx; m.z = nz; }
@@ -471,20 +480,21 @@ export class Wild {
       m.flash = Math.max(0, m.flash - dt); this.lit(m);
       if (m.shieldOn) m.shield.rotation.y += dt * 1.5;
       m.bar.scale.x = Math.max(0.001, m.hp / m.def.hp) * BAR_W; const show = m.hp < m.def.hp || d < BAR_NEAR; m.bar.visible = m.back.visible = show; if (m.elDot) m.elDot.visible = show; if (m.lvTag) m.lvTag.visible = show || m.boss || d < TAG_NEAR;
-      m.hitCool = Math.max(0, m.hitCool - dt);
+      m.hitCool = Math.max(0, m.hitCool - dt * (!mv ? 1 : mv.hold ? 0 : mv.pace));
       if (m.shotCool === undefined) m.shotCool = 1 + (m.ph % 2);      // not all at once
-      m.shotCool -= dt;
-      if (canShoot({ frozen, safe, dead: m.dead, stun: m.stun, shooter: m.def.ranged || m.boss, cool: m.shotCool, d, aggro: m.aggro, boss: m.boss })) {
-        m.shotCool = m.boss ? 3.6 : 2.4 + (m.ph % 1.2); this.cue(m, m.acts && m.acts.Cast ? 'Cast' : 'Attack'); this.shoot(m, player.pos, m.boss ? 3 : 1);
+      m.shotCool -= dt * (mv ? mv.pace : 1);
+      if (!(mv && mv.hold) && canShoot({ frozen, safe, dead: m.dead, stun: m.stun, shooter: m.def.ranged || m.boss, cool: m.shotCool, d, aggro: m.aggro, boss: m.boss })) {
+        m.shotCool = m.boss ? VOLLEY : 2.4 + (m.ph % 1.2); this.cue(m, m.acts && m.acts.Cast ? 'Cast' : 'Attack'); this.shoot(m, player.pos, m.boss ? 3 : 1);
       }
-      if (!frozen && !safe && !this.iframes && d < 0.95 + m.def.size * 0.35 && m.hitCool <= 0) {
-        m.hitCool = 1.1; this.cue(m, 'Attack');
+      if (!frozen && !safe && !this.iframes && !(mv && mv.hold) && d < 0.95 + m.def.size * 0.35 && m.hitCool <= 0) {
+        m.hitCool = BITE; this.cue(m, 'Attack');
         if (m.stun > 0) m.hitCool = 0.3;      // stunned: no hit
         else if (Math.random() < powers(p).dodge) this.api.floater(player.pos.x, player.pos.z, 'Miss!', '#9fe8ff', 0.9);      // Wind Steps: a dodge
         else { if (!p.god) p.stats.hp -= hurt(m.def.atk, p, m.def.el); this.api.sfx('wrong'); this.api.onChange(); this.bite(m, player); }      // god: admin's no-damage switch
-        if (p.stats.hp <= 0) { p.stats.hp = Math.max(1, Math.ceil(hpMax * 0.3)); this.api.save(); this.api.respawn(); return; }
+        if (p.stats.hp <= 0) { p.stats.hp = Math.max(1, Math.ceil(hpMax * 0.3)); this.moves.clear(); this.api.save(); this.api.respawn(); return; }
       }
     }
+    this.moves.tick(dt); if (this.moves.updateHelpers(dt, p, frozen, safe)) return;
     if (this.target && (this.target.dead || !this.here(this.target, p) || !this.target.g.visible || Math.hypot(this.target.x - player.pos.x, this.target.z - player.pos.z) > 25)) this.target = null;
     if (this.hover && (this.hover.dead || !this.hover.g.visible)) this.hover = null;
     this.syncRings(); this.fighting = fighting;
@@ -500,15 +510,23 @@ export class Wild {
       const a = Math.atan2(at.x - m.x, at.z - m.z) + (n > 1 ? (k - (n - 1) / 2) * 0.28 : 0);
       if (fx) {
         const y = L.groundHeight(m.x, m.z) + (m.def.fly ? 1.2 : 0.9) * (m.def.fit || 1), g = fx.orb(el, new THREE.Vector3(m.x + Math.sin(a) * 0.5, y, m.z + Math.cos(a) * 0.5), m.boss);
-        this.shots.push({ g, fx, vx: Math.sin(a) * 7, vz: Math.cos(a) * 7, t: 1.9, el, atk: m.def.atk * (m.boss ? 0.7 : 0.8), spin: 0 }); continue;
+        this.shots.push({ g, fx, vx: Math.sin(a) * 7, vz: Math.cos(a) * 7, t: 1.9, el, atk: m.def.atk * (m.boss ? BALL : 0.8), spin: 0 }); continue;
       }
       const g = new THREE.Group(), core = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: hex, toneMapped: false })), halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: elementTex(el), transparent: true, depthWrite: false }));
       halo.scale.set(0.9, 0.9, 1); g.add(core, halo);
       const y = L.groundHeight(m.x, m.z) + (m.def.fly ? 1.2 : 0.9) * (m.def.fit || 1);
       g.position.set(m.x + Math.sin(a) * 0.5, y, m.z + Math.cos(a) * 0.5); this.root.add(g);
-      this.shots.push({ g, vx: Math.sin(a) * 7, vz: Math.cos(a) * 7, t: 1.9, el, atk: m.def.atk * (m.boss ? 0.7 : 0.8), spin: Math.random() * 6 });
+      this.shots.push({ g, vx: Math.sin(a) * 7, vz: Math.cos(a) * 7, t: 1.9, el, atk: m.def.atk * (m.boss ? BALL : 0.8), spin: Math.random() * 6 });
     }
     this.api.sfx('tick');
+  }
+  /** (23/12) A guard's own move reaches the hero: it hurts like `share` of its balls. Returns true when the hero fell. */
+  strike(p, share, m) {
+    const { player } = this.api; if (inSafe(this.region, player.pos.x, player.pos.z)) return false;
+    if (Math.random() < powers(p).dodge) { this.api.floater(player.pos.x, player.pos.z, 'Miss!', '#9fe8ff', 0.9); return false; }
+    if (!p.god) p.stats.hp -= Math.max(1, Math.round(hurt(m.def.atk * BALL, p, m.def.el) * share)); this.api.sfx('wrong'); this.api.onChange(); this.api.floater(player.pos.x, player.pos.z, '💥', ELEMENTS[m.def.el].color, 1);
+    if (p.stats.hp > 0) return false;
+    p.stats.hp = Math.max(1, Math.ceil(maxHp(p) * 0.3)); this.clearShots(); this.moves.clear(); this.api.save(); this.api.respawn(); return true;
   }
   updateShots(dt, p, hpMax, frozen) {
     const player = this.api.player;
@@ -518,7 +536,7 @@ export class Wild {
       if (hit && !frozen && !this.iframes && !inSafe(this.region, player.pos.x, player.pos.z)) {
         if (Math.random() < powers(p).dodge) this.api.floater(player.pos.x, player.pos.z, 'Miss!', '#9fe8ff', 0.9);
         else { if (!p.god) p.stats.hp -= hurt(s.atk, p, s.el); this.api.sfx('wrong'); this.api.onChange(); this.api.floater(player.pos.x, player.pos.z, '💥', ELEMENTS[s.el].color, 0.8); }
-        if (p.stats.hp <= 0) { p.stats.hp = Math.max(1, Math.ceil(hpMax * 0.3)); this.clearShots(); this.api.save(); this.api.respawn(); return; }
+        if (p.stats.hp <= 0) { p.stats.hp = Math.max(1, Math.ceil(hpMax * 0.3)); this.clearShots(); this.moves.clear(); this.api.save(); this.api.respawn(); return; }
       }
       if (s.fx && (hit || s.t <= 0)) { s.fx.orbEnd(s.g, hit); this.shots.splice(i, 1); continue; }
       if (hit || s.t <= 0) { s.g.removeFromParent(); s.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.shots.splice(i, 1); }
@@ -530,7 +548,7 @@ export class Wild {
   /** Where the hunt board sends the hero: the nearest living monster of the asked kind, or the board when the job is done. */
   guide(pos) {
     const p = this.api.profile(); if (!p || !this.root.visible || !this.on(this.region, p)) return null;
-    const list = huntsOf(this.region), h = hunt(p, this.region), q = list[h.i % list.length], at = BOARD_OF[this.region] || BOARD;
+    const h = hunt(p, this.region), q = jobNow(p, this.region), at = BOARD_OF[this.region] || BOARD;
     if (!h.active) return null;
     if (h.got >= q.need) return { x: at.x, z: at.z, text: 'Bảng nhiệm vụ' };
     if (q.type) return null;
@@ -542,7 +560,7 @@ export class Wild {
     if (!this.root.visible) return [];
     const p = this.api.profile(), out = [];
     if (p && this.on(this.region, p)) {
-      const list = huntsOf(this.region), h = hunt(p, this.region), q = list[h.i % list.length], at = BOARD_OF[this.region] || BOARD;
+      const h = hunt(p, this.region), q = jobNow(p, this.region), at = BOARD_OF[this.region] || BOARD;
       if (!h.active || h.got >= q.need) out.push({ x: at.x, z: at.z, text: '!', color: '#ffd23c' });
     }
     for (const b of this.bosses) if (b.g.visible && !b.dead && this.here(b, p)) out.push({ x: b.x, z: b.z, text: '♛', color: ({ boss1: '#8fd8ff', boss2: '#e0c890', boss3: '#f08ac0', boss4: '#d070e0' })[b.def.flag] });
