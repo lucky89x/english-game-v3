@@ -151,8 +151,8 @@ export class MiniGames {
       if (this.api.levels) this.api.levels.choose('apple', 'Hana', 'apples', talk, { title: s.sign }); else if (this.api.gate) this.api.gate('Hana', 'apples', () => talk()); else talk();      // (24/11) the toll: gold and questions
       return;
     }
+    if (s.board) return this.api.board(id, s);      // (23/12) no greeting on top of a board: it hid the level map, and the board has its own talking host
     if (s.host && this.api.ui.toast) this.api.ui.toast(`${s.host.name}: ${s.host.hello}`);
-    if (s.board) return this.api.board(id, s);
     if (id === 'fish') { this.active = { id, s, cast: 0, caught: 0, pos: 0, centre: 0.5, width: 0.3, speed: 0.6, wait: 0, msg: '' }; this.newCast(); }
     if (id === 'race') { this.active = { id, s, i: 0, time: 0 }; this.rings.forEach((r, k) => { r.m.visible = k === 0; }); }
   }
