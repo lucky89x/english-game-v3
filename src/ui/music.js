@@ -5,6 +5,7 @@
 // Commercial songs (BLACKPINK and others) are protected by copyright, so their lyrics are not copied into the game:
 // the family can put its own music files into a folder instead (18/11); the game never opens the Internet (26/11).
 import { speak } from './speech.js';
+import { SING, singRound, singText } from '../core/sing.js';
 import { STYLES, GENRES, gameMusic, endMusic, soundOn, LOOP_LAG } from '../audio.js';
 
 const NOTE = (n) => { const m = /^([A-G])(#?)(\d)$/.exec(n); const k = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 }[m[1]] + (m[2] ? 1 : 0) + (Number(m[3]) - 4) * 12; return 440 * 2 ** (k / 12); };
@@ -65,6 +66,8 @@ const CSS = `
 #music .line { margin:8px 0; padding:6px 10px; border-radius:10px; border:2px solid transparent; }
 #music .line.now { background:#fff1b8; border-color:#e2b04a; } #music .line .en { font-size:20px; font-weight:800; } #music .line .vi { font-size:14px; color:#6a5a80; }
 #music .line button { float:right; font-size:12px; padding:1px 6px; }
+#music .notes { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; min-height:44px; } #music .notes button { float:none; font-size:19px; padding:7px 14px; background:#fff; border-radius:16px; } #music .notes button:disabled { opacity:.35; cursor:default; }
+#music .gap { display:inline-block; min-width:74px; border-bottom:3px solid #6a4aa0; text-align:center; } #music .gap.yes { color:#1d7a3a; border-color:#1d7a3a; } #music .gap.mine { color:#8a5a00; border-color:#e2b04a; } #music .gap.due { background:#ffe08a; border-radius:6px 6px 0 0; }
 #music .kpop { margin-top:10px; background:#fff0f6; border:2px dashed #d04a8a; border-radius:12px; padding:8px 10px; font-size:13px; }
 `;
 
@@ -89,9 +92,11 @@ export class MusicRoom {
       const b = e.target.closest('button'); if (!b) { if (e.target === this.el) this.close(); return; }
       const a = b.dataset.a;
       if (a === 'close') this.close();
-      if (a === 'song') { this.stop(); this.song = SONGS.find((s) => s.id === b.dataset.v); this.render(); }
-      if (a === 'play') this.play();
-      if (a === 'stop') { this.stop(); this.render(); }
+      if (a === 'song') { this.stop(); this.sing = null; this.song = SONGS.find((s) => s.id === b.dataset.v); this.render(); }
+      if (a === 'play') { this.sing = null; this.play(); }
+      if (a === 'sing') { this.stop(); this.sing = singRound(this.song.id, Math.random); this.say = 'Sing with me! Touch the missing word when its line is playing.'; this.play(true); }
+      if (a === 'note') this.touch(Number(b.dataset.v));
+      if (a === 'stop') { this.stop(); this.sing = null; this.render(); }
       if (a === 'say') speak(this.song.lines[Number(b.dataset.v)].en, true, 0.85);
       if (a === 'own') { this.stop(); this.pick = this.songs[Number(b.dataset.v)]; this.render(); }
       if (a === 'learn') { this.stop(); this.pick = null; this.render(); }
@@ -102,15 +107,15 @@ export class MusicRoom {
   }
   show() { familySongs().then((l) => { this.songs = l; this.render(); }); this.open = true; this.say = 'Hi! I\'m Anna. Pick a song and sing with me!'; this.render(); this.el.classList.remove('hidden'); speak(this.say); }
   close() { this.stop(); this.open = false; this.el.classList.add('hidden'); if (this.api.onClose) this.api.onClose(); }
-  key(code) { if (!this.open) return false; if (code === 'Escape' || code === 'KeyE') this.close(); return true; }
+  key(code) { if (!this.open) return false; const n = /^(Digit|Numpad)([1-5])$/.exec(code); if (n && this.sing) this.touch(Number(n[2]) - 1); if (code === 'Escape' || code === 'KeyE') this.close(); return true; }
   stop() { if (this.radio || (this.song && this.song.style && this.timers.length)) { endMusic(); this.radio = null; } if (this.audio) { this.audio.pause(); this.audio = null; } for (const t of this.timers) clearTimeout(t); this.timers = []; this.now = -1; if (this.ctx) { try { this.ctx.close(); } catch { /* closed */ } this.ctx = null; } }
   /** Plays the melody with a soft plucked sound and lights up each line as it is sung. */
-  play() {
-    this.stop(); const song = this.song, beat = 60 / song.bpm; if (song.style) gameMusic(song.style, { lead: false });      // the backing loop under the tune, without the loop's own tune (23/12)
+  play(singing = false) {
+    if (!singing) this.sing = null; this.stop(); const song = this.song, beat = 60 / song.bpm; if (song.style) gameMusic(song.style, { lead: false });      // the backing loop under the tune, without the loop's own tune (23/12)
     let ctx = null; if (soundOn()) try { ctx = new (globalThis.AudioContext || globalThis.webkitAudioContext)(); } catch { ctx = null; }
     this.ctx = ctx; let t = song.style ? LOOP_LAG : 0.15;
     song.lines.forEach((ln, i) => {
-      this.timers.push(setTimeout(() => { this.now = i; this.render(); }, t * 1000));
+      this.timers.push(setTimeout(() => { this.now = i; if (this.sing) this.sing.line(i); this.render(); }, t * 1000));
       for (const [n, b] of ln.m) {
         if (ctx) { const o = ctx.createOscillator(), g = ctx.createGain(), f = NOTE(n), at = ctx.currentTime + t, len = b * beat;
           o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.22, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + Math.max(0.15, len * 0.95));
@@ -133,27 +138,37 @@ export class MusicRoom {
     a.onerror = () => { this.audio = null; p.stats.gold += PLAY_PRICE; this.api.changed(); this.say = 'This file cannot be played. Your gold is back.'; this.render(); };
     a.play().catch(() => {}); this.say = `Now playing: ${s.title} (−${PLAY_PRICE} gold)`; this.api.sfx('tick'); this.render();
   }
+  /** (23/12, turn 147) One of the five hanging notes is touched while the song plays: nothing is lost by a wrong one. */
+  touch(i) {
+    if (!this.sing || !this.timers.length) return; const r = this.sing.touch(i); if (!r) return;
+    this.api.sfx(r === 'yes' ? 'correct' : 'wrong'); this.render();
+  }
   finish() {
     this.timers = []; if (this.api.track) this.api.track('song');
     const p = this.api.profile(), heard = p.songs || (p.songs = {}); this.now = -1;
     if (!heard[this.song.id]) { heard[this.song.id] = true; p.stats.gold += 5; this.say = `Great singing! You learned "${this.song.title}". (+5 gold)`; this.api.sfx('fanfare'); this.api.changed(); }
-    else this.say = 'Lovely! Want to sing another one?';
+    else if (this.sing) {
+      const g = this.sing; g.line(99); const best = p.sung || (p.sung = {});
+      if (g.clean) { this.say = best[this.song.id] ? 'You know this song by heart!' : `You sang every missing word of "${this.song.title}"!`; best[this.song.id] = true; this.api.sfx('fanfare'); this.api.changed(); }
+      else this.say = g.right === 3 ? 'All three words are there. Next time, try it without touching a wrong note!' : `You sang ${g.right} of 3 words. The yellow ones are mine. Try again?`;
+    } else this.say = 'Lovely! Want to sing another one?';
     this.render();
   }
   render() {
     if (!this.open) return;
-    const p = this.api.profile(), heard = (p && p.songs) || {}, s = this.song, playing = this.timers.length > 0, own = this.songs || [], pk = this.pick;
+    const p = this.api.profile(), heard = (p && p.songs) || {}, s = this.song, playing = this.timers.length > 0, own = this.songs || [], pk = this.pick, g = this.sing, tick = (id) => (heard[id] ? (p.sung && p.sung[id] ? '✔✔' : '✔') : '♪');
     const folder = globalThis.eqDesktop && globalThis.eqDesktop.musicFolder ? globalThis.eqDesktop.musicFolder() : 'assets/music (file list.json)';
     const sheet = pk ? `<h3>🎧 ${pk.title}</h3><small>Nhạc của gia đình · ${PLAY_PRICE} vàng mỗi lần phát cả bài</small>
         <div style="margin:6px 0">${this.audio ? '<button data-a="stop">■ Dừng</button>' : `<button data-a="buy">▶ Phát cả bài (${PLAY_PRICE} ●)</button>`} <button data-a="learn">← Bài học hát</button></div>
         ${pk.lyrics ? pk.lyrics.split(/\r?\n/).map((l) => `<div class="line"><div class="en">${l.replace(/[<>&]/g, '')}</div></div>`).join('') : '<p class="vi">Bài này chưa có lời. Muốn hiện lời, thêm file .txt cùng tên vào thư mục nhạc.</p>'}`
-      : `<h3>${s.title}</h3><small>${s.by}</small><div style="margin:6px 0">${playing ? '<button data-a="stop">■ Dừng</button>' : '<button data-a="play">▶ Phát nhạc và hát theo</button>'}</div>
-        ${s.lines.map((ln, i) => `<div class="line ${i === this.now ? 'now' : ''}"><button data-a="say" data-v="${i}">🔊</button><div class="en">${ln.en}</div><div class="vi">${ln.vi}</div></div>`).join('')}`;
+      : `<h3>${s.title}</h3><small>${s.by}</small><div style="margin:6px 0">${playing ? '<button data-a="stop">■ Dừng</button>' : '<button data-a="play">▶ Phát nhạc và hát theo</button>'}${!playing && heard[s.id] && SING[s.id] ? ' <button data-a="sing">🎤 Con hát (điền 3 từ)</button>' : ''}</div>
+        ${g ? `<div class="notes">${g.notes.map((w, i) => `<button data-a="note" data-v="${i}" ${g.used[i] || !playing ? 'disabled' : ''}>♪ ${w}</button>`).join('')}</div><div class="vi">Khi nhạc tới dòng có chỗ trống, con chạm từ còn thiếu (hoặc bấm phím 1–5). Từ màu vàng là cô Anna hát giúp.</div>` : ''}
+        ${s.lines.map((ln, i) => `<div class="line ${i === this.now ? 'now' : ''}">${g && playing ? '' : `<button data-a="say" data-v="${i}">🔊</button>`}<div class="en">${g ? singText(ln.en, g, i) : ln.en}</div><div class="vi">${ln.vi}</div></div>`).join('')}`;
     const at = (this.el.querySelector('.room') || {}).scrollTop || 0;      // a new line must not throw the page back to its top
     this.el.innerHTML = `<div class="room"><header><span style="font-size:28px">🎵</span><h2>Anna's Music Room</h2><span class="gold" style="font-weight:800">● ${p.stats.gold}</span><button data-a="close">Leave (Esc)</button></header>
       <div class="body"><div class="anna"><img src="assets/ui/keeper_anna.jpg" alt="Anna"><b>Anna</b><p style="font-weight:700;font-size:13px">${this.say || ''}</p>
-        <div class="list"><b style="font-size:13px">🎤 Bài hát cho tuổi teen</b>${SONGS.filter((x) => x.teen).map((x) => `<button data-a="song" data-v="${x.id}" class="${!pk && x.id === s.id ? 'on' : ''}">${heard[x.id] ? '✔' : '♪'} ${x.title}</button>`).join('')}
-        <b style="font-size:13px">🧸 Bài hát thiếu nhi</b>${SONGS.filter((x) => !x.teen).map((x) => `<button data-a="song" data-v="${x.id}" class="${!pk && x.id === s.id ? 'on' : ''}">${heard[x.id] ? '✔' : '♪'} ${x.title}</button>`).join('')}
+        <div class="list"><b style="font-size:13px">🎤 Bài hát cho tuổi teen</b>${SONGS.filter((x) => x.teen).map((x) => `<button data-a="song" data-v="${x.id}" class="${!pk && x.id === s.id ? 'on' : ''}">${tick(x.id)} ${x.title}</button>`).join('')}
+        <b style="font-size:13px">🧸 Bài hát thiếu nhi</b>${SONGS.filter((x) => !x.teen).map((x) => `<button data-a="song" data-v="${x.id}" class="${!pk && x.id === s.id ? 'on' : ''}">${tick(x.id)} ${x.title}</button>`).join('')}
         <b style="font-size:13px;margin-top:6px">📻 Đài nhạc theo thể loại</b>${GENRES.map((gid) => `<button data-a="radio" data-v="${gid}" class="${this.radio === gid ? 'on' : ''}">📻 ${STYLES[gid].name}</button>`).join('')}${this.radio ? '<button data-a="radiooff">■ Tắt đài</button>' : ''}
         <b style="font-size:13px;margin-top:6px">🎧 Nghe nhạc (${PLAY_PRICE} ● / bài)</b>${own.length ? own.map((x, i) => `<button data-a="own" data-v="${i}" class="${pk === x ? 'on' : ''}">🎧 ${x.title}</button>`).join('') : `<small>Chưa có bài nào. Phụ huynh chép file nhạc (.mp3) vào thư mục: <b>${folder}</b></small>`}</div></div>
       <div class="sheet">${sheet}

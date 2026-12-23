@@ -4,6 +4,8 @@ import { deck } from '../src/ui/lantern/board.js';
 import { fireflies } from '../src/ui/lantern/fireflies.js';
 import { vault } from '../src/ui/lantern/vault.js';
 import { courier } from '../src/ui/lantern/courier.js';
+import { SING, singRound, singText } from '../src/core/sing.js';
+import { readFileSync } from 'node:fs';
 import { workshop } from '../src/ui/lantern/workshop.js';
 
 const fixed = () => 0.999;
@@ -96,4 +98,20 @@ test('fireflies: a perfect speller on the planted road always gets home and is n
     assert.ok(game.over);
   }
   assert.equal(ends,0);
+});
+
+test('sing the missing word: every gap is in its line, words are filled, missed ones are sung by Anna', () => {
+  const src=readFileSync(new URL('../src/ui/music.js',import.meta.url),'utf8'),songs={};
+  for(const m of src.matchAll(/\{ id: '(\w+)', title:[\s\S]*?\] \}/g))songs[m[1]]=[...m[0].matchAll(/\{ en: (["'])(.*?)\1, vi:/g)].map(q=>q[2]);
+  assert.deepEqual(Object.keys(songs).sort(),Object.keys(SING).sort());
+  for(const [id,sets] of Object.entries(SING))for(const [k,set] of sets.entries()){
+    assert.equal(songs[id].length,4,id);assert.equal(new Set([...set.gaps.map(g=>g[1].toLowerCase()),...set.lures]).size,5);
+    for(const [line,word] of set.gaps)assert.match(songs[id][line],new RegExp('\\b'+word+'\\b'),id);
+    for(const w of set.lures)for(const [line] of set.gaps)assert.ok(!songs[id][line].toLowerCase().split(/\W+/).includes(w),id+' '+w);
+    const g=singRound(id,()=>(k+.5)/sets.length*.999);
+    assert.equal(g.touch(0),'','before the first line nothing counts');
+    for(let i=0;i<4;i++){g.line(i);const q=g.gaps.find(x=>x.line===i);if(q){assert.match(singText(songs[id][i],g,i),/gap due/);assert.equal(g.touch(g.notes.indexOf(q.word.toLowerCase())),'yes');assert.match(singText(songs[id][i],g,i),/gap yes/);}}
+    g.line(99);assert.ok(g.clean);
+    const h=singRound(id,()=>.3);for(let i=0;i<4;i++)h.line(i);h.line(99);assert.equal(h.right,0);assert.ok(h.gaps.every(q=>q.by==='anna'));assert.ok(!h.clean);
+  }
 });
