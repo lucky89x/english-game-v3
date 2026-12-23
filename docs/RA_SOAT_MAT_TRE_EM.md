@@ -4,6 +4,8 @@
 
 Em cho bốn "bé giả" đi thử bốn chặng (ngày đầu, giữa game, cuối game, một ngày thường) bằng cách đọc game, chưa phải trẻ thật chơi. Phần tốt: từ nào cũng được dạy trước khi hỏi, sai không bị phạt, có mũi tên chỉ đường, truyện về Hugh hay. Phần nên sửa: ba vùng đầu có bài học của chú Sam nhưng không có gì chỉ tới, mũi tên lại dẫn bé đi đánh quái; đứng cạnh chú Sam hay bấm nhầm vào thuyền; xong nhiệm vụ không ai báo vào nhận thưởng; vài câu chỉ dẫn sai sự thật. Phần lớn là việc nhỏ. Càng về cuối, việc càng lặp lại: chỗ này cần nhiều công hơn. Chán hay không thì phải nhìn hai bé chơi mới biết.
 
+**Tình trạng (23/12):** đã sửa mục 1–23, 24 (phần nhỏ), 25–34, 35 (phần nhỏ). Mục 36–40 (việc mới cho nửa sau game) đang làm.
+
 ---
 
 ## For the programmer

@@ -131,3 +131,12 @@ Mỗi mục là nguyên văn một dòng của mục Cấu trúc trong CLAUDE.md
 - Kẹo đông đá và kẹo cầu vồng nằm ở mảng riêng, không nằm trong `board`. Đua xe: `CUP` trong `core/deep/race.js` (phạt chọn sai lốp, món; phần của từng đối thủ); `time = 0` kết thúc cả lượt ở mọi trạng thái.
 - Lượt 145: `shroom_art2.js`, `apple_art2.js` (sơ đồ vườn, thẻ hội mùa), `cafe_art2.js`, `style_art2.js`. Hái táo màn 4, 5 chơi trong cảnh 3D (`core/deep/apple.js trees`, `fly`, `choose`; đồ dựng thêm trong vườn bị gỡ khi hết lượt); nhãn "E · Chọn cây này" ở `game/minigames.js interact`.
 - Thử trong game thật: quick `last` (mọi trò có hơn ba màn, mỗi trò ở chủ trò đầu tiên, Làng rồi Cảng rồi Rừng…; `LAST=cafe,style` để chạy vài trò: bản đồ, màn cao nhất, phím thật, ba sao), riêng Hái táo ở quick `orchard`. Ảnh: `node tests/boards_look.mjs <thư mục> candy6,blocks6,sling5`.
+
+## Sửa bốn trò Hội Đèn và phòng nhạc (lượt 147, 23/12)
+`src/ui/lantern/board.js` (thẻ thắng: `over`, `en`/`vi`; Thoát ở thẻ thắng giữ kết quả; `calm` 0,45 giây sau khi câu hỏi mở), `vault/courier/workshop/fireflies.js` (`study`, `asked`, `right` vào tuần của bé; `stuck()` ở Lối đom đóm); `core/meaning.js sharesMeaning(a, b)`: hai lựa chọn không được chung một nghĩa (cổng trò, bài thi, ôn từ, khiên trùm). `core/sing.js` (`SING`, `singRound`, `singText`, lưu `profile.sung`) và `ui/music.js`: trò "Con hát" điền ba từ; `audio.js gameMusic(style, { lead: false })` để nhạc nền không đè giai điệu. `tests/unit_all.mjs`: mỗi file thử một tiến trình, GitHub cũng dùng.
+
+## Rà soát bằng mắt hai bé (lượt 149, 23/12)
+Báo cáo: `docs/RA_SOAT_MAT_TRE_EM.md` (40 mục). Đã sửa mục 1–23, 24 (phần nhỏ), 25–35 (35 phần nhỏ).
+- `main.js`: `teacherHas`, `teacherMark` (dấu "!" của người dạy), `noHuntArrow` (cuối `pickGoal`), `quietNews` (mỗi 3 giây yên tĩnh báo một điều; trường lưu mới `toldMain`, `keysTold`, `toldSword`, `guestTold`), `firstStory`, `KEY_PAGES`, `NOTES_VI`, `lessonPays`; `game.goal` cho bài thử đọc đích mũi tên.
+- `core/quests.js`: `goalNow(p, today)`, `anyTime(p, q)`, `HOME_MAPS`, `VILLAGE_ONLY`; `core/regions/village.js SAM_HOME`; `core/rules.js` (thứ tự bảng Rừng, EXP việc phải đọc); `ui/journal.js` (thẻ "hôm nay": bài học, trang truyện của Mai, khách).
+- Bài thử: `tests/game_eyes.test.mjs`, nhóm quick `eyes` (`SHOTS=<thư mục>`).
