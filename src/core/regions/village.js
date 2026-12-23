@@ -9,6 +9,8 @@ const bw = (b, len = BRIDGE_LEN) => [b.x - len / 2 - 0.8, b.z], be = (b, len = B
  *  moves EAST by 9.2 m: the orchard, the road, the path to the meadow, the first hunting grounds (core/zones.js), the Slime King.
  *  The two bridges are 21 m long now (and a little wider and higher). EAST = that shift, for the data that moved with the bank. */
 export const EAST = 9.2, RIVER_HALF = 9.2, BRIDGE = { len: 21, rise: 1.15, wide: 1.25 };
+/** (23/12, turn 149) Where Sam waits on the west bank: at least 3 m more than the reach of the boat gate, so E beside him is always Sam. */
+export const SAM_HOME = [12.2, 14.5];
 export const riverNow = (z) => 22 + EAST / 2 + 3 * Math.sin(z * 0.08);
 /** Where the water ends on each bank (the ground is back at its full height about 2 m further out). */
 export const bankWest = (z) => riverNow(z) - RIVER_HALF - 0.9, bankEast = (z) => riverNow(z) + RIVER_HALF + 0.9;

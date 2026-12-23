@@ -1,6 +1,6 @@
 // Quest journal window (N key or the 📜 button): two tabs, the main story quests in order (done / current / locked)
 // and today's three daily quests with progress bars. Rewards are claimed here.
-import { MAIN, mainCurrent, mainState, DAILY, dailyOf, dailyReward } from '../core/quests.js';
+import { MAIN, mainCurrent, goalNow, anyTime, mainState, DAILY, dailyOf, dailyReward } from '../core/quests.js';
 import * as FAM from '../core/family.js';
 import * as SAGA from '../core/saga.js';
 import { questExp } from '../core/progress.js';
@@ -50,14 +50,14 @@ export class Journal {
     this.btn.classList.remove('hidden'); if (this.open) this.render();
   }
   render() {
-    const p = this.api.profile(), day = this.api.today(), cur = mainCurrent(p), claimed = mainState(p);
+    const p = this.api.profile(), day = this.api.today(), first = mainCurrent(p), cur = goalNow(p, day).q, claimed = mainState(p);
     let body = '';
     if (this.tab === 'main') {
       let seenCur = false;
       body = `<div class="note">Nhiệm vụ chính tuyến: làm lần lượt để lên cấp và mở map mới. Xong việc nào bấm <b>Nhận thưởng</b>.</div>` + MAIN.map((q) => {
-        const done = q.done(p), isCur = q === cur, lock = !done && !isCur && seenCur; if (isCur) seenCur = true;
+        const done = q.done(p), isCur = q === cur, free = !done && !isCur && anyTime(p, q), lock = !done && !isCur && !free && seenCur; if (q === first || isCur) seenCur = true;
         const reward = [q.gold && `${q.gold} vàng`, q.exp && `${questExp(p.stats.level, q)} EXP`, q.unlock && `mở ${q.unlock}`].filter(Boolean).join(' · ');
-        return `<div class="q ${isCur ? 'cur' : ''} ${lock ? 'lock' : ''}"><span class="ic">${done ? '✅' : isCur ? '⭐' : '🔒'}</span><div><b>${q.en}</b><div class="vi">${lock ? 'Làm xong nhiệm vụ trước để mở.' : q.vi}</div><div class="rw">Thưởng: ${reward}</div></div>
+        return `<div class="q ${isCur ? 'cur' : ''} ${lock ? 'lock' : ''}"><span class="ic">${done ? '✅' : isCur ? '⭐' : free ? '▫' : '🔒'}</span><div><b>${q.en}</b><div class="vi">${lock ? 'Làm xong nhiệm vụ trước để mở.' : free ? 'Con có thể làm việc này bất cứ lúc nào: ' + q.vi : q.vi}</div><div class="rw">Thưởng: ${reward}</div></div>
           <div>${done ? (claimed[q.id] ? '<span class="rw">Đã nhận</span>' : `<button data-a="main" data-v="${q.id}">Nhận thưởng</button>`) : ''}</div></div>`;
       }).join('');
     } else if (this.tab === 'journey') {

@@ -19,7 +19,7 @@ export class PetPanel {
     else if (a === 'feed' || a === 'train') this.ask(a === 'feed' ? 'food' : 'trick');
     else if (a === 'say') this.api.speak(this.q.say);
     else if (a === 'back') { this.q = null; this.msg = ''; }
-    else if (a === 'gift') { const g = PET.dailyGift(p, day); this.msg = g ? `${p.pet.name} dug up ${g.gold} gold for you! 🪙` : `${p.pet.name} has no gift now. Feed and play first, then come back tomorrow.`; if (g) this.api.sfx('fanfare'); }
+    else if (a === 'gift') { const g = PET.dailyGift(p, day); this.msg = g ? `${p.pet.name} dug up ${g.gold} gold for you! 🪙` : `${p.pet.name} has no gift now. ` + (p.pet.gift === day ? 'Hôm nay đã tặng quà rồi, mai có tiếp nhé.' : 'Cho ăn và chơi với bạn ấy đã, rồi hỏi lại nhé.'); if (g) this.api.sfx('fanfare'); }
     else if (a === 'ans' && this.q) {
       const q = this.q, ok = Number(v) === q.a; this.api.sfx(ok ? 'correct' : 'wrong'); this.q = null;
       if (ok && q.kind === 'food') { const r = PET.feed(p, day); if (r.paid) this.api.cared(); this.msg = `Yum! ${p.pet.name} loves the ${q.word.en}. ${r.paid ? '+3 gắn bó' : '(hôm nay đã chăm đủ, gắn bó không tăng thêm)'}`; }

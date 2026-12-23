@@ -420,8 +420,8 @@ export const HUNTS = [      // (26/11) the names follow the models the child rea
 /** The Forest of Memories (last chapter of Map 1) has its own board by the forest entrance, with its own jobs (17/11, retuned 19/11). */
 export const FOREST_HUNTS = [
   { kind: 'bat', need: 3, gold: 40, exp: 150, en: { easy: 'Shadow bats are flying over the path. Please chase away three of them!', hard: "Three shadow bats keep scaring travellers on the path. Could you chase them away?" } },
+  { kind: 'bat', need: 5, gold: 65, exp: 260, en: { easy: 'Oh no, more bats are coming! Can you chase away five?', hard: "The bats have come back with their friends. Could you chase away five of them?" } },      // (23/12, turn 149) before the mushrooms: they are level-16 elites, she is level 10
   { kind: 'shroom', need: 2, gold: 55, exp: 200, en: { easy: 'Two giant mushrooms are east of the old tree. Please stop them!', hard: "Two giant mushrooms have been stamping around east of the old tree. Would you mind stopping them?" } },
-  { kind: 'bat', need: 5, gold: 65, exp: 260, en: { easy: 'More bats are here tonight. Can you defeat five?', hard: "The bats have come back in a big group. Could you defeat five of them?" } },
   { kind: 'shroom', need: 4, gold: 90, exp: 360, en: { easy: 'Four giant mushrooms are in the forest. Be brave!', hard: "Four giant mushrooms are hiding among the trees. You'll need to be brave!" } },
   { kind: 'wisp', need: 3, gold: 80, exp: 300, en: { easy: 'Storm wisps are flickering over the trees. Please chase away three!', hard: "Three storm wisps keep flickering over the trees and frightening the deer. Could you chase them away? Wind slows them down!" } },
   { kind: 'fox', need: 3, gold: 90, exp: 340, en: { easy: 'Ember foxes are running through the camp. Please stop three!', hard: "Some ember foxes keep running through the camp and singeing our blankets. Would you stop three of them? Ice cools them down!" } },
@@ -456,7 +456,7 @@ export const LAND_HUNTS = {
   ruins: [
     J('ghost', 5, 'Thunder ghosts scare the diggers. Please chase away five!', "Thunder ghosts keep frightening the diggers at night. Could you chase five of them away?"),
     J('moonfox', 5, 'Moon foxes took our maps. Please catch five!', "The moon foxes have run off with our old maps. Would you catch five of them?"),
-    J('wraith', 4, 'Hush wraiths whisper in the library. Please stop four!', "Four hush wraiths are whispering in the lost library, and the books are losing their words. Please stop them!"),
+    J('wraith', 4, 'Hush wraiths whisper near the broken tower. Please stop four!', "Four hush wraiths are whispering near the broken tower, and the books are losing their words. Please stop them!"),
     J('turtle', 2, 'Two stone turtles sleep on the road. Wake them gently… with your sword!', "Two stone turtles have fallen asleep in the middle of the west road. Could you move them on? Wind works well on them!"),
   ],
   sky: [
@@ -518,7 +518,7 @@ export const LAND_READ = {
   ],
   ruins: [
     F('moonfox', 'old map', 'tấm bản đồ cũ', 'Three old maps are missing! The thief is an ice monster. It is level 31 and it lives in the south-west. Please find the maps.', "Three of Professor Ada's old maps are missing. The thieves are ice monsters of level 31 that hide in the south-west of the ruins. Could you find the maps?"),
-    S('wraith', 'Who whispers in the library? It is a wind monster. It is level 32 and it lives in the east. Find it and stop three.', 'Somebody whispers in the lost library at night. It is a wind monster of level 32 that lives in the east of the ruins. Could you find it and stop three of them?'),
+    S('wraith', 'Who whispers in the old streets at night? It is a wind monster. It is level 32 and it lives in the east. Find it and stop three.', 'Somebody whispers in the old streets at night. It is a wind monster of level 32 that lives in the east of the ruins. Could you find it and stop three of them?'),
   ],
   sky: [
     F('squid', 'ink bottle', 'lọ mực', 'Who took the ink bottles? It is an ice monster. It is level 37 and it lives in the south-east. Please bring back three bottles.', 'Three ink bottles have been stolen from the sky school. The thieves are level 37 ice monsters that float in the south-east of the island. Could you get them back?'),
@@ -560,7 +560,8 @@ export const EARLY_READ = {
   },
 };
 for (const [list, jobs] of [[HUNTS, EARLY_READ.village], [FOREST_HUNTS, EARLY_READ.forest], [HARBOR_HUNTS, EARLY_READ.harbor]]) for (const [k, q] of Object.entries(jobs)) {
-  const m = MONSTERS[q.kind], n = (q.type === 'fetch' ? q.need / q.drop : q.need) * 1.25; q.exp = Math.round(m.exp * n * 1.3); q.gold = Math.round(m.gold * n * 1.6 / 5) * 5 || 5; list[Number(k)] = q;
+  const m = MONSTERS[q.kind], n0 = q.type === 'fetch' ? q.need / q.drop : q.need, n = n0 * 1.25; q.exp = Math.round(m.exp * n0 * 2.5 * HUNT_PAY);      // (23/12, turn 149) the pay of a reading job as on maps 4-12 (law (ax)); an old formula gave a tenth of it
+  q.gold = Math.round(m.gold * n * 1.6 / 5) * 5 || 5; list[Number(k)] = q;
 }
 // a job that makes the child read pays a quarter more; a fetch job is paid for the monsters it takes on average (need / drop)
 for (const list of Object.values(LAND_HUNTS)) for (const h of list) { const m = MONSTERS[h.kind], n = (h.type === 'fetch' ? h.need / h.drop : h.need) * (h.type ? 2.5 : 1); h.exp = Math.round(m.exp * n * HUNT_PAY); h.gold = Math.round(m.gold * n * 1.6 / 5) * 5 || 5; }

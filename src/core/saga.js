@@ -78,5 +78,5 @@ export function nextGoal(p) {
     if (!fl[flag]) return `${vi}: ${how}.`;
     if (!g[top]) return next ? `Lên cấp ${top} và vượt bài thi của Cú Mèo để mở ${next}.` : 'Lên cấp 70 và vượt bài thi cuối cùng của Cú Mèo để nhận hạng cao nhất: Tiếng nói của Thế giới.';
   }
-  return 'Con đã gom đủ 12 mảnh La Bàn và trả lại tiếng nói cho cả vương quốc. Hugh giờ là bạn của con: ghé thăm cậu ấy ở Vương quốc mộng mơ nhé!';
+  return 'Con đã gom đủ 12 mảnh La Bàn và trả lại tiếng nói cho cả vương quốc. Hugh giờ là bạn của con: có hôm cậu ấy tới nhà con chơi đấy!';
 }

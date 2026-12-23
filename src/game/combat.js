@@ -184,7 +184,8 @@ export class Wild {
   /** The region's fighting content is on: always in the village; the forest after the crystal quest (last chapter of Map 1); the harbor once Map 2 is open. */
   on(region, p) { return region === 'village' || region === 'forest' || isLand(region) || !!(p && p.flags.map2); }      // (24/11) the forest is only reached at level 10, so its monsters are always awake
   /** A monster takes part when it lives in this region and that region's fighting content is on. */
-  here(m, p) { return m.region === this.region && this.on(m.region, p); }
+  /** (23/12, turn 149) Lord Hush is Hugh again after he has been won over: he never stands there to be beaten a second time. */
+  here(m, p) { return m.region === this.region && this.on(m.region, p) && !(m.def.flag === 'boss13' && p.flags.boss13 && !(m.dying > 0)); }
   /** A monster made from a Blender model (rigged, with Idle and Walk clips). Own copies of the materials, so a hit can flash it. */
   glbBody(def, gltf) {
     const g = new THREE.Group(), inner = SkeletonUtils.clone(gltf.scene), mats = [];
@@ -317,7 +318,7 @@ export class Wild {
    *  floating number. A word shield still blocks everything: only English breaks it. Returns the damage dealt. */
   damage(m, amount, el = '', o = {}) {
     const p = this.api.profile(); if (!p || m.dead) return 0;
-    if (m.shieldOn) { m.flash = 0.1; if (!this.shieldTold) { this.shieldTold = true; this.api.ui.toast('Word shield! Press E'); } return 0; }
+    if (m.shieldOn) { m.flash = 0.1; if (!this.shieldTold) { this.shieldTold = true; this.api.ui.toast('🛡️ Word shield! Press E · Khiên chữ! Đánh không vào đâu: bấm E để trả lời.'); } return 0; }
     m.aggro = 6;
     const pw = powers(p), f = elementFactor(el, m.def.el), combo = el && m.mark && m.mark.t > 0 ? comboOf(m.mark.el, el) : null;
     const crit = Math.random() < pw.crit, dmg = Math.max(1, Math.round(amount * f * (combo ? 1 + combo.bonus : 1) * (crit ? 1.8 : 1)));
@@ -335,7 +336,7 @@ export class Wild {
     const { player } = this.api;
     if (o.knock) { const dx = m.x - player.pos.x, dz = m.z - player.pos.z, d = Math.hypot(dx, dz) || 1, k = m.boss ? o.knock * 0.3 : o.knock, nx = m.x + dx / d * k, nz = m.z + dz / d * k; if (L.walkable(nx, nz, 0.5)) { m.slideX = (m.slideX || 0) + m.x - nx; m.slideZ = (m.slideZ || 0) + m.z - nz; m.x = nx; m.z = nz; } }      // the monster IS at the new place at once (rules unchanged); it is drawn sliding there
     this.api.floater(m.x, m.z, (crit ? '💥' : '') + dmg + (f > 1 ? ' ▲' : f < 1 ? ' ▼' : ''), f > 1 ? '#ffe04a' : f < 1 ? '#b8c4d0' : el ? ELEMENTS[el].color : '#ffffff', crit ? 1.15 : 0.9);
-    if (m.boss && shieldDue(m.hp, m.def.hp, m.broken)) { m.shieldOn = true; m.shield.visible = true; this.shieldTold = false; this.api.ui.toast('Word shield! Press E'); this.api.sfx('wrong'); m.hp = Math.max(m.hp, 1); }
+    if (m.boss && shieldDue(m.hp, m.def.hp, m.broken)) { m.shieldOn = true; m.shield.visible = true; this.shieldTold = false; this.api.ui.toast('🛡️ Word shield! Press E · Khiên chữ! Đánh không vào đâu: bấm E để trả lời.'); this.api.sfx('wrong'); m.hp = Math.max(m.hp, 1); }
     if (m.hp <= 0) this.kill(m, p);
     return dmg;
   }
@@ -371,7 +372,7 @@ export class Wild {
     else if (news.done) this.api.ui.toast('Quest done! Go back to the board');
     else if (news.found) this.api.ui.toast(`You found a ${news.found.en}! (${news.found.got}/${news.found.need}) · ${news.found.vi}`);
     else if (news.wrong) this.api.ui.toast('Not this monster. Read the board again! · Chưa đúng con quái: đọc lại bảng nhé');
-    else this.api.ui.toast(exp ? `+${exp} EXP   +${gold} ●` : `+${gold} ●   (đã tối đa cấp ${levelCap(p)} ở vùng này: sang vùng mới để lên cấp)`);
+    else this.api.ui.toast(exp ? `+${exp} EXP   +${gold} ●` : (p.stats.level >= 70 ? `+${gold} ●` : `+${gold} ●   (đã tối đa cấp ${levelCap(p)} ở vùng này: sang vùng mới để lên cấp)`));
     if (first) { const pages = bossWake(m.def.flag, gold, exp, p.stats.level); if (pages) this.api.ui.dialogue(pages); }      // the boss wakes up from the Dark Wind (saga, 19/11)
     const drop = lootRoll(p, m.boss ? m.def : { id: m.kind }, first);      // (20/11) rare gear from elites and bosses, low chance
     if (drop && giveLoot(p, drop)) { this.api.sfx('fanfare'); this.api.ui.toast(`✨ Rớt trang bị hiếm: ${ITEMS[drop].en}! Mở túi (V) để mặc.`); }

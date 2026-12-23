@@ -16,7 +16,7 @@ import { HarvestView, talk as hanaTalk } from '../ui/deep/apple.js';
 import { HarvestArt } from '../ui/deep/apple_art.js';
 import { recordGame } from '../core/save.js';
 /** (24/11) A mini game pays no gold and no EXP any more: the child pays to enter, EXP comes only from quests and monsters. */
-export const payNote = () => 'Trò chơi chỉ để luyện tập và giải trí. Muốn lên cấp thì đi làm nhiệm vụ và đánh quái nhé!';
+export const payNote = () => 'Trò chơi chỉ để luyện tập và giải trí. Muốn lên cấp thì học bài mỗi ngày và làm nhiệm vụ nhé!';
 
 export const STARS = [[-36, 20], [-38, -34], [-12, -38], [39.2, -30], [57.2, -12], [61.2, 20], [53.2, 38], [10, 50], [-22, 50], [-35, 38], [-30, 14], [8, -36]];
 export const RACE = [[-20, 2], [-32, 4], [-42, 14], [-40, 28], [-34, 42], [-22, 47], [-6, 44], [-8, 30], [-20, 2]];

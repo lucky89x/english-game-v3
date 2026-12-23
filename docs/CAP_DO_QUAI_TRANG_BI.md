@@ -1,4 +1,4 @@
-# Cấp độ, bãi quái, trang bị (13/12)
+# Cấp độ, bãi quái, trang bị (23/12)
 
 Sinh từ code (`src/core/progress.js`, `zones.js`, `rules.js`): sửa số ở code rồi chạy lại lệnh sinh bảng này.
 

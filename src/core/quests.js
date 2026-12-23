@@ -17,23 +17,23 @@ export const MAIN = [
   { id: 'gate', en: 'The Word Keeper badge', vi: 'Báo tin cho Tom ở quảng trường: làng có màu trở lại, con nhận huy hiệu Người Giữ Chữ (hạng Tập sự). Cổng Rừng Ký Ức sẽ mở khi con lên cấp 10.', done: (p) => !!p.flags.forest_open, gold: 20, exp: 50 },
   // (24/11) the order of the world map: Starter Village (levels 1-5) -> Sunny Harbour (5-10) -> Memory Forest (10-20); every map has a hard level cap (core/progress.js)
   // (04/12) the reading job of maps 1-3 (core/letters.js): Sam has the letter; a child already past the map is not sent back for it
-  { id: 'village_read', en: "A letter for Sam", vi: 'Nói chuyện với chú Sam (cạnh cầu phía Nam), chọn "Read the letter": đọc lá thư tiếng Anh rồi trả lời đúng cả 3 câu hỏi về nó (chưa hiểu từ nào thì bấm H).', done: (p) => !!((p.letters && p.letters.village) || p.flags.map2), gold: 30, exp: 80 },
+  { id: 'village_read', en: "A letter for Sam", vi: 'Nói chuyện với chú Sam (ở gần bến thuyền bên sông), chọn "Read the letter": con đọc lá thư tiếng Anh rồi trả lời đúng cả 3 câu hỏi (chưa hiểu từ nào thì bấm H).', done: (p) => !!((p.letters && p.letters.village) || p.flags.map2), gold: 30, exp: 80 },
   { id: 'boss1', en: 'The Slime King', vi: 'Lên cấp 4: làm nhiệm vụ, học bài hằng ngày với chú Sam, bắt bong bóng chữ, mở rương chữ (nhiều EXP nhất); thêm vào đó săn quái ở Đồng Hoang bên kia sông. Rồi tìm Vua Slime ở phía Bắc đồng và đánh bại nó.', done: (p) => !!p.flags.boss1, gold: 80, exp: 0 },
   { id: 'owl5', en: "The Owl's first review", vi: 'Lên cấp 5, cấp cao nhất của làng (nhiệm vụ hằng ngày, bài học, rương chữ, bong bóng chữ trả nhiều EXP hơn săn quái), rồi gặp Cú Mèo cạnh chợ để ôn tập.', done: (p) => gate(p, 5), gold: 30, exp: 0 },
   { id: 'map2', en: 'Explorer rank', vi: 'Lên cấp 5, thắng Vua Slime và qua cổng ôn tập của Cú Mèo: lên hạng Thám hiểm, Biển cả (cấp 5–10) mở ra.', done: (p) => !!p.flags.map2, gold: 150, exp: 0, unlock: 'Map 2' },
-  { id: 'harbor', en: 'Sail to Sunny Harbour', vi: 'Ra bến thuyền bên sông (chỗ chú Sam câu cá) rồi đi thuyền tới Cảng Mặt Trời.', done: (p) => !!p.flags.harbor_seen, gold: 100, exp: 200 },
+  { id: 'harbor', en: 'Sail to Sunny Harbour', vi: 'Ra bến thuyền bên sông (gần chú Sam) rồi đi thuyền tới Cảng Mặt Trời.', done: (p) => !!p.flags.harbor_seen, gold: 100, exp: 200 },
   { id: 'shops', en: 'The three harbour shops', vi: 'Chơi đủ 3 trò ở cảng: Style Boutique (thời trang), Seaside Café (nấu ăn), Beauty Salon (làm đẹp).', done: (p) => ['style', 'cafe', 'salon'].every((k) => p.mini && p.mini.best && p.mini.best[k] !== undefined), gold: 120, exp: 300 },
   { id: 'dex', en: 'The Sea Dex', vi: 'Câu cá ở cầu tàu nhỏ (E ở cuối cầu) và đánh quái biển để ghi 8 sinh vật vào Album biển (phím G).', done: (p) => dexCount(p) >= 8, gold: 150, exp: 300 },
   { id: 'treasure', en: 'Treasure hunter', vi: 'Đi thuyền từ cầu tàu nhỏ tới Đảo Kho Báu, đọc bản đồ tiếng Anh (phím M) và đào được 1 kho báu.', done: (p) => !!(p.treasure && p.treasure.total >= 1), gold: 150, exp: 350 },
   { id: 'hunt3', en: 'Harbour hunter', vi: 'Hoàn thành 2 việc ở bảng săn quái cạnh quảng trường cảng (cua, sứa, cướp biển).', done: (p) => !!(p.hunt3 && p.hunt3.done >= 2), gold: 150, exp: 400 },
-  { id: 'harbor_read', en: "Captain Mira's note", vi: 'Ở Cảng Mặt Trời, nói chuyện với chú Sam, chọn "Read the letter": đọc lá thư tiếng Anh rồi trả lời đúng cả 3 câu hỏi.', done: (p) => !!((p.letters && p.letters.harbor) || p.flags.boss4), gold: 120, exp: 300 },
+  { id: 'harbor_read', en: "Captain Mira's note", vi: 'Ở Cảng Mặt Trời, nói chuyện với chú Sam (cuối cầu tàu nhỏ, phía Nam cảng), chọn "Read the letter": con đọc lá thư tiếng Anh rồi trả lời đúng cả 3 câu hỏi.', done: (p) => !!((p.letters && p.letters.harbor) || p.flags.boss4), gold: 120, exp: 300 },
   { id: 'boss4', en: 'Compass piece 2: Captain Octopus', vi: 'Đạt cấp 9, ra mũi hải đăng phía Bắc cảng, đánh bại Thuyền trưởng Bạch Tuộc để lấy mảnh La Bàn của Biển cả.', done: (p) => !!p.flags.boss4, gold: 300, exp: 0 },
   { id: 'owl10', en: 'Ranger rank exam', vi: 'Lên cấp 10, về làng làm bài thi 10 câu của Cú Mèo (từ của Biển cả, đúng 8/10, đề mỗi lần khác): lên hạng Kiểm lâm, Rừng Ký Ức (cấp 10–20) mở ra.', done: (p) => gate(p, 10), gold: 200, exp: 0, unlock: 'Map 3' },
   { id: 'crystals', en: 'Echoes of the Forest', vi: 'Vào Rừng Ký Ức, theo lời Pip tìm 5 viên pha lê, trả lại ký ức cho cây cổ thụ: biết ai đang giữ mảnh La Bàn.', done: (p) => !!(p.quests && p.quests.forest && p.quests.forest.step === 'done'), gold: 60, exp: 150, share: 0.5 },
-  { id: 'hunt2', en: 'Forest hunter', vi: 'Vào Rừng Ký Ức, hoàn thành 2 việc ở bảng săn quái cạnh đường vào rừng (dơi, nấm khổng lồ).', done: (p) => !!(p.hunt2 && p.hunt2.done >= 2), gold: 60, exp: 150, share: 0.4 },
-  { id: 'forest_read', en: "Hazel's note", vi: 'Trong Rừng Ký Ức, nói chuyện với chú Sam, chọn "Read the letter": đọc lá thư tiếng Anh rồi trả lời đúng cả 3 câu hỏi.', done: (p) => !!((p.letters && p.letters.forest) || p.flags.boss2), gold: 60, exp: 150, share: 0.4 },
+  { id: 'hunt2', en: 'Forest hunter', vi: 'Vào Rừng Ký Ức, hoàn thành 2 việc ở bảng săn quái cạnh đường vào rừng (đuổi dơi). Chưa đủ sức thì học bài với chú Sam trước nhé.', done: (p) => !!(p.hunt2 && p.hunt2.done >= 2), gold: 60, exp: 150, share: 0.4 },
+  { id: 'forest_read', en: "Hazel's note", vi: 'Trong Rừng Ký Ức, nói chuyện với chú Sam (ở khu cắm trại, phía Đông Nam), chọn "Read the letter": con đọc lá thư tiếng Anh rồi trả lời đúng cả 3 câu hỏi.', done: (p) => !!((p.letters && p.letters.forest) || p.flags.boss2), gold: 60, exp: 150, share: 0.4 },
   { id: 'owl15', en: 'Halfway hero', vi: 'Lên cấp 15 và qua cổng ôn tập của Cú Mèo.', done: (p) => gate(p, 15), gold: 50, exp: 0 },
-  { id: 'boss3', en: 'The Mushroom Queen', vi: 'Rừng Ký Ức: đạt cấp 17, tìm bãi trống phía Tây tàn tích trong Rừng Ký Ức và đánh bại Nữ hoàng Nấm.', done: (p) => !!p.flags.boss3, gold: 150, exp: 0 },
+  { id: 'boss3', en: 'The Mushroom Queen', vi: 'Rừng Ký Ức: đạt cấp 17, tìm bãi trống phía Nam tàn tích trong Rừng Ký Ức và đánh bại Nữ hoàng Nấm.', done: (p) => !!p.flags.boss3, gold: 150, exp: 0 },
   { id: 'boss2', en: 'Compass piece: the Ancient Golem', vi: 'Đạt cấp 19, tới khoảng trống phía Đông Bắc Rừng Ký Ức và đánh bại Golem Cổ để lấy mảnh La Bàn của rừng.', done: (p) => !!p.flags.boss2, gold: 120, exp: 0 },
   { id: 'owl20', en: 'Pathfinder rank exam', vi: 'Lên cấp 20 (cấp cao nhất của Rừng), làm bài thi 10 câu của Cú Mèo ở làng (từ của Rừng, đúng 8/10, đề mỗi lần khác): lên hạng Dẫn đường, Sa mạc cát vàng (cấp 20–25) mở ra.', done: (p) => gate(p, 20), gold: 300, exp: 0, unlock: 'Map 4' },
   // (26/11) maps 4-7: for each land the keeper, two jobs from its board, its guard and the owl's exam at its top level
@@ -56,16 +56,24 @@ export const MAIN = [
 export const mainState = (p) => p.mainClaimed || (p.mainClaimed = {});
 /** The first main quest not yet finished (null when all are done). */
 export const mainCurrent = (p) => MAIN.find((q) => !q.done(p)) || null;
+/** (23/12, turn 149) What the goal card, the arrow and the quest book show. The three lessons of a land come one a day: once today's is done the card
+ *  must not say "learn" (there is nothing to learn until tomorrow), so it shows the next open quest. { q, wait: lessons done | 0 } */
+export function goalNow(p, today) {
+  const q = mainCurrent(p), m = q && /^(.+)_lesson$/.exec(q.id); if (!m || (p.lessonDay || {})[m[1]] !== today) return { q, wait: 0 };
+  const next = MAIN.slice(MAIN.indexOf(q) + 1).find((x) => !x.done(p) && x.id.startsWith(m[1] + '_')); return next ? { q: next, wait: (p.lessons || {})[m[1]] || 1 } : { q, wait: 0 };
+}
+/** Quests of a land the child has reached that need no other quest first (only a level or a day): the book must not call them locked. */
+export const anyTime = (p, q) => { const m = /^(.+)_(hunt|read|lesson|boss|exam)$/.exec(q.id); return !!(m && p.flags && p.flags['met_' + m[1]]); };
 /** Main quests that are finished but not claimed yet. */
 export const mainToClaim = (p) => MAIN.filter((q) => q.done(p) && !mainState(p)[q.id]);
 export function claimMain(p, id) { const q = MAIN.find((x) => x.id === id); if (!q || !q.done(p) || mainState(p)[id]) return null; mainState(p)[id] = true; return { gold: q.gold, exp: questExp(p.stats.level, q) }; }      // (25/11) reward written in old units, scaled to the bar of the hero's level; (12/12) or a `share` of the bar (the forest and the lands)
 
 /** Daily pool: event name, how many, text. */
 export const DAILY = [
-  { id: 'kill', ev: 'kill', need: 5, en: 'Defeat 5 monsters', vi: 'Hạ 5 con quái (Đồng Hoang, trong rừng hoặc ngoài bãi biển).' },
+  { id: 'kill', ev: 'kill', need: 5, en: 'Defeat 5 monsters', vi: 'Hạ 5 con quái (ở vùng nào cũng được).' },
   { id: 'bubble', ev: 'bubble', need: 3, en: 'Learn 3 words from word bubbles', vi: 'Chạm 3 bong bóng chữ "Abc" dọc đường.' },
   { id: 'chest', ev: 'chest', need: 2, en: 'Open 2 word chests', vi: 'Mở 2 rương khóa chữ.' },
-  { id: 'mini', ev: 'mini', need: 2, en: 'Play 2 mini games', vi: 'Chơi 2 trò chơi với các chủ trò trong làng.' },
+  { id: 'mini', ev: 'mini', need: 2, en: 'Play 2 mini games', vi: 'Chơi 2 trò chơi với các chủ trò (dấu ♪ trên bản đồ nhỏ, vùng nào cũng có).' },
   { id: 'right', ev: 'right', need: 5, en: 'Answer 5 English questions right', vi: 'Trả lời đúng 5 câu tiếng Anh (Cú Mèo, khiên boss, hũ chữ, rương…).' },
   { id: 'star', ev: 'star', need: 1, en: 'Find a hidden star', vi: 'Tìm một ngôi sao vàng còn giấu trong làng.' },
   { id: 'song', ev: 'song', need: 1, en: 'Sing a song with Anna', vi: 'Vào nhà Anna, nghe trọn một bài hát.' },
@@ -80,12 +88,15 @@ export const DAILY = [
   { id: 'sea_games', map: 2, ev: 'sea_game', need: 2, en: 'Play 2 harbour shop games', vi: 'Chơi 2 trò ở Style Boutique, Seaside Café hoặc Beauty Salon.' },
 ];
 const hash = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const HOME_MAPS = ['village', 'harbor', 'isle', 'forest'], VILLAGE_ONLY = ['star', 'song', 'shop'];
 /** Today's three quests for this profile (same three all day); stars drop out once all twelve are found. */
 export function dailyOf(p, day) {
   if (p.daily && p.daily.day === day) return p.daily;
-  const pool = DAILY.filter((q) => !q.map && (q.id !== 'star' || !(p.mini && p.mini.stars && p.mini.stars.length >= 12)));
+  const away = !!p.region && !HOME_MAPS.includes(p.region);      // on maps 4-12 no job that can only be done in the village (the stars, Anna's songs, the shops of Bram and Rose)
+  const pool = DAILY.filter((q) => !q.map && !(away && VILLAGE_ONLY.includes(q.id)) && (q.id !== 'star' || !(p.mini && p.mini.stars && p.mini.stars.length >= 12)));
   const pick = (list, n, salt) => [...list].sort((a, b) => hash(a.id + day + p.id + salt) - hash(b.id + day + p.id + salt)).slice(0, n).map((q) => q.id);
-  const ids = p.flags && p.flags.map2 ? [...pick(DAILY.filter((q) => q.map === 2), 1, 'sea'), ...pick(pool, 2, '')] : pick(pool, 3, '');      // Map 2 open: one harbor quest a day
+  // Map 2 open: one harbour quest a day, (23/12, turn 149) but only while the harbour is her land: after the level-10 exam she lives further on, and there is no fast travel
+  const ids = p.flags && p.flags.map2 && !(p.gates && p.gates[10]) ? [...pick(DAILY.filter((q) => q.map === 2), 1, 'sea'), ...pick(pool, 2, '')] : pick(pool, 3, '');
   return (p.daily = { day, ids, prog: {}, claimed: {}, bonus: false });
 }
 /** Counts an event for today's quests; returns the quests it just finished. */

@@ -2285,7 +2285,7 @@ test('review step 4.3: every land of maps 1-12 has a letter to read (two levels,
     const k = ids.indexOf(land + '_read'), q = Q.MAIN[k], f = S.newProfile('Bo', 8); assert.equal(ids[k - 1], before, land);
     assert.equal(q.done(f), false); f.flags[past] = true; assert.equal(q.done(f), true, land + ': past the map'); const g = S.newProfile('Cu', 6); Lt.markLetter(g, land); assert.equal(q.done(g), true);
   }
-  assert.ok(srcOf('main.js').includes("samLetter('village', () => story.talkSam())") && srcOf('main.js').includes("samLetter('harbor',") && srcOf('main.js').includes("samLetter('forest',") && srcOf('main.js').includes("land === 'village' && !profile.flags.forest_open"), 'Sam offers the letters of maps 1-3');
+  assert.ok(srcOf('main.js').includes("samLetter('village', () => story.talkSam())") && srcOf('main.js').includes("samLetter('harbor',") && srcOf('main.js').includes("samLetter('forest',") && srcOf('main.js').includes('const { letter: unread, lesson: ready, passage } = teacherHas(land)') && srcOf('main.js').includes('!(v && !f.forest_open)'), 'Sam offers the letters of maps 1-3');
   const m = srcOf('main.js'); assert.ok(m.includes("'Read the letter · Đọc lá thư'") && m.includes('Letters.markLetter(profile, land)'), 'the keeper offers the letter');
   assert.ok(m.includes('vi: tip, tip: true') && srcOf('ui/ui.js').includes('p.vi && !p.tip'), 'the hint under a letter line is not shown as the meaning of the line');
   assert.ok(m.indexOf("opts.push('Yes, please! · Học luôn')") < m.indexOf("opts.push('Read the letter · Đọc lá thư')"), 'the lesson stays the first choice');

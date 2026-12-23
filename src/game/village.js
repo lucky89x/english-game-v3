@@ -47,16 +47,16 @@ export class VillageStory {
       ui.dialogue([{ who: 'Ngọc', en: 'The letter is too wet to read…', vi: `Bài đọc thư cho lớp ${profile.grade} chưa được soạn. Con mang thư về cho Tom nhé.` }], () => this.set('letter_return'));
       return;
     }
-    const pages = String(letter.letter).split(/\n\n+/).map((p) => ({ who: 'The letter', en: p.replace(/\n/g, ' ') }));
-    ui.dialogue(pages, () => this.askLetter(false));
+    ui.dialogue(this.letterPages(), () => this.askLetter(false));
   }
+  letterPages() { return String(this.api.letter.letter).split(/\n\n+/).map((p) => ({ who: 'The letter', en: p.replace(/\n/g, ' ') })); }
   askLetter(retry) {
     const { ui, letter, profile } = this.api, started = Date.now();
     ui.choose({ who: 'Ngọc', en: letter.question, vi: retry ? 'Gợi ý: ' + letter.hint : undefined }, letter.choices, (i) => {
       const ok = i === Number(letter.answer), first = this.q.letterWrong === 0;
       recordSkill(profile, 'reading', ok, ok && !first ? 1 : 0);
       this.api.sfx(ok ? 'correct' : 'wrong');
-      if (!ok) { this.q.letterWrong += 1; this.api.save(); return this.askLetter(true); }
+      if (!ok) { this.q.letterWrong += 1; this.api.save(); ui.dialogue([{ who: 'Pip', en: 'Not yet. Let us read it again.', vi: 'Chưa đúng. Mình đọc lại lá thư nhé: ' + letter.hint }, ...this.letterPages()], () => this.askLetter(true)); return; }      // (23/12, turn 149) the letter comes back before the second try
       profile.stats.gold += first ? 10 : 3; bonusExp(profile, 15);
       this.q.letterMs = Date.now() - started;
       ui.dialogue([{ who: 'Ngọc', en: `I understand the letter now! (+${first ? 10 : 3} gold)`, vi: 'Mang thư về cho trưởng làng Tom ở quảng trường.' }], () => this.set('letter_return'));
@@ -82,7 +82,8 @@ export class VillageStory {
     const due = Review.dueIds(profile.words).map(cardOf).filter(Boolean).slice(0, 2);          // spaced review first
     const met = (c) => (profile.words[c.id] ? 2 : profile.seen && profile.seen[c.id] ? 0 : 1);      // words just learned from the bubbles first, then new ones, then answered ones
     const fresh = cards.filter((c) => !due.some((d) => d.id === c.id)).sort((a, b) => met(a) - met(b) || rnd() - 0.5);
-    this.market = { rnd, queue: [...due, ...fresh].slice(0, CUSTOMERS), index: 0, tries: 0, firstTry: 0, gold: 0, missed: [], options: [], started: Date.now() };
+    this.market = { rnd, queue: [...due, ...fresh]
+      .slice(0, this.step === 'gather' && !this.items.includes('axe') ? 2 : CUSTOMERS), index: 0, tries: 0, firstTry: 0, gold: 0, missed: [], options: [], started: Date.now() };
     if (this.step === 'jars') this.q.step = 'jars_play';
     this.nextCustomer();
     if (this.api.teach) this.api.teach(this.market.queue);      // new words first, as big cards read aloud
@@ -119,7 +120,7 @@ export class VillageStory {
     this.api.save(); this.api.onChange();
     ui.dialogue(lines, axe ? () => this.take('axe') : undefined);
   }
-  leaveMarket() { if (!this.market) return; this.market = null; if (this.step === 'jars_play') this.q.step = 'jars'; this.api.onChange(); }
+  leaveMarket() { if (!this.market) return; this.market = null; this.api.ui.toast('Con đi xa quá nên khách về hết rồi. Quay lại gặp Ben để làm lại nhé.'); if (this.step === 'jars_play') this.q.step = 'jars'; this.api.onChange(); }
 
   // ---------------------------------------------------------------- Fix the Bridge
   get items() { return this.q.items || (this.q.items = []); }
@@ -167,7 +168,7 @@ export class VillageStory {
       const ok = options[i] === bridge.steps[n];
       recordSkill(profile, 'reading', ok, retry && ok ? 1 : 0);
       this.api.sfx(ok ? 'correct' : 'wrong');
-      if (!ok) { this.q.orderWrong = (this.q.orderWrong || 0) + 1; this.api.save(); return this.askStep(n, true); }
+      if (!ok) { this.q.orderWrong = (this.q.orderWrong || 0) + 1; this.api.save(); ui.dialogue([{ who: 'Pip', en: 'Not yet. Listen to the plan again.', vi: 'Chưa đúng. Nghe lại kế hoạch nhé.' }, ...bridge.plan], () => this.askStep(n, true)); return; }
       if (!retry) profile.stats.gold += 3;
       this.askStep(n + 1, false);
     });

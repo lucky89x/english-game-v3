@@ -52,7 +52,7 @@ function care(pet, day, bond) { if (pet.day !== day) { pet.day = day; pet.cares 
 /** A feeding question: the pet names a food; the child picks the picture among three. */
 export function foodQuestion(rnd = Math.random) {
   const food = FOODS[Math.floor(rnd() * FOODS.length)], others = FOODS.filter((f) => f.id !== food.id).sort(() => rnd() - 0.5).slice(0, 2), options = [food, ...others].sort(() => rnd() - 0.5);
-  return { kind: 'food', say: `I'm hungry! I'd like some ${food.en}, please.`, answer: food.id, options, a: options.findIndex((o) => o.id === food.id), word: food };
+  return { kind: 'food', say: `I'm hungry! I'd like ${{ apple: 'an ', egg: 'an ', carrot: 'a ', banana: 'a ', shrimp: 'a ' }[food.id] || 'some '}${food.en}, please.`, answer: food.id, options, a: options.findIndex((o) => o.id === food.id), word: food };
 }
 /** A training question: the pet hears a command in English; the child picks its meaning. */
 export function trickQuestion(rnd = Math.random) {

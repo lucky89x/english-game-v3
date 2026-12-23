@@ -282,7 +282,7 @@ await run('fair', async () => {        // (23/12, turn 147) the lantern fair of 
     for (const k of ['Enter', 'Digit1', 'ArrowRight', 'Space', 'Digit2']) { await page.keyboard.press(k); await wait(250); } await shot(IDS[i] + '_keys'); check(await ev(() => __eq.arcade.open && __eq.errors.length === 0), `${IDS[i]}: takes real keys without errors ` + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
     await ev((id) => { const g = __eq.arcade.game, w = __eq.chests.api.cards().slice(0, 3); __eq.arcade.close({ id, level: g.level || undefined, score: 80, right: 4, asked: 5, study: 'reading', goal: true, clean: false, skill: false, pts: 80, text: 'Well done! You finished the challenge.', vi: 'Con đã làm xong.', words: w }); }, IDS[i]); await wait(600);
     const said = await page.evaluate(() => [document.querySelector('#dialog .en').textContent, document.querySelector('#dialog').textContent]); check(/Well done/.test(said[0]) && said[1].includes('Con đã làm xong'), `${IDS[i]}: an English line and a Vietnamese one at the end [${said[1].slice(0, 120)}]`);
-    if (!i) { await page.keyboard.press('KeyE'); await wait(600); const who = await page.textContent('#dialog'); check(/Leo/.test(who) && /mean/.test(who), 'Leo asks for the words of the game'); }
+    if (!i) { await page.keyboard.press('KeyE'); await wait(600); const who = await page.textContent('#dialog'); check(/Leo/.test(who) && /do you remember/.test(who), 'Leo asks for the words of the game'); }
     for (let k = 0; k < 12 && await page.isVisible('#dialog'); k++) { await answerGate(); await closeDialogs(); }
   }
   check(await ev((ids) => ids.every((id) => __eq.profile.mini.best[id] >= 80), IDS), 'Four records are kept');

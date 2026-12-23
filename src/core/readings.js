@@ -61,15 +61,15 @@ export const READINGS = {
       'I am happy to have a friend like Rowan.'],
       ask: [A('Where does Rowan live?', 'At the edge of the forest', 'Near the harbour', 'In the city', 0), A('What is Rowan doing now?', 'Climbing a tree', 'Picking flowers', 'Swimming', 4), T('They are going to the waterfall on Sunday.', false, 5)] },
     8: { title: 'Growing up', lines: [
-      'Hazel is fourteen, and she lives with her family in the forest town.',
+      'Maya is fourteen, and she lives with her family in the forest town.',
       'Like many teenagers, she feels a lot of pressure from her exams.',
       'She studies hard every evening, but she sometimes feels tired and stressed.',
       'Her parents want her to be a doctor, so she spends a lot of time on Science.',
-      'However, Hazel dreams of becoming a forest guide, for she loves nature.',
+      'However, Maya dreams of becoming a forest guide, for she loves nature.',
       'Last month she talked to her parents about her dream, and they listened carefully.',
       'Now she studies Science and also helps the rangers at weekends.',
       'She feels much happier and more confident.'],
-      ask: [A('Why does Hazel sometimes feel stressed?', 'Because of her exams', 'Because she has no friends', 'Because the forest is dark', 1), A('What does Hazel dream of becoming?', 'A forest guide', 'A doctor', 'A teacher', 4), T('Hazel\'s parents did not listen to her.', false, 5)] },
+      ask: [A('Why does Maya sometimes feel stressed?', 'Because of her exams', 'Because she has no friends', 'Because the forest is dark', 1), A('What does Maya dream of becoming?', 'A forest guide', 'A doctor', 'A teacher', 4), T('Maya\'s parents did not listen to her.', false, 5)] },
   },
   desert: {
     6: { title: 'My new neighbourhood', lines: [

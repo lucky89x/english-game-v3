@@ -2,7 +2,7 @@
 // element choice, the chosen element's passives and skills, a page to change element, the element ring (who beats whom).
 import { spellIcon } from './spellicons.js';
 import * as SK from '../core/skills.js';
-import { quick, consumables, ITEMS } from '../core/rules.js';
+import { quick, consumables, ITEMS, MONSTERS } from '../core/rules.js';
 import { itemIcon } from './pack.js';
 
 const CSS = `
@@ -99,7 +99,7 @@ export class SkillUI {
       <div class="vi">Nội tại: ${SK.TREE[el].filter((n) => n.kind === 'inner').map((n) => n.en).join(', ')}</div>
       <div class="row">${cur ? '<b>✔ Hệ của con</b>' : `<button data-a="el" data-v="${el}">${mine ? `Đổi sang hệ này (${c ? c + ' vàng' : 'miễn phí'})` : 'Chọn hệ này'}</button>`}</div></div>`; };
     let body = '', tabs = '';
-    if (!mine) body = `<h3>Chọn hệ phép của con</h3><div class="note">Mỗi nhân vật học <b>một hệ</b>. Hệ nào cũng có nội tại (mạnh lên bản thân), một chiêu cận chiến, một chiêu đánh đơn bay theo mục tiêu và một chiêu diện rộng. Sau này đổi hệ được (lần đổi đầu miễn phí), điểm được trả lại hết.</div><div class="cols">${SK.EL_IDS.map((el) => pick(el, false)).join('')}</div>`;
+    if (!mine) body = `<h3>Chọn hệ phép của con</h3><div class="note">Mỗi nhân vật học <b>một hệ</b>. Hệ nào cũng có nội tại (mạnh lên bản thân), một chiêu cận chiến, một chiêu đánh đơn bay theo mục tiêu và một chiêu diện rộng. Sau này đổi hệ được nhưng tốn vàng, điểm được trả lại hết.</div><div class="cols">${SK.EL_IDS.map((el) => pick(el, false)).join('')}</div>`;
     else {
       tabs = [{ id: 'mine', t: `${E[mine].icon} Hệ ${E[mine].vi}` }, { id: 'change', t: '🔄 Đổi hệ' }, { id: 'ring', t: '☯ Tương sinh – tương khắc' }].map((t) => `<button class="${t.id === this.tab ? 'on' : ''}" data-a="tab" data-v="${t.id}">${t.t}</button>`).join('');
       if (!['mine', 'change', 'ring'].includes(this.tab)) this.tab = 'mine';
@@ -128,6 +128,6 @@ export class SkillUI {
       <div class="ring">${ids.map((el) => `<div>${E[el].icon} <b>${E[el].en}</b> khắc ${E[SK.BEATS[el]].icon} <b>${E[SK.BEATS[el]].en}</b><br><small>${SK.BEAT_WHY[el]}</small></div>`).join('')}</div>
       <h3>Tương sinh · Combos</h3><div class="note">Phép trúng quái để lại <b>dấu hệ</b> 4 giây (chấm màu đổi màu). Phép tiếp theo nếu đúng hệ được dấu ấy <b>nuôi</b> sẽ nổ combo: hệ bị khắc nuôi hệ khắc nó.</div>
       <div class="ring">${Object.entries(SK.COMBOS).map(([k, c]) => { const [a, b] = k.split('>'); return `<div>${E[a].icon} rồi ${E[b].icon} → <b>${c.en}</b> · ${c.vi}<br><small>+${Math.round(c.bonus * 100)}% sát thương${c.stun ? `, choáng ${c.stun} giây` : ''}${c.chain ? `, lan sang ${c.chain} quái` : ''}${c.spread ? `, lửa lan sang ${c.spread} quái` : ''}</small></div>`; }).join('')}</div>
-      <h3>Hệ của quái</h3><div class="note">Đồng Hoang: slime xanh 🌪️ Gió, slime đỏ 🔥 Lửa, golem dung nham ⚡ Sét, yêu tinh băng ❄️ Băng, quỷ lửa 🔥 Lửa · Rừng: dơi 🌪️ Gió, nấm ❄️ Băng, orc gió 🌪️ Gió · Cảng: cua ❄️ Băng, sứa ⚡ Sét, cướp biển 🔥 Lửa · Boss: Vua Slime ❄️, Nữ hoàng Nấm 🌪️, Golem Cổ ⚡, Bạch Tuộc 🔥.</div>`;
+      <h3>Hệ của quái</h3><div class="note">${ids.map((el) => `<div>${E[el].icon} <b>${E[el].en}</b>: ${[...new Set(Object.values(MONSTERS).filter((m) => m.el === el).map((m) => m.name))].join(', ')}</div>`).join('')}</div>`;
   }
 }
