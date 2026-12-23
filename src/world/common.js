@@ -564,6 +564,7 @@ export function lampPost(x, z, model = null) {
   if (model) {      // (30/11) the owner's old street lamp (Tripo): the model and a warm bulb in its lantern that lights up at night
     const y = L.groundHeight(x, z), g = new THREE.Group(), m = model.clone(true); m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); g.add(m);
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshStandardMaterial({ name: 'lamp_glow', color: 0xffe2a0, emissive: 0xffc860, emissiveIntensity: 1.6 })); bulb.position.y = 2.95; g.add(bulb);
+    peekAll(g);      // (23/12, turn 145) a lamp between the camera and the hero lets her be seen, as the trees do
     g.position.set(x, y, z); g.rotation.y = R(0, 6.28);      // the same draw from the seeded random as the code lamp, so the scenery after it does not change
     return g;
   }
