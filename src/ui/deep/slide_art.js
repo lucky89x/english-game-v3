@@ -1,9 +1,11 @@
 // (22/12, turn 142) The pictures of the deeper Snow Slide (the rules of play are in ui/deep/slide.js). The slope, the posts of a gate and the child on the
-// sledge are those of the old game (ui/art/sky.js, which keeps them to itself): slopeBack, gatePost, sledgeRider and the things beside the run are copies.
+// sledge are those of the old game (ui/art/sky.js, which keeps most of them to itself): slopeBack, gatePost, sledgeRider and the things beside the run are copies.
 // New: gates without words, everything that lies on the snow, the card with a sentence and its gap, the lift between two runs. Nothing here decides anything.
 // What the levels 4-6 add (passengers, loads, the night, the Yeti) is in slide_art2.js.
 import * as K from '../art/kit.js';
+import * as P from '../art/pics.js';
 import { goOn } from '../art/shroom.js';
+import { lump as heap } from '../art/sky.js';
 import * as S from '../../core/deep/slide.js';
 import { sayCard, hearAt, levelEnd, levelMask } from '../levels.js';
 import * as L from './slide_art2.js';
@@ -22,6 +24,7 @@ const pic = (id, w, h, fn, zoom = 1.1) => { let l = PICS.get(id); if (!l) { if (
 // ---------------------------------------------------------------- from the old game
 /** Everything that stands still: sky, mountains, the valley wood, the white slope with its two snow banks. light: the colours of a level of slide_art2.js. */
 function slopeBack(c, light = null) {
+  if (P.scene(c, light ? light.scene : 'slide_day')) return;      // (turn 150) made in Blender: tools/boards/scenes_sky.py
   const o = light || { sky: ['#6fb6e8', '#bfe2f5', '#ffe9d2'], sun: [470, 128, 20], far: '#a9bfde', near: '#8ba6cd' }; K.sky(c, 560, 230, ...o.sky); if (o.sun) K.sun(c, ...o.sun); if (o.night) L.nightSky(c);
   if (!o.night) { K.cloud(c, 60, 128, 0.9); K.cloud(c, 372, 122, 0.7); }
   K.mountains(c, 560, 212, 104, o.far, { n: 5, seed: 0.35 }); K.mountains(c, 640, 214, 70, o.near, { n: 4, seed: 1.7 });
@@ -43,6 +46,7 @@ function slopeBack(c, light = null) {
 }
 /** One post of a gate, 60 wide, its foot at (25, 178); the stripes are red or blue. */
 function gatePost(c, blue) {
+  P.want('b_slide'); K.oval(c, 28, 178, 20, 5, 'rgba(70,110,160,.28)', null); if (P.pic(c, blue ? 'sl_gate~blue' : 'sl_gate~red', 25, 178)) return;
   { const x = 25; K.oval(c, x + 3, 178, 20, 5, 'rgba(70,110,160,.28)', null);
     K.box(c, x - 5.5, 16, 11, 162, 3, '#b3743a', INK, 2.4); K.line(c, [[x + 2.4, 24], [x + 2.4, 170]], '#8c5628', 2.4);
     for (let q = 0; q < 3; q++) K.poly(c, [[x - 5.5, 118 + q * 16], [x + 5.5, 112 + q * 16], [x + 5.5, 119 + q * 16], [x - 5.5, 125 + q * 16]], blue ? '#3f8fd6' : '#e5482f', null);
@@ -51,6 +55,13 @@ function gatePost(c, blue) {
 }
 /** The child on the sledge from behind, the snow under it at (0, 0), about 120 high. turn: the head and the coat turned to us. */
 export function sledgeRider(c, { t = 0, turn = false, mood = 'happy', cheer = 0, wind = 1, snowy = false }) {
+  P.want('b_slide'); if (P.pic(c, 'sl_sledge')) {
+    const up = cheer >= 0.5, wave = up ? Math.sin(t * 14) * 0.05 : 0;
+    K.at(c, 0, -10, { s: 0.94, r: wave }, () => {
+      K.at(c, 9, -58, { r: Math.sin(t * 13) * 0.16 * wind - 0.08, sx: 0.8 + 0.2 * Math.min(1, wind) }, () => P.pic(c, 'sl_tail'));
+      if (turn) { P.pic(c, up ? 'sl_front~up' : 'sl_front'); K.at(c, 0, -78, { r: Math.sin(t * 5) * 0.05 }, () => K.face(c, RIDER, 0, 0, 22, { mood, t, back: false })); } else P.pic(c, up ? 'sl_rider~up' : 'sl_rider');
+      if (snowy) { K.puffs(c, [[-9, -100, 6], [1, -103, 7], [10, -99, 5]], '#ffffff', null); K.puffs(c, [[-17, -56, 5], [18, -52, 5]], '#ffffff', null); }
+    }); return; }
   const flap = Math.sin(t * 13) * 4 * wind, col = RIDER.top, dk = K.darker(col, 0.25);
   for (const k of [-1, 1]) K.limb(c, [[k * 38, 3], [k * 33, -24], [k * 31, -42], [k * 26, -49], [k * 20, -47]], 5.4, C.red);
   for (let i = 0; i < 4; i++) { const y = -32 + i * 9.4, w = 28.5 + i * 2.6; K.box(c, -w, y, w * 2, 8.6, 3, i % 2 ? '#d99a52' : '#eab56e', INK, 2.2); for (const k of [-1, 1]) K.oval(c, k * (w - 5), y + 4.3, 1.4, 1.4, C.dark, null); }
@@ -86,6 +97,7 @@ const sidePictures = (night = false) => Object.fromEntries([...new Set(KINDS)].m
 /** One board with its word: 164 x 100, the board in the middle. */
 function signBoard(c, s, state) {
   const [fill, dark, ink] = state === 'right' ? ['#bff0c4', '#2a8a3e', '#12491f'] : state === 'wrong' ? ['#ffcdbb', '#c0442a', '#6e1c0e'] : ['#ffe2a6', '#c98d47', TEXT];
+  if (P.pic(c, 'sl_board~sign', 82, 52, 1, { col: fill, edge: dark })) { K.para(c, s, 16, 23, 132, 60, { max: 25, min: 21, col: ink }); return; }
   for (const x of [26, 138]) K.line(c, [[x, 10], [x, 24]], '#7a5030', 3.4); K.box(c, 9, 23, 146, 68, 7, 'rgba(60,40,20,.25)', null); K.box(c, 9, 18, 146, 68, 7, fill, INK, 2.8);
   if (!state) { K.line(c, [[17, 34], [30, 34]], '#f0c67e', 2); K.line(c, [[134, 70], [148, 70]], '#f0c67e', 2); } K.box(c, 13, 22, 138, 60, 5, null, dark, 1.6); K.para(c, s, 16, 22, 132, 60, { max: 25, min: 21, col: ink });
   K.shape(c, () => { c.moveTo(7, 21); c.quadraticCurveTo(5, 11, 18, 12); c.quadraticCurveTo(44, 7, 72, 11); c.quadraticCurveTo(110, 6, 144, 11); c.quadraticCurveTo(159, 11, 157, 21); c.quadraticCurveTo(149, 27, 140, 20); c.quadraticCurveTo(110, 25, 92, 19); c.quadraticCurveTo(60, 25, 42, 20); c.quadraticCurveTo(22, 28, 7, 21); }, '#ffffff', INK, 1.8);
@@ -95,14 +107,15 @@ const WIDE = [62, 96, 134], HIGH = [80, 116, 152], PAINT = { red: ['#e5482f', '#
 function pictureArch(c, m) {
   const w = WIDE[m.w], h = HIGH[m.h], old = m.age >= 50 ? 2 : m.age >= 10 ? 1 : 0, [col0, dk0] = PAINT[m.colour], worn = [0, 0.08, 0.2][old], col = K.mix(col0, '#9a8f86', worn), dk = K.mix(dk0, '#6a625c', worn), x0 = 82 - w / 2, top = 200 - h;
   for (let i = 0; i < m.flags; i++) { const x = 82 + (i - (m.flags - 1) / 2) * Math.min(19, (w - 4) / Math.max(1, m.flags - 1)), y = top - 1; K.line(c, [[x, y], [x, y - 29]], INK, 2.6); K.poly(c, [[x, y - 30], [x + 15, y - 22.5], [x, y - 15]], '#62c04e', INK, 1.8); }
-  for (const k of [0, 1]) { const x = x0 + k * (w - 13); K.oval(c, x + 8, 200, 15, 4.5, 'rgba(70,110,160,.28)', null); K.box(c, x, top + 8, 13, h - 8, 2.5, col, INK, 2.4); K.box(c, x + 8, top + 10, 4, h - 13, 1, dk, null); for (let y = top + 34; y < 190; y += 24) K.box(c, x + 1.2, y, 10.6, 8, 1, old ? '#e8e2d8' : '#ffffff', null); }
-  K.box(c, x0 - 7, top, w + 14, 19, 4, col, INK, 2.6); K.box(c, x0 - 5, top + 13, w + 10, 5, 2, dk, null);
+  const real = P.has('sl_post_72'); if (real) { for (const k of [0, 1]) { const x = x0 + k * (w - 13) + 6.5; K.oval(c, x + 3, 200, 15, 4.5, 'rgba(70,110,160,.28)', null); P.pic(c, `sl_post_${h - 8}`, x, 200, 1, { col }); } P.pic(c, `sl_beam_${w + 14}`, 82, top + 9.5, 1, { col }); }
+  else { for (const k of [0, 1]) { const x = x0 + k * (w - 13); K.oval(c, x + 8, 200, 15, 4.5, 'rgba(70,110,160,.28)', null); K.box(c, x, top + 8, 13, h - 8, 2.5, col, INK, 2.4); K.box(c, x + 8, top + 10, 4, h - 13, 1, dk, null); for (let y = top + 34; y < 190; y += 24) K.box(c, x + 1.2, y, 10.6, 8, 1, old ? '#e8e2d8' : '#ffffff', null); }
+  K.box(c, x0 - 7, top, w + 14, 19, 4, col, INK, 2.6); K.box(c, x0 - 5, top + 13, w + 10, 5, 2, dk, null); }
   if (old === 0) { K.line(c, [[x0, top + 4.5], [x0 + w * 0.5, top + 4.5]], 'rgba(255,255,255,.85)', 2.6); K.star(c, x0 + w + 1, top + 3, 7, '#ffffff', '#e8b428', 1.4, 4, 0.3); }
   if (old === 2) {      // cracks, moss, a crooked nail, icicles
     for (const [a, b] of [[0.18, 4], [0.66, 3]]) K.line(c, [[x0 + w * a, top + b], [x0 + w * a + 5, top + b + 6], [x0 + w * a + 1, top + b + 12]], INK, 1.8); K.line(c, [[x0 + 3, 150], [x0 + 9, 158], [x0 + 5, 168]], INK, 1.8); K.line(c, [[x0 + w - 4, 128], [x0 + w - 10, 138], [x0 + w - 5, 147]], INK, 1.8);
     for (const x of [x0 + 1, x0 + w - 3, x0 + w * 0.42]) K.puffs(c, [[x - 3, top + 1, 4], [x + 3, top + 2, 3.4]], '#7da05a', '#4e6e34', 1.2); for (let i = 0; i < Math.floor(w / 15); i++) { const x = x0 + 14 + i * 15; if (Math.abs(x - 82) > 28) K.poly(c, [[x - 3, top + 19], [x + 3, top + 19], [x, top + 29 + (i % 2) * 5]], '#dff2ff', '#7ab0d4', 1.2); }
   } else if (old === 1) K.puffs(c, [[x0 + 2, top + 1, 4], [x0 + 9, top, 5], [x0 + 16, top + 1, 3.6]], '#ffffff', '#9fc2e2', 1.2);
-  for (const k of [0, 1]) K.puffs(c, [[x0 + k * (w - 13), 199, 6], [x0 + k * (w - 13) + 9, 200, 7]], '#ffffff', '#a9c9e6', 1.3);
+  if (!real) for (const k of [0, 1]) K.puffs(c, [[x0 + k * (w - 13), 199, 6], [x0 + k * (w - 13) + 9, 200, 7]], '#ffffff', '#a9c9e6', 1.3);
   for (const k of [-1, 1]) K.line(c, [[82 + k * 13, top + 18], [82 + k * 13, top + 27]], INK, 2.2); K.box(c, 82 - 24, top + 26, 48, 33, 7, '#fff8e4', INK, 2.4); K.label(c, String(m.age), 82, top + 43.5, 25, TEXT);
 }
 const archPic = (m) => pic(`g|${m.colour}|${m.h}|${m.w}|${m.age}|${m.flags}`, 164, 212, (c) => pictureArch(c, m), 1.15);
@@ -113,23 +126,40 @@ const thing = (c, kind, x, y, s, a) => { const z = TALL[kind]; K.oval(c, x, y + 
 /** A penguin that walks across. (x, y) its feet, h high. */
 export function penguin(c, x, y, h, t, dir = 1, oh = false) {
   const w = Math.sin(t * 9); K.oval(c, x, y + 1, h * 0.32, h * 0.07, 'rgba(60,100,150,.3)', null); K.at(c, x, y, { s: h / 100, r: w * 0.09 }, () => {
+    P.want('b_slide'); if (P.has('sl_penguin')) { for (const k of [-1, 1]) P.pic(c, 'sl_foot', k * 12 + dir * 3, -5 - Math.max(0, w * k) * 7); K.at(c, 0, 0, { flip: dir < 0 }, () => P.pic(c, oh ? 'sl_penguin~oh' : 'sl_penguin')); return; }
     for (const k of [-1, 1]) K.oval(c, k * 13, -3 - Math.max(0, w * k) * 6, 11, 5, '#f6a02c'); for (const k of [-1, 1]) K.oval(c, k * 29, -40, 7, 22, '#26344e', INK, 2.6, k * (-0.3 - (oh ? 0.8 : Math.abs(w) * 0.2)));
     K.oval(c, 0, -46, 29, 43, '#2f4060', INK, 2.8); K.oval(c, dir * 3, -36, 20, 31, '#fffaf0', null); K.oval(c, dir * 3, -68, 18, 14, '#fffaf0', null); for (const k of [-1, 1]) { K.oval(c, dir * 4 + k * 7, -70, oh ? 4 : 3, oh ? 5 : 3.8, '#1c2436', null); K.oval(c, dir * 4 + k * 12, -61, 3.4, 2.2, 'rgba(240,120,140,.5)', null); } K.poly(c, [[dir * 4 - 5, -63], [dir * 4 + 5, -63], [dir * 5, -54]], '#f6a02c', INK, 2);
     K.limb(c, [[-19, -52], [0, -47], [19, -52]], 7, C.red, INK, 2.2); K.limb(c, [[12, -50], [18, -34]], 7, C.red, INK, 2.2);
   });
 }
 /** A ramp of snow with arrows, its edge at (0, 0), 96 wide. */
-const rampPic = () => pic('ramp', 150, 84, (c) => { K.oval(c, 75, 72, 62, 8, 'rgba(60,100,150,.3)', null); K.poly(c, [[14, 74], [26, 22], [124, 22], [136, 74]], '#dcefff', '#3a6a9a', 2.8); K.poly(c, [[26, 22], [124, 22], [124, 34], [26, 34]], '#5aa8e0', '#3a6a9a', 2.4); for (const y of [44, 57]) K.poly(c, [[75, y - 6], [97, y + 6], [90, y + 11], [75, y + 3], [60, y + 11], [53, y + 6]], C.orange, INK, 1.8); K.puffs(c, [[22, 72, 7], [12, 74, 5], [128, 72, 7], [139, 74, 5]], '#ffffff', '#a9c9e6', 1.3); });
+const rampPic = () => pic('ramp', 150, 84, (c) => { K.oval(c, 75, 72, 62, 8, 'rgba(60,100,150,.3)', null); if (P.pic(c, 'sl_ramp', 75, 66)) return; K.poly(c, [[14, 74], [26, 22], [124, 22], [136, 74]], '#dcefff', '#3a6a9a', 2.8); K.poly(c, [[26, 22], [124, 22], [124, 34], [26, 34]], '#5aa8e0', '#3a6a9a', 2.4); for (const y of [44, 57]) K.poly(c, [[75, y - 6], [97, y + 6], [90, y + 11], [75, y + 3], [60, y + 11], [53, y + 6]], C.orange, INK, 1.8); K.puffs(c, [[22, 72, 7], [12, 74, 5], [128, 72, 7], [139, 74, 5]], '#ffffff', '#a9c9e6', 1.3); });
 /** Ice across the whole run between two depths. */
 function icePatch(c, d0, d1, t) {
   if (d0 > FAR || d1 < -90) return; const a = clamp(d0, -90, FAR), b = clamp(d1, -90, FAR), s0 = size(a), s1 = size(b), y0 = Math.min(560, groundY(s0)), y1 = groundY(s1); if (y0 - y1 < 2) return; const e = (s, k) => 280 + k * 238 * s;
-  K.shape(c, () => { c.moveTo(e(s0, -1), y0); c.quadraticCurveTo(280, y0 + 8 * s0, e(s0, 1), y0); c.lineTo(e(s1, 1), y1); c.quadraticCurveTo(280, y1 - 6, e(s1, -1), y1); }, 'rgba(126,205,240,.72)', '#4f9ccc', 2.2);
-  for (let i = 0; i < 5; i++) { const k = -0.8 + i * 0.4, u = 0.25 + chance(i + 3) * 0.5, s = s0 + (s1 - s0) * u, y = y0 + (y1 - y0) * u, w = 26 * s; K.line(c, [[e(s, k), y], [e(s, k) + w, y - 7 * s]], `rgba(255,255,255,${0.55 + 0.4 * Math.sin(t * 3 + i * 2)})`, 3.4 * s); }
+  // the edge is soft like melted snow; its waves belong to the ice, so they come nearer together with it
+  const long = d1 - d0, at = (d, k) => { const s = size(clamp(d, -90, FAR)); return [280 + k * 238 * s, Math.min(566, groundY(s)), s]; }, rim = [];
+  for (let i = 0; i <= 8; i++) { const [x, y, s] = at(d0 + 9 * Math.sin(i * 2.3) * (d0 > -80 ? 1 : 0), -1 + i / 4); rim.push([x, y, s]); }
+  for (let i = 1; i < 6; i++) rim.push(at(d0 + long * i / 6, 1.0 + 0.045 * Math.sin(i * 2.7))); for (let i = 0; i <= 8; i++) rim.push(at(d1 + 11 * Math.sin(i * 1.9 + 1), 1 - i / 4)); for (let i = 5; i > 0; i--) rim.push(at(d0 + long * i / 6, -1.0 - 0.045 * Math.sin(i * 3.1)));
+  const round = () => { rim.forEach(([x, y], i) => { const n = rim[(i + 1) % rim.length], m = [(x + n[0]) / 2, (y + n[1]) / 2]; if (i) c.quadraticCurveTo(x, y, m[0], m[1]); else c.moveTo(m[0], m[1]); }); const n = rim[1]; c.quadraticCurveTo(rim[0][0], rim[0][1], (rim[0][0] + n[0]) / 2, (rim[0][1] + n[1]) / 2); c.closePath(); };
+  const deep = c.createLinearGradient(0, y1, 0, y0); deep.addColorStop(0, '#d3f0fb'); deep.addColorStop(0.45, '#9bd7f2'); deep.addColorStop(1, '#6bbbe6'); c.lineJoin = 'round'; c.beginPath(); round(); c.fillStyle = deep; c.fill();
+  K.inside(c, round, () => {
+    c.fillStyle = 'rgba(255,255,255,.3)'; for (const [k, w] of [[-0.62, 0.2], [-0.3, 0.07], [0.34, 0.26]]) { const [xa, ya] = at(d0, k), [xb, yb] = at(d1, k + 0.24), wa = 238 * s0 * w, wb = 238 * s1 * w; c.beginPath(); c.moveTo(xa, ya); c.lineTo(xa + wa, ya); c.lineTo(xb + wb, yb); c.lineTo(xb, yb); c.fill(); }
+    for (let i = 0; i < 4; i++) { const [x, y, s] = at(d0 + long * (0.2 + i * 0.2), -0.7 + chance(i + 5) * 1.3); K.line(c, [[x, y], [x + 17 * s, y - 5 * s], [x + 25 * s, y - 1 * s], [x + 44 * s, y - 8 * s]], 'rgba(240,252,255,.85)', 1.5 * s); K.line(c, [[x + 17 * s, y - 5 * s], [x + 20 * s, y - 13 * s]], 'rgba(240,252,255,.85)', 1.3 * s); }
+    c.beginPath(); round(); c.strokeStyle = 'rgba(56,132,186,.5)'; c.lineWidth = 9 * s0; c.stroke();
+  });
+  c.beginPath(); round(); c.strokeStyle = '#fbfeff'; c.lineWidth = 6.5 * (s0 + s1) / 2; c.stroke();
+  for (let i = 0; i < 4; i++) { const k = -0.75 + i * 0.5, [x, y, s] = at(d0 + long * (0.25 + chance(i + 3) * 0.5), k), q = Math.sin(t * 2.6 + i * 2.1); if (q > 0) K.star(c, x, y, 9 * q * s, '#ffffff', null, 0, 4, 0.22); }
 }
+/** A small heap of snow in the colours of the hour. */
+const lump = (level) => pic('lump' + level, 60, 26, (c) => heap(c, ...(LUMP[level] || LUMP[1])), 1.2);
+const LUMP = { 1: ['#ffffff', '#b8d2ec'], 4: ['#fff8ee', '#c9bbe4'], 5: ['#fbfdff', '#b3c9de'], 6: ['#c9d4fb', '#7684cc'] };
+/** The colours of the small lines in the snow that show the speed: a soft shade and a light one. */
+const SPARK = { 1: ['rgba(150,186,222,.6)', '#ffffff'], 4: ['rgba(168,150,212,.5)', '#fff6e6'], 5: ['rgba(140,172,202,.55)', '#ffffff'], 6: ['rgba(82,98,178,.6)', '#d3dcff'] };
 /** The snowman a child becomes who takes the wrong gate: her hat is on top. */
 function snowed(c, t, k) {
   K.at(c, 0, 0, { s: K.pop(clamp(k)) || 0.01, r: Math.sin(t * 17) * 0.035 }, () => {
-    K.oval(c, 0, 0, 46, 9, 'rgba(60,100,150,.3)', null); K.puffs(c, [[-26, -10, 20], [0, -12, 26], [27, -10, 19], [-12, -28, 20], [14, -28, 20]], '#ffffff', '#7a9cc0', 2.6); K.oval(c, 0, -62, 25, 23, '#ffffff', '#7a9cc0', 2.6);
+    K.oval(c, 0, 0, 46, 9, 'rgba(60,100,150,.3)', null); if (P.pic(c, 'sl_snowed')) return; K.puffs(c, [[-26, -10, 20], [0, -12, 26], [27, -10, 19], [-12, -28, 20], [14, -28, 20]], '#ffffff', '#7a9cc0', 2.6); K.oval(c, 0, -62, 25, 23, '#ffffff', '#7a9cc0', 2.6);
     for (const q of [-1, 1]) { K.oval(c, q * 9, -66, 4, 4.8, '#2a2020', null); K.oval(c, q * 9 + 1, -68, 1.3, 1.5, '#ffffff', null); K.oval(c, q * 15, -57, 4, 2.6, 'rgba(240,120,130,.45)', null); K.limb(c, [[q * 24, -34], [q * 42, -44 - Math.sin(t * 8 + q) * 5]], 7, RIDER.top, INK, 2.2); K.oval(c, q * 43, -46 - Math.sin(t * 8 + q) * 5, 6, 6, C.red); } K.arc(c, 0, -49, 5, Math.PI + 0.4, -0.4, INK, 2.4);
     K.shape(c, () => { c.moveTo(-22, -74); c.bezierCurveTo(-22, -104, 22, -104, 22, -74); }, RIDER.hatCol); K.box(c, -24, -80, 48, 11, 5.5, '#fff6e2', INK, 2.3); K.oval(c, 0, -101, 7, 7, '#fff6e2', INK, 2.3);
   });
@@ -150,6 +180,7 @@ const pill = (c, s, x, y, col = '#3a78a8', px = 16) => { c.font = `800 ${px}px s
 
 // ---------------------------------------------------------------- the painter
 export function painter(g) {
+  P.want('b_slide');
   const light = L.LIGHT[g.level] || null, late = g.level > 3, night = !!(light && light.night), back = K.layer(560, 560, (c) => slopeBack(c, light)), posts = [false, true].map((blue) => K.layer(60, 190, (c) => gatePost(c, blue))), row = sidePictures(night), fx = new K.Fx(), A = { last: null, seen: 0, lean: 0, beat: 0, spray: 0, cheer: 0, hintN: 0, hintQ: null, run: 0, paper: '', ev: 0 };
   const paper = K.layer(560, 112, (c) => { const p = A.p; if (!p) return; K.card(c, 14, 8, 532, 86, { tone: p.tone || 'sky' }); sentence(c, p.s, 26, 12, 440, 78, p.o); if (p.tag) pill(c, p.tag, 280, 96, p.tagCol); });
   const signs = [0, 1, 2].map((i) => K.layer(164, 100, (c) => { if (A.sq) signBoard(c, A.sq.signs[i], A.st[i]); }, 1.2));
@@ -232,7 +263,7 @@ export function painter(g) {
   }
   const LINES = late ? L.CARDS[g.level] : [['', ''], ['Run two! The gates are trickier now.', 'Chặng 2: cổng khó hơn một chút, nhớ đọc hết câu.'], ['The last run! Read every word.', 'Chặng cuối! Đọc kỹ từng chữ nhé.']];
   /** A wrong gate in the new levels: she is a small snowman, so that the sign she is told about can still be read. */
-  const snowSize = () => { const p = g.passed, m = p && p.q.gates && p.q.gates[p.i]; return !late ? 1 : m && m.h < 2 ? 0.5 : 0.74; };
+  const snowSize = () => { const p = g.passed, m = p && p.q.gates && p.q.gates[p.i]; return !late ? 0.78 : m && m.h < 2 ? 0.5 : 0.74; };
   /** The Yeti stands in front of her now, so he is not on his sledge. */
   const talking = () => g.phase === 'ask' && g.ask.wait <= 0;
   function lift(c, t) {
@@ -244,13 +275,13 @@ export function painter(g) {
   }
   return (c, t) => {
     const dt = A.last === null ? 0 : clamp(t - A.last, 0, 0.1); A.last = t; const p = g.passed; if (p !== A.pass) { A.pass = p; A.pt = 0; } A.pt = (A.pt || 0) + dt; A.cheer = Math.max(0, A.cheer - dt); A.run = Math.max(0, A.run - dt); if (A.on !== undefined) A.on += dt; if (A.cloth !== undefined) A.cloth += dt; if (A.beat) { A.beat += dt / 0.9; if (A.beat >= 1) A.beat = 0; } if (g.shown !== A.sh) { A.sh = g.shown; A.st0 = 0; } if (!(g.shown && g.shown.wait > 0)) A.st0 = (A.st0 || 0) + dt; news(t); fx.update(dt);
-    flat(c, back); K.line(c, [[-10, 150], [570, 186]], 'rgba(60,80,120,.55)', 1.4); const cx = loop(t * 9 + 90, 640) - 40, cy = 150 + (cx + 10) * 36 / 580; K.line(c, [[cx, cy], [cx, cy + 7]], '#4a5a7a', 1.6); K.box(c, cx - 9, cy + 7, 18, 13, 4, '#e5482f', INK, 1.6); K.box(c, cx - 6, cy + 10, 12, 5, 1.5, '#d8f0ff', null);
+    flat(c, back); K.line(c, [[-10, 150], [570, 186]], 'rgba(60,80,120,.55)', 1.4); const cx = loop(t * 9 + 90, 640) - 40, cy = 150 + (cx + 10) * 36 / 580; if (!P.pic(c, 'sl_cabin', cx, cy)) { K.line(c, [[cx, cy], [cx, cy + 7]], '#4a5a7a', 1.6); K.box(c, cx - 9, cy + 7, 18, 13, 4, '#e5482f', INK, 1.6); K.box(c, cx - 6, cy + 10, 12, 5, 1.5, '#d8f0ff', null); }
     if (g.phase === 'ski') for (const [a, b] of g.ice || []) icePatch(c, a - g.pos, b - g.pos, t);
-    for (let i = 0; i < 24; i++) { const d = loop(i * 26.3 - g.pos, 632) - 92, s = size(d), y = groundY(s), x = 280 + (chance(i) * 470 - 235) * s, l = 7 + 13 * (y - CREST) / 350; c.globalAlpha = clamp((FAR - d) / 60); if (i % 4) K.line(c, [[x, y], [280 + (x - 280) * 1.022, y + l]], i % 3 ? '#c3daf0' : '#ffffff', 2.6); else { K.oval(c, x, y, l * 1.25, l * 0.32, '#cde1f4', null); K.oval(c, x, y - l * 0.12, l * 1.1, l * 0.24, '#ffffff', null); } } c.globalAlpha = 1;
-    for (let n = Math.ceil((g.pos + FAR) / 90); n >= (g.pos - 70) / 90; n--) { const d = n * 90 - g.pos; if (d > FAR || d < -70) continue; const s = size(d), y = groundY(s), q = Math.sin(t * 6 + n) * 2 * s; c.globalAlpha = clamp((FAR - d) / 50); if (night) { for (const k of [-1, 1]) if ((n + (k > 0)) % 2) K.at(c, 280 + k * 247 * s, y, { s, a: clamp((FAR - d) / 50) }, () => L.lamp(c, t, n)); continue; } for (const k of [-1, 1]) { const x = 280 + k * 247 * s; K.line(c, [[x, y], [x, y - 40 * s]], '#6b4a34', 2.6 * s); K.poly(c, [[x, y - 40 * s], [x + k * 19 * s, y - 33 * s + q], [x, y - 25 * s]], (n + (k > 0)) % 2 ? '#e5482f' : '#f6c02c', INK, 1.7); } } c.globalAlpha = 1;
+    const [thin, shine] = SPARK[g.level] || SPARK[1]; for (let i = 0; i < 24; i++) { const d = loop(i * 26.3 - g.pos, 632) - 92, s = size(d), y = groundY(s), x = 280 + (chance(i) * 470 - 235) * s, l = 7 + 13 * (y - CREST) / 350; c.globalAlpha = clamp((FAR - d) / 60); if (i % 4) K.line(c, [[x, y], [280 + (x - 280) * 1.022, y + l]], i % 3 ? thin : shine, 2.4); else lump(LUMP[g.level] ? g.level : 1).draw(c, x - l * 1.5, y - l * 0.62, l / 20); } c.globalAlpha = 1;
+    for (let n = Math.ceil((g.pos + FAR) / 90); n >= (g.pos - 70) / 90; n--) { const d = n * 90 - g.pos; if (d > FAR || d < -70) continue; const s = size(d), y = groundY(s), q = Math.sin(t * 6 + n) * 2 * s; c.globalAlpha = clamp((FAR - d) / 50); if (night) { for (const k of [-1, 1]) if ((n + (k > 0)) % 2) K.at(c, 280 + k * 247 * s, y, { s, a: clamp((FAR - d) / 50) }, () => L.lamp(c, t, n)); continue; } for (const k of [-1, 1]) { const x = 280 + k * 247 * s, gold = (n + (k > 0)) % 2 ? 'sl_flag~red' : 'sl_flag~gold'; if (P.has(gold)) { K.at(c, x, y, { s, flip: k < 0, a: clamp((FAR - d) / 50), sx: 0.94 + 0.06 * Math.sin(t * 6 + n) }, () => P.pic(c, gold)); c.globalAlpha = clamp((FAR - d) / 50); continue; } K.line(c, [[x, y], [x, y - 40 * s]], '#6b4a34', 2.6 * s); K.poly(c, [[x, y - 40 * s], [x + k * 19 * s, y - 33 * s + q], [x, y - 25 * s]], (n + (k > 0)) % 2 ? '#e5482f' : '#f6c02c', INK, 1.7); } } c.globalAlpha = 1;
     c.imageSmoothingQuality = 'low'; beside(c, 0, 9999); if (g.level === 6 && (g.run === 2 || g.home) && !g.over) { A.lead = A.lead === undefined ? 120 : A.lead + (120 + g.lead - A.lead) * Math.min(1, dt * 1.6); if (A.lead > 0 && !talking()) L.racer(c, A.lead, t); } if (g.home && !g.over && g.last - g.pos < FAR) finish(c, g.last - g.pos); K.snowfall(c, 560, 560, t, 26, 'rgba(255,255,255,.95)');
     const list = g.phase === 'ski' ? g.items : []; for (let i = list.length - 1; i >= 0; i--) if (list[i].at > g.pos) drawItem(c, list[i], t);
-    if (g.phase === 'gate') gate(c, g.gate, g.d, null, t); else if (p && g.pos - p.at < 1) gate(c, p.q, 0, p, t); c.imageSmoothingQuality = 'high'; if (night) K.oval(c, g.x, 500, 92, 40, 'rgba(255,226,140,.16)', null); if (g.shadow && g.phase === 'ski' && g.n) L.shadow(c, g.shadow[g.n - 1] - g.trace[g.n - 1], t); rider(c, t, dt); if (g.level === 6 && (g.run === 2 || g.home) && !g.over && A.lead <= 0 && !talking()) L.racer(c, A.lead, t); if (A.bye) { A.bye.t += dt; const u = A.bye.t / 1.5; if (u >= 1 || g.phase === 'stuck') A.bye = null; else L.rider2(c, A.bye.who, A.bye.x + (A.bye.x > 300 ? 1 : -1) * 170 * u, 530 - Math.sin(Math.PI * Math.min(1, u * 1.6)) * 60 + u * 40, A.bye.who === 'yeti' ? 92 : 62, { t, hop: 1 - u }); }
+    if (g.phase === 'gate') gate(c, g.gate, g.d, null, t); else if (p && g.pos - p.at < 1) gate(c, p.q, 0, p, t); c.imageSmoothingQuality = 'high'; if (night) K.at(c, g.x, 500, {}, () => L.shine(c, 230, 100, 0.6)); if (g.shadow && g.phase === 'ski' && g.n) L.shadow(c, g.shadow[g.n - 1] - g.trace[g.n - 1], t); rider(c, t, dt); if (g.level === 6 && (g.run === 2 || g.home) && !g.over && A.lead <= 0 && !talking()) L.racer(c, A.lead, t); if (A.bye) { A.bye.t += dt; const u = A.bye.t / 1.5; if (u >= 1 || g.phase === 'stuck') A.bye = null; else L.rider2(c, A.bye.who, A.bye.x + (A.bye.x > 300 ? 1 : -1) * 170 * u, 530 - Math.sin(Math.PI * Math.min(1, u * 1.6)) * 60 + u * 40, A.bye.who === 'yeti' ? 92 : 62, { t, hop: 1 - u }); }
     if (p && g.phase !== 'gate' && g.pos - p.at >= 1 && !(g.phase === 'ask' && g.ask.wait <= 0)) gate(c, p.q, p.at - g.pos, p, t); for (let i = list.length - 1; i >= 0; i--) if (list[i].at <= g.pos) drawItem(c, list[i], t); c.imageSmoothingQuality = 'low'; beside(c, -999, 0); c.imageSmoothingQuality = 'high'; fx.draw(c);
     if (g.over && late) { const win = g.result.goal; if (win && night) L.fireworks(c, t); L.endScene(c, g, t); if (win && !A.end) { A.end = true; fx.confetti(60, 420, 16); fx.confetti(500, 420, 16); } levelEnd(c, g.levelRow, { title: `${g.right} / ${S.GATES}`, line: L.LAST[g.level][win ? 0 : 1], mask: levelMask(g.result), pts: g.pts, k: g.endT / 0.35, t }); return; }
     if (g.over) { const win = g.result.goal; levelEnd(c, g.levelRow, { title: `${g.right} / ${S.GATES}`, line: win ? 'What a ride! You read like a champion.' : 'Good try! Read to the end, then choose.', mask: levelMask(g.result), pts: g.pts, k: g.endT / 0.35, t }); return; }
@@ -262,22 +293,24 @@ export function painter(g) {
 }
 const GATE_IN = 500;
 /** The banner at the end of the way home. */
-function finish(c, d) { const s = size(d), y = groundY(s); K.at(c, 280, y, { s, a: clamp((FAR - d) / 60) }, () => { for (const k of [-1, 1]) K.box(c, k * 236 - 6, -170, 12, 170, 3, '#b3743a', INK, 2.4); K.box(c, -236, -168, 472, 46, 6, '#e5482f', INK, 2.8); for (let i = 0; i < 24; i++) for (const q of [0, 1]) if ((i + q) % 2) K.box(c, -233 + i * 19.5, -165 + q * 8, 19.5, 8, 0, '#ffffff', null); K.label(c, 'FINISH', 0, -134, 24, '#ffffff'); }); }
-const liftPic = () => pic('lift', 396, 156, (c) => { K.inside(c, () => c.roundRect ? c.roundRect(2, 2, 392, 152, 12) : c.rect(2, 2, 392, 152), () => { K.sky(c, 396, 156, '#7cc0ec', '#c8e8f8', '#fff4e4'); K.mountains(c, 396, 150, 100, '#a9bfde', { n: 4, seed: 0.4 }); K.poly(c, [[0, 156], [0, 140], [120, 118], [260, 86], [396, 60], [396, 156]], '#f4faff', '#9fc2e2', 2); for (const [x, y, h] of [[40, 146, 46], [92, 140, 36], [250, 132, 60], [330, 118, 44], [368, 140, 62]]) K.pine(c, x, y, h, { snow: true }); K.line(c, [[0, 86], [396, -18]], '#4a5a7a', 2.4); for (const x of [70, 320]) { const y = 86 - x * 0.263; K.line(c, [[x, y - 2], [x, y + 62]], '#6a7a9a', 6); K.line(c, [[x - 12, y], [x + 12, y - 6]], '#4a5a7a', 4); } }); K.box(c, 2, 2, 392, 152, 12, null, '#6a4420', 2.6); });
+function finish(c, d) { const s = size(d), y = groundY(s); K.at(c, 280, y, { s, a: clamp((FAR - d) / 60) }, () => { if (P.pic(c, 'sl_finish')) { K.label(c, 'FINISH', 0, -134, 24, '#ffffff', { halo: '#a02a18' }); return; } for (const k of [-1, 1]) K.box(c, k * 236 - 6, -170, 12, 170, 3, '#b3743a', INK, 2.4); K.box(c, -236, -168, 472, 46, 6, '#e5482f', INK, 2.8); for (let i = 0; i < 24; i++) for (const q of [0, 1]) if ((i + q) % 2) K.box(c, -233 + i * 19.5, -165 + q * 8, 19.5, 8, 0, '#ffffff', null); K.label(c, 'FINISH', 0, -134, 24, '#ffffff'); }); }
+const liftPic = () => pic('lift', 396, 156, (c) => { K.inside(c, () => c.roundRect ? c.roundRect(2, 2, 392, 152, 12) : c.rect(2, 2, 392, 152), () => { if (P.scene(c, 'slide_lift', 0, 0, 396, 156)) { K.line(c, [[0, 86], [396, -18]], '#4a5a7a', 2.2); return; } K.sky(c, 396, 156, '#7cc0ec', '#c8e8f8', '#fff4e4'); K.mountains(c, 396, 150, 100, '#a9bfde', { n: 4, seed: 0.4 }); K.poly(c, [[0, 156], [0, 140], [120, 118], [260, 86], [396, 60], [396, 156]], '#f4faff', '#9fc2e2', 2); for (const [x, y, h] of [[40, 146, 46], [92, 140, 36], [250, 132, 60], [330, 118, 44], [368, 140, 62]]) K.pine(c, x, y, h, { snow: true }); K.line(c, [[0, 86], [396, -18]], '#4a5a7a', 2.4); for (const x of [70, 320]) { const y = 86 - x * 0.263; K.line(c, [[x, y - 2], [x, y + 62]], '#6a7a9a', 6); K.line(c, [[x - 12, y], [x + 12, y - 6]], '#4a5a7a', 4); } }); K.box(c, 2, 2, 392, 152, 12, null, '#6a4420', 2.6); });
 /** The chair of the lift with the child in it, hanging at (x, y). */
-function chair(c, x, y, t) { K.at(c, x, y - 40, { r: Math.sin(t * 2) * 0.05 }, () => { K.line(c, [[0, 0], [0, 26]], '#4a5a7a', 3); K.box(c, -21, 30, 42, 26, 5, '#e5482f', INK, 2.2); K.at(c, 0, 34, { s: 0.42 }, () => K.face(c, RIDER, 0, -4, 24, { mood: 'glad', t })); K.limb(c, [[-9, 46], [-9, 62]], 6, '#3d4a78'); K.limb(c, [[9, 46], [9, 62]], 6, '#3d4a78'); K.box(c, -24, 47, 48, 7, 3, '#c0361f', INK, 2); }); }
+function chair(c, x, y, t) { K.at(c, x, y - 40, { r: Math.sin(t * 2) * 0.05 }, () => { if (P.pic(c, 'sl_chair')) { K.at(c, 0, 34, { s: 0.42 }, () => K.face(c, RIDER, 0, -4, 24, { mood: 'glad', t })); return; } K.line(c, [[0, 0], [0, 26]], '#4a5a7a', 3); K.box(c, -21, 30, 42, 26, 5, '#e5482f', INK, 2.2); K.at(c, 0, 34, { s: 0.42 }, () => K.face(c, RIDER, 0, -4, 24, { mood: 'glad', t })); K.limb(c, [[-9, 46], [-9, 62]], 6, '#3d4a78'); K.limb(c, [[9, 46], [9, 62]], 6, '#3d4a78'); K.box(c, -24, 47, 48, 7, 3, '#c0361f', INK, 2); }); }
 
 // ---------------------------------------------------------------- the idea cards and the map
-const snow = (c) => { const s = c.createLinearGradient(0, 0, 0, 168); s.addColorStop(0, '#bfe2f5'); s.addColorStop(0.45, '#e8f5fd'); s.addColorStop(1, '#ffffff'); c.fillStyle = s; c.fillRect(0, 0, 420, 168); K.oval(c, 210, 176, 260, 52, '#ffffff', '#c3daf0', 2); };
+/** The run with its mountains, small and pale, behind the pictures of the idea cards. Kept, so it costs nothing. */
+export const farView = (c, scene, pale) => { if (!P.scene(c, scene, 0, -78, 420, 420)) return false; c.fillStyle = pale; c.fillRect(0, 0, 420, 168); return true; };
+const snow = (c) => { if (farView(c, 'slide_day', 'rgba(244,250,255,.34)')) return; const s = c.createLinearGradient(0, 0, 0, 168); s.addColorStop(0, '#bfe2f5'); s.addColorStop(0.45, '#e8f5fd'); s.addColorStop(1, '#ffffff'); c.fillStyle = s; c.fillRect(0, 0, 420, 168); K.oval(c, 210, 176, 260, 52, '#ffffff', '#c3daf0', 2); };
 export const ideaPics = [
   (c, t) => { snow(c); K.box(c, 34, 10, 352, 36, 9, '#eaf6ff', '#3a78a8', 2); sentence(c, 'I am so cold! I need a ___ coat.', 40, 11, 340, 34, { max: 19, min: 16, marks: t % 4 > 1.3 ? ['so cold'] : [], fill: t % 4 > 2.4 ? 'warmer' : '' }); ['colder', 'warmer', 'warmest'].forEach((s, i) => K.at(c, 78 + i * 132, 52, { s: 0.74 }, () => { for (const k of [-1, 1]) K.line(c, [[k * 60, 20], [k * 60, 112]], '#8a5a30', 7); signBoard2(c, s, i === 1 && t % 4 > 2.4 ? 'right' : ''); })); },
   (c, t) => { snow(c); [['blue', 0, 1, 12, 2], ['red', 1, 1, 12, 2], ['yellow', 2, 1, 12, 2]].forEach(([colour, w, h, age, flags], i) => { const x = 78 + i * 132; if (i === 1 && t % 3 > 1.2) K.oval(c, x, 128, 56, 13, 'rgba(120,220,120,.75)', null); K.at(c, x, 134, { s: 0.68 }, () => archPic({ colour, w, h, age, flags }).draw(c, -82, -200)); }); K.label(c, 'wider than the blue one, but not the widest', 210, 154, 17, NAVY, { max: 404 }); },
   (c, t) => { snow(c); [['red', 0], ['blue', 1]].forEach(([colour, w], i) => K.at(c, 60 + i * 92, 132, { s: 0.66 }, () => archPic({ colour, w, h: 1, age: 12, flags: 1 }).draw(c, -82, -200))); K.line(c, [[14, 55], [198, 55]], C.orange, 2.6); K.label(c, 'as tall as', 106, 152, 18, NAVY); icePatch2(c); const u = (t * 0.45) % 1, x = 300, h = Math.sin(Math.PI * clamp((u - 0.25) / 0.6)) * 58; K.at(c, x, 112, { s: 0.6 }, () => rampPic().draw(c, -75, -40)); K.at(c, x, 134 - 26 * clamp(u * 4) - h, { s: 0.42 }, () => sledgeRider(c, { t, cheer: h > 14 ? 0.8 : 0 })); K.keycap(c, 'Space', 370, 128, 12); },
 ];
-const signBoard2 = (c, s, st) => K.at(c, -82, 0, {}, () => signBoard(c, s, st)), icePatch2 = (c) => { K.oval(c, 316, 150, 92, 13, 'rgba(126,205,240,.72)', '#4f9ccc', 2); K.line(c, [[260, 150], [290, 147]], '#ffffff', 3); K.line(c, [[330, 154], [352, 151]], '#ffffff', 3); };
+const signBoard2 = (c, s, st) => K.at(c, -82, 0, {}, () => signBoard(c, s, st)), icePatch2 = (c) => { K.oval(c, 316, 150, 93, 14, '#ffffff', null); K.oval(c, 316, 150, 89, 11.5, '#8fd0ee', null); K.oval(c, 316, 152, 84, 8.5, '#b9e6f7', null); K.line(c, [[260, 150], [290, 147]], '#ffffff', 3); K.line(c, [[330, 154], [352, 151]], '#ffffff', 3); };
 let ground = null;
 /** The ground of the level map: the snow field under the peaks. */
 export function mapScene(c, t) {
-  if (!ground) ground = K.layer(560, 560, (d) => { K.sky(d, 560, 200, '#6fb6e8', '#c8e8f8', '#fff0e0'); K.sun(d, 492, 112, 20); K.mountains(d, 560, 176, 92, '#a9bfde', { n: 5, seed: 0.35 }); K.mountains(d, 640, 178, 60, '#8ba6cd', { n: 4, seed: 1.7 }); K.hills(d, 560, 150, 14, '#e4f1fb', { seed: 3 }); K.hills(d, 560, 186, 12, '#f6fbff', { seed: 7 }); const s = d.createLinearGradient(0, 200, 0, 560); s.addColorStop(0, '#f6fbff'); s.addColorStop(1, '#cfe3f5'); d.fillStyle = s; d.fillRect(0, 198, 560, 362); for (let i = 0; i < 16; i++) K.oval(d, chance(i) * 560, 214 + chance(i + 40) * 130, 30 + chance(i + 9) * 30, 5, i % 2 ? '#dcebf8' : '#ffffff', null); for (const [x, y, h] of [[28, 200, 84], [70, 190, 60], [534, 206, 92], [494, 192, 58], [330, 338, 62], [534, 338, 70]]) K.pine(d, x, y, h, { snow: true }); K.item(d, 'snowman', 152, 318, 48); });
+  if (!ground) ground = K.layer(560, 560, (d) => { if (P.scene(d, 'slide_map')) return; K.sky(d, 560, 200, '#6fb6e8', '#c8e8f8', '#fff0e0'); K.sun(d, 492, 112, 20); K.mountains(d, 560, 176, 92, '#a9bfde', { n: 5, seed: 0.35 }); K.mountains(d, 640, 178, 60, '#8ba6cd', { n: 4, seed: 1.7 }); K.hills(d, 560, 150, 14, '#e4f1fb', { seed: 3 }); K.hills(d, 560, 186, 12, '#f6fbff', { seed: 7 }); const s = d.createLinearGradient(0, 200, 0, 560); s.addColorStop(0, '#f6fbff'); s.addColorStop(1, '#cfe3f5'); d.fillStyle = s; d.fillRect(0, 198, 560, 362); for (let i = 0; i < 16; i++) K.oval(d, chance(i) * 560, 214 + chance(i + 40) * 130, 30 + chance(i + 9) * 30, 5, i % 2 ? '#dcebf8' : '#ffffff', null); for (const [x, y, h] of [[28, 200, 84], [70, 190, 60], [534, 206, 92], [494, 192, 58], [330, 338, 62], [534, 338, 70]]) K.pine(d, x, y, h, { snow: true }); K.item(d, 'snowman', 152, 318, 48); });
   ground.draw(c); K.snowfall(c, 560, 350, t, 26, 'rgba(255,255,255,.95)');
 }
