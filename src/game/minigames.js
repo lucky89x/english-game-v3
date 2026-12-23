@@ -136,6 +136,8 @@ export class MiniGames {
     if (this.active && this.active.deep) {
       // (22/12, turn 142) the round E button of a touch screen comes here: hand over the basket, throw a fruit out, close a card
       const { deep: h, view } = this.active, go = () => view.key('KeyE'); if (view.card) return h.phase === 'over' ? null : { text: 'E · Xem tiếp', run: go };
+      // (23/12, turn 145) level 4: E under a tree chooses it
+      if (h.level === 4 && h.phase === 'play' && h.under >= 0 && !h.open.includes(h.under) && !(h.zone && h.ready(h.zone))) return { text: 'E · Chọn cây này', run: go };
       return h.zone && h.ready(h.zone) ? { text: h.zone === 'compost' ? 'E · Bỏ quả trên cùng' : 'E · Đưa giỏ', run: go } : null;
     }
     if (this.active) return null;

@@ -1,4 +1,4 @@
-// (22/12, turn 142) Seaside Café, the deeper game (docs/KE_HOACH_MINI_GAME_SAU.md, 2.10), levels 1-3. Pure rules and sentences; the board is
+// (22/12, turn 142) Seaside Café, the deeper game (docs/KE_HOACH_MINI_GAME_SAU.md, 2.10), levels 1-6. Pure rules and sentences; the board is
 // ui/deep/cafe.js. A visit has 6 plates. A guest orders; the child picks the dish, puts the foods on it and from level 2 grills beef, chicken or
 // fish; PLATE CHECK: right, one thing wrong (the plate comes back once, for record points only) or wrong. Anything that was not ordered is wrong.
 //
@@ -6,7 +6,7 @@
 // grilling that is named, the words in the text that decide (mark) and what the guest says when just this went wrong (line). LURES: nearly every
 // order names a food that must stay off ("my sister had…"), or needs the menu on the wall ("the house pizza, but…"): putting on every food one
 // can hear in the sentence is not enough. THE MENU: today's three foods of each house dish, new for every visit.
-// Later levels: more rows in LEVELS, more FRAMES, a new line in plan().
+// Levels 4-6 (the family table, "Actually…", the party) stand below the first three: FAMILY_FRAMES, TALKS, PAGES.
 export const TITLE = 'Seaside Café', PLATES = 6, NEED = 4, PLANS = 2, LOOKS = 1;
 export const DISHES = ['sandwich', 'burger', 'pizza', 'salad'];
 /** What stands on the shelf for each dish; always at the same place. */
@@ -31,10 +31,16 @@ export const LEVELS = [
     idea: { en: 'Just right or well done? While the grill is working, help the other guest!', vi: 'Chín vừa hay chín kỹ? Trong lúc bếp nướng, con làm món cho khách kia. Đừng để cháy!' } },
   { en: 'Remember it!', vi: 'Nhớ lời khách gọi', goal: GOAL, clean: CLEAN, skill: 'Không ai ngáp: mỗi khách hỏi lại tối đa 1 lần',
     idea: { en: 'When you start to cook, the order closes. Keep it in your head!', vi: 'Con bắt đầu làm là lời gọi món đóng lại. Quên thì bấm vào khách để hỏi lại.' } },
+  { en: 'Family table', vi: 'Một người gọi cho cả nhà', goal: GOAL, clean: CLEAN, skill: 'Bưng ra là trao luôn, không quay lại đọc',
+    idea: { en: 'One person orders for the whole family. Read, cook, then carry! Who gets which plate?', vi: 'Một người gọi món cho cả nhà. Nấu xong, con bưng ra bàn và trao đúng người. Có người không ăn gì!' } },
+  { en: 'Actually…', vi: 'Khách đổi ý giữa chừng', goal: GOAL, clean: CLEAN, skill: 'Khách đổi ý rồi thì không lấy nhầm món nào',
+    idea: { en: 'Guests change their minds while you cook. Change only what they say!', vi: 'Con đang làm thì khách đổi ý. Khách chỉ nói phần khác đi: con sửa phần đó, còn lại giữ nguyên.' } },
+  { en: 'Birthday party', vi: 'Bữa tiệc sinh nhật bí mật', goal: GOAL, clean: 'Đúng cả 6 đĩa và bánh ngay lần đầu', skill: 'Hai lần nướng cả 3 chảo cùng lúc',
+    idea: { en: 'One page tells you everything. Read it again as often as you like. Shh, it is a secret!', vi: 'Một trang giấy cho cả bữa tiệc: 6 đĩa, 3 chảo, bánh và nến. Quên thì mở trang đọc lại, không tính giờ.' } },
 ];
 export const HELPER = { en: 'I will underline the important words, and nothing will burn.', vi: 'Đầu bếp Leo gạch chân chữ quan trọng và canh bếp để không món nào bị cháy. Con có muốn giúp không? (Sao kỹ năng để lần sau.)' };
-export const WORDS = 'café:quán cà phê|house:nhà; món riêng của quán|menu:thực đơn|grill:bếp nướng; nướng|grilled:được nướng|raw:còn sống, chưa chín|burnt:bị cháy|burn:làm cháy|cooked:được nấu chín|sandwich:bánh mì kẹp|burger:bánh burger|pizza:bánh pizza|salad:món rau trộn|lettuce:rau xà lách|cucumber:dưa chuột|onion:củ hành|mushrooms:nấm|peppers:ớt chuông|pepper:ớt chuông; hạt tiêu|olives:quả ô-liu|ham:thịt giăm bông|corn:ngô|beef:thịt bò|plate:cái đĩa|guest:khách|usual:thường lệ|usually:thường thường|swap:đổi|except:trừ, ngoại trừ|apart:riêng ra (apart from: ngoại trừ)|allergic:dị ứng|instead:thay vào đó|rather:thích hơn; hơn là|prefer:thích hơn|prefers:thích hơn|normally:bình thường|enough:đủ|leave:để lại; rời đi (leave out: bỏ ra)|add:thêm vào|brave:dũng cảm|rabbit:con thỏ|sneeze:hắt hơi|achoo:hắt xì|stand:chịu được; đứng|longer:dài hơn; lâu hơn|darker:sẫm màu hơn|dark:sẫm màu, tối|brown:màu nâu|serve:dọn món, phục vụ|order:gọi món; lời gọi món|orders:gọi món; những lời gọi món|ordered:đã gọi món|ordering:đang gọi món|magazine:tạp chí|singer:ca sĩ|sing:hát|mouth:cái miệng|sea:biển|lighthouse:ngọn hải đăng|boss:sếp|wife:vợ|neither:không cái nào trong hai|nor:cũng không|yawn:ngáp|working:đang chạy; đang làm việc|twice:hai lần|fresh:tươi|both:cả hai|pressure:áp lực|isn\'t:không phải là|aren\'t:không phải là|wouldn\'t:sẽ không|shouldn\'t:không nên|you\'ve:bạn đã; bạn có|i\'ve:tôi đã|i\'d:tôi muốn; tôi sẽ|i\'ll:tôi sẽ|she\'d:cô ấy muốn; cô ấy sẽ|that\'s:đó là|what\'s:cái gì|didn\'t:đã không|yours:của bạn|mine:của tôi|though:tuy vậy, nhưng mà|sounds:nghe có vẻ|closes:đóng lại|delicious:ngon|exactly:đúng y|cook:nấu; người nấu ăn|choose:chọn|dish:món ăn|bin:thùng rác|empty:trống, rỗng|still:vẫn còn|teacher:giáo viên|famous:nổi tiếng|hates:ghét|leo:Leo (tên đầu bếp)|while:trong khi|underline:gạch chân|slower:chậm hơn|together:cùng nhau';
-export const NAMES = ['Leo'];
+export const WORDS = 'café:quán cà phê|house:nhà; món riêng của quán|menu:thực đơn|grill:bếp nướng; nướng|grilled:được nướng|raw:còn sống, chưa chín|burnt:bị cháy|burn:làm cháy|cooked:được nấu chín|sandwich:bánh mì kẹp|burger:bánh burger|pizza:bánh pizza|salad:món rau trộn|lettuce:rau xà lách|cucumber:dưa chuột|onion:củ hành|mushrooms:nấm|peppers:ớt chuông|pepper:ớt chuông; hạt tiêu|olives:quả ô-liu|ham:thịt giăm bông|corn:ngô|beef:thịt bò|plate:cái đĩa|guest:khách|usual:thường lệ|usually:thường thường|swap:đổi|except:trừ, ngoại trừ|apart:riêng ra (apart from: ngoại trừ)|allergic:dị ứng|instead:thay vào đó|rather:thích hơn; hơn là|prefer:thích hơn|prefers:thích hơn|normally:bình thường|enough:đủ|leave:để lại; rời đi (leave out: bỏ ra)|add:thêm vào|brave:dũng cảm|rabbit:con thỏ|sneeze:hắt hơi|achoo:hắt xì|stand:chịu được; đứng|longer:dài hơn; lâu hơn|darker:sẫm màu hơn|dark:sẫm màu, tối|brown:màu nâu|serve:dọn món, phục vụ|order:gọi món; lời gọi món|orders:gọi món; những lời gọi món|ordered:đã gọi món|ordering:đang gọi món|magazine:tạp chí|singer:ca sĩ|sing:hát|mouth:cái miệng|sea:biển|lighthouse:ngọn hải đăng|boss:sếp|wife:vợ|neither:không cái nào trong hai|nor:cũng không|yawn:ngáp|working:đang chạy; đang làm việc|twice:hai lần|fresh:tươi|both:cả hai|pressure:áp lực|isn\'t:không phải là|aren\'t:không phải là|wouldn\'t:sẽ không|shouldn\'t:không nên|you\'ve:bạn đã; bạn có|i\'ve:tôi đã|i\'d:tôi muốn; tôi sẽ|i\'ll:tôi sẽ|she\'d:cô ấy muốn; cô ấy sẽ|that\'s:đó là|what\'s:cái gì|didn\'t:đã không|yours:của bạn|mine:của tôi|though:tuy vậy, nhưng mà|sounds:nghe có vẻ|closes:đóng lại|delicious:ngon|exactly:đúng y|cook:nấu; người nấu ăn|choose:chọn|dish:món ăn|bin:thùng rác|empty:trống, rỗng|still:vẫn còn|teacher:giáo viên|famous:nổi tiếng|hates:ghét|leo:Leo (tên đầu bếp)|while:trong khi|underline:gạch chân|slower:chậm hơn|together:cùng nhau|grandson:cháu trai (của ông bà)|granddaughter:cháu gái (của ông bà)|curtain:cái rèm|starving:đói lả';
+export const NAMES = ['Leo', 'Nam', 'Vy', 'Ben', 'Lily', 'Tom', 'Zoe', 'Mia'];
 
 // ---------------------------------------------------------------- small helpers
 const pickOf = (a, rnd) => a[Math.floor(rnd() * a.length) % a.length], up = (s) => s[0].toUpperCase() + s.slice(1);
@@ -183,11 +189,301 @@ export const helpMarks = (q) => [...new Set(q.parts.filter((p) => p.kind === 'of
 /** What a guest says about a right plate. */
 export const THANKS = {
   any: ['Perfect! Thank you!', 'Mmm, delicious!', 'That is exactly what I ordered!', 'You are a great cook!', 'It looks wonderful!', 'I will tell all my friends!', 'Yes! I love it!', 'You listened very well!'],
-  right: ['The {m} is just right!', 'Mmm! The {m} is so good!'], well: ['Well done, in both ways!', 'Nice and dark, thank you!'], mind: ['You remembered everything!', 'What a good memory!'], mended: ['Now it is right. Thank you!', 'That is better. Thank you!'],
+  right: ['The {m} is just right!', 'Mmm! The {m} is so good!'], well: ['Well done, in both ways!', 'Nice and dark, thank you!'], mind: ['You remembered everything!', 'What a good memory!'], turned: ['Thank you for changing it!', 'This is much better than my first idea!'], mended: ['Now it is right. Thank you!', 'That is better. Thank you!'],
 };
 /** What the guest who came for nothing says after two mistakes, before the right plate is shown. */
 export const MODEL = 'Look, this is what I ordered.';
 /** Tasks for a second reader (tests/deep_print.mjs): the menu, the order, and the plate. */
 export function sample(level, grade, rnd = Math.random) {
+  if (level > 3) return sampleLate(level, grade, rnd);
   return plan(level, grade).map((pool) => { const menu = makeMenu(rnd), q = makeOrder(pickOf(pool, rnd).id, menu, rnd, level); return { id: q.id, ask: `${q.text}${/\bhouse\b/.test(q.text) ? `   [menu: house ${q.dish} = ${menu[q.dish].join(', ')}]` : ''}   [shelf: ${DISHES.map((d) => `${d}: ${SHELF[d].join(' ')}`).join(' | ')}]`, answer: `${q.dish}: ${q.fill.join(', ')}${q.hot ? `; ${q.hot.what} ${COOKED[q.hot.done]}` : ''}` }; });
+}
+
+// ================================================================ levels 4-6 (23/12, turn 144)
+// LEVEL 4, the family table: one person orders for everybody. A visit has two tables. At the first one two plates, and then somebody comes in late and
+// wants "the same as my sister, but…": the child looks at the plates on the table. At the second one four people and three plates: one of them eats
+// nothing. Who gets which plate is said with family words (a father says "my mother", a child says "my grandma": the same old lady) or with clothes.
+// LEVEL 5, "Actually…": the order closes when the child begins, and while she cooks the guest changes her mind; the change says only what is different.
+// After three plates a seagull takes all the tomatoes (or eggs): from then on another food takes their place.
+// The last guest says "one more thing" when her plate is ready (lastWord).
+// LEVEL 6, the birthday party: one page tells all: six plates, the cake, the candles.
+const HE = ['nam', 'ben', 'tom', 'dad', 'man', 'grandpa'], cap = up;
+/** The words for a person: s "my brother", S "My brother", he, him, his. */
+export const wordsOf = (look, s) => { const m = HE.includes(look); return { s, S: cap(s), he: m ? 'he' : 'she', He: m ? 'He' : 'She', him: m ? 'him' : 'her', his: m ? 'his' : 'her' }; };
+const ROLE = { gpa: ['grandpa'], gma: ['grandma'], dad: ['dad', 'man'], mum: ['mum', 'woman'], boy: ['nam', 'tom', 'ben'], girl: ['vy', 'mia', 'lily', 'zoe'] };
+const CHILD = { dad: 'my dad', mum: 'my mum', gma: 'my grandma', gpa: 'my grandpa', boy: 'my brother', girl: 'my sister' }, OLD = { mum: 'my daughter', dad: 'my son', boy: 'my grandson', girl: 'my granddaughter' }, GROWNUP = { gma: 'my mother', gpa: 'my father', boy: 'my son', girl: 'my daughter' };
+/** REL[who speaks][about whom]: what the speaker calls that person. */
+export const REL = { boy: CHILD, girl: CHILD, mum: { ...GROWNUP, dad: 'my husband' }, dad: { ...GROWNUP, mum: 'my wife' }, gma: { ...OLD, gpa: 'my husband' }, gpa: { ...OLD, gma: 'my wife' } };
+/** A teacher and her class: the children are told apart by what they wear (as they are drawn in ui/art/kit.js). */
+export const WEAR = { nam: 'the boy in blue', ben: 'the boy in red', lily: 'the girl in green', mia: 'the girl in pink', zoe: 'the girl in yellow' };
+const refOf = (a, b) => (b.role === 'pupil' ? WEAR[b.look] : b.role === 'teacher' ? 'my teacher' : REL[a.role][b.role]);
+/** Two people with one name: "Both my parents". */
+const PAIRS = [['boy', 'mum', 'dad', 'my parents'], ['girl', 'mum', 'dad', 'my parents'], ['boy', 'gma', 'gpa', 'my grandparents'], ['girl', 'gma', 'gpa', 'my grandparents'], ['mum', 'boy', 'girl', 'my children'], ['dad', 'boy', 'girl', 'my children'], ['mum', 'gma', 'gpa', 'my parents'], ['dad', 'gma', 'gpa', 'my parents']], TWINS = [['nam', 'ben', 'boys'], ['lily', 'mia', 'girls'], ['mia', 'zoe', 'girls'], ['lily', 'zoe', 'girls']];
+/** The people of a table: n of them, the speaker first. */
+function castOf(rnd, kind, n, grade, pair = null) {
+  const pick = (a) => pickOf(a, rnd), used = [], person = (role) => { const look = pick(ROLE[role].filter((l) => !used.includes(l))); used.push(look); return { role, look }; };
+  if (kind === 'class') { const all = pair ? [...pair.slice(0, 2), pick(Object.keys(WEAR).filter((l) => isBoy(l) !== isBoy(pair[0])))] : mixed(Object.keys(WEAR), rnd); return [{ role: 'teacher', look: pick(['woman', 'man']) }, ...all.slice(0, n - 1).map((look) => ({ role: 'pupil', look }))]; }
+  if (pair) { const rest = mixed(Object.keys(REL[pair[0]]).filter((r) => !pair.includes(r)), rnd).slice(0, n - 3); return [pair[0], pair[1], pair[2], ...rest].map(person); }
+  // a grandmother speaks of "my son" and "my daughter": never when both parents are there. The third person (of the first table) comes late and speaks too.
+  const roles = grade >= 8 ? ['boy', 'girl', 'mum', 'dad', 'gma', 'gpa'] : ['boy', 'girl', 'mum', 'dad'], old = (r) => r === 'gma' || r === 'gpa';
+  for (;;) { const me = pick(roles), all = [me, ...mixed(Object.keys(REL[me]), rnd).slice(0, n - 1)]; if (all.includes('mum') && all.includes('dad') && (old(me) || old(all[2]))) continue; return all.map(person); }
+}
+// ---- what is said about one plate of the table. o: { r: chanceOf(), p: words of the one who eats (null: the speaker), o: words for the other one, q: the other plate }
+const offF = (id, mark) => off(id, mark, `Oh no! Please, no ${id} for me.`), onF = (id, mark = id) => on(id, mark, `Where is the ${id}?`), hotF = (m, mark) => ({ ...hotP(m, mark), line: `I wanted ${m}.` });
+const cooked = (m, right) => ({ hot: { what: m, done: right ? 'right' : 'well' } });
+/** "The same as my sister": her plate with one difference. */
+function sameAs(o, words, gone, more) {
+  const { q } = o, fill = [...q.fill.filter((f) => !gone.includes(f)), ...more.map((x) => x[0])], w = o.mark;
+  return plate(q.dish, fill, [dishP(q.dish, w), ...(q.hot ? [{ ...hotP(q.hot.what, w), line: `I wanted ${q.hot.what}, as on the other plate.` }, doneP(q.hot.done, w, `It is ${COOKED[q.hot.done]} on the other plate. I want the same!`)] : []), ...gone.map((f) => off(f, words, `The same, but without the ${f}, please!`)), ...more.map(([f, m]) => on(f, m, `I wanted ${f} too!`)), ...fill.filter((f) => !more.some((x) => x[0] === f)).map((f) => on(f, w, `There is ${f} on the other plate, and I want it too!`))], '', { hot: q.hot && { ...q.hot } });
+}
+const without = (o) => pickOf(o.q.fill, o.rnd), besides = (o) => pickOf(SHELF[o.q.dish].filter((f) => !o.q.fill.includes(f)), o.rnd), said = (q, text) => ({ ...q, text });
+export const FAMILY_FRAMES = [
+  // for somebody else
+  { id: 'ta1', kind: 'one', bands: 'A', make: ({ r, p }) => { const { d, x, y, z } = r.any('burger'); return plate(d, [x, y], [dishP(d, `A ${d}`), onF(x), onF(y), offF(z, `no ${z}`)], `A ${d} with ${x} and ${y} for ${p.s}, please, but no ${z}!`); } },
+  { id: 'ta2', kind: 'one', bands: 'A', make: ({ r, p }) => { const { d, x, y, z } = r.any('burger'); return plate(d, [x, y], [dishP(d, `a ${d}`), onF(x), onF(y), offF(z, `can't eat ${allOf(z)}`)], `${p.S} can't eat ${allOf(z)}, so a ${d} with ${x} and ${y} for ${p.him}, please.`); } },
+  { id: 'ta3', kind: 'one', bands: 'A', make: ({ r, p }) => { const { d, h, o } = r.any('burger'); return plate(d, [...h.slice(1), o[0]], [dishP(d, `house ${d}`), offF(h[0], `can't eat ${allOf(h[0])}`), onF(o[0], `have ${o[0]} instead`), ...ofHouse(d, h.slice(1))], `The house ${d} for ${p.s}. ${p.He} can't eat ${allOf(h[0])}. Can ${p.he} have ${o[0]} instead?`); } },
+  { id: 'ta4', kind: 'one', bands: 'A', hot: true, make: ({ r, p }) => { const { d, x, y, m } = r.any(); return plate(d, [x, y], [dishP(d, `${m} ${d}`), hotF(m, `${m} ${d}`), doneP('right', 'not well done'), onF(x), onF(y)], `${p.S} would like a ${m} ${d} with ${x} and ${y}, but not well done!`, cooked(m, 1)); } },
+  { id: 'ta5', kind: 'one', bands: 'A', hot: true, make: ({ r, p }) => { const { d, x, y, m, io } = r.any(); return plate(d, [x, y], [dishP(d, `${m} ${d}`), hotF(m, `${m} ${d}`), doneP('well', 'well done'), onF(x), onF(y)], `A ${m} ${d} for ${p.s}. ${p.He} likes ${x} and ${y} ${io} it, and the ${m} well done.`, cooked(m)); } },
+  { id: 'tb1', kind: 'one', bands: 'B', make: ({ r, p }) => { const { d, x, y, z } = r.any('burger'); return plate(d, [x, y], [dishP(d, `a ${d}`), onF(x), onF(y), offF(z, `allergic to ${allOf(z)}`)], `${p.S} is allergic to ${allOf(z)}, so a ${d} with just ${x} and ${y} for ${p.him}, please.`); } },
+  { id: 'tb2', kind: 'one', bands: 'B', make: ({ r, p }) => { const { d, h } = r.any('burger'); return plate(d, h.slice(1), [dishP(d, `house ${d}`), offF(h[0], `leave out the ${h[0]}`), ...ofHouse(d, h.slice(1))], `The house ${d} would be great for ${p.s}, as long as you leave out the ${h[0]}.`); } },
+  { id: 'tb3', kind: 'one', bands: 'B', make: ({ r, p }) => { const { d, x, y, z, io } = r.any('burger'); return plate(d, [x, y], [dishP(d, `${p.his} ${d}`), onF(x), onF(y), off(z, 'usually', `"Usually" is not today! No ${z} this time.`)], `${p.S} usually has ${z} ${io} ${p.his} ${d}, but today ${p.he} wants ${x} and ${y}.`); } },
+  { id: 'tb4', kind: 'one', bands: 'B', hot: true, make: ({ r, p }) => { const { d, x, y, m } = r.any(); return plate(d, [x, y], [dishP(d, `${m} ${d}`), hotF(m, `${m} ${d}`), doneP('right', "can't stand", `"I can't stand it" means "I hate it"!`), onF(x), onF(y)], `${p.S} would love a ${m} ${d} with ${x} and ${y}, but can't stand it well done.`, cooked(m, 1)); } },
+  { id: 'tb5', kind: 'one', bands: 'B', hot: true, make: ({ r, p }) => { const { d, x, y, m } = r.any(), k = `the darker the ${m}, the better`; return plate(d, [x, y], [dishP(d, `${m} ${d}`), hotF(m, `${m} ${d}`), doneP('well', k, 'I wanted it darker than this: well done!'), onF(x), onF(y)], `A ${m} ${d} with ${x} and ${y} for ${p.s}, and ${k}!`, cooked(m)); } },
+  // for the speaker herself
+  { id: 'ma1', kind: 'me', bands: 'A', hot: true, make: ({ r }) => { const { d, x, m } = r.any(); return plate(d, [x], [dishP(d, `${m} ${d}`), hotF(m, `${m} ${d}`), doneP('right', 'Just right'), onF(x)], `For me, a ${m} ${d} with ${x}, please. Just right!`, cooked(m, 1)); } },
+  { id: 'ma2', kind: 'me', bands: 'A', make: ({ r }) => { const { d, x, y, z } = r.any('burger'); return plate(d, [x, y], [dishP(d, `a ${d}`), onF(x), onF(y), offF(z, `no ${z}`)], `I'd like a ${d} with ${x} and ${y}, but no ${z}.`); } },
+  { id: 'ma3', kind: 'me', bands: 'A', hot: true, make: ({ r }) => { const { d, x, y, m } = r.any(); return plate(d, [x, y], [dishP(d, `${m} ${d}`), hotF(m, `${m} ${d}`), doneP('well', 'Well done'), onF(x), onF(y)], `I'd like a ${m} ${d} with ${x} and ${y}. Well done, please!`, cooked(m)); } },
+  { id: 'ma4', kind: 'me', bands: 'A', make: ({ r }) => { const { d, x, y, z } = r.any('burger'); return plate(d, [x, y], [dishP(d, `a ${d}`), onF(x), onF(y), offF(z, `I don't want ${z}`)], `I don't want ${z} today, so a ${d} with ${x} and ${y} for me.`); } },
+  { id: 'mb1', kind: 'me', bands: 'B', hot: true, make: ({ r }) => { const { d, x, m } = r.any(); return plate(d, [x], [dishP(d, `${m} ${d}`), hotF(m, `${m} ${d}`), doneP('right', "don't cook", 'Oh, you cooked it for too long!'), onF(x)], `I'll have a ${m} ${d} with ${x}, but please don't cook the ${m} for too long.`, cooked(m, 1)); } },
+  { id: 'mb2', kind: 'me', bands: 'B', make: ({ r }) => { const { d, x, y, z, w } = r.any('burger'), k = `Neither ${z} nor ${w}`, l = `"Neither… nor…" means no ${z} and no ${w}.`; return plate(d, [x, y], [dishP(d, `a ${d}`), onF(x), onF(y), off(z, k, l), off(w, k, l)], `${k} for me, just a ${d} with ${x} and ${y}.`); } },
+  { id: 'mb3', kind: 'me', bands: 'B', hot: true, make: ({ r }) => { const { d, x, y, m } = r.any(); return plate(d, [x, y], [dishP(d, `${m} ${d}`), hotF(m, `${m} ${d}`), doneP('well', 'dark brown'), onF(x), onF(y)], `I'd prefer a ${m} ${d} with ${x} and ${y}, and the ${m} cooked until it's dark brown.`, cooked(m)); } },
+  { id: 'mb4', kind: 'me', bands: 'B', make: ({ r }) => { const { d, x, y, z } = r.any('burger'); return plate(d, [x, y], [dishP(d, `a ${d}`), onF(x), onF(y), off(z, 'I was going to', `I was going to ask for ${z}, but then I didn't!`)], `I was going to ask for ${z}, but I'll try a ${d} with ${x} and ${y} instead.`); } },
+  // the same as somebody else
+  { id: 'sa1', kind: 'same', bands: 'A', make: (o) => { const x = without(o), k = `no ${x}`; return said(sameAs(o, k, [x], []), `${o.p.S} wants ${o.mark}, but with ${k}.`); } },
+  { id: 'sa2', kind: 'same', bands: 'A', make: (o) => { const y = besides(o), k = `some ${y} too`; return said(sameAs(o, k, [], [[y, k]]), `${o.p.S} would like ${o.mark}, and ${k}.`); } },
+  { id: 'sa3', kind: 'same', bands: 'A', make: (o) => { const x = without(o), y = besides(o), k = `not ${x}`; return said(sameAs(o, k, [x], [[y, `with ${y}, not ${x}`]]), `${o.p.S} wants ${o.mark}, but with ${y}, not ${x}.`); } },
+  { id: 'sb1', kind: 'same', bands: 'B', make: (o) => { const x = without(o), y = besides(o), k = `${y} instead of ${x}`; return said(sameAs(o, k, [x], [[y, k]]), `${o.p.S} will have ${o.mark}, but with ${k}.`); } },
+  { id: 'sb2', kind: 'same', bands: 'B', make: (o) => { const x = without(o), k = `except for the ${x}`; return said(sameAs(o, k, [x], []), `${o.p.S} would like ${o.mark}, ${k}.`); } },
+  { id: 'sb3', kind: 'same', bands: 'B', make: (o) => { const x = without(o), k = `isn't keen on ${x}`; return said(sameAs(o, k, [x], []), `${o.p.S} wants ${o.mark}, but ${o.p.he} ${k}.`); } },
+  // two people, two plates
+  { id: 'pa1', kind: 'pair', bands: 'A', make: ({ r, p }) => { const { d, x, y, z } = r.any('burger'); return plate(d, [x, y], [dishP(d, `a ${d}`), onF(x), onF(y), offF(z, `no ${z}`)], `Both ${p.pl} want a ${d} with ${x} and ${y}, but no ${z}.`); } },
+  { id: 'pa2', kind: 'pair', bands: 'A', hot: true, make: ({ r, p }) => { const { d, x, y, m } = r.any(); return plate(d, [x, y], [dishP(d, `${m} ${d}`), hotF(m, `${m} ${d}`), doneP('right', "don't like it well done"), onF(x), onF(y)], `Both ${p.pl} want a ${m} ${d} with ${x} and ${y}. They don't like it well done!`, cooked(m, 1)); } },
+  { id: 'pb1', kind: 'pair', bands: 'B', make: ({ r, p }) => { const { d, x, y, z } = r.any('burger'); return plate(d, [x, y], [dishP(d, `a ${d}`), onF(x), onF(y), offF(z, `neither of them eats ${z}`)], `Both ${p.pl} would like a ${d} with ${x} and ${y}, and neither of them eats ${z}.`); } },
+  { id: 'pb2', kind: 'pair', bands: 'B', hot: true, make: ({ r, p }) => { const { d, x, y, m } = r.any(); return plate(d, [x, y], [dishP(d, `${m} ${d}`), hotF(m, `${m} ${d}`), doneP('right', "isn't well done"), onF(x), onF(y)], `Both ${p.pl} would like a ${m} ${d} with ${x} and ${y}, as long as the ${m} isn't well done.`, cooked(m, 1)); } },
+  // nothing for this one
+  { id: 'na1', kind: 'none', bands: 'A', make: ({ p }) => ({ mark: `Nothing for ${p.s}`, text: `Nothing for ${p.s}. ${p.He} isn't hungry.` }) },
+  { id: 'na2', kind: 'none', bands: 'A', make: ({ p }) => ({ mark: `nothing for ${p.him}`, text: `${p.S} had lunch at home, so nothing for ${p.him}.` }) },
+  { id: 'na3', kind: 'none', bands: 'A', make: ({ p }) => ({ mark: `Nothing for ${p.him}`, text: `${p.S} only wants to sit with us. Nothing for ${p.him}, thank you!` }) },
+  { id: 'nb1', kind: 'none', bands: 'B', make: ({ p }) => ({ mark: 'has already eaten', text: `${p.S} has already eaten, so nothing for ${p.him}.` }) },
+  { id: 'nb2', kind: 'none', bands: 'B', make: ({ p }) => ({ mark: `Nothing for ${p.s}`, text: `Nothing for ${p.s}: ${p.he} has just had lunch.` }) },
+  { id: 'nb3', kind: 'none', bands: 'B', make: ({ p }) => ({ mark: `nothing for ${p.him}`, text: `${p.S} is going to eat later, so nothing for ${p.him} now.` }) },
+  // the one who comes late speaks for himself
+  { id: 'la1', kind: 'late', bands: 'A', make: (o) => { const x = without(o), k = `no ${x}`; return said(sameAs(o, k, [x], []), `Sorry I'm late! I want ${o.mark}, but with ${k}, please.`); } },
+  { id: 'la2', kind: 'late', bands: 'A', make: (o) => { const y = besides(o), k = `some ${y} too`; return said(sameAs(o, k, [], [[y, k]]), `Hello, everyone! I'd like ${o.mark}, and ${k}, please!`); } },
+  { id: 'la3', kind: 'late', bands: 'A', make: (o) => { const x = without(o), k = `without ${x}`; return said(sameAs(o, k, [x], []), `Is there any food for me? I'd like ${o.mark}, but ${k}!`); } },
+  { id: 'lb1', kind: 'late', bands: 'B', make: (o) => { const x = without(o), y = besides(o), k = `${y} instead of ${x}`; return said(sameAs(o, k, [x], [[y, k]]), `Sorry, my bus was late! I'll have ${o.mark}, but with ${k}, please.`); } },
+  { id: 'lb2', kind: 'late', bands: 'B', make: (o) => { const x = without(o), k = `except for the ${x}`; return said(sameAs(o, k, [x], []), `I'm sorry to be so late! I'd like ${o.mark}, ${k}.`); } },
+  { id: 'lb3', kind: 'late', bands: 'B', make: (o) => { const y = besides(o), k = `could you add some ${y}`; return said(sameAs(o, k, [], [[y, k]]), `Have I missed lunch? I'd like ${o.mark}, but ${k}?`); } },
+];
+export const familyFrame = (id) => FAMILY_FRAMES.find((f) => f.id === id);
+/** The sentences for each place of a visit of level 4, as lists to choose from. */
+export function familyPools(grade) { const B = bandOf(grade), p = (kind, hot) => FAMILY_FRAMES.filter((f) => f.kind === kind && f.bands === B && (hot === undefined || !!f.hot === hot)); return { one: p('one', false), oneHot: p('one', true), me: p('me', false), meHot: p('me', true), same: p('same'), pair: p('pair'), none: p('none'), late: p('late') }; }
+/** The words of a sentence that decide, made long enough to be found only there in the whole order. */
+function only(text, sentence, mark) { const from = text.indexOf(sentence), low = text.toLowerCase(), at = from + sentence.toLowerCase().indexOf(mark.toLowerCase()), end = at + mark.length; let a = at; while (low.indexOf(low.slice(a, end)) !== a && a > from) { a -= 1; while (a > from && /[A-Za-z']/.test(text[a - 1])) a -= 1; } return text.slice(a, end); }
+/** One table. want: a list of { f: frame, for: index in people, as: index of the plate it copies, two: index of the second person of a pair }; people: the
+ *  speaker first. Returns { people: [{ look, role, seat }], speaker, text, orders: [{ q, at: index in people }], none: index or -1 }. */
+function tableOf(rnd, menu, people, want, { pl = '' } = {}) {
+  const r = chanceOf(rnd, menu, DISHES), done = [], sentences = []; let none = -1, dishes = [];
+  const fresh = { ...r, any: (but = '') => { for (;;) { const o = r.any(but); if (!dishes.includes(o.d)) return o; } } };
+  for (const w of want) {
+    const p = w.for === 0 ? null : wordsOf(people[w.for].look, refOf(people[0], people[w.for])), src = w.as === undefined ? null : done.find((x) => x.at === w.as);
+    const q = w.f.make({ r: fresh, rnd, p: w.two === undefined ? p : { ...p, pl }, q: src && src.q, mark: src && `the same as ${w.as === 0 ? 'me' : refOf(people[0], people[w.as])}` }); sentences.push(q.text);
+    if (w.f.kind === 'none') { none = w.for; continue; } q.fill = SHELF[q.dish].filter((f) => q.fill.includes(f)); q.id = w.f.id; dishes.push(q.dish); if (dishes.length > 2) dishes = dishes.slice(-2);
+    for (const at of w.two === undefined ? [w.for] : [w.for, w.two]) done.push({ at, q, who: at === 0 ? (/\bme\b/.test(q.text) ? 'me' : "I") : w.two === undefined ? p.s : `Both ${pl}` });
+  }
+  const text = sentences.join(' '), long = new Map(); for (const o of done) { if (!long.has(o.q)) long.set(o.q, { ...o.q, text, sentence: o.q.text, parts: o.q.parts.map((x) => ({ ...x, mark: only(text, o.q.text, x.mark) })) }); o.q = long.get(o.q); o.who = o.who.length < 3 ? o.q.sentence : only(text, o.q.sentence, o.who); }
+  return { people, text, orders: done, none, late: null };
+}
+const seatsFor = (people, n, rnd) => { const s = mixed(Array.from({ length: n }, (_, i) => i), rnd); people.forEach((p, i) => { p.seat = s[i]; }); return people; };
+/** The two tables of a visit. choose(pool): takes a sentence from a list. */
+export function makeTables(grade, menu, rnd = Math.random, choose = (pool) => pickOf(pool, rnd)) {
+  // `choose` may pick a long sentence three times: a table that does not fit on the card (LONGEST) is laid again
+  let best = null; for (let i = 0; i < 24 || !best; i++) { const t = layTables(grade, menu, rnd, choose); if (!t[0].late) continue; const len = Math.max(...t.map((x) => x.text.length)); if (!best || len < best.len) best = { t, len }; if (len <= LONGEST) break; } return best.t;
+}
+const LONGEST = 290;
+function layTables(grade, menu, rnd, pickFrame) {
+  const mine = [], choose = (pool) => { const f = pickFrame(pool.filter((x) => !mine.includes(x))); mine.push(f); return f; };
+  const P = familyPools(grade), kinds = rnd() < 0.5 ? ['home', 'class'] : ['class', 'home'];
+  // the first table: one plate for somebody else, one for the speaker, nothing for a third one (else the second plate has only one possible place), then the one who comes late
+  const c1 = seatsFor(castOf(rnd, kinds[0], 4, grade), 4, rnd), hot = rnd() < 0.5, first = [{ f: choose(hot ? P.oneHot : P.one), for: 1 }, { f: choose(hot ? P.me : P.meHot), for: 0 }]; first.splice(Math.floor(rnd() * 3), 0, { f: choose(P.none), for: 3 }); const t1 = tableOf(rnd, menu, c1, first);
+  t1.late = lateFor(rnd, t1, 2, choose(P.late)); if (t1.late) t1.late.at = 2;
+  // the second table: four people, three plates
+  const pair = rnd() < 0.4 ? pickOf(kinds[1] === 'home' ? PAIRS : TWINS, rnd) : null, c2 = seatsFor(castOf(rnd, kinds[1], 4, grade, pair), 4, rnd), hot2 = rnd() < 0.5;
+  const me = { f: choose(hot2 ? P.me : P.meHot), for: 0 }, no = { f: choose(P.none), for: 3 }, A = pair ? [{ f: choose(P.pair.filter((f) => !!f.hot === hot2)), for: 1, two: 2 }] : [{ f: choose(hot2 ? P.oneHot : P.one), for: 1 }, { f: choose(P.same), for: 2, as: 1 }], list = rnd() < 0.5 ? [...A, me] : [me, ...A]; list.splice(Math.floor(rnd() * (list.length + 1)), 0, no);
+  return [t1, tableOf(rnd, menu, c2, list, { pl: pair ? pair[pair.length - 1] : '' })];
+}
+/** The one who comes late wants the same as somebody. A mum with two daughters at the table can't say "my daughter": null, and another table is laid. */
+function lateFor(rnd, t, i, f) { const ref = (k) => refOf(t.people[i], t.people[k]), one = (k) => t.people.every((_, j) => j === i || j === k || ref(j) !== ref(k)), fit = t.orders.filter((x) => x.q.fill.length > 1 && one(x.at)); if (!fit.length) return null; const o = pickOf(fit, rnd), q = f.make({ rnd, q: o.q, mark: `the same as ${ref(o.at)}` }); q.fill = SHELF[q.dish].filter((x) => q.fill.includes(x)); return { q: { ...q, id: f.id, sentence: q.text }, who: q.text, of: o.at }; }
+/** A small table for one missed idea: a plate for record points. */
+export function onceTable(id, grade, menu, rnd = Math.random) {
+  const P = familyPools(grade), f = familyFrame(id), kind = rnd() < 0.5 ? 'home' : 'class', easy = (hot) => pickOf(hot ? P.oneHot : P.one, rnd), pl = f.kind === 'pair' ? pickOf(kind === 'home' ? PAIRS : TWINS, rnd) : null, c = seatsFor(castOf(rnd, kind, 3, grade, pl), 3, rnd);
+  if (f.kind === 'late') { const t = tableOf(rnd, menu, c, [{ f: easy(false), for: 1 }]), late = lateFor(rnd, t, 2, f); if (!late) return onceTable(id, grade, menu, rnd); t.late = { ...late, at: 2 }; t.given = [...t.orders]; t.orders = []; return t; }
+  const t = tableOf(rnd, menu, c, f.kind === 'same' ? [{ f: easy(false), for: 1 }, { f, for: 2, as: 1 }] : [{ f, for: f.kind === 'me' ? 0 : 1, ...(pl ? { two: 2 } : {}) }], { pl: pl ? pl[pl.length - 1] : '' }); if (t.orders.length > 1) { t.given = pl ? [t.orders[1]] : [t.orders[0]]; t.orders = t.orders.filter((o) => !t.given.includes(o)); } return t;
+}
+/** The first try: one plate for Grandma. */
+export function trialTable() { const people = [{ look: 'lily', role: 'girl', seat: 0 }, { look: 'grandma', role: 'gma', seat: 1 }], q = { ...plate('sandwich', ['cheese'], [dishP('sandwich', 'A sandwich'), onF('cheese')], 'A sandwich with cheese for my grandma, please. Nothing for me, thank you!'), id: 'trial' }; q.sentence = q.text; return { people, text: q.text, orders: [{ q, at: 1, who: 'my grandma' }], none: 0, late: null }; }
+/** Who waits for a plate like this one? orders: those that still wait; to: the one it is given to (undefined: somebody who gets nothing). Returns
+ *  { ok, bad, order, other }: other = the plate was made for somebody else, whose order that is. One wrong food is the fault of the one it is given to, unless the plate is perfect for somebody else. */
+export function give(orders, made, to) {
+  const mine = to ? check(to.q, made) : null, close = (bad) => bad.length < 2 && bad.every((b) => b.kind !== 'dish'); if (mine && !mine.length) return { ok: true, bad: mine, order: to, other: false };
+  const near = orders.filter((o) => o !== to).map((o) => ({ o, bad: check(o.q, made) })).filter((x) => close(x.bad)).sort((a, b) => a.bad.length - b.bad.length)[0];
+  if (mine && close(mine) && !(near && !near.bad.length)) return { ok: false, bad: mine, order: to, other: false }; if (near) return { ok: false, bad: near.bad, order: near.o, other: true }; if (to) return { ok: false, bad: mine, order: to, other: false }; return { ok: false, bad: [], order: null, other: true };
+}
+export const TABLE_SAYS = { other: ["That isn't my plate, sorry!", 'Mmm, but this is not for me!', "I didn't ask for that."], none: ["Nothing for me, thank you. I'm not hungry!", 'No, thank you. I had lunch at home!'], thanks: ['Thank you! It looks great!', 'Mmm, that is mine!', 'Yes, that is for me. Thank you!', 'Delicious! You read very well.'], ask: 'Who ordered this plate?', look: 'What has everybody got?' };
+
+// ---------------------------------------------------------------- level 5: "Actually…"
+// o: { r, x?, y?, z? } (foods that must be used). first: the order, then: the change; when: 'food' (x is on the plate), 'grill' (the meat is on the grill), 'any'.
+const swapF = (x, z, mark) => [on(z, mark, `I changed my mind: ${z}, please!`), off(x, mark, `I changed my mind about the ${x}!`)], noMove = (z, mark) => off(z, mark, `I didn't ask for ${z}. I said I wanted no change!`);
+const talk = (d, fill0, parts0, first, fill1, parts1, then, more = {}) => ({ dish: d, first: plate(d, fill0, parts0, first, { hot: more.hot0 || null }), then: plate(more.d2 || d, fill1, parts1, then, { hot: more.hot1 === undefined ? more.hot0 || null : more.hot1 }), when: more.when || 'food', x: more.x || '', alt: more.alt || null });
+const base = (d, foods, m = '', done = '', markD = `a ${d}`) => [dishP(d, m ? `${m} ${d}` : markD), ...(m ? [hotP(m, `${m} ${d}`), doneP(done, done === 'well' ? 'well done' : 'just right')] : []), ...foods.map((f) => on(f))];
+const hotOf = (what, done) => ({ what, done });
+export const TALKS = [
+  { id: 'ca1', part: 'swap', bands: 'A', make: (r) => { const { d, x, y, z } = r.any('burger'), k = `${z} instead of ${x}`; return talk(d, [x, y], base(d, [x, y]), `I'd like a ${d} with ${x} and ${y}, please.`, [y, z], [...base(d, [y]), ...swapF(x, z, k)], `Actually, can I have ${k}?`, { x }); } },
+  { id: 'ca2', part: 'swap', bands: 'A', make: (r) => { const { d, x, y, z } = r.any('burger'); return talk(d, [x, y], base(d, [x, y]), `Can I have a ${d} with ${x} and ${y}, please?`, [y, z], [...base(d, [y]), ...swapF(x, z, `no ${x}, please. I want ${z}`)], `Actually, no ${x}, please. I want ${z}!`, { x }); } },
+  { id: 'ca3', part: 'swap', bands: 'A', make: (r) => { const { d, x, y, z } = r.any('burger'), k = `change the ${x} to ${z}`; return talk(d, [x, y], base(d, [x, y], '', '', `A ${d}`), `Hello! A ${d} with ${x} and ${y}, please.`, [y, z], [...base(d, [y], '', '', `A ${d}`), ...swapF(x, z, k)], `Oh, wait! Can you ${k}, please?`, { x }); } },
+  { id: 'ca4', part: 'more', bands: 'A', make: (r) => { const { d, x, y, z, io } = r.any('burger'), k = `put some ${z} ${io} it too`; return talk(d, [x, y], base(d, [x, y]), `I'd like a ${d} with ${x} and ${y}, please.`, [x, y, z], [...base(d, [x, y]), on(z, k, `I wanted ${z} too!`)], `Actually, I'm really hungry! Can you ${k}?`, { x }); } },
+  { id: 'ca5', part: 'more', bands: 'A', make: (r) => { const { d, x, y, w } = r.any('burger'), k = `forgot! I can't eat ${allOf(x)}`; return talk(d, [x, y, w], base(d, [x, y, w]), `Can I have a ${d} with ${x}, ${y} and ${w}?`, [y, w], [...base(d, [y, w]), off(x, k, `But I can't eat ${allOf(x)}!`)], `Oh no, I ${k}. Everything else is fine.`, { x }); } },
+  { id: 'ca6', part: 'more', bands: 'A', make: (r) => { const { d, x, y, w } = r.any('burger'), k = `take the ${x} ${d === 'pizza' ? 'off' : 'out'}`; return talk(d, [x, y, w], base(d, [x, y, w]), `I'd like a ${d} with ${x}, ${y} and ${w}, please.`, [y, w], [...base(d, [y, w]), off(x, k, `I asked you to ${k}!`)], `Actually, that's too much food. Can you ${k}, please?`, { x }); } },
+  { id: 'ca7', part: 'hot', bands: 'A', hot: true, make: (r) => { const { d, x, m, n } = r.any(); return talk(d, [x], base(d, [x], m, 'right'), `A ${m} ${d} with ${x}, please. I like it just right.`, [x], [dishP(d, `${m} ${d}`), { ...hotP(n, `Can I have ${n}`), line: `I don't want ${m} now. I'd like ${n}!` }, doneP('right', 'just right'), on(x)], `Actually, I don't want ${m}. Can I have ${n}, please?`, { hot0: hotOf(m, 'right'), hot1: hotOf(n, 'right'), when: 'grill' }); } },
+  { id: 'ca8', part: 'hot', bands: 'A', hot: true, make: (r) => { const { d, x, m } = r.any(); return talk(d, [x], base(d, [x], m, 'right'), `I'd like a ${m} ${d} with ${x}, just right, please.`, [x], [dishP(d, `${m} ${d}`), hotP(m, `${m} ${d}`), doneP('well', 'well done', 'I changed my mind: well done, please!'), on(x)], `Actually, can you cook the ${m} longer? I want it well done.`, { hot0: hotOf(m, 'right'), hot1: hotOf(m, 'well'), when: 'grill' }); } },
+  { id: 'ca9', part: 'hot', bands: 'A', hot: true, make: (r) => { const { d, x, m } = r.any(); return talk(d, [x], base(d, [x], m, 'well'), `A ${m} ${d} with ${x}, well done, please.`, [x], [dishP(d, `${m} ${d}`), hotP(m, `${m} ${d}`), doneP('right', 'not well done', 'I changed my mind: just right, please!'), on(x)], `Oh, sorry! I want the ${m} just right, not well done.`, { hot0: hotOf(m, 'well'), hot1: hotOf(m, 'right'), when: 'grill' }); } },
+  { id: 'ca10', part: 'odd', bands: 'A', make: (r) => { const [d, e] = r.two(), [x, y] = mixed(SHELF[d].filter((f) => SHELF[e].includes(f) && r.ok(f)), r.rnd), k = `make it a ${e}`; return talk(d, [x, y], base(d, [x, y]), `I'd like a ${d} with ${x} and ${y}, please.`, [x, y], [dishP(e, k), ...[x, y].map((f) => on(f, f, `I wanted the same food: ${f} too!`))], `Actually, can you ${k}? With the same food, please!`, { d2: e, x }); } },
+  { id: 'ca11', part: 'odd', bands: 'A', make: (r) => { const { d, x, y, z } = r.any('burger'), k = "Don't change anything"; return talk(d, [x, y], base(d, [x, y]), `Can I have a ${d} with ${x} and ${y}, please?`, [x, y], [...base(d, [x, y]), noMove(z, k)], `Actually, I love ${z}, but… no! ${k}, please.`, { x }); } },
+  { id: 'ca12', part: 'odd', bands: 'A', make: (r) => { const { d, x, y, z } = r.any('burger'), k = 'but not today'; return talk(d, [x, y], base(d, [x, y]), `I'd like a ${d} with ${x} and ${y}, please.`, [x, y], [...base(d, [x, y]), noMove(z, k)], `Oh, ${many(z) ? 'are those' : 'is that'} ${z}? I like ${itOf(z)}, ${k}. Everything is fine!`, { x }); } },
+  { id: 'ca13', part: 'final', bands: 'A', hot: true, make: (r) => { const { d, x, y, z, m } = r.any(), k = `${z} instead of ${x}`; return talk(d, [x, y], base(d, [x, y], m, 'well'), `A ${m} ${d} with ${x} and ${y}, please. I like it well done.`, [y, z], [...base(d, [y], m, 'well'), ...swapF(x, z, k)], `Actually, can I have ${k}?`, { x, hot0: hotOf(m, 'well') }); } },
+  { id: 'ca14', part: 'final', bands: 'A', hot: true, make: (r) => { const { d, x, y, z, m } = r.any(); return talk(d, [x, y], base(d, [x, y], m, 'right'), `I'd like a ${m} ${d} with ${x} and ${y}, just right.`, [y, z], [...base(d, [y], m, 'right'), ...swapF(x, z, `don't want ${x} now. I want ${z}`)], `Oh, I don't want ${x} now. I want ${z}, please!`, { x, hot0: hotOf(m, 'right') }); } },
+  { id: 'ca15', part: 'final', bands: 'A', hot: true, make: (r) => { const { d, x, y, z, m, io } = r.any(), k = `some ${z} ${io} it too`; return talk(d, [x, y], base(d, [x, y], m, 'right'), `Can I have a ${m} ${d} with ${x} and ${y}? Cook the ${m} just right!`, [x, y, z], [...base(d, [x, y], m, 'right'), on(z, k, `I wanted ${z} too!`)], `Actually, that looks small! I'd like ${k}.`, { x, hot0: hotOf(m, 'right') }); } },
+  { id: 'cb1', part: 'swap', bands: 'B', make: (r) => { const { d, x, y, z } = r.any('burger'), k = `change the ${x} to ${z}`; return talk(d, [x, y], base(d, [x, y]), `I'll have a ${d} with ${x} and ${y}, please.`, [y, z], [...base(d, [y]), ...swapF(x, z, k)], `Actually, could you ${k}? Everything else is fine.`, { x }); } },
+  { id: 'cb2', part: 'swap', bands: 'B', make: (r) => { const { d, x, y, z } = r.any('burger'), k = `allergic to ${allOf(x)}. Could you use ${z}`; return talk(d, [x, y], base(d, [x, y]), `Could I have a ${d} with ${x} and ${y}, please?`, [y, z], [...base(d, [y]), ...swapF(x, z, k)], `Sorry, I've just remembered that I'm ${k} instead?`, { x }); } },
+  { id: 'cb3', part: 'swap', bands: 'B', make: (r) => { const { d, x, y, z } = r.any('burger'), k = `rather have ${z} than ${x}`; return talk(d, [x, y], base(d, [x, y]), `I'd love a ${d} with ${x} and ${y}, please.`, [y, z], [...base(d, [y]), ...swapF(x, z, k)], `On second thoughts, I'd ${k}, if that's all right.`, { x }); } },
+  { id: 'cb4', part: 'more', bands: 'B', make: (r) => { const { d, x, y, z } = r.any('burger'), k = `mind adding some ${z}`; return talk(d, [x, y], base(d, [x, y]), `I'll have a ${d} with ${x} and ${y}, please.`, [x, y, z], [...base(d, [x, y]), on(z, k, `I asked you to add some ${z}!`)], `Actually, would you ${k}? I haven't eaten all day.`, { x }); } },
+  { id: 'cb5', part: 'more', bands: 'B', make: (r) => { const { d, x, y, w } = r.any('burger'), k = `leave out the ${x}`; return talk(d, [x, y, w], base(d, [x, y, w]), `Could I have a ${d} with ${x}, ${y} and ${w}?`, [y, w], [...base(d, [y, w]), off(x, k, `I asked you to ${k}!`)], `On second thoughts, please ${k}, but keep all the rest.`, { x }); } },
+  { id: 'cb6', part: 'more', bands: 'B', make: (r) => { const { d, x, y, w } = r.any('burger'), k = `had too ${itOf(x) === 'them' ? 'many' : 'much'} ${x}`; return talk(d, [x, y, w], base(d, [x, y, w]), `I'd like a ${d} with ${x}, ${y} and ${w}, please.`, [y, w], [...base(d, [y, w]), off(x, k, `I've ${k} this week!`)], `Actually, I've ${k} this week. Can you leave ${itOf(x)} out?`, { x }); } },
+  { id: 'cb7', part: 'hot', bands: 'B', hot: true, make: (r) => { const { d, x, m, n } = r.any(), k = `rather have ${n} than ${m}`; return talk(d, [x], base(d, [x], m, 'right'), `I'll have a ${m} ${d} with ${x}, just right, please.`, [x], [dishP(d, `${m} ${d}`), { ...hotP(n, k), line: `I changed my mind: ${n}, not ${m}!` }, doneP('right', 'just right'), on(x)], `Actually, I'd ${k}, if you don't mind.`, { hot0: hotOf(m, 'right'), hot1: hotOf(n, 'right'), when: 'grill' }); } },
+  { id: 'cb8', part: 'hot', bands: 'B', hot: true, make: (r) => { const { d, x, m } = r.any(), k = 'until it\'s dark brown'; return talk(d, [x], base(d, [x], m, 'right'), `Could I have a ${m} ${d} with ${x}, just right?`, [x], [dishP(d, `${m} ${d}`), hotP(m, `${m} ${d}`), doneP('well', k, 'I wanted it dark brown after all: well done!'), on(x)], `Actually, could you leave the ${m} on the grill ${k}?`, { hot0: hotOf(m, 'right'), hot1: hotOf(m, 'well'), when: 'grill' }); } },
+  { id: 'cb9', part: 'hot', bands: 'B', hot: true, make: (r) => {
+    const { d, x, m, n } = r.any(), k = `haven't started cooking the ${m} yet`, p = (what, line) => [dishP(d, `${m} ${d}`), { ...hotP(what, k), line }, doneP('right', 'just right'), on(x)], first = `A ${m} ${d} with ${x}, please, just right.`;
+    const q = talk(d, [x], base(d, [x], m, 'right'), first, [x], p(n, `The ${m} was not on the grill yet, so I wanted ${n}!`), `If you ${k}, could I have ${n} instead? If you have, that's fine.`, { hot0: hotOf(m, 'right'), hot1: hotOf(n, 'right'), when: 'any' }); q.alt = { ...q.then, hot: hotOf(m, 'right'), parts: p(m, `The ${m} was on the grill already, so I still wanted ${m}.`) }; return q;
+  } },
+  { id: 'cb10', part: 'odd', bands: 'B', make: (r) => { const [d, e] = r.two(), [x, y] = mixed(SHELF[d].filter((f) => SHELF[e].includes(f) && r.ok(f)), r.rnd), k = `${inOn(e)} a ${e} instead`; return talk(d, [x, y], base(d, [x, y]), `Could I have a ${d} with ${x} and ${y}, please?`, [x, y], [dishP(e, k), ...[x, y].map((f) => on(f, f, `I wanted the same things: ${f} too!`))], `Actually, I'd prefer the same things ${k}.`, { d2: e, x }); } },
+  { id: 'cb11', part: 'odd', bands: 'B', make: (r) => { const { d, x, y, z } = r.any('burger'), k = "it's fine as it is"; return talk(d, [x, y], base(d, [x, y]), `I'll have a ${d} with ${x} and ${y}, please.`, [x, y], [...base(d, [x, y]), noMove(z, k)], `I was going to ask for ${z} as well, but ${k}, thank you.`, { x }); } },
+  { id: 'cb12', part: 'odd', bands: 'B', make: (r) => { const { d, x, y, z } = r.any('burger'), k = 'forget what I said'; return talk(d, [x, y], base(d, [x, y]), `I'd love a ${d} with ${x} and ${y}, please.`, [x, y], [...base(d, [x, y]), noMove(z, k)], `Could you add some ${z}? No, sorry, ${k}! My first order was better.`, { x }); } },
+  { id: 'cb13', part: 'final', bands: 'B', hot: true, make: (r) => { const { d, x, y, z, m } = r.any(), k = `swapping the ${x} for ${z}`; return talk(d, [x, y], base(d, [x, y], m, 'well'), `I'd like a ${m} ${d} with ${x} and ${y}. I prefer it well done.`, [y, z], [...base(d, [y], m, 'well'), ...swapF(x, z, k)], `Actually, would you mind ${k}?`, { x, hot0: hotOf(m, 'well') }); } },
+  { id: 'cb14', part: 'final', bands: 'B', hot: true, make: (r) => { const { d, x, y, z, m } = r.any(), k = `${z} rather than ${x}`; return talk(d, [x, y], base(d, [x, y], m, 'right'), `Could I have a ${m} ${d} with ${x} and ${y}, just right?`, [y, z], [...base(d, [y], m, 'right'), ...swapF(x, z, k)], `On second thoughts, I'd like ${k}, please.`, { x, hot0: hotOf(m, 'right') }); } },
+  { id: 'cb15', part: 'final', bands: 'B', hot: true, make: (r) => { const { d, x, y, z, m } = r.any(), k = `${z} would be much better than ${x}`; return talk(d, [x, y], base(d, [x, y], m, 'right'), `I'll have a ${m} ${d} with ${x} and ${y}. Not too dark: just right!`, [y, z], [...base(d, [y], m, 'right'), ...swapF(x, z, k)], `Do you know what? I think ${k}!`, { x, hot0: hotOf(m, 'right') }); } },
+];
+export const talkOf = (id) => TALKS.find((f) => f.id === id);
+/** What the seagull takes and what takes its place: both stand on the shelf of a sandwich, a burger and a salad. */
+export function gullOf(rnd = Math.random) { const lost = pickOf(['tomato', 'egg'], rnd); return { lost, use: pickOf(['tomato', 'egg', 'cucumber', 'lettuce'].filter((f) => f !== lost), rnd) }; }
+export const gullSays = (g, grade) => (grade >= 8 ? `You won't believe it: a seagull has just flown off with our ${allOf(g.lost)}! Whoever asks for ${g.lost} gets ${g.use} instead.` : `Oh no! A seagull has taken all our ${allOf(g.lost)}! If a guest asks for ${g.lost}, please use ${g.use} instead.`);
+export const talkPlan = (grade) => { const p = (part) => TALKS.filter((f) => f.part === part && f.bands === bandOf(grade)); return [p('swap'), p('hot'), p('more'), p('odd'), p('swap'), p('final')]; };
+/** One guest who changes her mind. after: she comes after the seagull: 'keep' = the lost food is in her order, 'new' = it is in her change; '' = it is never named. */
+export function makeTalk(id, gull, rnd = Math.random, after = '') {
+  const f = talkOf(id), { lost, use } = gull, bad = after ? [lost, use] : [lost], ok = (x) => !bad.includes(x), dishes = after ? ['sandwich', 'salad', ...(f.hot ? ['burger'] : [])] : DISHES, pick = (a) => pickOf(a, rnd);
+  const any = (but = '') => { const d = pick(dishes.filter((e) => e !== but || f.hot)), s = mixed(SHELF[d].filter(ok), rnd), k = after === 'keep' ? 1 : after === 'new' ? 2 : -1, m = mixed(d === 'pizza' ? ['beef', 'chicken'] : HOT, rnd); if (k >= 0) s.splice(k, 0, lost); const [x, y, z, w] = s; return { d, x, y, z, w, m: m[0], n: m[1], io: inOn(d) }; };
+  const two = () => pick([['sandwich', 'salad'], ['salad', 'sandwich'], ['sandwich', 'pizza'], ['pizza', 'sandwich']].filter(([a, b]) => SHELF[a].filter((x) => SHELF[b].includes(x) && ok(x)).length > 1)), q = f.make({ any, two, ok, pick, rnd });
+  for (const p of [q.first, q.then, q.alt]) if (p) { if (after) { p.fill = p.fill.map((x) => (x === lost ? use : x)); p.parts = p.parts.filter((x) => x.kind !== 'off' || x.id !== lost).map((x) => (x.kind === 'on' && x.id === lost ? { ...x, id: use, line: `The ${allOf(lost)} are gone, so please use ${use}.` } : x)); } p.fill = SHELF[p.dish].filter((x) => p.fill.includes(x)); p.id = id; }
+  const more = after === 'new' ? lastWord(q.then, f.bands) : null; return { ...q, id, who: '', text: q.first.text, change: q.then.text, more };
+}
+/** The last guest changes her mind once more, just when the plate is ready: now it is about the grill. p: the plate after the first change. */
+function lastWord(p, band) {
+  const { what: m, done } = p.hot, well = done === 'right', B = band === 'B', mark = well ? (B ? "until it's dark brown" : 'well done') : B ? 'just right than well done' : 'just right, not well done', line = well ? 'I changed my mind: well done, please!' : 'I changed my mind: just right, please!';
+  const text = B ? `One last change, I promise! ${well ? `Could you leave the ${m} on the grill ${mark}?` : `I'd rather have the ${m} ${mark}.`}` : `Sorry, one more thing! ${well ? `Can you cook the ${m} longer? I want it well done.` : `I want the ${m} ${mark}.`}`;
+  return { ...p, text, hot: { what: m, done: well ? 'well' : 'right' }, parts: p.parts.map((x) => (x.kind === 'done' ? doneP(well ? 'well' : 'right', mark, line) : x)) };
+}
+/** The first try: one simple change. */
+export function trialTalk() { const d = 'sandwich'; const q = talk(d, ['cheese'], base(d, ['cheese']), 'Can I have a sandwich with cheese, please?', ['ham'], [dishP(d, 'a sandwich'), ...swapF('cheese', 'ham', 'ham instead of cheese')], 'Actually, can I have ham instead of cheese?', { x: 'cheese' }); q.first.id = q.then.id = 'trial'; return { ...q, id: 'trial', who: '', text: q.first.text, change: q.then.text }; }
+
+// ---------------------------------------------------------------- level 6: the birthday party
+export const NAME = { nam: 'Nam', vy: 'Vy', ben: 'Ben', lily: 'Lily', tom: 'Tom', zoe: 'Zoe', mia: 'Mia' }, ICING = ['pink', 'yellow', 'blue', 'white'], NUMBER = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen'];
+const isBoy = (l) => HE.includes(l);
+/** o: { b: the birthday child, p, q, s, t, u: the others in a new order (looks), W(look): words, x, y, z, w: foods, m, n: grilled, n1: a number, ice: a colour,
+ *  put: helpers that write the six plates }. Returns the text and the cake. Rules first for everybody, then the exceptions: the last word counts. */
+export const PAGES = [
+  { id: 'page1', bands: 'A', dishes: ['burger', 'burger'], make: (o) => {
+    const { N, W, b, p, q, x, y, z, w, m, n1, ice } = o, B = N(b), all = `six ${m} burgers with ${x} and ${y}`;
+    o.all((l) => { o.dish(l, 'burger', all); o.hot(l, m, all); o.done(l, isBoy(l) ? 'well' : 'right', isBoy(l) ? `The boys like their ${m} well done` : 'the girls like it just right'); o.on(l, x, all); o.on(l, y, all); });
+    o.off(p, x, `${N(p)} can't eat ${allOf(x)}`); o.on(p, z, `give ${W(p).him} ${z} instead`); o.off(q, y, `${N(q)} doesn't want any ${y}`); o.on(b, w, `some ${w} in ${B}'s burger too`);
+    return { text: `Dear Leo, it's ${B}'s birthday! Please make ${all}. ${N(p)} can't eat ${allOf(x)}, so give ${W(p).him} ${z} instead. ${N(q)} doesn't want any ${y}. Put some ${w} in ${B}'s burger too. The boys like their ${m} well done, but the girls like it just right. ${B} is ${NUMBER[n1]} today. Make the cake ${ice}, please!`, candles: n1, mark: [`${B} is ${NUMBER[n1]} today`, `Make the cake ${ice}`] };
+  } },
+  { id: 'page2', bands: 'A', dishes: ['burger', 'burger'], make: (o) => {
+    const { N, W, b, p, q, s, x, y, z, n1, ice } = o, B = N(b), g = 'Beef burgers for the boys', h = 'chicken burgers for the girls', e = `Everyone gets ${x} and ${y}`, meat = (l) => (isBoy(l) ? 'beef' : 'chicken');
+    o.all((l) => { const k = isBoy(l) ? g : h; o.dish(l, 'burger', k); o.hot(l, meat(l), k); o.done(l, 'right', 'Cook the meat just right'); o.on(l, x, e); o.on(l, y, e); });
+    o.off(p, y, `no ${y} for ${W(p).him}`); o.off(q, x, `${N(q)} wants ${z}, not ${x}`); o.on(q, z, `${N(q)} wants ${z}, not ${x}`); o.done(s, 'well', `${N(s)} likes ${W(s).his} ${meat(s)} well done`);
+    return { text: `Dear Leo, please cook for our party! ${g} and ${h}. ${e}. ${N(p)} hates ${y}, so no ${y} for ${W(p).him}. ${N(q)} wants ${z}, not ${x}. Cook the meat just right, but ${N(s)} likes ${W(s).his} ${meat(s)} well done. It's ${B}'s party, and ${W(b).he} is ${NUMBER[n1]} today. ${W(b).He} loves ${ice} cakes!`, candles: n1, mark: [`${W(b).he} is ${NUMBER[n1]} today`, `loves ${ice} cakes`] };
+  } },
+  { id: 'page3', bands: 'A', dishes: ['sandwich', 'burger'], make: (o) => {
+    const { N, W, b, p, q, s, t, x, y, z, w, n1, ice } = o, B = N(b), g = `${N(p)}, ${N(q)} and ${N(s)} want fish sandwiches with ${x}`, h = `The other three want chicken burgers with ${y}`, F = [p, q, s], u = rndOf(o, F);
+    o.all((l) => { const f = F.includes(l), k = f ? g : h; o.dish(l, f ? 'sandwich' : 'burger', k); o.hot(l, f ? 'fish' : 'chicken', k); o.done(l, f ? 'well' : 'right', f ? 'The fish must be well done' : 'the chicken just right'); o.on(l, f ? x : y, k); o.on(l, w, `Put some ${w} on every plate`); });
+    o.off(t, w, `but not on ${N(t)}'s`); o.on(b, z, `${B} would like some ${z} too`); o.off(u, w, `or ${N(u)}'s`);
+    return { text: `Leo, it's ${B}'s party! ${g}. ${h}. Put some ${w} on every plate, but not on ${N(t)}'s or ${N(u)}'s! ${B} would like some ${z} too. The fish must be well done and the chicken just right. ${B} is ${NUMBER[n1]} today, and ${W(b).his} cake is always ${ice}.`, candles: n1, mark: [`${B} is ${NUMBER[n1]} today`, `cake is always ${ice}`] };
+  } },
+  { id: 'page4', bands: 'B', dishes: ['burger', 'burger'], make: (o) => {
+    const { N, W, b, p, q, x, y, z, m, n, n1, ice } = o, B = N(b), all = `Everyone gets a ${m} burger with ${x} and ${y}`;
+    o.all((l) => { o.dish(l, 'burger', all); o.hot(l, m, all); o.done(l, 'right', 'Cook the meat just right'); o.on(l, x, all); o.on(l, y, all); if (!isBoy(l)) o.off(l, y, `None of the girls likes ${y}`); });
+    o.hot(p, n, `${N(p)}, who would rather have ${n}`); o.off(q, x, `${N(q)} is allergic to ${allOf(x)}`); o.on(q, z, `use ${z} instead`); o.done(b, 'well', `${B} prefers it well done`);
+    return { text: `Dear Leo, it's ${B}'s birthday party! ${all}, except for ${N(p)}, who would rather have ${n}. ${N(q)} is allergic to ${allOf(x)}, so use ${z} instead. None of the girls likes ${y}. Cook the meat just right, but ${B} prefers it well done. Last year's ${ice} cake had ${NUMBER[n1 - 1]} candles: the same cake, but one candle more!`, candles: n1, mark: [`had ${NUMBER[n1 - 1]} candles`, 'one candle more', `Last year's ${ice} cake`, 'the same cake'] };
+  } },
+  { id: 'page5', bands: 'B', dishes: ['sandwich', 'salad'], make: (o) => {
+    const { N, W, b, p, q, s, x, y, z, m, n, n1, ice, no } = o, B = N(b), g = `${cap(m)} sandwiches for the girls`, h = `${n} salads for the boys`, e = `Put ${x} and ${y} in all of them`;
+    o.all((l) => { const k = isBoy(l) ? h : g; o.dish(l, isBoy(l) ? 'salad' : 'sandwich', k); o.hot(l, isBoy(l) ? n : m, k); o.done(l, 'right', `Only ${B} and ${N(s)} like their meat well done`); o.on(l, x, e); o.on(l, y, e); });
+    o.off(p, x, `${N(p)} can't stand ${x}`); o.on(q, z, `${N(q)} would love some ${z} too`); for (const l of [b, s]) o.done(l, 'well', `Only ${B} and ${N(s)} like their meat well done`);
+    return { text: `Dear Leo, it's a secret, so don't tell ${B}! ${g} and ${h}. ${e}, but ${N(p)} can't stand ${x} and ${N(q)} would love some ${z} too. Only ${B} and ${N(s)} like their meat well done. ${B} will be ${NUMBER[n1]}. No ${no} cake: ${W(b).he} asked for a ${ice} one!`, candles: n1, mark: [`${B} will be ${NUMBER[n1]}`, `asked for a ${ice} one`] };
+  } },
+  { id: 'page6', bands: 'B', dishes: ['pizza', 'pizza'], make: (o) => {
+    const { N, W, b, p, q, s, t, x, y, z, m, n, n1, ice } = o, B = N(b), g = `${N(p)}, ${N(q)} and ${N(s)} never eat ${m}, so give them ${n} pizzas`, h = `The others want ${m} pizzas`, F = [p, q, s], e = `${cap(x)} and ${y} on every pizza`;
+    o.all((l) => { const f = F.includes(l), k = f ? g : h; o.dish(l, 'pizza', k); o.hot(l, f ? n : m, k); o.done(l, 'right', 'the rest just right'); o.on(l, x, e); o.on(l, y, e); });
+    const k = `neither ${N(p)} nor ${N(t)} likes ${x}`; o.off(p, x, k); o.off(t, x, k); o.off(s, y, `${N(s)} prefers ${z} to ${y}`); o.on(s, z, `${N(s)} prefers ${z} to ${y}`); o.done(q, 'well', `Cook ${N(q)}'s ${n} until it's dark brown`);
+    return { text: `Leo, it's ${B}'s party! ${g}. ${h}. ${e}, but ${k}, and ${N(s)} prefers ${z} to ${y}. Cook ${N(q)}'s ${n} until it's dark brown and the rest just right. ${B} was ${NUMBER[n1 - 1]} last year: count the candles for ${W(b).his} ${ice} cake!`, candles: n1, mark: [`was ${NUMBER[n1 - 1]} last year`, `${W(b).his} ${ice} cake`] };
+  } },
+];
+const rndOf = (o, a) => pickOf(a, o.rnd);
+export const pageOf = (id) => PAGES.find((p) => p.id === id);
+/** The whole party: { id, text, b: look of the birthday child, guests: six looks, orders: [q] in the same order, cake: { ice, candles, mark }, words }. */
+export function makeParty(id, rnd = Math.random) {
+  const P = pageOf(id), boys = mixed(['nam', 'ben', 'tom'], rnd), girls = mixed(['vy', 'lily', 'zoe', 'mia'], rnd).slice(0, 3), guests = mixed([...boys, ...girls], rnd), [d, e] = P.dishes, foods = mixed(SHELF[d].filter((f) => SHELF[e].includes(f)), rnd), hots = mixed(P.id === 'page1' ? HOT : ['beef', 'chicken'], rnd), ice = mixed(ICING, rnd);
+  let who = mixed(guests, rnd); if (P.id === 'page4') { const i = who.findIndex((l) => isBoy(l)); who = [who[i], ...who.filter((_, k) => k !== i)]; }      // the child who likes it well done is a boy there, so his plate keeps three rules
+  const [b, p, q, s, t] = who, plates = Object.fromEntries(guests.map((l) => [l, { dish: '', on: new Map(), off: new Map(), hot: '', done: '', m: {} }]));
+  const o = { rnd, b, p, q, s, t, x: foods[0], y: foods[1], z: foods[2], w: foods[3] || foods[2], m: hots[0], n: hots[1], n1: 10 + Math.floor(rnd() * 5), ice: ice[0], no: ice[1], N: (l) => NAME[l], W: (l) => wordsOf(l, NAME[l]), all: (fn) => guests.forEach(fn),
+    dish: (l, v, k) => { plates[l].dish = v; plates[l].m.dish = k; }, hot: (l, v, k) => { plates[l].hot = v; plates[l].m.hot = k; }, done: (l, v, k) => { plates[l].done = v; plates[l].m.done = k; }, on: (l, f, k) => { plates[l].on.set(f, k); plates[l].off.delete(f); }, off: (l, f, k) => { plates[l].on.delete(f); plates[l].off.set(f, k); } };
+  const r = P.make(o), text = r.text, tell = (k) => `Look at the page: "${k}".`;
+  const orders = guests.map((l) => { const a = plates[l], fill = SHELF[a.dish].filter((f) => a.on.has(f)); return { id, dish: a.dish, fill, hot: { what: a.hot, done: a.done }, text, parts: [{ ...dishP(a.dish, a.m.dish), line: tell(a.m.dish) }, { ...hotP(a.hot, a.m.hot), line: tell(a.m.hot) }, doneP(a.done, a.m.done, tell(a.m.done)), ...fill.map((f) => on(f, a.on.get(f), tell(a.on.get(f)))), ...[...a.off].map(([f, k]) => off(f, k, tell(k)))] }; });
+  return { id, text, b, guests, orders, cake: { ice: ice[0], candles: r.candles, mark: r.mark, ask: id === 'page4' ? 'how many candles' : `how old is ${NAME[b]}` }, from: pickOf(['mum', 'dad'], rnd) };
+}
+/** The first try of the party: one plate, one short page. */
+export function trialParty() { const q = { ...plate('sandwich', ['cheese'], [dishP('sandwich', 'chicken sandwich'), hotP('chicken', 'chicken sandwich'), doneP('right', 'just right'), on('cheese')], 'Dear Leo, can you make one plate now? Nam wants a chicken sandwich with cheese. He likes the chicken just right.', { hot: { what: 'chicken', done: 'right' } }), id: 'trial' }; return { id: 'trial', text: q.text, b: '', guests: ['nam'], orders: [q], cake: null, from: 'mum' }; }
+export const PLACES = ['table', 'fridge', 'curtain'], PLACE_NAME = { table: 'under the table', fridge: 'in the fridge', curtain: 'behind the curtain' };
+/** Somebody comes too early: where does the cake go? pet: who lies there in the picture. {B}: the name of the birthday child. */
+export const HIDES = [
+  { id: 'hi1', bands: 'A', place: 'curtain', pet: 'table', text: "Don't put it under the table. The dog is there! Put it behind the curtain.", mark: 'behind the curtain' },
+  { id: 'hi2', bands: 'A', place: 'table', pet: 'curtain', text: 'The fridge is full, and the dog is behind the curtain. Put it under the table!', mark: 'under the table' },
+  { id: 'hi3', bands: 'A', place: 'fridge', pet: 'table', text: 'Not behind the curtain: {B} always looks there! And not next to the dog. The fridge is cold and dark.', mark: 'The fridge is cold and dark' },
+  { id: 'hi4', bands: 'B', place: 'curtain', pet: 'table', text: 'The dog would eat it under the table, and the fridge is too small. So where can it go?', mark: 'the fridge is too small' },
+  { id: 'hi5', bands: 'B', place: 'table', pet: 'curtain', text: "Anywhere but the fridge: {B} always looks there first! And don't wake the dog behind the curtain.", mark: 'Anywhere but the fridge' },
+  { id: 'hi6', bands: 'B', place: 'fridge', pet: 'curtain', text: 'If the cake gets warm, it will fall down. Put it where the milk is!', mark: 'where the milk is' },
+];
+export const hidesFor = (grade) => HIDES.filter((h) => h.bands === bandOf(grade));
+export const pagesFor = (grade) => PAGES.filter((p) => p.bands === bandOf(grade));
+export const PARTY_SAYS = { early: 'Shh! {B} is coming! Quick, hide the cake!', smell: 'Mmm, something smells good here! Bye, Leo!', nearly: 'Oh no, not there! Quick! Now it is safe.', cake: 'And now the cake! What colour is it? How many candles?', again: 'Look at the page again: {what}?', shown: 'This is how the cake should look.', right: 'The cake is ready! Now turn off the light.', surprise: 'Surprise! Happy birthday, {B}!', blow: 'Make a wish, {B}, and blow out the candles!', done: 'Hooray! That was the best party ever!' };
+/** The plates of the party are not ordered by the children, the page tells them: what is said about a wrong plate for that child. */
+export const partyLine = (line, name) => line.replace(/^I didn't ask for (.*)\.$/, (_, f) => `There ${isOf(f)} no ${f} for ${name} on the page.`).replace(/^I ordered (a \w+, not a \w+)\.$/, `${name} wants $1.`);
+/** What is wrong with a cake { ice, candles }: '' , 'ice', 'candles'. */
+export const checkCake = (cake, made) => (made.ice !== cake.ice ? 'ice' : made.candles !== cake.candles ? 'candles' : '');
+const plateSays = (q) => `${q.hot ? `${q.hot.what} ` : ''}${q.dish}: ${q.fill.join(', ')}${q.hot ? `; ${COOKED[q.hot.done]}` : ''}`;
+/** Tasks of levels 4-6 for a second reader. */
+function sampleLate(level, grade, rnd) {
+  const menu = makeMenu(rnd), shelf = `[shelf: ${DISHES.map((d) => `${d}: ${SHELF[d].join(' ')}`).join(' | ')}]`, LOOKS4 = { nam: 'a boy in a blue T-shirt', ben: 'a boy in a red T-shirt', tom: 'a boy in green', lily: 'a girl in a green T-shirt', mia: 'a girl in a pink T-shirt', zoe: 'a girl in a yellow dress', vy: 'a girl in an orange dress', dad: 'a man', man: 'a man', mum: 'a woman', woman: 'a woman', grandma: 'an old woman', grandpa: 'an old man' };
+  if (level === 4) return makeTables(grade, menu, rnd).flatMap((t) => { const who = t.people.map((p, i) => ({ ...p, i })).sort((a, b) => a.seat - b.seat), say = (o) => `chair ${t.people[o.at].seat + 1}: ${plateSays(o.q)}`, house = /\bhouse (\w+)/.exec(t.text); const a = { id: t.orders.map((o) => o.q.id).join('+'), ask: `At the table: ${who.filter((p) => !(t.late && p.i === 2)).map((p) => `chair ${p.seat + 1} ${LOOKS4[p.look]}`).join('; ')}. Chair ${t.people[0].seat + 1} says: "${t.text}"${house ? ` [menu: house ${house[1]} = ${menu[house[1]].join(', ')}]` : ''} ${shelf} Who gets which plate?`, answer: t.orders.map(say).join(' + ') + (t.none >= 0 ? ` + chair ${t.people[t.none].seat + 1}: nothing` : '') }; return t.late ? [a, { id: t.late.q.id, ask: `(the same table, all have their plates) ${LOOKS4[t.people[2].look]} comes in and says: "${t.late.q.text}" What does this plate look like?`, answer: plateSays(t.late.q) }] : [a]; });
+  if (level === 5) { const gull = gullOf(rnd); return talkPlan(grade).map((pool, i) => { const q = makeTalk(pickOf(pool, rnd).id, gull, rnd, i === 4 ? 'keep' : i === 5 ? 'new' : ''); return { id: q.id, ask: `${i > 3 ? `(The chef has said: "${gullSays(gull, grade)}") ` : ''}"${q.text}" … then: "${q.change}" ${shelf} The plate now?`, answer: q.alt ? `not started: ${plateSays(q.then)} / already on the grill: ${plateSays(q.alt)}` : plateSays(q.then), more: q.more }; }).flatMap(({ more, ...a }) => (more ? [a, { id: a.id, ask: `(the same guest, a moment later) "${more.text}" The plate now?`, answer: plateSays(more) }] : [a])); }
+  const p = makeParty(pickOf(pagesFor(grade), rnd).id, rnd), h = pickOf(hidesFor(grade), rnd); return [...p.guests.map((l, i) => ({ id: p.id, ask: `${i ? '(the same page)' : `PAGE: ${p.text}`} What is on the plate of ${NAME[l]}?`, answer: plateSays(p.orders[i]) })), { id: p.id, ask: '(the same page) The cake: which colour, how many candles?', answer: `${p.cake.ice}, ${p.cake.candles}` }, { id: h.id, ask: `Where does the cake go: under the table, in the fridge or behind the curtain? "${h.text.replace('{B}', NAME[p.b])}"`, answer: PLACE_NAME[h.place] }];
 }

@@ -1,7 +1,7 @@
 // (22/12, turn 142) Style Studio, the deeper game: the pictures (the rules of play are in ui/deep/style.js). The shop with its mirror, the dressed
 // customer, the place she goes to (sun, snow, rain …) and the photos at the end. The nine old pieces of clothing and the figure are the same drawings
 // as in ui/art/boutique.js, which keeps them to itself; new here: coat, raincoat, shorts, boots, sandals. Everybody always has a T-shirt, shorts to the
-// knee and socks on. Figure units: the feet at (0, 0), the middle of the head at (0, -290), about 335 tall.
+// knee and socks on. Levels 4 and 5 use the same figure, places and clothes: ui/deep/style_art2.js. Figure units: the feet at (0, 0), the middle of the head at (0, -290), about 335 tall.
 import * as K from '../art/kit.js';
 import { shades, choice, tab, slot, onDot } from '../art/shops.js';
 import { SHOPPERS } from '../art/boutique.js';
@@ -111,32 +111,33 @@ export function alone(c, it, col, x, y, size) {
 
 // ---------------------------------------------------------------- the customer
 const PLAIN = { m: '#fbfaf4', d: '#ded9cc', l: '#ffffff', trim: '#ded9cc' }, GREY = '#a4a9b6';
-/** The body in the base outfit, over it what is worn ({ item: '#colour' }). lift: the poses of the two arms. */
-function figure(c, look, worn, { t = 0, lift = [REST, REST], walk = 0 } = {}) {
+/** The body in the base outfit, over it what is worn ({ item: '#colour' }). lift: the poses of the two arms. look.bare: the colour of a body that needs
+ *  no base outfit (the doll of the shop, a bird), look.belly, look.foot: its other colours, look.head(c, mood, wink): a head of its own. */
+export function figure(c, look, worn, { t = 0, lift = [REST, REST], walk = 0 } = {}) {
   const skin = look.skin, put = (it) => worn[it] && WEAR[it](c, shades(worn[it]), lift), step = Math.sin(t * 13) * walk, up = (k) => -Math.max(0, step * k) * 12;
-  for (const k of [-1, 1]) K.at(c, 0, up(k), {}, () => { K.limb(c, [[k * 14, -140], [k * 15, -18]], 17, skin); K.limb(c, [[k * 15, -44], [k * 15, -16]], 17.5, '#ffffff'); K.line(c, [[k * 15 - 8, -46], [k * 15 + 8, -46]], '#c4c9d6', 4); if (!worn.shoes && !worn.boots) K.shape(c, () => { c.moveTo(k * 6, -2); c.quadraticCurveTo(k * 5, -16, k * 14, -17); c.quadraticCurveTo(k * 26, -16, k * 33, -8); c.quadraticCurveTo(k * 36, -1, k * 28, -1); }, '#ffffff'); });
-  if (!worn.trousers && !worn.skirt && !worn.dress && !worn.shorts) { const pants = () => { c.moveTo(-28, -176); c.lineTo(28, -176); c.quadraticCurveTo(33, -130, 34, -82); c.lineTo(4, -82); c.lineTo(0, -128); c.lineTo(-4, -82); c.lineTo(-34, -82); c.quadraticCurveTo(-33, -130, -28, -176); }; K.shape(c, pants, GREY); for (const k of [-1, 1]) K.line(c, [[k * 32, -90], [k * 5, -90]], '#858b9a', 2.6); K.bend(c, [20, -140], [26, -120], [25, -96], '#858b9a', 2.4); }
+  for (const k of [-1, 1]) K.at(c, 0, up(k), {}, () => { K.limb(c, [[k * 14, -140], [k * 15, -18]], 17, skin); if (!look.bare) { K.limb(c, [[k * 15, -44], [k * 15, -16]], 17.5, '#ffffff'); K.line(c, [[k * 15 - 8, -46], [k * 15 + 8, -46]], '#c4c9d6', 4); } if (!worn.shoes && !worn.boots) K.shape(c, () => { c.moveTo(k * 6, -2); c.quadraticCurveTo(k * 5, -16, k * 14, -17); c.quadraticCurveTo(k * 26, -16, k * 33, -8); c.quadraticCurveTo(k * 36, -1, k * 28, -1); }, look.foot || '#ffffff'); });
+  if (!look.bare && !worn.trousers && !worn.skirt && !worn.dress && !worn.shorts) { const pants = () => { c.moveTo(-28, -176); c.lineTo(28, -176); c.quadraticCurveTo(33, -130, 34, -82); c.lineTo(4, -82); c.lineTo(0, -128); c.lineTo(-4, -82); c.lineTo(-34, -82); c.quadraticCurveTo(-33, -130, -28, -176); }; K.shape(c, pants, GREY); for (const k of [-1, 1]) K.line(c, [[k * 32, -90], [k * 5, -90]], '#858b9a', 2.6); K.bend(c, [20, -140], [26, -120], [25, -96], '#858b9a', 2.4); }
   put('trousers'); put('shorts'); for (const [it, f] of [['shoes', shoe], ['boots', boot], ['sandals', sandal]]) if (worn[it]) for (const k of [-1, 1]) K.at(c, k * 15, up(k), { flip: k < 0 }, () => f(c, shades(worn[it])));
   for (const i of [0, 1]) { const p = armOf(i ? 1 : -1, lift[i][0], lift[i][1]); K.limb(c, p, 13, skin); K.oval(c, p[2][0], p[2][1], 8.6, 8.6, skin); }
   K.limb(c, [[0, -238], [0, -262]], 18, K.darker(skin, 0.12));
-  if (!worn['T-shirt'] && !worn.dress) { for (const i of [0, 1]) sleeve(c, i ? 1 : -1, lift[i], 0.46, 21, PLAIN, PLAIN.d); const body = shirt(0, -150); K.shape(c, body, PLAIN.m); K.inside(c, body, () => K.shape(c, () => { c.moveTo(15, -246); c.quadraticCurveTo(20, -200, 17, -130); c.lineTo(50, -130); c.lineTo(50, -250); }, 'rgba(150,140,120,.2)', null)); K.shape(c, body, null); }
+  if (look.bare) { const b = () => { c.moveTo(-14, -248); c.bezierCurveTo(-40, -240, -34, -205, -27, -178); c.bezierCurveTo(-30, -160, -31, -146, -26, -134); c.quadraticCurveTo(0, -118, 26, -134); c.bezierCurveTo(31, -146, 30, -160, 27, -178); c.bezierCurveTo(34, -205, 40, -240, 14, -248); }; K.shape(c, b, look.bare); if (look.belly) K.inside(c, b, () => K.oval(c, 0, -176, 22, 52, look.belly, null)); } else if (!worn['T-shirt'] && !worn.dress) { for (const i of [0, 1]) sleeve(c, i ? 1 : -1, lift[i], 0.46, 21, PLAIN, PLAIN.d); const body = shirt(0, -150); K.shape(c, body, PLAIN.m); K.inside(c, body, () => K.shape(c, () => { c.moveTo(15, -246); c.quadraticCurveTo(20, -200, 17, -130); c.lineTo(50, -130); c.lineTo(50, -250); }, 'rgba(150,140,120,.2)', null)); K.shape(c, body, null); }
   put('T-shirt'); put('dress'); K.shape(c, () => { c.moveTo(-13, -249); c.quadraticCurveTo(0, -232, 13, -249); }, K.darker(skin, 0.12), null); put('skirt'); put('coat'); put('raincoat'); put('scarf'); put('bag');
 }
-function top(c, look, worn, mood, wink) { K.face(c, look, 0, -290, 42, { mood, wink }); for (const it of ['glasses', 'hat']) if (worn[it]) WEAR[it](c, shades(worn[it])); }
-const hexOf = (w) => Object.fromEntries(Object.entries(w).map(([k, v]) => [k, HEX[v]]));
+export function top(c, look, worn, mood, wink) { if (look.head) look.head(c, mood, wink); else K.face(c, worn.hat && look.hat ? { ...look, hat: null } : look, 0, -290, 42, { mood, wink }); for (const it of ['glasses', 'hat']) if (worn[it]) WEAR[it](c, shades(worn[it])); }
+export const hexOf = (w) => Object.fromEntries(Object.entries(w).map(([k, v]) => [k, HEX[v]]));
 /** The whole customer, standing at (x, y). Two kept pictures (the body, the head) while the clothes stay the same. */
-function customer() {
+export function customer() {
   const low = slot(230, 290), high = slot(200, 210, 1.1); let key = '', worn = {};
   return (c, look, w, x, y, s, { t = 0, mood = 'happy', wink = false, lift = null, walk = 0, r = 0, dy = 0, nod = 0 } = {}) => {
     const k = JSON.stringify(w); if (k !== key) { key = k; worn = hexOf(w); }
-    K.at(c, x, y + dy, { s, r }, () => { if (lift || walk) figure(c, look, worn, { t, lift: lift || [REST, REST], walk }); else low(c, look.skin + key, -115, -276, (d) => K.at(d, 115, 276, {}, () => figure(d, look, worn)));
-      K.at(c, 0, -254, { r: nod }, () => high(c, `${look.skin}|${look.cut}|${look.hair}|${worn.glasses}|${worn.hat}|${mood}|${wink}`, -100, -125, (d) => K.at(d, 100, 379, {}, () => top(d, look, worn, mood, wink)))); });
+    K.at(c, x, y + dy, { s, r }, () => { if (lift || walk) figure(c, look, worn, { t, lift: lift || [REST, REST], walk }); else low(c, (look.id || '') + look.skin + key, -115, -276, (d) => K.at(d, 115, 276, {}, () => figure(d, look, worn)));
+      K.at(c, 0, -254, { r: nod }, () => high(c, `${look.id || ''}|${look.skin}|${look.cut}|${look.hair}|${worn.glasses}|${worn.hat}|${mood}|${wink}`, -100, -125, (d) => K.at(d, 100, 379, {}, () => top(d, look, worn, mood, wink)))); });
   };
 }
 
 // ---------------------------------------------------------------- the shop
-const wood = (c, y, h) => { c.fillStyle = '#e2b283'; c.fillRect(0, y, 560, h); for (let i = 0; i < 6; i++) { const q = y + i * i * 3 + i * 7; K.line(c, [[0, q], [560, q]], '#c99565', 2); for (let j = 0; j < 7; j++) K.line(c, [[j * 90 + (i % 2) * 45, q], [j * 90 + (i % 2) * 45, q + 7 + i * 6]], '#c99565', 1.6); } };
-function wallpaper(c) { const g = c.createLinearGradient(0, 80, 0, 450); g.addColorStop(0, '#ffe3ec'); g.addColorStop(1, '#ffd3dd'); c.fillStyle = g; c.fillRect(0, 0, 560, 560); for (let i = 0; i < 20; i += 2) { c.fillStyle = 'rgba(255,255,255,.34)'; c.fillRect(i * 28, 0, 28, 450); } }
+export const wood = (c, y, h) => { c.fillStyle = '#e2b283'; c.fillRect(0, y, 560, h); for (let i = 0; i < 6; i++) { const q = y + i * i * 3 + i * 7; K.line(c, [[0, q], [560, q]], '#c99565', 2); for (let j = 0; j < 7; j++) K.line(c, [[j * 90 + (i % 2) * 45, q], [j * 90 + (i % 2) * 45, q + 7 + i * 6]], '#c99565', 1.6); } };
+export function wallpaper(c) { const g = c.createLinearGradient(0, 80, 0, 450); g.addColorStop(0, '#ffe3ec'); g.addColorStop(1, '#ffd3dd'); c.fillStyle = g; c.fillRect(0, 0, 560, 560); for (let i = 0; i < 20; i += 2) { c.fillStyle = 'rgba(255,255,255,.34)'; c.fillRect(i * 28, 0, 28, 450); } }
 function room(c) {
   wallpaper(c); wood(c, 446, 114); K.box(c, -4, 434, 568, 13, 0, '#fff6f0', '#c08a70', 2);
   // a rail with clothes at the left end
@@ -157,7 +158,7 @@ const lawn = (c, extra) => { K.sky(c, PW, 300); K.sun(c, 484, 60, 26); K.clouds(
 const greySky = (c) => { const g = c.createLinearGradient(0, 0, 0, 300); g.addColorStop(0, '#8fa3b8'); g.addColorStop(1, '#c9d6de'); c.fillStyle = g; c.fillRect(0, 0, PW, 300); K.clouds(c, 2, { y: 34, n: 5, s: 1.3, col: '#b4c0cc', low: '#94a4b4' }); };
 const wetRoad = (c) => { c.fillStyle = '#8d97a6'; c.fillRect(0, 306, PW, PH - 306); c.fillStyle = '#a9b3c0'; c.fillRect(0, 300, PW, 12); for (const [x, y, r] of [[90, 420, 60], [330, 366, 46], [470, 416, 66], [250, 432, 40]]) { K.oval(c, x, y, r, r * 0.2, '#6fa6c8', '#5b8aa8', 2); K.oval(c, x - r * 0.2, y - 2, r * 0.5, r * 0.07, 'rgba(255,255,255,.6)', null); } };
 const bunting = (c, y) => { K.bend(c, [0, y], [140, y + 44], [280, y + 4], INK, 2); K.bend(c, [280, y + 4], [420, y + 48], [560, y], INK, 2); for (let i = 0; i < 18; i++) { const u = (i % 9 + 0.5) / 9, a = i < 9 ? 0 : 280, x = a + u * 280, q = y + 4 * u * (1 - u) * 22 + 2; K.poly(c, [[x - 11, q], [x + 11, q], [x, q + 20]], [K.C.red, K.C.yellow, K.C.blue, K.C.green][i % 4], INK, 1.8); } };
-const PLACES = {
+export const PLACES = {
   park: { still: (c) => lawn(c, () => { K.tree(c, 60, 330, 150); K.tree(c, 510, 336, 170); K.tree(c, 420, 306, 96); for (const [x, y, q] of [[250, 330, 1], [300, 352, 0.9], [356, 336, 1], [40, 398, 1.2], [480, 402, 1.2], [230, 424, 1]]) K.flower(c, x, y, q, q > 0.95 ? K.C.pink : '#ffffff'); K.shape(c, () => { c.moveTo(150, 444); c.quadraticCurveTo(230, 350, 330, 300); c.lineTo(362, 300); c.quadraticCurveTo(300, 360, 300, 444); }, '#f0d9a4', '#c9a868', 2); K.item(c, 'dog', 400, 390, 74); }) },
   school: { still: (c) => lawn(c, () => { K.item(c, 'school', 330, 226, 250); K.tree(c, 40, 330, 150); K.tree(c, 526, 332, 140); K.fence(c, -6, 330, 150, 34); K.fence(c, 440, 330, 130, 34); K.stampPerson(c, 'lily', 420, 404, 82, { arm: 'wave', mood: 'glad' }); K.stampPerson(c, 'tom', 482, 412, 82, { mood: 'happy' }); }) },
   market: { still: (c) => { K.sky(c, PW, 320); K.sun(c, 60, 56, 28); c.fillStyle = '#e8cf9c'; c.fillRect(0, 300, PW, 160); for (const [x, y] of [[60, 330], [300, 420], [470, 440], [180, 440]]) K.oval(c, x, y, 40, 5, '#d8bb82', null); for (const [x, a, list] of [[180, K.C.red, ['apple', 'orange', 'lemon']], [372, K.C.teal, ['carrot', 'tomato', 'melon']]]) { for (const k of [6, 164]) K.box(c, x + k, 176, 8, 160, 2, C2); K.box(c, x, 270, 178, 66, 4, '#c98a4a'); list.forEach((n, i) => { K.box(c, x + 8 + i * 56, 250, 50, 24, 4, '#e4b878'); for (const j of [0, 1, 2]) K.item(c, n, x + 19 + i * 56 + j * 14, 248, 21); }); K.awning(c, x - 8, 150, 194, 46, { a, n: 8 }); } K.stampPerson(c, 'amina', 460, 412, 96, { mood: 'happy', arm: 'wave' }); } },
@@ -179,8 +180,8 @@ const C2 = '#a06a3a', wetRoadLow = (c) => { c.fillStyle = '#9aa4b0'; c.fillRect(
 function bee(c, x, y, t) { K.at(c, x, y, { s: 1.1 }, () => { for (const k of [-1, 1]) K.oval(c, k * 3, -9 - Math.abs(Math.sin(t * 30)) * 2, 4.4, 7, 'rgba(255,255,255,.85)', INK, 1.4, k * 0.5); K.oval(c, 0, 0, 10, 7, '#ffd84a', INK, 2); for (const k of [-3, 3]) K.line(c, [[k, -6], [k, 6]], INK, 2.6); }); }
 function penguin(c, x, y, s, t, i) { const r = Math.sin(t * 2.4 + i * 1.7) * 0.1; K.shadow(c, x, y + 2, 17 * s, 4, 0.2); K.at(c, x, y, { s, r }, () => { for (const k of [-1, 1]) K.oval(c, k * 7, -1, 7, 4, '#f29a3a', INK, 2); K.oval(c, 0, -28, 18, 28, '#2f3344'); K.oval(c, 0, -22, 11.5, 20, '#ffffff', null); for (const k of [-1, 1]) K.oval(c, k * 18, -28, 5, 14, '#2f3344', INK, 2, k * -0.3); for (const k of [-1, 1]) { K.oval(c, k * 6, -43, 4.4, 5, '#ffffff', null); K.oval(c, k * 5.6, -42, 1.9, 2.4, INK, null); } K.poly(c, [[-4, -37], [4, -37], [0, -31]], '#f29a3a', INK, 1.6); }); }
 function notes(c, t) { for (let i = 0; i < 4; i++) { const u = (t * 0.32 + i / 4) % 1; K.at(c, 250 + i * 72 + Math.sin(u * 7 + i) * 12, 270 - u * 180, { a: Math.sin(Math.PI * u), s: 1.2 }, () => { const col = ['#ffd84a', '#8fe0ff', '#ffa4cc', '#b8f09a'][i]; K.oval(c, -5, 8, 7, 5, col, INK, 2, -0.3); K.line(c, [[1, 7], [1, -14]], INK, 3); K.bend(c, [1, -14], [11, -11], [10, -2], INK, 3); }); } }
-const placeOf = (name) => PLACES[name] || PLACES.park, STILL = new Map();
-function still(name, part = 'still') { let l = STILL.get(name + part); if (!l) { if (STILL.size > 7) STILL.clear(); l = K.layer(PW, PH, (c) => placeOf(name)[part](c)); STILL.set(name + part, l); } return l; }
+export const placeOf = (name) => PLACES[name] || PLACES.park, STILL = new Map();
+export function still(name, part = 'still') { let l = STILL.get(name + part); if (!l) { if (STILL.size > 7) STILL.clear(); l = K.layer(PW, PH, (c) => placeOf(name)[part](c)); STILL.set(name + part, l); } return l; }
 
 // ---------------------------------------------------------------- the board
 const UP = (k, wave) => [[REST[0] + k * 2.05 + wave, REST[1] + k * 0.5], [REST[0] + k * 2.05 - wave, REST[1] + k * 0.5]], TILT = [[0.75, 0.9], [0.75, 0.9]];
@@ -242,7 +243,7 @@ export function painter(g) {
 }
 const purse = (c, x, y, s) => K.at(c, x, y, { s }, () => { K.shape(c, () => { c.moveTo(-14, -10); c.quadraticCurveTo(-30, 8, -20, 20); c.quadraticCurveTo(0, 28, 20, 20); c.quadraticCurveTo(30, 8, 14, -10); }, '#c85a7e', INK, 3); K.box(c, -17, -16, 34, 9, 4, '#f2c75c', INK, 2.6); for (const k of [-4, 4]) K.oval(c, k, -20, 4.4, 4.4, '#ffe08a', INK, 2.2); });
 /** What happens on the way when a wish was missed: (x, y) the feet, u the seconds since then. */
-const GAGS = {
+export const GAGS = {
   cold: (c, x, y, t) => { K.oval(c, x, y - 342, 34, 12, '#ffffff', '#a8c4dc', 2.4); K.oval(c, x - 6, y - 350, 20, 10, '#ffffff', null); for (const k of [-1, 1]) for (const i of [0, 1]) K.bend(c, [x + k * (62 + i * 12), y - 250], [x + k * (70 + i * 12), y - 230], [x + k * (62 + i * 12), y - 210], '#6fa6d8', 3.4); for (const k of [-0.5, 0.5]) K.poly(c, [[x + k * 40 - 5, y - 332], [x + k * 40 + 5, y - 332], [x + k * 40, y - 314 + Math.sin(t * 3) * 2]], '#cfeaf8', '#7ab0d0', 1.8); },
   hot: (c, x, y, t) => { for (let i = 0; i < 5; i++) { const v = (t * 0.9 + i / 5) % 1, k = i % 2 ? 1 : -1; K.stamp(c, 'drop', x + k * (40 + v * 34), y - 290 - Math.sin(v * Math.PI) * 26 + v * 40, 24, { a: Math.sin(Math.PI * v) }); } for (const k of [-34, 0, 34]) K.bend(c, [x + k, y - 336], [x + k + 9 * Math.sin(t * 5), y - 352], [x + k, y - 368], '#ff8a4a', 4); },
   wet: (c, x, y, t) => { K.cloud(c, x, y - 376, 1.9, '#8d9bb0', '#6f7f96'); for (let i = 0; i < 9; i++) { const v = (t * 1.6 + i * 0.37) % 1; K.line(c, [[x - 48 + i * 12, y - 352 + v * 330], [x - 50 + i * 12, y - 336 + v * 330]], '#4f9ad0', 3); } K.oval(c, x, y + 4, 62, 11, '#6fb4dc', '#4a86ac', 2.4); K.arc(c, x, y + 2, 30 + (t * 30) % 26, 3.3, 6.1, 'rgba(255,255,255,.7)', 2.4); },
@@ -253,7 +254,7 @@ const GAGS = {
 const spot = (it) => { const [x, y] = { hat: [0, -325], 'T-shirt': [0, -196], coat: [0, -190], raincoat: [0, -190], skirt: [0, -125], shorts: [0, -140], trousers: [0, -100], dress: [0, -150], bag: [50, -130], glasses: [0, -287], scarf: [8, -225] }[it] || [0, -14]; return [FEET[0] + x * SIZE, FEET[1] + y * SIZE]; };
 /** Which piece of the outfit lies under a finger at (x, y)? */
 const ZONE = [['hat', -372, -312], ['glasses', -312, -262], ['scarf', -262, -205], ['bag', -150, -96, 34], ['coat', -262, -88], ['raincoat', -262, -88], ['T-shirt', -262, -178], ['dress', -262, -70], ['skirt', -180, -70], ['shorts', -180, -96], ['boots', -60, 14], ['shoes', -24, 14], ['sandals', -24, 14], ['trousers', -180, -14]];
-export function pieceAt(worn, x, y) { const u = (x - FEET[0]) / SIZE, v = (y - FEET[1]) / SIZE, z = ZONE.find(([it, a, b, side]) => worn[it] && v >= a && v <= b && (!side || u > side)); return z ? z[0] : ''; }
+export function pieceAt(worn, x, y, [fx, fy, s] = [FEET[0], FEET[1], SIZE]) { const u = (x - fx) / s, v = (y - fy) / s, z = ZONE.find(([it, a, b, side]) => worn[it] && v >= a && v <= b && (!side || u > side)); return z ? z[0] : ''; }
 
 // ---------------------------------------------------------------- the idea cards and the map
 const small = (c, look, w, x, y, s, o = {}) => K.at(c, x, y, { s }, () => { figure(c, look, hexOf(w), o); top(c, look, hexOf(w), o.mood || 'happy', false); });
@@ -267,6 +268,6 @@ const street = K.layer(560, 560, (c) => {
   K.sky(c, 560, 260); K.clouds(c, 3, { y: 104, n: 4 }); c.fillStyle = '#4fb4d8'; c.fillRect(0, 196, 560, 40); K.line(c, [[0, 212], [560, 212]], '#8fd6ec', 2); K.item(c, 'boat', 280, 178, 56);
   for (const [x, wall, aw, it, col] of [[-30, '#ffe3ec', '#e26a9c', 'dress', 'purple'], [430, '#e6f1f6', '#3f8ad0', 'coat', 'red']]) { K.box(c, x, 92, 160, 158, 2, wall); K.box(c, x + 34, 140, 92, 84, 4, '#cfe8f2'); alone(c, it, HEX[col], x + 60, 184, 74); alone(c, 'hat', HEX.yellow, x + 102, 196, 36); K.awning(c, x + 22, 122, 116, 30, { a: aw, n: 7 }); }
   c.fillStyle = '#f0d9b0'; c.fillRect(0, 236, 560, 330); for (let j = 0; j < 7; j++) { const y = 236 + j * 26 + j * j * 2; K.line(c, [[0, y], [560, y]], '#dcbf8c', 2); for (let i = 0; i < 10; i++) K.line(c, [[i * 64 + (j % 2) * 32, y], [i * 64 + (j % 2) * 32, y + 26 + j * 4]], '#dcbf8c', 1.6); }
-  for (const x of [22, 538]) { K.box(c, x - 16, 300, 32, 26, 4, '#e8835a'); K.bush(c, x, 304, 48, { dots: K.C.pink }); }
+  for (const x of [170, 390]) { K.box(c, x - 13, 312, 26, 21, 4, '#e8835a'); K.bush(c, x, 315, 38, { dots: K.C.pink }); }
 });
 export const scene = (c) => street.draw(c);

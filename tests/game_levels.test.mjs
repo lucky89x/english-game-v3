@@ -52,7 +52,7 @@ test('levels: every deeper game is in both lists and speaks with known words; a 
     for (const w of m.WORDS.split('|').filter(Boolean)) { const i = w.indexOf(':'); assert.ok(i > 0 && w.slice(i + 1).trim().length > 1, `${id}: ${w}`); assert.ok(DICT.has(w.slice(0, i).trim().toLowerCase()), w); } for (const n of m.NAMES) assert.ok(NAMES.has(n)); }
   assert.deepEqual(explain('The mushroom closes next to the closed one.', new Map()).unknown, []);
 });
-const ROWS = DEEP.shroom.LEVELS, st = (o = {}) => ({ ...EMPTY, ...o });
+const ROWS = DEEP.shroom.LEVELS.slice(0, 3), st = (o = {}) => ({ ...EMPTY, ...o });
 test('levels: the map with keys only and with a finger only; locked stones stay locked; looking costs nothing', () => {
   const seen = []; for (const s of [st({ top: 1 }), st({ top: 2, stars: [2, 0, 0], got: [3, 0, 0], pts: [80, 0, 0] }), st({ top: 3, stars: [3, 1, 0], got: [7, 1, 0], pts: [130, 75, 0] })]) {
     const g = UI.levelMap(ROWS, s, { title: '🍄 Mushroom Says', name: 'Clover', look: 'elf', scene: BOARDS.shroom.MAP.scene }), at = UI.stonesAt(3); run(g, 0.5); assert.equal(g.sel, s.top - 1, 'the newest level is chosen'); assert.ok(g.tap && g.help.length < 260); const text = frame(g).join(' '); for (const r of ROWS) for (const w of r.en.split(' ')) assert.ok(text.includes(w), w); assert.ok(text.includes(ROWS[s.top - 1].goal));

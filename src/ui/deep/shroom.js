@@ -2,7 +2,9 @@
 // core/deep/shroom.js. THE PILOT: the other games of ui/deep copy this shape: deepGame(rnd, o) keeps the rules of play (what the keys do, the clock,
 // the points), painter(g) draws them and keeps only the motion; MAP is the ground of the level map. Without LEVELS the old game of ui/landgames.js runs.
 import * as K from '../art/kit.js';
-import { mushroom, shroomArt, topOf, spring, goOn, glow, stepOf, BIG, SMALL } from '../art/shroom.js';
+import { topOf, spring, goOn, glow, stepOf } from '../art/shroom.js';
+import { N, HOME, HOST, ROW, LOW, STAY, CHOICE, STRIP, BACK, SAY, STRIP2, BACK2, SAY2, sizeOf, spot, draw1, pip, ground, choosing, IDEA } from './shroom_art.js';
+import { bigPainter } from './shroom_art2.js';
 import * as S from '../../core/deep/shroom.js';
 import { Again, pickFresh } from '../../core/levels.js';
 import { sayCard, hearAt, levelEnd, levelMask, flowTiles, stepTile, drawTiles, HEAR_HIT } from '../levels.js';
@@ -10,14 +12,12 @@ import { inBox, prizeNote, hold, skip, wane, rest, say, again } from '../landgam
 import { readTime } from '../speech.js';
 import { pickIndex } from '../../core/keys.js';
 
-const N = 6, HOME = { x: 98, y: 448 }, HOST = { x: 474, y: 450 }, ROW = 330, LOW = 262, STAY = { x: 170, y: 456, w: 220, h: 54 }, CHOICE = [{ x: 36, y: 388, w: 236, h: 84 }, { x: 288, y: 388, w: 236, h: 84 }];
-const STRIP = { x: 14, y: 294, w: 330, h: 52 }, BACK = { x: 350, y: 294, w: 58, h: 52 }, SAY = { x: 414, y: 294, w: 132, h: 52 }, CALL_TIME = 90;
-const sizeOf = (m) => { const z = m.size === 'big' ? BIG : SMALL; return m.closed ? CLOSED.get(z) : z; }, CLOSED = new Map([BIG, SMALL].map((z) => [z, { r: z.r * 0.6, up: z.up * 1.35, stem: z.stem * 0.62 }]));
-const spot = (i, y) => ({ x: 52 + i * 91, y });
+const CALL_TIME = 90;
 /** The seconds a sentence needs, also when nobody reads it aloud. */
 const readIn = (s) => Math.max(readTime(s), s.split(' ').length * 0.45);
 
 export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, helper = false, first = false, guest = false } = {}) {
+  if (level >= S.HARD_FROM) return bigGame(rnd, { grade, level, st, helper, first, guest });
   const row = S.LEVELS[level - 1], TIME = (grade >= 8 ? 9 : 10) + (helper ? 2 : 0), ids = (lev, long) => S.framesOf(lev, grade, long).map((f) => f.id), pool = (list, k) => pickFresh(list.map((id) => ({ id })), k, st || {}, rnd).map((x) => x.id);
   const plan = S.heardPlan(rnd), lone = ids(1, false), short = ids(level, false), long = ids(level, true), some = pool(short, level === 1 ? 6 : 3), warm = level === 1 ? some.slice(3) : pool(lone, 3), ideas = some.slice(0, 3), longs = pool(long, 3), trick = level >= 3 ? Math.floor(rnd() * 2) : -1;
   const easy = level === 1 ? (grade >= 8 ? 'a6' : 'a2') : level === 2 ? 'p1' : ideas[0]; /* the very first try shows the idea, it is no test */
@@ -82,51 +82,98 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   return g;
 }
 
-// ---------------------------------------------------------------- the pictures
-const limb = (c, a, b, d, col = '#fff3dd') => { K.bend(c, a, b, d, K.INK, 6.4); K.bend(c, a, b, d, col, 3.2); };
-const tune = (c, x, y, s, col) => K.at(c, x, y, { s }, () => { K.oval(c, -3, 5, 4.6, 3.4, col, K.INK, 1.6, -0.3); K.line(c, [[1, 4], [1, -9]], K.INK, 2.4); K.bend(c, [1, -9], [8, -7], [7, -1], K.INK, 2.4); });
-/** What a mushroom is doing: arms and things over its stem. (x, y) is its foot. */
-function doing(c, m, z, x, y, t, id) {
-  const p = m.pose, w = z.r * 0.46, h = z.stem, k = h / 90, s = 0.72 + k * 0.28; if (!p || p === 'none') return;
-  if (p === 'sleeping') { for (let i = 0; i < 3; i++) { const u = (t * 0.45 + i / 3) % 1; K.at(c, x + z.r * 0.66 + u * 13 + Math.sin(u * 6) * 3, y - h * 0.42 - u * 34, { a: Math.sin(Math.PI * u) }, () => { const e = 3 + u * 2.4, z3 = [[-e, -e], [e, -e], [-e, e], [e, e]]; K.line(c, z3, '#ffffff', 5); K.line(c, z3, '#3a4a9a', 2.4); }); } K.box(c, x - w * 1.35, y - h * 0.24, w * 2.7, h * 0.24 + 3, 5, '#8fb4ee', K.INK, 2); K.line(c, [[x - w * 1.2, y - h * 0.15], [x + w * 1.2, y - h * 0.15]], '#ffffff', 2.4); }
-  else if (p === 'singing') { for (let i = 0; i < 2; i++) { const u = (t * 0.55 + i / 2) % 1; K.at(c, x + (i ? -1 : 1) * (w + 11 + u * 7), y - h * 0.42 - u * 26, { a: Math.min(1, 3 * Math.sin(Math.PI * u)) }, () => tune(c, 0, 0, 0.95 * s, i ? '#e0559a' : '#3a86d8')); } limb(c, [x + w * 0.8, y - h * 0.26], [x + w + 8, y - h * 0.2], [x + w * 0.62, y - h * 0.24 + 6]); K.line(c, [[x + w * 0.5, y - h * 0.24 + 9], [x + w * 0.28, y - h * 0.24]], '#5a5a6a', 4); K.oval(c, x + w * 0.2, y - h * 0.24 - 3, 4.4 * s, 4.4 * s, '#8a8a9a', K.INK, 1.6); }
-  else if (p === 'dancing') { const a = Math.sin(t * 7 + id) * 7; limb(c, [x - w * 0.8, y - h * 0.34], [x - w - 9, y - h * 0.34], [x - w - 11, y - h * 0.34 - 11 - a]); limb(c, [x + w * 0.8, y - h * 0.34], [x + w + 9, y - h * 0.34], [x + w + 11, y - h * 0.34 - 11 + a]); for (const q of [-1, 1]) { K.arc(c, x + q * (w + 7), y - 3, 8, q > 0 ? -1 : 2.6, q > 0 ? 0.5 : 4.1, '#ffffff', 2.6); K.arc(c, x + q * (w + 12), y - 3, 8, q > 0 ? -1 : 2.6, q > 0 ? 0.5 : 4.1, '#ffffff', 2.2); } }
-  else if (p === 'reading') { K.item(c, 'book', x, y - h * 0.14, 38 * s, { col: '#c8443a' }); for (const q of [-1, 1]) K.oval(c, x + q * 15 * s, y - h * 0.1, 4, 4, '#fff3dd', K.INK, 1.8); }
-  else if (p === 'eating') { const bite = Math.sin(t * 5 + id) * 2; limb(c, [x + w * 0.8, y - h * 0.2], [x + w + 10, y - h * 0.12], [x + w * 0.9, y - h * 0.3 + bite]); K.item(c, 'apple', x + w * 0.85, y - h * 0.36 + bite, 23 * s); for (let i = 0; i < 3; i++) { const u = (t * 0.9 + i / 3) % 1; K.oval(c, x + 2 + i * 4, y - h * 0.2 + u * 14, 1.8, 1.8, '#e8432f', null, 1, 0); } }
-  else if (p === 'crying') { for (const q of [-1, 1]) for (let i = 0; i < 2; i++) { const u = (t * 0.8 + i / 2 + (q > 0 ? 0.2 : 0)) % 1; K.item(c, 'drop', x + q * (w * 0.62 + u * 12), y - h * 0.38 + u * u * h * 0.34, 13 * s); } K.oval(c, x, y + 3, w * 1.5, 4, '#7cc4ee', '#3a86b8', 1.6); }
-  else if (p === 'waving') { const a = Math.sin(t * 6 + id) * 0.5, e = [x + w + 13 + Math.sin(a) * 9, y - h * 0.3 - 21 * s]; limb(c, [x + w * 0.8, y - h * 0.3], [x + w + 11, y - h * 0.24], e); K.oval(c, e[0], e[1], 5, 5, '#fff3dd', K.INK, 2); for (const q of [-1, 1]) K.arc(c, e[0], e[1], 11, q > 0 ? -0.9 : 2.6, q > 0 ? 0.3 : 3.7, '#ffffff', 2.4); limb(c, [x - w * 0.8, y - h * 0.3], [x - w - 6, y - h * 0.2], [x - w - 3, y - h * 0.08]); }
+// ---------------------------------------------------------------- levels 4-6 (23/12, turn 144): answers with more than one mushroom
+// Level 4: two jobs, one press for each. Levels 5 and 6: she chooses the mushrooms (press again: not this one) and then "Go!"; with none chosen the
+// same button says "Stay still". g.hops: where the hero jumps, [{ i, t }], t on g.clock; the verdict comes when he has arrived.
+// g.echo: a trap she did not fall into comes back at once, and now Mushroom says it: the same order, for 5 points more. Only real orders count for the
+// skill star (standing still must not win it).
+// g.turned: what happens in the middle of a visit has happened. After it she answers again; what she had answered before is not counted.
+const HOP = 0.52, HOPAWAY = 1.15;
+export function bigGame(rnd = Math.random, { grade = 6, level = 4, st = null, helper = false, first = false, guest = false } = {}) {
+  const row = S.LEVELS[level - 1], fresh = (l) => pickFresh(l.map((id) => ({ id })), l.length, st || {}, rnd).map((x) => x.id), many = level > 4, TIME = [15, 19, 21][level - 4] - (grade >= 8 ? 1 : 0) + (helper ? 3 : 0);
+  const steps = [...(first ? [{ kind: 'hear', trial: true, says: true, ids: S.FIRST[level], easy: true }] : []), ...S.bigPlan(level, grade, fresh, rnd)], spare = S.bigFrames(level, grade).short;
+  const g = { title: '🍄 Mushroom Says', music: level === 6 ? 'fairy' : 'acoustic', learn: 'listening', tap: true, look: 'elf', hostName: 'Clover', help: `Có "Mushroom says": bấm nấm (phím 1–6)${many ? ', chọn đủ thì bấm Go! (Space)' : ' theo đúng thứ tự các việc'}. KHÔNG có: đứng yên (phím 0). R: nghe lại. Hai lượt cuối con ghép chữ để ra lệnh. ${prizeNote('shroom', guest)}`,
+    levelRow: row, level, many, phase: 'start', step: null, at: 0, n: 0, right: 0, pts: 0, gain: 0, marks: [], q: null, call: null, list: [], hops: [], clock: 0, busy: 0, going: false, turned: false, turn: null, lock: 0, notice: '', buffer: [], built: [], sel: 0, tries: 0, res: null, model: false, shown: null, left: 0, limit: TIME, quiet: 0, wait: 0, longRight: 0, echo: null, kingRight: false, slips: 0, stays: 0, endT: 0, over: false, helper, calm: 0, card2: false };
+  const back = new Again(2), seen = [];
+  const next = () => {
+    Object.assign(g, { shown: null, res: null, calm: 0.5, gain: 0, list: [], hops: [], busy: 0, going: false, turned: false, turn: null, notice: '', buffer: [], q: null });
+    if (g.echo) { const q = g.echo; g.echo = null; g.step = { kind: 'hear', extra: true, echo: true, says: true }; ask({ ...q, says: true, who: '', text: S.saidNow(q) }); return; }
+    const once = g.at < steps.length && !(g.step && g.step.extra) ? back.due(g.n) : null; g.step = once ? { kind: 'hear', extra: true, says: true, ids: [once.idea, ...spare], id: once.id } : steps[g.at]; if (!g.step) { g.phase = 'over'; g.over = true; g.result = outcome(); say(g, endLine()); return; } if (!once) g.at += 1;
+    if (g.step.kind === 'pick') { g.phase = 'pick'; g.wait = 14; say(g, 'Would you like a short order or a long one?'); } else if (g.step.kind === 'call') startCall(); else order(g.step.ids);
+  };
+  const order = (ids) => {
+    const twist = g.step.twist === 'hop' ? '' : g.step.twist || ''; g.q = S.makeBig({ grade, ids, says: g.step.says, easy: !!g.step.easy, twist, want: twist || g.step.says && !g.step.extra && !g.stays && rnd() < 0.35 ? '' : 'go', rnd }); if (g.q.says && g.q.good && !g.q.good[0].length) g.stays += 1;
+    if (!g.step.trial) seen.push(g.q.id); ask(g.q);
+  };
+  const ask = (q) => {
+    g.phase = 'hear'; g.q = q; g.limit = g.left = TIME + (g.q.king ? 6 : 0); g.asked = g.clock; g.quiet = readIn(g.q.text) + 2; say(g, g.q.text);
+  };
+  const startCall = () => { g.phase = 'call'; for (let k = 0; k < 400; k++) { g.call = S.makeBigCall({ level, grade, trick: g.step.trick, nth: g.step.nth, rnd }); g.boxes = flowTiles(g.call.tiles); if (g.boxes[g.boxes.length - 1].row < 4) break; } g.built = []; g.sel = 0; g.tries = 0; g.left = CALL_TIME; say(g, g.call.ask); };
+  const mark = (ok) => { g.n += 1; g.marks.push(ok ? 'right' : 'wrong'); if (ok) g.right += 1; }, earn = (p) => { g.pts += p; g.gain = p; };
+  // ---- the hero sets off; hopTo gives the moment he lands
+  const hopTo = (i) => { const l = g.hops[g.hops.length - 1], t = Math.max(g.clock, l ? l.t + HOP : 0); g.hops.push({ i, t }); g.busy = t + HOP - g.clock; };
+  const commit = () => { g.going = true; };
+  const verdict = () => {
+    const q = g.q, ok = S.bigRight(q, g.list), why = ok ? null : S.bigReason(q, g.list), line = ok ? (!q.says ? 'Good! Mushroom did not say it.' : q.king ? 'Three jobs in the right order! Wonderful!' : g.list.length ? 'Well done!' : 'Good! There was nothing to do.') : why.line; g.going = false;
+    if (g.step.echo) { if (ok) { earn(5); if (q.long) g.longRight += 1; } } else if (g.step.bonus) { if (ok) earn(10); } else if (g.step.extra) { if (ok) { back.mended(g.step.id); earn(5); } } else if (!g.step.trial) { mark(ok); if (ok) { earn(q.king ? 30 : q.long ? 20 : 10); if (q.long && q.says) g.longRight += 1; if (!q.says) g.echo = q; if (q.king) g.kingRight = true; } else back.missed(g.n, q.id, q.id); }
+    g.shown = { list: [...g.list], bad: ok ? -1 : S.firstWrong(q, g.list), ok, why, line, counts: !g.step.extra && !g.step.trial, at: g.clock, ...hold(ok ? 1.4 : 3.2, line) }; say(g, line, 0.85);
+  };
+  /** The middle of the visit: somebody comes, goes or sneezes. The sentence stays, the row is another one now. */
+  const turn = () => {
+    const u = g.q.turn; g.turned = true; g.turn = { ...u, t: g.clock, was: g.q.row }; g.q = { ...u.next, turn: null }; g.list = []; g.hops = []; g.lock = 1.3; g.asked = g.clock + 1.3; g.notice = S.TURNS[u.type](u.animal); g.left = g.limit; g.quiet = readIn(g.q.text) + 2.5; say(g, g.notice); g.line = g.q.text;
+  };
+  const press = (i) => {      // level 4: at once
+    if (g.going) return; const q = g.q; g.list.push(i); hopTo(i); if (!q.says || S.firstWrong(q, g.list) >= 0 || g.list.length >= q.path.length) { commit(); return; }
+    g.left = g.limit; g.quiet = Math.max(g.quiet, 2); if (q.hop && !g.turned) { g.turned = true; g.turn = { type: 'hop', animal: q.hop.animal, from: q.hop.from, to: q.hop.to, t: g.clock + g.busy }; g.lock = g.busy + HOPAWAY; }
+  };
+  const toggle = (i) => { if (g.going) return; g.notice = ''; const k = g.list.indexOf(i); if (k >= 0) g.list.splice(k, 1); else g.list.push(i); };
+  const go = () => {
+    if (g.going) return; if (!many) { commit(); return; } g.notice = ''; if (g.q.turn) { turn(); return; } if (g.q.says && g.q.kind === 'set') g.list.sort((a, b) => a - b); const bad = S.firstWrong(g.q, g.list), way = bad >= 0 ? g.list.slice(0, bad + 1) : g.list; for (const i of way) hopTo(i); commit();
+  };
+  const tell = () => {
+    if (g.phase !== 'call' || g.shown || !g.built.length) return; g.tries += 1; const res = S.judgeBig(g.call, g.built.map((i) => g.call.tiles[i])), last = res.ok || g.tries > 1, walk = g.call.kind === 'ring' || res.err === 'many' ? 0.6 : (res.hits || []).length * HOP; g.res = res; g.model = !res.ok && last;
+    if (!res.ok) g.slips += 1; if (last) { mark(res.ok); if (res.ok) earn(g.tries === 1 ? 20 : 10); } const h = hold(res.ok ? 1.9 : g.model ? 4.8 : 2.8, res.line); g.shown = { ok: res.ok, last, counts: last, line: res.line, walk, at: g.clock, min: h.min + walk, t: h.t + walk }; say(g, g.model ? `${res.line} Say: ${g.call.model}` : res.line, 0.85);
+  };
+  const put = (i) => { if (i < 0 || g.built.includes(i) || g.built.length >= 11) return; g.built.push(i); g.sel = i; }, undo = () => { g.built.pop(); };
+  const outcome = () => ({ goal: g.right >= S.NEED, clean: g.right === S.ROUNDS && !g.slips, skill: (level === 6 ? g.kingRight : g.longRight >= S.LONG_NEED) && !helper, helper });
+  const endLine = () => { const k = S.NEED - g.right; return level === 6 ? (k <= 0 ? 'The crown is yours! Everyone dances for you!' : k === 1 ? 'One more jewel, and the crown is yours!' : 'Some jewels are still lost. Come and help the king again!') : k <= 0 ? (level === 4 ? 'You always know what comes first!' : 'You always know how many!') : level === 4 ? 'Good try! Which job comes first? Listen for "before".' : 'Good try! None, one or more? Every small word counts.'; };
+  // ---- hands. Space, Enter or the button right after a new order (1.2 s) is the end of a double press, not "stay still"; the key 0 always counts
+  g.hear = () => again(g);
+  g.info = () => `${Math.min(g.n + (g.over || (g.shown && g.shown.counts) ? 0 : 1), S.ROUNDS)}/${S.ROUNDS} · ✔ ${g.right} · ${g.pts}đ`;
+  const listen = (code) => {
+    if (g.lock > 0) { if (!many && g.buffer.length < 2) g.buffer.push(code); return; } const i = pickIndex(code, N); if (i >= 0) { if (many) toggle(i); else press(i); return; }
+    if (code === 'Digit0' || code === 'Numpad0') { if (many && g.list.length) g.list = []; else go(); } else if (!g.list.length && /^(Space|Enter|NumpadEnter)$/.test(code) && g.clock - g.asked < 1.2) return; else if (code === 'Space' || (many && (code === 'Enter' || code === 'NumpadEnter'))) go(); else if (code === 'Backspace' && many) g.list.pop();
+  };
+  g.key = (code) => {
+    if (g.over) { if (g.endT > 0.8) g.card2 = true; return; } if (!g.step || skip(g)) return;
+    if (g.phase === 'pick') { const i = pickIndex(code, 2); if (i >= 0) order(i ? g.step.longIds : g.step.ids); return; } if (g.phase === 'hear') { listen(code); return; }
+    if (code === 'Backspace' || code === 'Delete') undo(); else if (code === 'Space') tell(); else if (code === 'Enter' || code === 'NumpadEnter') put(g.sel); else g.sel = stepTile(g.boxes, g.sel, code);
+  };
+  g.click = (x, y) => {
+    if (g.over) { if (g.endT > 0.8) g.card2 = true; return; } if (!g.step) return; if (inBox(x, y, HEAR_HIT)) { again(g); return; } if (skip(g)) return;
+    if (g.phase === 'pick') { const i = CHOICE.findIndex((b) => inBox(x, y, b)); if (i >= 0) order(i ? g.step.longIds : g.step.ids); return; }
+    if (g.phase === 'hear') { if (inBox(x, y, STAY)) { listen('Space'); return; } if (y > ROW - 172 && y < ROW + 40) { const i = Math.floor((x - 7) / 91); if (i >= 0 && i < N) listen('Digit' + (i + 1)); } return; }
+    if (inBox(x, y, SAY2)) tell(); else if (inBox(x, y, BACK2) || inBox(x, y, STRIP2)) undo(); else put(g.boxes.findIndex((b) => inBox(x, y, b)));
+  };
+  // ---- the clock
+  g.update = (dt) => {
+    g.clock += dt; rest(g, dt); g.busy = Math.max(0, g.busy - dt); if (g.phase === 'start') { next(); return; } if (g.over) { g.endT += dt; if (level === 6 && g.endT > CROWNING) g.card2 = true; if (g.card2) g.cardT = (g.cardT || 0) + dt; return; }
+    if (g.shown) { if (!wane(g, dt)) return; if (g.phase === 'hear' || g.shown.last) next(); else { g.shown = null; g.calm = 0.5; g.left = Math.max(g.left, 50); g.line = g.call.ask; } return; }
+    if (g.phase === 'pick') { g.wait -= dt; if (g.wait <= 0) order(g.step.ids); return; }
+    if (g.phase === 'hear') {
+      if (g.lock > 0) { g.lock -= dt; if (g.lock <= 0) while (g.buffer.length && !g.going) listen(g.buffer.shift()); return; } if (g.going) { if (g.busy <= 0) verdict(); return; }
+      if (g.quiet > 0) { g.quiet -= dt; return; } g.left -= dt; if (g.left <= 0) { g.left = 0; go(); } return;
+    }
+    g.left -= dt; if (g.left > 0) return; g.res = { ok: false, err: 'late', line: 'Time is up! You can say it like this.', hits: [] }; g.model = true; g.slips += 1; mark(false); g.shown = { ok: false, last: true, counts: true, line: g.res.line, walk: 0, at: g.clock, ...hold(4.8, g.res.line) }; say(g, `${g.res.line} ${g.call.model}`, 0.85);
+  };
+  if (level < 6) g.card2 = true;
+  g.done = () => (g.over && (g.endT >= 99 || (g.cardT || 0) > 2.6) ? { id: 'shroom', score: g.right, right: g.right, asked: S.ROUNDS, ...g.result, pts: g.pts, seen: [...new Set(seen)], miss: back.miss, text: `Mushroom Says: ${g.right} of ${S.ROUNDS} orders done right!` } : null);
+  g.endLine = endLine; const art = bigPainter(g); g.draw = (c, w, h, t) => art(c, t); g.ideaPic = (c, t) => IDEA[level - 1](c, t); return g;
 }
-const LOOKS = { sleeping: 'shut', singing: 'oh', dancing: 'glad', reading: 'happy', eating: 'glad', crying: 'sad', waving: 'glad' };
-/** One mushroom with everything that belongs to it. o: t, i (its own time), mood, sq, dx, shut (0-1 closing), side (its animal makes room). Gives back the height of its top. */
-function draw1(c, m, x, y, { t = 0, i = 0, mood = '', sq = 0, dx = 0, shut = m.closed ? 1 : 0, side = 0, sad = false } = {}) {
-  const a = m.size === 'big' ? BIG : SMALL, b = CLOSED.get(a), k = K.ease(shut), z = k <= 0 ? a : k >= 1 ? b : null, face = mood || (m.closed ? 'shut' : LOOKS[m.pose]) || 'happy', sway = m.pose === 'dancing' && !m.closed ? Math.sin(t * 7 + i) * 3 : 0;
-  // while it closes, the open one is pressed flat into the closed one
-  const q = z || (k < 0.5 ? a : b), press = z ? sq : k < 0.5 ? sq + k * 0.5 : sq + (1 - k) * -0.5, top = mushroom(c, m.colour, q, x + sway, y, { t: face === 'shut' ? 0.05 + 4.1 * 9 - (i * 0.9) % 4.1 : t, id: i, mood: face === 'shut' ? 'happy' : face, sq: press, dx });
-  if (m.moved) K.at(c, x + sway + dx - q.r * 0.3, top + q.up * 0.52, { r: -0.5, s: 0.62 + q.r / 90 }, () => { for (const r of [0, Math.PI / 2]) K.at(c, 0, 0, { r }, () => { K.box(c, -13, -4.6, 26, 9.2, 4.6, '#ffd9b0', '#a8683a', 1.8); K.box(c, -4, -4.6, 8, 9.2, 1, '#fff2dc', null); }); });
-  if (m.closed && k > 0.6) { const s = q.r / 26; K.line(c, [[x + dx - q.r * 0.78, top + q.up * 0.98], [x + dx + q.r * 0.78, top + q.up * 0.98]], '#fff2c8', 4.4); K.star(c, x + dx, top + q.up * 0.98, 6 * s, '#fff2c8', K.INK, 1.6, 4, 0.5); }
-  if (!m.closed) doing(c, m, q, x + sway + dx, y, t, i);
-  if (m.animal) { const fly = m.animal === 'butterfly', hop = side > 0 && side < 1 ? Math.sin(side * Math.PI) * 14 : 0; K.animal(c, m.animal, x + sway + dx + side * q.r * 0.55, top + (fly ? 2 - Math.abs(Math.sin(t * 1.6)) * 3 : 4) - hop, m.size === 'big' ? 42 : 38, { t: fly ? t * 0.5 : t + i, shade: false, mood: sad ? 'sad' : 'happy' }); }
-  return top;
-}
-/** Pip: a small spirit of light, as in the forest. */
-function pip(c, x, y, h, { t = 0, mood = 'happy', up = 0 } = {}) {
-  const f = Math.sin(t * 3) * 3; K.shadow(c, x, y + 1, h * 0.2, h * 0.05, 0.16); K.at(c, x, y - h * 0.5 + f, { s: h / 60 }, () => {
-    for (const [r, a] of [[34, 0.25], [26, 0.4]]) K.oval(c, 0, 0, r, r, `rgba(170,226,255,${a})`, null); K.shape(c, () => { c.moveTo(-17, 2); c.bezierCurveTo(-18, -20, -5, -22, 1, -32); c.bezierCurveTo(6, -22, 18, -20, 17, 2); c.quadraticCurveTo(17, 18, 8, 17); c.quadraticCurveTo(4, 24, 0, 17); c.quadraticCurveTo(-4, 24, -8, 17); c.quadraticCurveTo(-17, 18, -17, 2); }, '#d8f2ff', '#2f6f9a', 2.6); K.oval(c, -7, -9, 3.4, 5, 'rgba(255,255,255,.9)', null, 1, 0.5);
-    for (const k of [-1, 1]) { K.oval(c, k * 6.4, -1, 2.6, mood === 'oh' ? 4 : 3.2, '#1c3a5a', null); K.oval(c, k * 11, 5, 3, 2, 'rgba(240,120,150,.5)', null); limb(c, [k * 15, 5], [k * 22, 6], [k * 24, up ? -8 : 11], '#d8f2ff'); } if (mood === 'glad') K.arc(c, 0, 4, 4.4, 0.2, Math.PI - 0.2, '#1c3a5a', 2.2); else if (mood === 'oh') K.oval(c, 0, 8, 2.8, 3.6, '#1c3a5a', null); else K.arc(c, 0, 4, 3.4, 0.5, Math.PI - 0.5, '#1c3a5a', 2);
-  });
-}
-const wood = () => shroomArt({ at: (i) => spot(i, ROW), stay: STAY, hear: { x: 0, y: 0, w: 1, h: 1 }, off: () => false, rounds: S.ROUNDS, win: S.NEED });
-/** The clearing without anybody (the painter of the old game draws only its ground while no question is open). */
-function ground() { const art = wood(), empty = { q: null, shown: null }; return (c, t) => art(c, empty, t); }
+/** How long the crowning at the end of level 6 lasts before the card comes (a key or a tap brings it at once). */
+const CROWNING = 5.5;
 
-const IDEA = [
-  (c, t) => { back(c, 150); const row = [['red', 'big', ''], ['yellow', 'small', 'frog'], ['blue', 'small', ''], ['red', 'big', '']]; row.forEach(([colour, size, animal], i) => { const x = 58 + i * 100; if (i === 0 && t % 3 > 1.2) glow(c, x - 46, 14, 92, 131, t); draw1(c, { colour, size, animal }, x, 142, { t, i, mood: i === 0 && t % 3 > 1.2 ? 'glad' : '' }); }); K.label(c, 'next to the frog', 96, 157, 17, K.TEXT, { halo: '#f6ffe8' }); },
-  (c, t) => { back(c, 150); [['purple', 'big', 'singing'], ['purple', 'big', 'sleeping'], ['yellow', 'big', 'dancing']].forEach(([colour, size, pose], i) => { const x = 78 + i * 132; draw1(c, { colour, size, pose, animal: '' }, x, 142, { t, i }); K.label(c, pose, x, 157, 17, K.TEXT, { halo: '#f6ffe8' }); }); },
-  (c, t) => { back(c, 150); const u = t % 4, k = K.ease(K.clamp((u - 0.8) / 0.7)), far = 64 + k * 292, slide = K.clamp((u - 1.1) / 0.6) * 96; draw1(c, { colour: 'blue', size: 'big', animal: '' }, 160 - slide, 146, { t, i: 1 }); draw1(c, { colour: 'yellow', size: 'big', animal: '', closed: true }, 256 - slide, 146, { t, i: 2 }); draw1(c, { colour: 'red', size: 'small', animal: '', moved: k > 0.9 }, far, 146 - Math.sin(k * Math.PI) * 84, { t, i: 3, mood: k > 0 && k < 1 ? 'oh' : 'glad' }); K.label(c, 'closed', 256 - slide, 159, 17, K.TEXT, { halo: '#f6ffe8' }); if (k > 0.98) K.label(c, 'moved', far, 159, 17, K.TEXT, { halo: '#f6ffe8' }); },
-];
-/** The ground of an idea card. */
-function back(c, y) { c.fillStyle = '#d8f0c8'; c.fillRect(0, 0, 420, 168); K.puffs(c, Array.from({ length: 10 }, (_, i) => [i * 48 - 4, y - 32 + (i % 3) * 4, 26]), '#a4d68a', null); c.fillStyle = '#93d06c'; c.fillRect(0, y - 22, 420, 60); }
-
+// ---------------------------------------------------------------- the pictures of levels 1-3 (the mushrooms and the cards: shroom_art.js)
 function painter(g) {
   const base = ground(), fx = new K.Fx(), digits = K.layer(560, 28, (c) => { for (let i = 0; i < N; i++) K.keycap(c, String(i + 1), spot(i, 0).x, 13, 11.5); });
   const score = K.layer(170, 34, (c) => { K.card(c, 3, 3, 164, 26, { r: 13, lw: 2.2, lift: 2 }); K.steps(c, 17, 16, Array.from({ length: S.ROUNDS }, (_, i) => g.marks[i] || (i === g.marks.length ? 'now' : '')), 19, 6); });
@@ -169,11 +216,6 @@ function painter(g) {
     const good = sh && !q.says, bad = sh && sh.pick < 0 && q.says; K.button(c, STAY, 'Stay still', { key: '0', px: 21, state: good ? 'right' : bad ? 'wrong' : 'normal', k: sh ? K.clamp(A.shT / 0.5) : 1, iconW: 34, icon: (d, x, y) => K.stampPerson(d, 'nam', x + 2, y + 19, 38, { arm: 'stop', mood: 'calm' }) });
     if (!sh && g.quiet <= 0) K.timeBar(c, 24, 540, 512, g.left / g.limit, { t, h: 12 });
   }
-  function choosing(c, t) {
-    K.person(c, 'elf', 280, 372, 84, { t, mood: 'talk', arm: 'give' }); sayCard(c, 14, 10, 532, 92, 'Would you like a short order or a long one?', { look: 'elf', name: 'Clover asks…', t, talk: A.qT < 2.2, right: 58, max: 23, min: 17 });
-    [['Short order', '+10', 'sun'], ['Long order', '+20', 'green']].forEach(([s, p, tone], i) => { K.button(c, CHOICE[i], s, { key: String(i + 1), tone, px: 22, iconW: 46, icon: (d, x, y) => { for (let k = 0; k < (i ? 4 : 2); k++) K.line(d, [[x - 14, y - (i ? 15 : 5) + k * 10], [x + (k % 2 ? 6 : 15), y - (i ? 15 : 5) + k * 10]], i ? '#ffffff' : K.C.brown || '#6a4420', 4.4); } }); K.badge(c, p, CHOICE[i].x + CHOICE[i].w - 16, CHOICE[i].y + 6, 18, i ? K.C.orange : '#5a9c3c'); });
-    if (!g.helper) K.label(c, `Lệnh dài làm đúng: ${g.longRight}/${S.LONG_NEED} (sao kỹ năng)`, 280, 528, 16, '#24401a', { halo: '#eaffd8' });
-  }
   function calling(c, t) {
     const q = g.call, sh = g.shown, res = g.res, name = !sh && g.tries ? `${q.who}: ${res.line}` : 'Your turn!'; let spoken = null;
     if (sh) {      // what Clover (or Pip) does with the order
@@ -193,7 +235,7 @@ function painter(g) {
   return (c, t) => {
     const dt = stepOf(A, t); base(c, t); if (g.phase === 'start') return; const row = theRow(), y = g.phase === 'call' ? LOW : ROW; if (row && g.phase !== 'over') walk(row, y, dt); follow(dt);
     if (g.over) { const win = g.result.goal; levelEnd(c, g.levelRow, { title: `${g.right} / ${S.ROUNDS}`, line: win ? 'You listened to the very end!' : 'Good try! Listen to the last words next time.', mask: levelMask(g.result), pts: g.pts, k: g.endT / 0.35, t }); K.person(c, 'nam', 190, 456, 94, { t, mood: win ? 'glad' : 'happy', arm: win ? 'up' : 'wave' }); K.person(c, 'elf', 370, 456, 100, { t, flip: true, mood: win ? 'glad' : 'happy', arm: win ? 'up' : 'wave' }); return; }
-    if (row && g.phase !== 'pick') drawRow(c, t); if (g.phase === 'hear') hearing(c, t); else if (g.phase === 'pick') choosing(c, t); else calling(c, t);
+    if (row && g.phase !== 'pick') drawRow(c, t); if (g.phase === 'hear') hearing(c, t); else if (g.phase === 'pick') choosing(c, t, g, A.qT < 2.2); else calling(c, t);
     if (g.phase === 'pick') fx.draw(c); if (g.shown && g.gain) { const b = g.phase === 'hear' ? [152, 374] : [176, 358]; K.at(c, b[0], b[1], { s: Math.max(0.05, K.pop(K.clamp((A.shT - 0.3) / 0.3))) }, () => K.badge(c, `+${g.gain}`, 0, 0, 19, K.C.good)); }
     if (g.phase !== 'call') { if (A.marks !== g.marks.length) { A.marks = g.marks.length; score.redraw(); } score.draw(c, 392, 470); } hearAt(c); goOn(c, g);
   };
