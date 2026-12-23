@@ -1,6 +1,8 @@
 // (23/12, turn 145) The pictures of the two last levels of Gem Mine: the two notes of level 4 with Opal's box, and the family, the crystal door and the secret cave
 // of level 5. latePainter(g, place) gives the parts that mine_art.js calls; the wall, the lift and the cards that all levels share stay there.
 import * as K from '../art/kit.js';
+import * as P from '../art/pics.js';
+import { halo } from '../art/ruin_light.js';
 import * as M from '../../core/deep/mine.js';
 import { richText, hearAt, levelEnd, levelMask } from '../levels.js';
 import { jewel, block, hole, drawThing, glow, bat, flying, tag, frameAt, ground, DEEP, PAPER, GARNET } from './mine_art.js';
@@ -17,11 +19,12 @@ export function faceOf(c, who, x, y, r, t = 0, k = 1) {
 }
 /** A box with a spring: what lies in the place of a joke (100 units high). */
 function jackBox(c, x, y, s, t) {
-  const w = Math.sin(t * 7) * 0.12; K.at(c, x, y, { s }, () => { K.poly(c, [[-34, 8], [-46, -10], [-14, -6]], '#c79af0', K.INK, 2.6); K.at(c, 0, 8, { r: w }, () => { const p = []; for (let i = 0; i <= 8; i++) p.push([i % 2 ? 9 : -9, -i * 4.6]); K.line(c, p, K.INK, 6.5); K.line(c, p, '#dfe6f2', 3); K.oval(c, 0, -52, 19, 18, '#ffd84a', K.INK, 3); K.poly(c, [[-15, -62], [0, -92], [15, -62]], '#e8485a', K.INK, 3); K.oval(c, 0, -92, 6, 6, '#ffffff', K.INK, 2.4); for (const k of [-1, 1]) K.oval(c, k * 7, -55, 2.6, 3.6, K.INK, null); K.bend(c, [-9, -47], [0, -36], [9, -47], K.INK, 3); K.oval(c, 0, -50, 4, 3.6, '#e8485a', K.INK, 1.8); });
+  const w = Math.sin(t * 7) * 0.12; K.at(c, x, y, { s }, () => { if (P.has('mi_jack')) { K.at(c, 0, 8, { r: w }, () => P.pic(c, 'mi_jack')); P.pic(c, 'mi_jack~box'); return; } K.poly(c, [[-34, 8], [-46, -10], [-14, -6]], '#c79af0', K.INK, 2.6); K.at(c, 0, 8, { r: w }, () => { const p = []; for (let i = 0; i <= 8; i++) p.push([i % 2 ? 9 : -9, -i * 4.6]); K.line(c, p, K.INK, 6.5); K.line(c, p, '#dfe6f2', 3); K.oval(c, 0, -52, 19, 18, '#ffd84a', K.INK, 3); K.poly(c, [[-15, -62], [0, -92], [15, -62]], '#e8485a', K.INK, 3); K.oval(c, 0, -92, 6, 6, '#ffffff', K.INK, 2.4); for (const k of [-1, 1]) K.oval(c, k * 7, -55, 2.6, 3.6, K.INK, null); K.bend(c, [-9, -47], [0, -36], [9, -47], K.INK, 3); K.oval(c, 0, -50, 4, 3.6, '#e8485a', K.INK, 1.8); });
     K.box(c, -34, 6, 68, 38, 5, '#9a5ad0', K.INK, 3); K.star(c, 0, 25, 13, K.C.yellow, K.INK, 2.2); });
 }
 /** The secret cave behind the door, 560 x 560, a still picture. */
 const SECRET_CAVE = K.layer(W, W, (c) => {
+  if (P.scene(c, 'mine_secret', 0, 0, W, W)) return;
   const g = c.createLinearGradient(0, 0, 0, W); g.addColorStop(0, '#2b1a5e'); g.addColorStop(0.45, '#6a3fa8'); g.addColorStop(0.72, '#e88ac0'); g.addColorStop(1, '#5a3a8a'); c.fillStyle = g; c.fillRect(0, 0, W, W); glow(c, 280, 300, 330, 0.75, '255,236,170');
   for (let i = 0; i < 13; i++) { const a = -Math.PI + (i + 0.5) / 13 * Math.PI, b = 0.045; K.poly(c, [[280, 330], [280 + Math.cos(a - b) * 520, 330 + Math.sin(a - b) * 520], [280 + Math.cos(a + b) * 520, 330 + Math.sin(a + b) * 520]], 'rgba(255,244,190,.13)', null); }
   const spike = (x, y, w, h, col, lean = 0) => { const p = [[x - w, y], [x - w * 0.8 + lean * 0.7, y - h * 0.72], [x + lean, y - h], [x + w * 0.8 + lean * 0.7, y - h * 0.7], [x + w, y]]; K.poly(c, p, col, null); K.poly(c, [p[0], p[1], p[2], [x - w * 0.1 + lean * 0.5, y - h * 0.6], [x - w * 0.15, y]], K.lighter(col, 0.38), null); K.poly(c, [p[2], p[3], p[4], [x + w * 0.35, y], [x + w * 0.3 + lean * 0.6, y - h * 0.62]], K.darker(col, 0.16), null); K.poly(c, p, null, '#35206a', 2.6); K.line(c, [[x - w * 0.5 + lean * 0.4, y - h * 0.3], [x - w * 0.4 + lean * 0.7, y - h * 0.62]], 'rgba(255,255,255,.75)', 3); };
@@ -34,19 +37,22 @@ const SECRET_CAVE = K.layer(W, W, (c) => {
 }, 1);
 /** The room before the door: rock, a floor with rails; the door itself is drawn by doorAt. */
 const DOOR_ROOM = K.layer(W, W, (c) => {
+  if (P.scene(c, 'mine_door', 0, 0, W, W)) return;
   const g = c.createLinearGradient(0, 0, 0, W); g.addColorStop(0, '#1f1848'); g.addColorStop(0.6, '#46367c'); g.addColorStop(1, '#241a4a'); c.fillStyle = g; c.fillRect(0, 0, W, W); for (let i = 0; i < 44; i++) { const x = chance(i * 3) * W, y = chance(i * 3 + 1) * 470, r = 24 + chance(i * 3 + 2) * 38; K.poly(c, Array.from({ length: 6 }, (_, k) => [x + Math.cos(k / 6 * TAU + i) * r, y + Math.sin(k / 6 * TAU + i) * r * 0.72]), i % 2 ? 'rgba(255,255,255,.055)' : 'rgba(10,6,26,.2)', null); }
   glow(c, 280, 250, 270, 0.3, '150,190,255'); K.shape(c, () => { c.moveTo(-6, 448); c.quadraticCurveTo(280, 430, 566, 446); c.lineTo(566, 566); c.lineTo(-6, 566); }, '#5a4a7c', DEEP, 2.6); for (let i = 0; i < 30; i++) K.oval(c, chance(i + 90) * W, 462 + chance(i + 120) * 92, 3 + chance(i) * 5, 2.2, i % 2 ? 'rgba(255,255,255,.14)' : 'rgba(20,10,40,.25)', null);
   for (const [x, y, z, col, r] of [[40, 430, 84, '#6fd0ee', -0.1], [86, 446, 50, '#ff8fc0', 0.16], [520, 428, 88, '#b98af8', 0.1], [474, 446, 50, '#5fd79a', -0.16]]) K.item(c, 'crystals', x, y, z, { col, r });
 });
+/** A round place for a gem, cut into the crystal, with a thin golden ring. */
+function socket(c, r) { const q = c.createRadialGradient(0, r * 0.35, r * 0.1, 0, 0, r); q.addColorStop(0, 'rgba(70,104,190,.92)'); q.addColorStop(0.75, 'rgba(34,54,128,.94)'); q.addColorStop(1, 'rgba(18,30,84,.96)'); K.oval(c, 0, 1.6, r + 2.6, r + 2.6, 'rgba(20,40,110,.35)', null); K.oval(c, 0, 0, r + 1.4, r + 1.4, '#f0c25a', null); K.oval(c, 0, -0.6, r + 0.6, r + 0.6, '#ffe6a0', null); K.oval(c, 0, 0, r - 0.8, r - 0.8, q, null); }
 const lampAt = (k, R, h) => { const a = Math.PI + (k + 0.5) / 10 * Math.PI; return [Math.cos(a) * R, Math.sin(a) * R - h]; };
 /** The crystal door, standing on (x, y), with half width R: lamps (how many are on), open 0-1, stones: the crystals that are in it. */
 function doorAt(c, x, y, R, { lamps = 0, open = 0, stones = [], t = 0 } = {}) {
   const h = R * 1.15, arch = (r, d = 0) => () => { c.moveTo(-r, d); c.lineTo(-r, -h); c.arc(0, -h, r, Math.PI, 0); c.lineTo(r, d); };
   K.at(c, x, y, {}, () => {
-    K.shape(c, arch(R * 1.24, 0), '#8f86b8', K.INK, 3); K.shape(c, arch(R * 0.96, 0), '#fff3c4', K.INK, 2.6);
-    K.inside(c, arch(R * 0.96, 0), () => { if (open > 0) glow(c, 0, -h * 0.9, R * 2.2, 0.95, '255,240,170'); for (const k of [-1, 1]) K.at(c, k * R * 0.96, 0, { sx: 1 - open * 0.86 }, () => { const w = -k * R * 0.96, P = (a, b) => [w * a, -b * (h + R)]; K.poly(c, [P(0, -0.1), P(0, 1.1), P(1, 1.1), P(1, -0.1)], '#5a9ae0', null); K.poly(c, [P(0, 0), P(0.55, 0.3), P(0, 0.55)], '#8ac8f6', null); K.poly(c, [P(0, 0.55), P(0.55, 0.3), P(1, 0.62), P(0.5, 1), P(0, 1)], '#7ab4f0', null); K.poly(c, [P(0.55, 0.3), P(1, 0), P(1, 0.62)], '#4a84cc', null); K.poly(c, [P(0, 0), P(0.55, 0.3), P(1, 0)], '#6aaaf0', null); K.poly(c, [P(0.12, 0.62), P(0.3, 0.56), P(0.62, 0.86), P(0.5, 0.93)], 'rgba(255,255,255,.5)', null); K.line(c, [P(1, 0), P(1, 1)], '#22407a', R > 60 ? 4 : 2); }); });
-    if (R > 60) for (let i = 0; i < 9; i++) { const px = ((i % 3) - 1) * R * 0.46, py = -h * 0.36 - Math.floor(i / 3) * R * 0.5, s = stones[i], a = 1 - open * 1.6; if (a <= 0) break; K.at(c, px, py, { a }, () => { K.oval(c, 0, 0, R * 0.17, R * 0.17, 'rgba(24,30,80,.45)', '#22407a', 2.2); if (s) jewel(c, s, 0, 0, Math.round(R * 0.32)); }); }
-    K.shape(c, arch(R * 0.96, 0), null, K.INK, 2.6); for (let k = 0; k < 10; k++) { const [a, b] = lampAt(k, R * 1.1, h), on = k < lamps, r = R * 0.1; if (on) K.oval(c, a, b, r * 2.1, r * 2.1, `rgba(255,226,122,${0.32 + Math.sin(t * 5 + k) * 0.08})`, null); K.oval(c, a, b, r, r, on ? SPARK : '#4a4272', K.INK, R > 60 ? 2.4 : 1.6); if (on && R > 60) K.oval(c, a - r * 0.3, b - r * 0.3, r * 0.3, r * 0.3, '#ffffff', null); }
+    const made = P.has('mi_door'), z = R / 118; if (!made) K.shape(c, arch(R * 1.24, 0), '#8f86b8', K.INK, 3); K.shape(c, arch(R * 0.96, 0), '#fff3c4', K.INK, 2.6);
+    K.inside(c, arch(R * 0.96, 0), () => { if (open > 0) glow(c, 0, -h * 0.9, R * 2.2, 0.95, '255,240,170'); for (const k of [-1, 1]) K.at(c, k * R * 0.96, 0, { sx: 1 - open * 0.86 }, () => { if (made) { K.at(c, 0, 0, { s: z, flip: k > 0 }, () => P.pic(c, 'mi_door~leaf')); return; } const w = -k * R * 0.96, pt = (a, b) => [w * a, -b * (h + R)]; K.poly(c, [pt(0, -0.1), pt(0, 1.1), pt(1, 1.1), pt(1, -0.1)], '#5a9ae0', null); K.poly(c, [pt(0, 0), pt(0.55, 0.3), pt(0, 0.55)], '#8ac8f6', null); K.poly(c, [pt(0, 0.55), pt(0.55, 0.3), pt(1, 0.62), pt(0.5, 1), pt(0, 1)], '#7ab4f0', null); K.poly(c, [pt(0.55, 0.3), pt(1, 0), pt(1, 0.62)], '#4a84cc', null); K.poly(c, [pt(0, 0), pt(0.55, 0.3), pt(1, 0)], '#6aaaf0', null); K.poly(c, [pt(0.12, 0.62), pt(0.3, 0.56), pt(0.62, 0.86), pt(0.5, 0.93)], 'rgba(255,255,255,.5)', null); K.line(c, [pt(1, 0), pt(1, 1)], '#22407a', R > 60 ? 4 : 2); }); });
+    if (R > 60) for (let i = 0; i < 9; i++) { const px = ((i % 3) - 1) * R * 0.46, py = -h * 0.36 - Math.floor(i / 3) * R * 0.5, s = stones[i], a = 1 - open * 1.6; if (a <= 0) break; K.at(c, px, py, { a }, () => { socket(c, R * 0.17); if (s) jewel(c, s, 0, 0, Math.round(R * 0.32)); }); }
+    if (made) P.pic(c, 'mi_door', 0, 0, z); else K.shape(c, arch(R * 0.96, 0), null, K.INK, 2.6); for (let k = 0; k < 10; k++) { const [a, b] = lampAt(k, R * 1.1, h), on = k < lamps, r = R * 0.1; if (on) halo(c, a, b, r * 3.1, '255,226,122', 0.7 + Math.sin(t * 5 + k) * 0.14); if (P.pic(c, on ? 'mi_bulb~on' : 'mi_bulb', a, b, r / 10)) continue; K.oval(c, a, b, r, r, on ? SPARK : '#4a4272', K.INK, R > 60 ? 2.4 : 1.6); if (on && R > 60) K.oval(c, a - r * 0.3, b - r * 0.3, r * 0.3, r * 0.3, '#ffffff', null); }
   });
 }
 const note8 = (c, x, y, s, col, a) => K.at(c, x, y, { s, a }, () => { K.oval(c, 0, 0, 6, 4.6, col, K.INK, 2, -0.3); K.line(c, [[5, -1], [5, -22], [15, -18]], K.INK, 3.4); });

@@ -1,7 +1,9 @@
 // (22/12) The picture of the Word Chest (the game is spellGame in ui/arcade.js): a treasure cave, a chest that lets more light out with every
 // letter and opens at the end, the sentence on a scroll, letters cut into golden plates.
 import * as K from './kit.js';
+import * as P from './pics.js';
 import { artOf, passed, calm } from './classic.js';
+import { halo, flame } from './ruin_light.js';
 
 const { C, INK } = K, HERO = { ...K.LOOKS.explorer };
 const CX = 280, FLOOR = 306;
@@ -14,6 +16,7 @@ function jewel(c, x, y, r, col, rot = 0) { K.at(c, x, y, { r: rot, s: r / 10 }, 
 function crystals(c, x, y, s, col) { K.at(c, x, y, { s }, () => { for (const [a, h, w, r] of [[-15, 34, 11, -0.42], [15, 30, 10, 0.44], [0, 50, 14, 0]]) K.at(c, a * 0.6, 0, { r }, () => { K.poly(c, [[-w / 2, 0], [-w / 2, -h + 9], [0, -h], [w / 2, -h + 9], [w / 2, 0]], col, INK, 2.2); K.poly(c, [[-w / 2 + 1, -1], [-w / 2 + 1, -h + 10], [-0.5, -h + 2], [-0.5, -1]], K.lighter(col, 0.45), null); }); }); }
 /** The cave: rock in three depths, crystals, two torches, the heaps of gold. */
 function cave(c) {
+  P.want('b_cave'); if (P.scene(c, 'chest_cave', 0, 0, 560, 560)) return;
   const g = c.createRadialGradient(CX, 230, 40, CX, 250, 400); g.addColorStop(0, '#7a5a86'); g.addColorStop(0.5, '#4a3a66'); g.addColorStop(1, '#241c3c'); c.fillStyle = g; c.fillRect(0, 0, 560, 560);
   const rock = (pts, col, edge = null) => { K.shape(c, () => { c.moveTo(...pts[0]); for (let i = 1; i < pts.length - 1; i++) c.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2); c.lineTo(...pts[pts.length - 1]); }, col, edge, 2.6); };
   // the far wall has tunnels in it, the near walls frame the place
@@ -33,15 +36,18 @@ function cave(c) {
 }
 /** The chest: 180 wide, its foot at (0, 0). open 0–1 lifts the lid. */
 function chestBody(c) {
+  if (P.pic(c, 'ch_body')) return;
   K.box(c, -88, -66, 176, 66, 8, '#a9632e', INK, 3); for (const y of [-46, -24]) K.line(c, [[-84, y], [84, y]], '#7e4620', 2.4); K.line(c, [[-82, -61], [82, -61]], '#c98548', 2.4); for (let i = 0; i < 9; i++) K.line(c, [[-70 + i * 17, -38 + (i % 3) * 13], [-58 + i * 17, -38 + (i % 3) * 13]], '#8e5226', 1.6);
   for (const x of [-60, 60]) { K.box(c, x - 9, -67, 18, 68, 3, '#f0b83a', INK, 2.4); K.line(c, [[x - 5, -62], [x - 5, -5]], '#ffe08a', 2.2); for (const y of [-54, -33, -12]) K.oval(c, x, y, 2.6, 2.6, '#a87414', null); }
   for (const q of [-1, 1]) { K.box(c, q * 88 - 6, -16, 12, 18, 4, '#f0b83a', INK, 2.2); K.arc(c, q * 92, -38, 8, q > 0 ? -1.4 : 1.7, q > 0 ? 1.4 : 4.6, INK, 6); K.arc(c, q * 92, -38, 8, q > 0 ? -1.4 : 1.7, q > 0 ? 1.4 : 4.6, '#d8c49a', 2.8); }
 }
 function chestLid(c) {
+  if (P.pic(c, 'ch_lid')) return;
   const dome = () => { c.moveTo(-90, 0); c.lineTo(-90, -12); c.bezierCurveTo(-88, -62, 88, -62, 90, -12); c.lineTo(90, 0); }; K.shape(c, dome, '#b86e36', INK, 3); K.bend(c, [-72, -24], [0, -52], [72, -24], '#d8945a', 4); K.bend(c, [-84, -10], [0, -36], [84, -10], '#8e5226', 2);
   for (const x of [-60, 60]) { K.shape(c, () => { c.moveTo(x - 9, 0); c.lineTo(x - 9, x < 0 ? -38 : -43); c.lineTo(x + 9, x < 0 ? -43 : -38); c.lineTo(x + 9, 0); }, '#f0b83a', INK, 2.4); K.line(c, [[x - 5, -4], [x - 5, -35]], '#ffe08a', 2.2); K.oval(c, x, -24, 2.6, 2.6, '#a87414', null); } K.box(c, -92, -7, 184, 12, 4, '#f0b83a', INK, 2.6); K.line(c, [[-86, -3], [86, -3]], '#ffe08a', 2);
 }
 function lock(c, open) {
+  if (P.pic(c, open ? 'ch_lock~open' : 'ch_lock')) return;
   if (open) K.at(c, 12, -14, { r: 0.5 }, () => { K.arc(c, 0, 0, 11, Math.PI, 0, INK, 8.4); K.arc(c, 0, 0, 11, Math.PI, 0, '#cfd6e0', 4.4); }); else { K.arc(c, 0, -9, 11, Math.PI, 0, INK, 8.4); K.arc(c, 0, -9, 11, Math.PI, 0, '#cfd6e0', 4.4); }
   K.box(c, -19, -10, 38, 33, 7, open ? '#7fd86a' : '#ffd65a', INK, 2.8); K.box(c, -15, -6.6, 30, 5, 2.5, 'rgba(255,255,255,.6)', null); K.oval(c, 0, 4, 4.6, 4.6, INK, null); K.poly(c, [[-2.4, 5], [2.4, 5], [4, 15], [-4, 15]], INK, null);
 }
@@ -50,16 +56,16 @@ const BODY = K.layer(212, 90, (c) => K.at(c, 106, 80, null, () => chestBody(c)),
 function chest(c, a, k, open, t) {      // k: how much of the word is there (the light that comes out), open 0–1
   const y = FLOOR - 16, up = K.ease(open), jump = a.good > 0 ? Math.sin(a.good * 18) * a.good * 5 : 0, side = K.shake(1 - a.bad / 0.4, 6);
   K.at(c, CX + side, y, { r: jump * 0.004 }, () => {
-    if (k > 0 || up) K.at(c, 0, -66, { a: 0.4 * k * (1 - up) + 0.88 * up + 0.05 * Math.sin(t * 3) * k }, () => { for (let i = 0; i < 7; i++) { const q = -1.05 + i * 0.35 + Math.sin(t * 0.5 + i) * 0.05, n = 50 + 26 * k + 90 * up; K.poly(c, [[Math.sin(q) * 40 - 5, 0], [Math.sin(q - 0.07) * n * 1.7, -Math.cos(q) * n], [Math.sin(q + 0.07) * n * 1.7, -Math.cos(q) * n], [Math.sin(q) * 40 + 5, 0]], '#ffe58a', null); } });
-    if (up > 0.02) { K.shape(c, () => { c.moveTo(-84, -64); c.lineTo(-84, -76 - up * 22); c.bezierCurveTo(-80, -106 - up * 28, 80, -106 - up * 28, 84, -76 - up * 22); c.lineTo(84, -64); }, '#5a2e14', INK, 2.6);
+    if (k > 0 || up) K.at(c, 0, -66, { a: 0.4 * k * (1 - up) + 0.88 * up + 0.05 * Math.sin(t * 3) * k }, () => { const far = 60 + 26 * k + 100 * up, beam = c.createRadialGradient(0, 0, 10, 0, 0, far * 1.25); beam.addColorStop(0, 'rgba(255,238,160,.95)'); beam.addColorStop(0.45, 'rgba(255,226,130,.5)'); beam.addColorStop(1, 'rgba(255,220,120,0)'); for (let i = 0; i < 7; i++) { const q = -1.05 + i * 0.35 + Math.sin(t * 0.5 + i) * 0.05, n = 50 + 26 * k + 90 * up; K.poly(c, [[Math.sin(q) * 40 - 5, 0], [Math.sin(q - 0.07) * n * 1.7, -Math.cos(q) * n], [Math.sin(q + 0.07) * n * 1.7, -Math.cos(q) * n], [Math.sin(q) * 40 + 5, 0]], beam, null); } });
+    const made = P.has('ch_inside'); if (made && up > 0.02) K.at(c, 0, -64, { sy: 0.2 + 0.8 * up }, () => P.pic(c, 'ch_inside')); else if (up > 0.02) { K.shape(c, () => { c.moveTo(-84, -64); c.lineTo(-84, -76 - up * 22); c.bezierCurveTo(-80, -106 - up * 28, 80, -106 - up * 28, 84, -76 - up * 22); c.lineTo(84, -64); }, '#5a2e14', INK, 2.6);
       for (const [x, h, i] of [[-62, 12, 1], [-38, 20, 2], [-12, 26, 3], [14, 27, 4], [40, 20, 5], [64, 12, 6], [-26, 10, 7], [2, 12, 8], [28, 10, 9]]) K.oval(c, x, -62 - h * up, 12, 9, i % 2 ? '#ffd65a' : '#ffe48e', '#a86a14', 1.8); if (up > 0.5) { jewel(c, -44, -86 * up, 10, '#e8485a', -0.3); jewel(c, 26, -92 * up, 11, '#3fb8e0', 0.2); jewel(c, -8, -94 * up, 8, '#4fc878', 0); } }
-    BODY.draw(c, -106, -80); K.at(c, 0, -64 - up * 40 - Math.max(0, jump) * 0.6 - k * (1 - up) * 1.5, { sy: 1 - up * 0.35 }, () => LID.draw(c, -106, -66)); if (k && up < 0.1) K.line(c, [[-80, -62], [80, -62]], `rgba(255,232,140,${0.4 + 0.5 * k})`, 2 + 2 * k);
+    BODY.draw(c, -106, -80); K.at(c, 0, -64 - up * 40 - Math.max(0, jump) * 0.6 - k * (1 - up) * 1.5, { sy: 1 - up * (made ? 0.62 : 0.35) }, () => LID.draw(c, -106, -66)); if (k && up < 0.1) K.line(c, [[-80, -62], [80, -62]], `rgba(255,232,140,${0.4 + 0.5 * k})`, 2 + 2 * k);
     K.at(c, open ? open * 6 : 0, -52 + up * 22, { r: open ? up * 0.35 : 0 }, () => lock(c, open > 0));
   });
 }
 function torch(c, x, y, t) {
-  K.at(c, x, y, { s: 0.94 + 0.06 * Math.sin(t * 7 + x) }, () => { K.oval(c, 0, -20, 52, 52, 'rgba(255,190,90,.10)', null); K.oval(c, 0, -20, 32, 32, 'rgba(255,200,100,.15)', null); }); K.poly(c, [[x - 6, y], [x + 6, y], [x + 3, y + 30], [x - 3, y + 30]], C.bark, INK, 2.2); K.box(c, x - 9, y - 4, 18, 8, 3, '#f0b83a', INK, 2);
-  const w = Math.sin(t * 6.3 + x) * 2.4, h = Math.sin(t * 9 + x) * 2; K.shape(c, () => { c.moveTo(x - 7, y - 4); c.bezierCurveTo(x - 14, y - 16, x - 6, y - 22, x + w, y - 34 - h); c.bezierCurveTo(x + 7, y - 22, x + 14, y - 14, x + 7, y - 4); }, '#f9902c', INK, 2); K.shape(c, () => { c.moveTo(x - 3, y - 5); c.bezierCurveTo(x - 7, y - 12, x - 2, y - 17, x + w * 0.5, y - 22 - h); c.bezierCurveTo(x + 4, y - 16, x + 6, y - 10, x + 3, y - 5); }, '#ffe57a', null);
+  halo(c, x, y - 16, 84 + Math.sin(t * 7 + x) * 4, '255,180,84', 0.34); if (!P.has('ch_body')) { K.poly(c, [[x - 6, y], [x + 6, y], [x + 3, y + 30], [x - 3, y + 30]], C.bark, INK, 2.2); K.box(c, x - 9, y - 4, 18, 8, 3, '#f0b83a', INK, 2); }
+  flame(c, x, y - 2, t, 0.98);
 }
 /** The scroll at the top: the English sentence with its empty place (the word in green once the chest is open), the meaning under it. */
 function scroll(c, card, open, rows) {
