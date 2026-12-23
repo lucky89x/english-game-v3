@@ -31,17 +31,18 @@ test('firefly drag solves each planted path and a hint reduces the score', () =>
 });
 test('vault requires both keys and clearing open stacks, retries do not pay', () => {
   const game=vault(words,fixed);
-  game.key('Digit1');
-  for(let wrong=0;wrong<4;wrong++)game.key('Digit2');
+  game.click(80,340);game.click(80,340);assert.match(game.info(),/♥ 4/,'a double click on a card answers nothing');
+  game.update(.5);for(let wrong=0;wrong<4;wrong++)game.key('Digit2');
   assert.equal(game.done(),null);
   game.key('Enter');
   assert.match(game.info(),/♥ 4/);
   for(const pile of [3,1,1,1,2,2,2]){
-    game.key('Digit'+pile); game.key('Digit1');
+    game.key('Digit'+pile); game.update(.5); game.key('Digit1');
   }
   assert.match(game.info(),/2\/2/);
-  game.key('Digit3');game.key('Digit1');
-  game.click(280,353);
+  game.key('Digit3');game.update(.5);game.key('Digit1');
+  assert.equal(game.done(),null);assert.equal(game.over,true);game.endT=99;assert.equal(game.done().id,'lantern_vault','leaving on the winning card keeps the result');game.endT=0;
+  game.click(280,353);assert.match(game.done().text,/^[ -~]+$/);assert.equal(game.done().asked,8);assert.equal(game.done().right,8);
   assert.equal(game.done().id,'lantern_vault');
 });
 test('courier can pause, steer around traffic, and deliver all five words', () => {
@@ -83,3 +84,16 @@ test('all three mystery files require six notes, the right witness and both clue
   }
 });
 
+
+test('answers with a shared meaning never stand side by side', () => {
+  const pool=deck([{id:'a',word:'enjoy',vi:'thích'},{id:'b',word:'fancy',vi:'mến, thích'},{id:'c',word:'like',vi:'thích (ai)'}],fixed);
+  assert.equal(pool.filter(c=>/thích/.test(c.vi)).length,1);
+});
+test('fireflies: a perfect speller on the planted road always gets home and is never told that it ends', () => {
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;let ends=0;
+  for(let n=0;n<60;n++){
+    const game=fireflies(words,rnd);for(let round=0;round<4;round++){const s=game.peek();for(const i of s.route)game.down(94+(i%5)*93,147+Math.floor(i/5)*69);game.up(0,0);if(/Hết đường/.test(s.flash))ends++;for(let k=0;k<12;k++)game.update(.1);}
+    assert.ok(game.over);
+  }
+  assert.equal(ends,0);
+});

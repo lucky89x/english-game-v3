@@ -4,6 +4,7 @@
 // the same sentence with a wrong form: 01/12, before that the wrong ones were the words in a random order, which gave the
 // answer away). Each paper is drawn at random and avoids what the last papers asked, while enough remains.
 
+import { sharesMeaning } from './meaning.js';
 export const EXAM_GATES = [10, 20, 25, 30, 35, 45, 50, 55, 60, 65, 70];      // (26/11, turn 63) 50 fairy isle, 55 volcano, 60 crystal cave, 65 future city, 70 dream kingdom;      // (26/11) and the last level of every land after it: 25 desert, 30 peaks, 35 ruins, 45 sky
 export const EXAM_OLD = [10, 20];        // (24/11) 10 ends the sea (opens the forest), 20 ends the forest (opens the next map)
 /** The unit each map exam asks about: the map just finished (Map 1 = Unit 1, Map 2 = Unit 2), not the unit of the map it opens (19/11). */
@@ -36,7 +37,7 @@ export function buildExam({ cards, grammar = [], rnd = Math.random, avoid = [], 
     // the child reads English to answer, where the other vocabulary questions only match a word and its meaning
     const g = gap && gaps < GAP_MAX ? gap(c, rnd) : null;
     if (g) { gaps += 1; qs.push({ id: c.id, kind: 'gap', en: g.en, vi: 'Đọc câu rồi chọn từ điền vào chỗ trống.', options: g.options, a: g.a, card: c, explain: { en: g.full, vi: `${c.word} = ${c.vi}` } }); return; }
-    const toEn = i % 2 === 0, others = shuffle(pool.filter((x) => x.id !== c.id && x.vi !== c.vi && x.word !== c.word), rnd).slice(0, 3);
+    const toEn = i % 2 === 0, others = shuffle(pool.filter((x) => x.id !== c.id && !sharesMeaning(x.vi, c.vi) && x.word !== c.word), rnd).slice(0, 3);
     const right = toEn ? c.word : c.vi, { options, a } = mix(right, others.map((o) => (toEn ? o.word : o.vi)), rnd);
     qs.push({ id: c.id, kind: 'vocab', en: toEn ? 'Which English word is it?' : `What does "${c.word}" mean?`, vi: toEn ? c.vi : undefined, options, a, card: c, explain: { en: c.word, vi: c.vi } });
   });
@@ -52,7 +53,7 @@ export function buildExam({ cards, grammar = [], rnd = Math.random, avoid = [], 
   if (need > 0) {
     const used = new Set(picked.map((c) => c.id));
     for (const c of prefer(pool.filter((x) => !used.has(x.id)), (x) => x.id).slice(0, need)) {
-      const others = shuffle(pool.filter((x) => x.id !== c.id && x.vi !== c.vi && x.word !== c.word), rnd).slice(0, 3), { options, a } = mix(c.word, others.map((o) => o.word), rnd);
+      const others = shuffle(pool.filter((x) => x.id !== c.id && !sharesMeaning(x.vi, c.vi) && x.word !== c.word), rnd).slice(0, 3), { options, a } = mix(c.word, others.map((o) => o.word), rnd);
       qs.push({ id: c.id, kind: 'vocab', en: 'Which English word is it?', vi: c.vi, options, a, card: c, explain: { en: c.word, vi: c.vi } });
     }
   }

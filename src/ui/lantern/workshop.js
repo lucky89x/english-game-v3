@@ -28,8 +28,8 @@ export function workshop(cards,rnd=Math.random){
     if(s.stage==='person'){s.person=i;s.proof=[];s.stage='proof';s.note='';return;}
     if(s.proof.includes(i)){s.proof=s.proof.filter(v=>v!==i);return;}
     s.proof.push(i);
-    if(s.proof.length===2){
-      if(s.person===s.file.answer&&s.file.proof.every(v=>s.proof.includes(v)))finish(true,s.file.why,Math.max(30,120-12*s.mistakes));
+    if(s.proof.length===2){s.asked=(s.asked||0)+1;s.right=1;
+      if(s.person===s.file.answer&&s.file.proof.every(v=>s.proof.includes(v)))finish(true,s.file.why,Math.max(30,120-12*s.mistakes),[],'The case is closed. Good work, detective!');
       else{s.stage='search';s.selected=-1;s.mistakes++;s.note='Kết luận chưa khớp cả hai dấu vết. Đọc lại sổ tay.';}
     }
   }

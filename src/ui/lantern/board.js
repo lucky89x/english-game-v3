@@ -1,3 +1,4 @@
+import { sharesMeaning } from '../../core/meaning.js';
 export const ink = '#172a3a', paper = '#ffeecb', gold = '#ffd075', mint = '#8de3bd';
 // Source rectangles are in fractions of the illustrated sheet (two scenes above,
 // a road below left and four card emblems below right). Load on the first play.
@@ -54,10 +55,10 @@ const fallback=[
   ['lamp','đèn'],['boat','thuyền'],['fish','cá'],['star','ngôi sao'],['leaf','chiếc lá'],['desk','bàn học']
 ].map(([word,vi])=>({word,vi}));
 export function deck(cards,rnd){
-  const seen=new Set(),meanings=new Set(),out=[];
+  const seen=new Set(),out=[];
   for(const c of [...shuffle(cards||[],rnd),...fallback]){
-    if(!c?.word || !c.vi || seen.has(c.word) || meanings.has(c.vi))continue;
-    out.push(c);seen.add(c.word);meanings.add(c.vi);
+    if(!c?.word || !c.vi || seen.has(c.word) || out.some(o=>sharesMeaning(o.vi,c.vi)))continue;
+    out.push(c);seen.add(c.word);
   }
   return out;
 }
@@ -68,31 +69,35 @@ export function neighbours(a,b){
 // stays on the board so retrying or leaving cannot consume a paid play.
 export function session(id,title,help,reset,play) {
   let state=reset(),end=null,claim=false;
-  const finish=(won,summary,score,words=[])=>{
+  // (23/12, turn 147) summary: Vietnamese, for the card; en: the line the voice reads after the game
+  const finish=(won,summary,score,words=[],en='Well done! You finished the challenge.')=>{
     if(end)return;
-    end={won,summary,score,words:words.filter(c=>c.id)};
+    end={won,summary,en,score,words:words.filter(c=>c.id)};
   };
   const act=()=>{if(end.won)claim=true;else{state=reset();end=null;}};
   return {
-    title,help,directTouch:true,info:()=>end?'':play.info(state),
-    update(dt,held){if(!end)play.update?.(state,Math.min(.12,dt),held,finish);},
+    title,help,directTouch:true,
+    // Esc on the winning card keeps the result (arcade.js quit)
+    peek:()=>state,
+    get over(){return !!(end&&end.won);},info:()=>end?'':play.info(state),
+    update(dt,held){if(state.calm>0)state.calm-=dt;if(!end)play.update?.(state,Math.min(.12,dt),held,finish);},
     click(x,y){if(end){if(x>=148&&x<=412&&y>=326&&y<=387)act();}else play.click?.(state,x,y,finish);},
     key(code){if(end){if(code==='Enter'||code==='Space')act();}else play.key?.(state,code,finish);},
     down(x,y){if(!end)play.down?.(state,x,y,finish);},drag(x,y){if(!end)play.drag?.(state,x,y,finish);},
     up(x,y){if(!end)play.up?.(state,x,y,finish);},
     draw(c,w,h,t){
       c.save();try{
-        play.draw(state,c,t);
+        play.draw(state,c,t,this);
         if(end){
           c.fillStyle='#10202bca';c.fillRect(0,0,w,h);
           panel(c,43,158,474,252,paper,22);
           label(c,end.won?'Hoàn thành!':'Thử một đường khác',280,211,32,ink);
           lines(c,end.summary,280,264,416,20);
-          button(c,148,326,264,61,end.won?'Nhận thưởng':'Chơi lại',end.won?mint:gold);
+          button(c,148,326,264,61,end.won?'Xong':'Chơi lại',end.won?mint:gold);
         }
       }finally{c.restore();}
     },
-    done(){return claim?{id,score:end.score,gold:Math.min(22,6+Math.floor(end.score/12)),exp:Math.min(32,10+Math.floor(end.score/9)),text:end.summary,words:end.words}:null;}
+    done(){return claim||(end&&end.won&&this.endT>0)?{id,score:end.score,gold:Math.min(22,6+Math.floor(end.score/12)),exp:Math.min(32,10+Math.floor(end.score/9)),text:end.en,vi:end.summary,study:'reading',asked:state.asked||0,right:Math.min(state.right||0,state.asked||0),words:end.words}:null;}
   };
 }
 

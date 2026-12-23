@@ -30,17 +30,24 @@ export function fireflies(cards,rnd=Math.random){
     const s={words:deck(spellable,rnd).slice(0,4),round:0,score:0};
     weave(s,rnd);return s;
   }
+  // (23/12, turn 147) extra copies of the right letters lie beside the path: say so when the road ends, the letters are right
+  function stuck(s){
+    const a=s.path.at(-1);if(a===undefined||s.path.length>=s.chunks.length)return false;
+    return !s.tiles.some((q,i)=>!s.path.includes(i)&&neighbours(a,i)&&(s.tiles[a].star||q.family===s.tiles[a].family)&&q.glyph===s.chunks[s.path.length]);
+  }
+  const DEAD='Hết đường rồi. Lùi lại một con rồi đi lối khác nhé.';
   function pick(s,i){
     if(i<0||s.timer>0)return;
     s.focus=i;
     if(s.path.length>=2 && i===s.path.at(-2)){s.path.pop();return;}
     if(s.path.includes(i))return;
+    if(stuck(s)){if(s.path.length>1){s.flash=DEAD;return;}s.path=[];}
     const prev=s.path.at(-1),tile=s.tiles[i];
     if(prev!==undefined&&(!neighbours(prev,i)||(!s.tiles[prev].star&&s.tiles[prev].family!==tile.family))){
       s.flash='Nối ô cạnh nhau cùng màu, hoặc đổi màu sau ★';return;
     }
     if(tile.glyph!==s.chunks[s.path.length]){s.flash='Chữ này chưa khớp. Thử một ô khác.';return;}
-    s.path.push(i);s.flash='';
+    s.path.push(i);s.flash=stuck(s)?DEAD:'';
     if(s.path.length===s.chunks.length){s.score+=s.hint?18:30;s.timer=1.15;s.flash=s.words[s.round].word+'  ·  '+s.words[s.round].vi;}
   }
   function hint(s){if(s.timer)return;s.hint=true;s.path=[];s.focus=s.route[0];s.flash=s.words[s.round].word+' · Theo các vòng sáng để ghép từ.';}
@@ -53,7 +60,7 @@ export function fireflies(cards,rnd=Math.random){
       if(k==='Space'||k==='Enter')pick(s,s.focus);
     },
     update(s,dt,held,finish){if(s.timer>0&&(s.timer-=dt)<=0){
-      if(s.round+1===s.words.length)finish(true,'Đã thắp sáng '+s.words.length+' từ trong rừng.',s.score,s.words);
+      if(s.round+1===s.words.length)finish(true,'Đã thắp sáng '+s.words.length+' từ trong rừng.',s.score,s.words,s.words.length+' words are shining in the forest!');
       else{s.round++;weave(s,rnd);}
     }},
     draw(s,c,t){

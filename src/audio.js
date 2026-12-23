@@ -128,7 +128,7 @@ export const STYLES = {
   rock: { name: 'Garage Rock', bpm: 132, vol: 0.17, pad: 'sawtooth', bass: 'sawtooth', lead: 'sawtooth', chords: ['E3 B3 E4', 'G3 D4 G4', 'A3 E4 A4', 'C4 G4 C5'], drums: 'k.s.k.s.k.s.kks.', hat: 'hhhhhhhhhhhhhhhh', bass8: true, melody: ['E5 . E5 . G5 . E5 . B5 . . . A5 . G5 .', 'G5 . G5 . B5 . G5 . D6 . . . B5 . . .', 'A5 . A5 . C6 . A5 . E6 . . . D6 . C6 .', 'C6 . . . B5 . . . G5 . . . E5 . . .'] },
 };
 export const GENRES = ['lofi', 'synthwave', 'edm', 'acoustic', 'piano', 'chiptune', 'jazz', 'rock'];
-let cur = null, timer = null, step = 0, nextAt = 0, override = null;
+let cur = null, timer = null, step = 0, nextAt = 0, override = null, noLead = false;
 const musicVol = () => (cur && musicEnabled && enabled ? STYLES[cur].vol : 0);
 function startLoop() {
   if (!ensure() || timer) return;
@@ -143,7 +143,7 @@ function schedule() {
     if (i === 0) for (const f of chord) tone(f, 0, sp * 15, S.pad, 0.05, 0, musicBus, t);      // pad: the whole bar
     if (S.bass8 ? i % 2 === 0 : S.walk ? i % 4 === 0 : (i === 0 || i === 8 || i === 10)) { const b = S.walk ? chord[[0, 1, 2, 1][i / 4]] / 2 : chord[0] / 2; tone(b, 0, sp * (S.bass8 ? 1.6 : 3), S.bass, 0.16, 0, musicBus, t); }
     if (S.arp && i % 2 === 0) tone(chord[(i / 2) % chord.length] * 2, 0, sp * 2.5, 'triangle', 0.04, 0, musicBus, t);
-    const mel = (S.melody[bar % S.melody.length] || '').split(' ')[i]; if (mel && mel !== '.') tone(N(mel), 0, sp * 2.6, S.lead, 0.07, 0, musicBus, t);
+    const mel = (S.melody[bar % S.melody.length] || '').split(' ')[i]; if (mel && mel !== '.' && !noLead) tone(N(mel), 0, sp * 2.6, S.lead, 0.07, 0, musicBus, t);
     if (S.drums[i] === 'k') tone(150, 0, 0.18, 'sine', 0.35, -100, musicBus, t);
     if (S.drums[i] === 's' || (S.snare && S.snare[i] === 's')) noise(0, 0.14, 0.16, 'bandpass', 1800, 1200, 0.8, musicBus, t);
     if (S.hat[i] === 'h') noise(0, 0.04, 0.05, 'highpass', 7000, 7000, 0.7, musicBus, t);
@@ -164,8 +164,10 @@ export function playMusic(style, { force = false } = {}) {
   if (musicEnabled && enabled) startLoop();
 }
 /** A mini game's own tune over the region music; endMusic() brings the region music back. */
-export function gameMusic(style) { const back = override ? override.back : cur; override = null; playMusic(style, { force: true }); override = { back }; }
-export function endMusic() { if (!override) return; const back = override.back; override = null; playMusic(back); }
+/** lead: false leaves out the tune of the loop: a song is sung over it (ui/music.js). The first bar starts LOOP_LAG seconds after the call. */
+export const LOOP_LAG = 0.4;
+export function gameMusic(style, { lead = true } = {}) { noLead = !lead; const back = override ? override.back : cur; override = null; playMusic(style, { force: true }); override = { back }; }
+export function endMusic() { noLead = false; if (!override) return; const back = override.back; override = null; playMusic(back); }
 export const musicStyle = () => cur;
 export function setMusic(on) { musicEnabled = on; try { localStorage.setItem('eq-music', on ? '1' : '0'); } catch { /* ignore */ } if (!ctx) return; if (on && cur && enabled) startLoop(); musicBus.gain.setTargetAtTime(musicVol(), ctx.currentTime, 0.3); }
 export function musicOn() { return musicEnabled; }

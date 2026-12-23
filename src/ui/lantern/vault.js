@@ -19,10 +19,12 @@ export function vault(cards,rnd=Math.random){
     const p=s.piles[i];if(!p?.types.length)return;
     p.open=true;s.focus=i;const word=s.pool[s.solved%s.pool.length];
     s.quiz={word,i,options:shuffle([word,...shuffle(s.pool.filter(c=>c.vi!==word.vi),rnd).slice(0,2)],rnd)};
-    s.notice='Chọn nghĩa của từ để dùng lá bài.';
+    s.notice='Chọn nghĩa của từ để dùng lá bài.';s.calm=0.45;
   }
   function answer(s,i,finish){
-    const q=s.quiz;if(!q||!q.options[i])return;
+    // a double click on a card must not answer its question too
+    const q=s.quiz;if(!q||!q.options[i]||s.calm>0)return;
+    s.asked=(s.asked||0)+1;if(q.options[i]===q.word)s.right=(s.right||0)+1;
     if(q.options[i]!==q.word){s.hp--;s.notice='Sai ấn, mất 1 tim. Đọc lại từ và thử tiếp.';}
     else{
       const effect=s.piles[q.i].types.shift();
@@ -34,7 +36,7 @@ export function vault(cards,rnd=Math.random){
       s.solved++;s.seen.push(q.word);s.quiz=null;
     }
     if(s.hp<=0)finish(false,'Hết tim. Thử lấy khiên trước khi gặp dơi.',0);
-    else if(s.keys===2&&!s.piles.some(p=>p.open&&p.types.length))finish(true,'Hai chìa khóa đã mở cửa hầm.',s.solved*9+s.hp*4,s.seen);
+    else if(s.keys===2&&!s.piles.some(p=>p.open&&p.types.length))finish(true,'Hai chìa khóa đã mở cửa hầm.',s.solved*9+s.hp*4,s.seen,'Both keys turn. The great door is open!');
   }
   const select=(s,i,finish)=>s.quiz?answer(s,i,finish):choose(s,i);
   return session('lantern_vault','Hầm thẻ đồng','Lấy 2 chìa khóa và dọn hết các chồng đã mở. Dơi lấy 1 tim hoặc 1 khiên. Chạm lá bài hay bấm số tương ứng.',reset,{
@@ -44,10 +46,10 @@ export function vault(cards,rnd=Math.random){
       const i=Math.floor((x-17)/133);if(x>=17&&i<4&&(x-17)%133<=125&&y>=176&&y<=354)choose(s,i);
     },
     key(s,k,f){if(/^(Digit|Numpad)[1-4]$/.test(k))select(s,Number(k.at(-1))-1,f);},
-    draw(s,c,t){
+    draw(s,c,t,g){
       if(!art(c,'vault'))backdrop(c,'#252240','#393451',t);
       panel(c,74,34,412,96,'#29223ce8',16);
-      label(c,'✧   THE BRASS VAULT   ✧',280,65,28,gold);label(c,'Hai chìa khóa mở cổng',280,109,17,paper);
+      label(c,'✧   '+(g.sign||'THE BRASS VAULT')+'   ✧',280,65,28,gold);label(c,'Hai chìa khóa mở cổng',280,109,17,paper);
       const plates=s.quiz?.i;
       s.piles.forEach((p,i)=>{
         const x=17+i*133,k=p.types[0];panel(c,x,187,124,169,'#201e35',13,'#70617c');

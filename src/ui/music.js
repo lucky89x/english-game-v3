@@ -3,9 +3,9 @@
 // played by a little synthesiser in the browser; the line being sung lights up, with its Vietnamese meaning below and
 // a 🔊 button that reads it. Listening to a whole song the first time pays a small reward.
 // Commercial songs (BLACKPINK and others) are protected by copyright, so their lyrics are not copied into the game:
-// a button opens the artist's official YouTube channel instead (internet needed).
+// the family can put its own music files into a folder instead (18/11); the game never opens the Internet (26/11).
 import { speak } from './speech.js';
-import { STYLES, GENRES, gameMusic, endMusic, musicStyle } from '../audio.js';
+import { STYLES, GENRES, gameMusic, endMusic, soundOn, LOOP_LAG } from '../audio.js';
 
 const NOTE = (n) => { const m = /^([A-G])(#?)(\d)$/.exec(n); const k = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 }[m[1]] + (m[2] ? 1 : 0) + (Number(m[3]) - 4) * 12; return 440 * 2 ** (k / 12); };
 const seq = (s) => s.trim().split(/\s+/).map((t) => { const [n, b] = t.split(':'); return [n, Number(b || 1)]; });
@@ -41,7 +41,7 @@ export const SONGS = [
     { en: 'On Saturday I sleep until ten,', vi: 'Thứ Bảy mình ngủ tới mười giờ,', m: seq('A4:0.5 A4:0.5 G4 F4:0.5 A4:0.5 C5 A4:0.5 G4:0.5 F4:2') },
     { en: 'Then I hang out with all my friends.', vi: 'Rồi mình đi chơi với tất cả bạn bè.', m: seq('G4:0.5 G4:0.5 F4 D4:0.5 F4:0.5 B4 A4:0.5 G4:0.5 E4:2') },
     { en: 'We watch a film and share some snacks,', vi: 'Tụi mình xem phim và chia nhau đồ ăn vặt,', m: seq('E4:0.5 G4:0.5 B4 A4:0.5 G4:0.5 E4 G4:0.5 A4:0.5 B4:2') },
-    { en: 'On Sunday night I do my homework, relax.', vi: 'Tối Chủ nhật mình làm bài tập, rồi thư giãn.', m: seq('A4:0.5 G4:0.5 E4 C4:0.5 E4:0.5 G4 E4:0.5 D4:0.5 C4:2') }] },
+    { en: 'On Sunday night I read and relax.', vi: 'Tối Chủ nhật mình đọc sách và thư giãn.', m: seq('A4:0.5 G4:0.5 E4 C4:0.5 E4:0.5 G4 E4:0.5 D4:0.5 C4:2') }] },
   { id: 'rise', title: 'We Rise', by: 'English Quest song · EDM', teen: true, style: 'edm', bpm: 126, lines: [
     { en: 'When the test is hard and the night is long,', vi: 'Khi bài kiểm tra khó và đêm thật dài,', m: seq('A4:0.5 A4:0.5 C5 A4:0.5 G4:0.5 F4 G4:0.5 A4:0.5 C5:2') },
     { en: 'I sing it loud, I sing my song.', vi: 'Mình hát thật to, hát bài ca của mình.', m: seq('B4:0.5 B4:0.5 D5 B4:0.5 A4:0.5 G4 A4:0.5 B4:0.5 G4:2') },
@@ -106,9 +106,9 @@ export class MusicRoom {
   stop() { if (this.radio || (this.song && this.song.style && this.timers.length)) { endMusic(); this.radio = null; } if (this.audio) { this.audio.pause(); this.audio = null; } for (const t of this.timers) clearTimeout(t); this.timers = []; this.now = -1; if (this.ctx) { try { this.ctx.close(); } catch { /* closed */ } this.ctx = null; } }
   /** Plays the melody with a soft plucked sound and lights up each line as it is sung. */
   play() {
-    this.stop(); const song = this.song, beat = 60 / song.bpm; if (song.style) gameMusic(song.style);      // the backing loop under the tune
-    let ctx = null; try { ctx = new (globalThis.AudioContext || globalThis.webkitAudioContext)(); } catch { ctx = null; }
-    this.ctx = ctx; let t = 0.15;
+    this.stop(); const song = this.song, beat = 60 / song.bpm; if (song.style) gameMusic(song.style, { lead: false });      // the backing loop under the tune, without the loop's own tune (23/12)
+    let ctx = null; if (soundOn()) try { ctx = new (globalThis.AudioContext || globalThis.webkitAudioContext)(); } catch { ctx = null; }
+    this.ctx = ctx; let t = song.style ? LOOP_LAG : 0.15;
     song.lines.forEach((ln, i) => {
       this.timers.push(setTimeout(() => { this.now = i; this.render(); }, t * 1000));
       for (const [n, b] of ln.m) {
@@ -117,7 +117,8 @@ export class MusicRoom {
           o.connect(g).connect(ctx.destination); o.start(at); o.stop(at + len); }
         t += b * beat;
       }
-      t += beat * 0.5;
+      // (23/12, turn 147) over a loop every line fills whole bars of four beats, so the tune stays on the bars
+      const n = ln.m.reduce((q, [, b]) => q + b, 0); t += beat * (song.style ? Math.ceil(n / 4 - 0.01) * 4 - n : 0.5);
     });
     this.timers.push(setTimeout(() => { if (song.style) endMusic(); this.finish(); }, t * 1000));
     this.render();
@@ -133,7 +134,7 @@ export class MusicRoom {
     a.play().catch(() => {}); this.say = `Now playing: ${s.title} (−${PLAY_PRICE} gold)`; this.api.sfx('tick'); this.render();
   }
   finish() {
-    if (this.api.track) this.api.track('song');
+    this.timers = []; if (this.api.track) this.api.track('song');
     const p = this.api.profile(), heard = p.songs || (p.songs = {}); this.now = -1;
     if (!heard[this.song.id]) { heard[this.song.id] = true; p.stats.gold += 5; this.say = `Great singing! You learned "${this.song.title}". (+5 gold)`; this.api.sfx('fanfare'); this.api.changed(); }
     else this.say = 'Lovely! Want to sing another one?';
@@ -148,6 +149,7 @@ export class MusicRoom {
         ${pk.lyrics ? pk.lyrics.split(/\r?\n/).map((l) => `<div class="line"><div class="en">${l.replace(/[<>&]/g, '')}</div></div>`).join('') : '<p class="vi">Bài này chưa có lời. Muốn hiện lời, thêm file .txt cùng tên vào thư mục nhạc.</p>'}`
       : `<h3>${s.title}</h3><small>${s.by}</small><div style="margin:6px 0">${playing ? '<button data-a="stop">■ Dừng</button>' : '<button data-a="play">▶ Phát nhạc và hát theo</button>'}</div>
         ${s.lines.map((ln, i) => `<div class="line ${i === this.now ? 'now' : ''}"><button data-a="say" data-v="${i}">🔊</button><div class="en">${ln.en}</div><div class="vi">${ln.vi}</div></div>`).join('')}`;
+    const at = (this.el.querySelector('.room') || {}).scrollTop || 0;      // a new line must not throw the page back to its top
     this.el.innerHTML = `<div class="room"><header><span style="font-size:28px">🎵</span><h2>Anna's Music Room</h2><span class="gold" style="font-weight:800">● ${p.stats.gold}</span><button data-a="close">Leave (Esc)</button></header>
       <div class="body"><div class="anna"><img src="assets/ui/keeper_anna.jpg" alt="Anna"><b>Anna</b><p style="font-weight:700;font-size:13px">${this.say || ''}</p>
         <div class="list"><b style="font-size:13px">🎤 Bài hát cho tuổi teen</b>${SONGS.filter((x) => x.teen).map((x) => `<button data-a="song" data-v="${x.id}" class="${!pk && x.id === s.id ? 'on' : ''}">${heard[x.id] ? '✔' : '♪'} ${x.title}</button>`).join('')}
@@ -156,5 +158,6 @@ export class MusicRoom {
         <b style="font-size:13px;margin-top:6px">🎧 Nghe nhạc (${PLAY_PRICE} ● / bài)</b>${own.length ? own.map((x, i) => `<button data-a="own" data-v="${i}" class="${pk === x ? 'on' : ''}">🎧 ${x.title}</button>`).join('') : `<small>Chưa có bài nào. Phụ huynh chép file nhạc (.mp3) vào thư mục: <b>${folder}</b></small>`}</div></div>
       <div class="sheet">${sheet}
         <div class="kpop">🎤 <b>Nhạc của nhà mình</b>: game không tự chép bài hay lời có bản quyền. Phụ huynh có file nhạc thì chép vào thư mục nhạc ở trên (lời bài hát để file .txt cùng tên) là con nghe được ở đây.</div></div></div></div>`;
+    this.el.querySelector('.room').scrollTop = at;
   }
 }

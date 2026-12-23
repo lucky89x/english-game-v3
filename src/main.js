@@ -68,6 +68,7 @@ import { tierOf } from './core/tiers.js';
 import { gameFee, levelCap, LEARN, learnExp } from './core/progress.js';
 import * as Playtime from './core/playtime.js';
 import * as Tasks from './core/tasks.js';
+import { sharesMeaning } from './core/meaning.js';
 import * as Weekly from './core/weekly.js';
 import { exampleOf } from './core/examples.js';
 import * as Serial from './core/serial.js';
@@ -861,7 +862,7 @@ function wordLesson(land, who) {
       });
       attempt(0); return;
     }
-    const opts = mix([c, ...mix(pool.filter((x) => x.id !== c.id && x.vi !== c.vi && x.word !== c.word)).slice(0, 2)]);
+    const opts = mix([c, ...mix(pool.filter((x) => x.id !== c.id && !sharesMeaning(x.vi, c.vi) && x.word !== c.word)).slice(0, 2)]);
     ui.choose(kind === 'mean' ? { who: head, en: `What does "${c.word}" mean?` } : kind === 'word' ? { who: head, en: `Which word means "${c.vi}"?` } : { who: head, en: '🔊 Listen! Which word did you hear?', vi: 'Nghe rồi chọn từ vừa đọc (bấm 🔊 để nghe lại).', say: c.word }, opts.map((o) => (kind === 'mean' ? o.vi : o.word)), (i) => {
       const ok = opts[i].id === c.id; mark(ok, kind === 'listen' ? 'listening' : 'vocabulary');
       if (ok) { right += 1; next(); }
@@ -1503,7 +1504,7 @@ function gameGate(who, game, then, N = 3) {
       });
       return;
     }
-    const c = q.c, opts = mix([c, ...mix(pool.filter((x) => x.id !== c.id && x.vi !== c.vi)).slice(0, 2)]);
+    const c = q.c, opts = mix([c, ...mix(pool.filter((x) => x.id !== c.id && !sharesMeaning(x.vi, c.vi))).slice(0, 2)]);
     ui.choose({ who: head, en: `What does "${c.word}" mean?`, vi: 'Trả lời đúng để vào chơi.' }, opts.map((o) => o.vi), (i) => {
       const ok = opts[i].id === c.id; Review.record(profile.words, c.id, { correct: ok, hints: 0, ms: Date.now() - t0 }); Save.recordSkill(profile, 'vocabulary', ok, 0); sfx(ok ? 'correct' : 'wrong');
       if (ok) readOut(c, () => ask(n + 1), () => ask(n + 1)); else { missed += 1; } if (!ok) ui.dialogue([{ who, en: `"${c.word}" means "${c.vi}". Try again!`, vi: `${c.word} = ${c.vi}` }], () => ask(n));
@@ -1539,7 +1540,7 @@ function hostQuiz(who, words) {
   const ask = (n) => {
     if (n >= list.length) { save(); refresh(); sfx(right ? 'fanfare' : 'tick');      // (24/11) a review after a game pays nothing
       ui.dialogue([{ who, en: right === list.length ? 'Perfect! You remember every word!' : `You got ${right} of ${list.length}. Well done!`, vi: 'Ôn lại từ vừa gặp trong trò chơi. Giỏi lắm!' }]); return; }
-    const c = list[n], opts = [c, ...pool.filter((x) => x.id !== c.id && x.vi !== c.vi).sort(() => Math.random() - 0.5).slice(0, 2)].sort(() => Math.random() - 0.5), t0 = Date.now();
+    const c = list[n], opts = [c, ...pool.filter((x) => x.id !== c.id && !sharesMeaning(x.vi, c.vi)).sort(() => Math.random() - 0.5).slice(0, 2)].sort(() => Math.random() - 0.5), t0 = Date.now();
     ui.choose({ who: `${who} · ${n + 1}/${list.length}`, en: `What does "${c.word}" mean?`, vi: 'Từ con vừa gặp trong trò chơi.' }, opts.map((o) => o.vi), (i) => {
       const ok = opts[i].id === c.id; if (ok) right += 1; Review.record(profile.words, c.id, { correct: ok, hints: 0, ms: Date.now() - t0 }); sfx(ok ? 'correct' : 'wrong');
       if (ok) ask(n + 1); else ui.dialogue([{ who, en: `"${c.word}" means "${c.vi}".` }], () => ask(n + 1));
@@ -1935,7 +1936,7 @@ function owlReview() {
       });
       return;
     }
-    const c = order[n], toEn = n % 2 === 0, others = pool.filter((x) => x.id !== c.id && x.vi !== c.vi && x.word !== c.word).sort(() => Math.random() - 0.5).slice(0, 3);
+    const c = order[n], toEn = n % 2 === 0, others = pool.filter((x) => x.id !== c.id && !sharesMeaning(x.vi, c.vi) && x.word !== c.word).sort(() => Math.random() - 0.5).slice(0, 3);
     const opts = [c, ...others].sort(() => Math.random() - 0.5), started = Date.now();
     ui.choose({ who: `Owl · ${n + 1}/${total}`, en: toEn ? 'Which English word is it?' : `What does "${c.word}" mean?`, vi: toEn ? c.vi : undefined }, opts.map((o) => (toEn ? o.word : o.vi)), (i) => {
       const ok = opts[i].id === c.id; if (ok) right += 1;
@@ -2279,8 +2280,8 @@ async function boot() {
     const won = LandGames.PRIZES[res.id] && ITEMS[LandGames.PRIZES[res.id].item], owned = won && ((profile.home && profile.home.items) || []).includes(LandGames.PRIZES[res.id].item), gap = !won ? '' : g.guest ? LandGames.guestNote(res.id, res.score, owned, won.vi, g.guest) : LandGames.prizeGap(res.id, res.score, owned, won.vi);      // (22/12, turn 137) how many points were missing for the prize
     save(); refresh();      // (24/11) no gold and no EXP for a mini game: the child paid to enter
     track('mini'); if (['style', 'cafe', 'salon'].includes(res.id)) track('sea_game'); if (res.fish) catchFish(res.fish); for (const f of res.found || []) seaFound(f); if (res.unlock && res.unlock.length) gainItems(res.unlock); for (const c of res.words || []) (profile.seen || (profile.seen = {}))[c.id] = Review.today();      // words met inside the game count as seen
-    ui.dialogue([{ who: 'Ngọc', en: res.text, vi: [prize, lev ? lev.note : record && res.score > 0 ? 'Kỷ lục mới của con!' : '', prize ? '' : gap || (lev ? '' : payNote())].filter(Boolean).join(' ') }],
-      () => { if (prize) comfortNews(); if (res.words && res.words.length >= 2 && !LandGames.PRIZES[res.id]) hostQuiz(res.id === 'blocks' ? 'Max' : 'Leo', res.words); });
+    ui.dialogue([{ who: 'Ngọc', en: res.text, vi: [res.vi || '', prize, lev ? lev.note : record && res.score > 0 ? 'Kỷ lục mới của con!' : '', prize ? '' : gap || (lev ? '' : payNote())].filter(Boolean).join(' ') }],
+      () => { if (prize) comfortNews(); if (res.words && res.words.length >= 2 && !LandGames.PRIZES[res.id]) hostQuiz(g.host || (res.id === 'blocks' ? 'Max' : 'Leo'), res.words); });
   });
   spots = new WordSpots({ scene, profile: () => profile, cards: () => unitCards, learn: learnWord });
   chests = new Chests({ scene, profile: () => profile, cards: () => unitCards, dueIds: () => Review.dueIds(profile.words),
@@ -2325,7 +2326,7 @@ async function boot() {
       }
       const pool = unitCards.filter((c) => c.word.length <= 18); if (pool.length < 4) { done(true); return; }
       const due = Review.dueIds(profile.words).map((id) => pool.find((c) => c.id === id)).filter(Boolean), card = (due.length ? due : pool)[Math.floor(Math.random() * (due.length || pool.length))];
-      const opts = [card, ...pool.filter((c) => c.id !== card.id && c.vi !== card.vi).sort(() => Math.random() - 0.5).slice(0, 3)].sort(() => Math.random() - 0.5), started = Date.now();
+      const opts = [card, ...pool.filter((c) => c.id !== card.id && !sharesMeaning(c.vi, card.vi)).sort(() => Math.random() - 0.5).slice(0, 3)].sort(() => Math.random() - 0.5), started = Date.now();
       teach([card], () => ui.choose({ who: bossName, en: 'Say the magic word to break my shield!', vi: `"${card.vi}" trong tiếng Anh là gì?` }, opts.map((o) => o.word), (i) => {
         const ok = opts[i].id === card.id; Review.record(profile.words, card.id, { correct: ok, hints: 0, ms: Date.now() - started }); Save.recordSkill(profile, 'vocabulary', ok, 0); save();
         if (!ok) ui.dialogue([{ who: bossName, en: 'Ha ha! Wrong word!', vi: `${card.word} = ${card.vi}. Đánh tiếp rồi thử lại nhé.` }]);
@@ -2344,7 +2345,7 @@ async function boot() {
       const who = st.host.name, k = st.game, tr = tierOf(profile.stats.level), lantern = { fireflies, vault, courier, workshop }[k];
       const own = { bazaar: () => bazaarGame(Math.random, profile.grade), slide: () => slideGame(), mine: () => mineGame(unitCards), rune: () => runeGame(), balloon: () => balloonGame(unitCards), robot: () => robotGame(), rescue: () => rescueGame(Math.random, profile.grade, !!st.guest), dream: () => dreamGame(Math.random, profile.grade, !!st.guest), shroom: () => shroomGame(Math.random, profile.grade, !!st.guest), fairygames: () => fairyGame(Math.random, profile.grade, !!st.guest), crane: () => craneGame(Math.random, profile.grade, !!st.guest), torch: () => torchGame(Math.random, profile.grade, !!st.guest), camels: () => camelsGame(Math.random, profile.grade, !!st.guest), fishing: () => fishGame(Math.random, tr), pyramid: () => Object.assign(pyramidGame(Math.random, profile.grade, mini.data.pyramid, !!st.guest), { onProgress: (p) => { mini.data.pyramid = p; save(); } }) }[k];      // (27/11, turn 68) games made for a land
       if (own) { playLevels(k, who, k, own, { guest: st.guest ? st.land : null }, { title: st.sign }); return; }      // (22/12, turn 138) guest: the land a visiting game comes from
-      if (lantern) { gameGate(who, 'lantern_fair', () => arcade.start(lantern(unitCards))); return; }
+      if (lantern) { gameGate(who, 'lantern_fair', () => arcade.start(Object.assign(lantern(unitCards), { host: who, sign: st.sign.replace(/^\S+\s/, '').toUpperCase() }))); return; }
       playLevels(k === 'race2' ? 'race' : k, who, k === 'race2' ? 'race' : k, async (lv) => { let g; if (k === 'race2') { try { raceAssets = raceAssets || await loadRaceAssets(gltf); g = raceGame3d({ assets: raceAssets, cards: unitCards, tier: tr, variant: st.variant, lv }); } catch (e) { console.warn('race3d: ' + e.message); g = raceGame(Math.random, [], tr); } } else g = ({ candy: () => candyGame(Math.random, tr), blocks: () => blocksGame(Math.random, unitCards, tr), sling: () => slingGame(Math.random, tr) })[k](); return lv ? g : withTier(g, tr); }, { theme: st.region }, { title: st.sign });      // (22/12, turn 140) theme: the land it is played in, for the drawing (ui/art/classic.js)
       return;
     }

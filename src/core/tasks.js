@@ -6,6 +6,7 @@
 //   build : the words of a sentence in a mixed order: the child puts them back in order
 // And the plan of the daily lesson: which five cards, and which form each one takes.
 import { exampleOf, gapChoices } from './examples.js';
+import { sharesMeaning } from './meaning.js';
 import { NAMES } from './explain.js';
 
 const shuffle = (a, rnd) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
@@ -19,7 +20,7 @@ export function hasGap(card, pool) { return !!gapQuestion(card, pool, () => 0.5)
 export function gapQuestion(card, pool, rnd = Math.random, wrong = 2) {
   const en = card && exampleOf(card.id); if (!en) return null;
   const may = new Set(gapChoices(card.id).map((w) => w.toLowerCase()));
-  const others = shuffle((pool || []).filter((c) => c.id !== card.id && c.word !== card.word && c.vi !== card.vi && may.has(c.word.toLowerCase())), rnd).slice(0, wrong);
+  const others = shuffle((pool || []).filter((c) => c.id !== card.id && c.word !== card.word && !sharesMeaning(c.vi, card.vi) && may.has(c.word.toLowerCase())), rnd).slice(0, wrong);
   if (others.length < wrong) return null;
   const order = shuffle([card, ...others], rnd);
   return { en, full: en.replace('___', card.word), options: order.map((c) => c.word), a: order.indexOf(card) };

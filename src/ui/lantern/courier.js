@@ -46,9 +46,9 @@ export function courier(cards,rnd=Math.random){
       if(gate&&s.dist>=gate.at){
         const lane=Math.max(0,Math.min(2,Math.round((s.x-track[0])/157)));
         const right=gate.lanes[lane]===gate.word;
-        if(right)s.good.push(gate.word);
+        s.asked=(s.asked||0)+1;if(right){s.good.push(gate.word);s.right=s.good.length;}
         s.notice=(right?'Đã giao thư!   ':'Lỡ chốt.   ')+gate.word.word+' · '+gate.word.vi;s.flash=1.7;s.leg++;
-        if(s.leg===s.gates.length)finish(s.good.length>=3,'Đã giao đúng '+s.good.length+' trong 5 lá thư.',s.good.length*24+s.life*4,s.good);
+        if(s.leg===s.gates.length)finish(s.good.length>=3,'Đã giao đúng '+s.good.length+' trong 5 lá thư.',s.good.length*24+s.life*4,s.good,s.good.length+' of 5 letters are in the right hands. Good night!');
       }
     },
     draw(s,c,t){

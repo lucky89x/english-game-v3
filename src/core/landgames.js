@@ -9,6 +9,7 @@
 // ROBOT BUILDER (Future City, reading an order: colours, "the same as", "not", an if-sentence).
 // Pure rules and data here (tested in node); the drawing is in ui/landgames.js.
 
+import { sharesMeaning } from './meaning.js';
 /** The prize of each game: a thing for the home, given the first time the score reaches `score`. where: the game and its land, for the
  *  list of prizes in the home (22/12, turn 137: the four newest games stood there under their inner names). */
 export const PRIZES = {
@@ -119,7 +120,7 @@ export const mineGems = (kind, right) => (kind === 'gem' ? 1 : kind === 'lock' ?
 /** A question for a locked gem: { card, options: three meanings, a } or null when the unit has too few words. */
 export function mineQuestion(cards, rnd = Math.random) {
   const pool = cards.filter((c) => c && c.word && c.vi && c.word.length <= 18); if (pool.length < 4) return null;
-  const card = pool[Math.floor(rnd() * pool.length) % pool.length], others = pool.filter((c) => c.id !== card.id && c.vi !== card.vi).sort(() => rnd() - 0.5).slice(0, 2), opts = [card, ...others].sort(() => rnd() - 0.5);
+  const card = pool[Math.floor(rnd() * pool.length) % pool.length], others = pool.filter((c) => c.id !== card.id && !sharesMeaning(c.vi, card.vi)).sort(() => rnd() - 0.5).slice(0, 2), opts = [card, ...others].sort(() => rnd() - 0.5);
   return { card, options: opts.map((c) => c.vi), a: opts.indexOf(card) };
 }
 /** Has this result earned the game's prize? */
