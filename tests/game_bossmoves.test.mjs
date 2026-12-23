@@ -138,3 +138,9 @@ test('kit: the Iron Warden stands behind the control centre, Captain Octopus wes
   const at = LAND.city.boss, l = L.REGIONS.city.LANDMARKS.find((x) => x.en === 'control centre'), say = (n) => BU.kitThanks(n).en.join(' '); assert.ok(/behind the control centre/.test(say(11)) && at.z < l.z - 5);
   assert.ok(/west of the lighthouse/.test(say(2)) && PLAY.boss.x < L.REGIONS.harbor.LANDMARKS.find((x) => x.id === 'lighthouse').x); assert.ok(/better together|together is better/.test(say(12)));
 });
+
+test('guards: a big body stops its own front away from the hero and still can be hit and bite', async () => {
+  const { standOff } = await import('../src/core/mobstep.js'), src = readFileSync(fileURLToPath(new URL('../src/game/combat.js', import.meta.url)), 'utf8');
+  assert.equal(standOff(0.4), 0.9); assert.ok(Math.abs(standOff(1.6) - 1.95) < 1e-9); assert.equal(standOff(9), 2.05); assert.ok(standOff(9) + 0.25 < 2.6);
+  assert.ok(src.includes('m.stand = standOff(front)') && src.includes(': m.stand || 0.9') && src.includes('(m.stand || 0) + 0.25'));
+});

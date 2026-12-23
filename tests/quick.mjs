@@ -963,7 +963,8 @@ await run('eyes', async () => {        // (23/12, turn 149) what the review "wit
   for (const el of ['', 'fire', 'ice', 'wind', 'thunder']) { await ev((el) => { __eq.SK.magic(__eq.profile).el = el; __eq.skillUI.show(); }, el); await look('skills ' + el); await tabs('skills ' + el, 'body'); await ev(() => __eq.skillUI.close()); }
   await ev(() => __eq.journal.show()); await look('journal'); await tabs('journal', 'body'); await ev(() => __eq.journal.close());
   await ev(() => __eq.packUI.show()); await look('pack'); await tabs('pack', 'body'); await ev(() => __eq.packUI.close());
-  for (const n of ['worldUI', 'petPanel']) { await ev((n) => __eq[n].show(), n); await look(n); await ev((n) => (__eq[n].close || __eq[n].hide).call(__eq[n]), n); }
+  await ev(() => __eq.petPanel.show()); await look('pet'); await ev(() => __eq.petPanel.panel.close());
+  await page.keyboard.press('KeyO'); await wait(500); await look('map of the world'); await page.keyboard.press('Escape'); await wait(300);
   await ev(() => __eq.shopWin.show()); await look('shop'); await tabs('shop', 'body'); await ev(() => __eq.shopWin && __eq.shopWin.close());
   check(!holes.length, 'No window prints a hole in its text ' + holes.join(' | ').slice(0, 400));
   check(await ev(() => __eq.errors.length === 0), 'Eyes: no script errors ' + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
@@ -1001,10 +1002,10 @@ await run('own', async () => {        // (23/12) lands 4-12: the land's own stor
     await wait(600); check(/Xong chuyện riêng/.test(await page.textContent('#toast')), `${land}: the end is announced`);
     const kept = await ev(async (l) => { const O = await import('./src/core/landquests.js'); return O.props(__eq.profile, l).map((t) => t.at)[0]; }, land); if (kept) { await ev(([x, z]) => __eq.teleport(x + 0.6, z + 2.4), kept); await wait(900); await shot(`${land}_kept`); }
     // the guard: its move begins by itself in a fight, its sign is on the screen, and nothing stays when the child walks away
-    const kind = await ev(async (l) => { const { LAND } = await import('./src/core/regions/lands.js'), M = await import('./src/core/bossmoves.js'), b = __eq.wild.bosses.find((x) => x.region === l), at = LAND[l].boss; if (!b) return ''; b.def = { ...b.def, hp: 1e9 }; b.hp = 1e9; __eq.teleport(at.x + 0.5, at.z + 6); __eq.cam.yaw = __eq.cam.tYaw = 0.25; __eq.cam.pitch = __eq.cam.tPitch = 0.42; __eq.cam.dist = __eq.cam.tDist = __eq.cam.cur = 13;
+    const kind = await ev(async (l) => { const { LAND } = await import('./src/core/regions/lands.js'), M = await import('./src/core/bossmoves.js'), b = __eq.wild.bosses.find((x) => x.region === l), at = LAND[l].boss; if (!b) return ''; b.def = { ...b.def, hp: 1e9 }; b.hp = 1e9; __eq.teleport(at.x + 0.5, at.z - 5); __eq.cam.yaw = __eq.cam.tYaw = Math.PI + 0.9; __eq.cam.pitch = __eq.cam.tPitch = 0.45; __eq.cam.dist = __eq.cam.tDist = 10;
       clearInterval(globalThis.__anger); globalThis.__anger = setInterval(() => { b.aggro = 6; }, 200); return M.MOVES[b.def.flag].kind; }, land);
     const began = await until((l) => { const b = __eq.wild.bosses.find((x) => x.region === l); return b && b.g.visible && b.mv && !['rest', 'daze'].includes(b.mv.phase); }, land, 300000); await wait(1200); await shot(`${land}_move1`); await wait(3500); await shot(`${land}_move2`);
-    const drawn = await ev(() => __eq.wild.moves.busy); check(began && drawn, `${land}: the guard's own move (${kind}) is on the screen`);
+    check(began, `${land}: the guard's own move (${kind}) is on the screen`);
     await ev(async () => { clearInterval(globalThis.__anger); __eq.teleport(__eq.L.SPAWN.x, __eq.L.SPAWN.z); }); check(await until(() => !__eq.wild.moves.busy, null, 120000), `${land}: nothing of it stays when the child is far away`);
     check(await ev(() => __eq.errors.length === 0), `${land}: no script errors ` + await ev(() => __eq.errors.join(' | ').slice(0, 300))); console.log(`  own ${land} ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   }

@@ -9,7 +9,7 @@ import { ITEMS, bag, lootRoll, giveLoot, lootCloth, MONSTERS, SPAWNS, FOREST_SPA
 import { LAND, isLand } from '../core/regions/lands.js';
 import { spawnsOf } from '../core/zones.js';
 import { cullable } from '../render/cull.js';
-import { mobIntent, tickAggro, homeHeal, tickStun, canShoot, asleep } from '../core/mobstep.js';
+import { mobIntent, tickAggro, homeHeal, tickStun, canShoot, asleep, standOff } from '../core/mobstep.js';
 import { VOLLEY, BITE, BALL } from '../core/bossmoves.js';
 import { BossMoves } from './bossmoves.js';
 
@@ -125,8 +125,8 @@ export class Wild {
   }
   /** Captain Octopus (Blender model with a word shield) or, when it did not load, a purple blob with a captain's hat. */
   glbBoss(def, at, gl, eye) {
-    let g, parts = {}, body = null, top = 1.6, centre = 0.6, rad = 0.9;
-    if (gl) { parts = this.glbBody(def, gl); g = parts.g; const sz = parts.box.getSize(new THREE.Vector3()), c = parts.box.getCenter(new THREE.Vector3()); top = parts.box.max.y + 0.25; centre = c.y; rad = Math.max(sz.x, sz.z) * 0.55; }
+    let g, parts = {}, body = null, top = 1.6, centre = 0.6, rad = 0.9, front = 0.6;
+    if (gl) { parts = this.glbBody(def, gl); g = parts.g; const sz = parts.box.getSize(new THREE.Vector3()), c = parts.box.getCenter(new THREE.Vector3()); top = parts.box.max.y + 0.25; centre = c.y; rad = Math.max(sz.x, sz.z) * 0.55; front = parts.box.max.z * def.size; }
     else {
       g = new THREE.Group(); body = new THREE.Mesh(new THREE.SphereGeometry(0.6, 18, 12), new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.35, emissive: def.color, emissiveIntensity: 0.12 })); body.position.y = 0.6; body.castShadow = true; g.add(body);
       for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), eye); e.position.set(sx * 0.2, 0.7, 0.54); g.add(e); }
@@ -135,7 +135,7 @@ export class Wild {
     const shield = new THREE.Mesh(new THREE.IcosahedronGeometry(rad, 1), new THREE.MeshBasicMaterial({ color: 0xffe28a, transparent: true, opacity: 0.3, wireframe: true, depthWrite: false })); shield.position.y = centre; shield.visible = false; g.add(shield);
     const { bar, back } = this.mobBars(g, top, true); g.scale.setScalar(def.size); this.root.add(g); g.visible = false;
     const m = { i: this.mobs.length, kind: def.id, boss: true, region: def.region, def, g, body, bar, back, shield, home: { ...at }, x: at.x, z: at.z, hp: def.hp, dead: 0, hitCool: 0, flash: 0, ph: 0, broken: 0, shieldOn: false, mats: parts.mats, mixer: parts.mixer, idle: parts.idle, walk: parts.walk, acts: parts.acts, cur: parts.idle };      // (29/11) acts: bosses with clips now strike and fall like the monsters
-    this.mobs.push(m); return m;
+    m.stand = standOff(front); this.mobs.push(m); return m;
   }
   makeBoss(def, at, eye, gltf) {
     if (def.model) return this.glbBoss(def, at, gltf, eye);
@@ -440,7 +440,7 @@ export class Wild {
       if (asleep({ d, far, was: !!m.away, boss: !!m.boss, busy: m.aggro > 0 || !!m.burn || m.stun > 0 || m.slow > 0 || !!m.mark || m.dying > 0 || !!m.dead || m.hp < m.def.hp || m.flash > 0 })) { if (!m.away) { m.away = m.g.children.map((c) => c.visible); for (const c of m.g.children) c.visible = false; } continue; }
       this.wake(m);
       let vx = 0, vz = 0, chasing = false;
-      const keep = m.def.ranged && !m.boss ? 5.5 : 0.9;      // (20/11) ranged monsters stop at about 5.5 m and cast
+      const keep = m.def.ranged && !m.boss ? 5.5 : m.stand || 0.9;      // (20/11) ranged monsters stop at about 5.5 m and cast
       // (26/11) a monster that was hit comes for the hero from any distance (spells reach 18 m: it used to stand and take them)
       // (30/11) while a question or a panel is open (frozen) it WAITS: no walking home, no healing, its anger does not cool (core/mobstep.js)
       m.aggro = tickAggro(m.aggro, dt, frozen);
@@ -486,7 +486,7 @@ export class Wild {
       if (!(mv && mv.hold) && canShoot({ frozen, safe, dead: m.dead, stun: m.stun, shooter: m.def.ranged || m.boss, cool: m.shotCool, d, aggro: m.aggro, boss: m.boss })) {
         m.shotCool = m.boss ? VOLLEY : 2.4 + (m.ph % 1.2); this.cue(m, m.acts && m.acts.Cast ? 'Cast' : 'Attack'); this.shoot(m, player.pos, m.boss ? 3 : 1);
       }
-      if (!frozen && !safe && !this.iframes && !(mv && mv.hold) && d < 0.95 + m.def.size * 0.35 && m.hitCool <= 0) {
+      if (!frozen && !safe && !this.iframes && !(mv && mv.hold) && d < Math.max(0.95 + m.def.size * 0.35, (m.stand || 0) + 0.25) && m.hitCool <= 0) {
         m.hitCool = BITE; this.cue(m, 'Attack');
         if (m.stun > 0) m.hitCool = 0.3;      // stunned: no hit
         else if (Math.random() < powers(p).dodge) this.api.floater(player.pos.x, player.pos.z, 'Miss!', '#9fe8ff', 0.9);      // Wind Steps: a dodge

@@ -34,3 +34,6 @@ export function tickStun(stun, dt) { return Math.max(0, (stun || 0) - dt); }
 export function canShoot({ frozen, safe, dead, stun, shooter, cool, d, aggro, boss }) {
   return !frozen && !safe && !dead && !(stun > 0) && !!shooter && cool <= 0 && d > 2.6 && d < (aggro > 0 ? 22 : boss ? 14 : 11);
 }
+/** (23/12) How near a guard comes to the hero: its own front away (metres from its middle), so that a dragon does not stand ON the child. Never so far
+ *  that her sword (2.6 m) or her leap (2.0 m) does not reach it. */
+export const standOff = (front) => Math.min(2.05, Math.max(0.9, front + 0.35));
