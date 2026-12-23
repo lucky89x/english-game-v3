@@ -130,6 +130,7 @@ Mỗi mục là nguyên văn một dòng của mục Cấu trúc trong CLAUDE.md
 - Hình thêm: `ui/deep/blocks_art2.js`, `sling_art2.js`, `race_cup.js` (bàn chuẩn bị, bảng điểm, bục trao cúp). Bài thử `game_levels` chỉ cho tên file hình kết thúc bằng `_art`, `_art2`, `_pit`, `_cup`.
 - Kẹo đông đá và kẹo cầu vồng nằm ở mảng riêng, không nằm trong `board`. Đua xe: `CUP` trong `core/deep/race.js` (phạt chọn sai lốp, món; phần của từng đối thủ); `time = 0` kết thúc cả lượt ở mọi trạng thái.
 - Lượt 145: `shroom_art2.js`, `apple_art2.js` (sơ đồ vườn, thẻ hội mùa), `cafe_art2.js`, `style_art2.js`. Hái táo màn 4, 5 chơi trong cảnh 3D (`core/deep/apple.js trees`, `fly`, `choose`; đồ dựng thêm trong vườn bị gỡ khi hết lượt); nhãn "E · Chọn cây này" ở `game/minigames.js interact`.
+- Lượt 146: `salon_art2.js`, `fishing_art2.js`, `slide_art2.js`, `robot_art2.js`, `rune_art2.js` (màn 4–6 là `laterGame` trong `ui/deep/rune.js`), `bazaar_art2.js`, `balloon_art2.js` (cắt từ thành mảnh: bảng `CUT` trong `core/deep/balloon.js`), `mine_art2.js`. File thử nào gọi `L.setRegion` phải trả lại vùng cũ ở bài cuối file (chạy chung một tiến trình thì bài sau hỏng).
 - Thử trong game thật: quick `last` (mọi trò có hơn ba màn, mỗi trò ở chủ trò đầu tiên, Làng rồi Cảng rồi Rừng…; `LAST=cafe,style` để chạy vài trò: bản đồ, màn cao nhất, phím thật, ba sao), riêng Hái táo ở quick `orchard`. Ảnh: `node tests/boards_look.mjs <thư mục> candy6,blocks6,sling5`.
 
 ## Sửa bốn trò Hội Đèn và phòng nhạc (lượt 147, 23/12)
