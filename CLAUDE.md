@@ -31,7 +31,8 @@ File này nằm ở **gốc dự án** (`english-quest-web/CLAUDE.md`, nằm tro
 
 ## Lệnh
 ```bash
-node --test tests/unit.test.mjs        # vài giây; chạy sau mọi thay đổi
+node tests/unit_all.mjs               # (lượt 147) MỌI unit test, mỗi file một tiến trình, ~3–4 phút; thêm phần tên file để chạy vài file: `node tests/unit_all.mjs cafe levels`; chạy sau mọi thay đổi
+node --test tests/unit.test.mjs        # cũng đủ như trên nhưng một tiến trình: ~10 phút
 node tests/quick.mjs --only combat,owl # 29 nhóm (`last`, lượt 144: màn cao nhất của các trò ở Làng; `levels`, `orchard`, `locks`, lượt 142–143: các trò có màn, vườn táo, rương chữ, đua xe, câu theo đơn, `SHOTS=<thư mục>`): boot combat unit owl exam arcade guest three map2 harbor extras forest bag shop intro admin voice world lands residents sam friends touch home review1 (`three`, lượt 139: chủ trò và bàn chơi của ba trò vùng 2, 3, 4, `SHOTS=<thư mục>`) (`home`, lượt 137: kéo đồ trong nhà bằng chuột thật; `guest`, lượt 138: trò khách đủ bốn tuần, `SHOTS=<thư mục>` để chụp) (`sam`, lượt 114: bài học hằng ngày của chú Sam ở Làng) (review1, lượt 87: bấm thử thật 11 lỗi đã sửa của báo cáo 30/11, ~20 phút); mỗi nhóm 1–9 phút, riêng `lands` ~45 phút (9 vùng mới; `--only lands --lands desert,sky` để chạy vài vùng); cả bộ ~100 phút trên máy không GPU
 node tests/board_look.mjs crane craneGame 8 11 20 /tmp/a.png   # (lượt 139) mở MỘT bàn chơi trong ~2 giây, không cần cả game: <file ui> <hàm> <lớp> <seed> <giây> <ảnh>; hoặc nhập `openBoard` để bấm thử
 node tests/e2e.mjs                     # cả cốt truyện, 20–25 phút trên máy không GPU; chạy nền, một lần cho mỗi cụm thay đổi

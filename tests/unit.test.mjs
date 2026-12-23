@@ -1,35 +1,6 @@
-// node --test tests/unit.test.mjs
-import './game_crane.test.mjs';
-import './game_torch.test.mjs';
-import './game_camels.test.mjs';
-import './game_pyramid.test.mjs';
-import './game_levels.test.mjs';
-import './game_shroom.test.mjs';
-import './game_apple.test.mjs';
-import './game_candy.test.mjs';
-import './game_blocks.test.mjs';
-import './game_sling.test.mjs';
-import './game_rescue.test.mjs';
-import './game_dream.test.mjs';
-import './game_fairygames.test.mjs';
-import './game_style.test.mjs';
-import './game_cafe.test.mjs';
-import './game_salon.test.mjs';
-import './game_slide.test.mjs';
-import './game_rune.test.mjs';
-import './game_balloon.test.mjs';
-import './game_bazaar.test.mjs';
-import './game_mine.test.mjs';
-import './game_robot.test.mjs';
-import './game_chest.test.mjs';
-import './game_race.test.mjs';
-import './game_fishing.test.mjs';
-import './game_workshop.test.mjs';
-import './game_courier.test.mjs';
-import './game_vault.test.mjs';
-import './game_fireflies.test.mjs';
-import './lantern.test.mjs';
-import './game_fixes142.test.mjs';
+// node --test tests/unit.test.mjs   everything in one process; node tests/unit_all.mjs   the same tests, one process for each file (about four times faster)
+import { readdirSync as testFiles } from 'node:fs';
+if (!process.env.UNIT_SPLIT) for (const f of testFiles(new URL('.', import.meta.url)).filter((x) => /^(game_\w+|lantern)\.test\.mjs$/.test(x)).sort()) await import('./' + f);
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../src/core/layout.js';
