@@ -2,6 +2,8 @@
 // catwalk at the harbour by night, the seagull; the doll that stands for the writer of a letter, the letter with its P.S., the faces and the places.
 // The clothes, the figure and most places come from style_art.js. Figure units as there: the feet at (0, 0), the middle of the head at (0, -290).
 import * as K from '../art/kit.js';
+import * as P from '../art/pics.js';
+import * as R from './style_art3.js';
 import { shades, choice, tab, slot, onDot } from '../art/shops.js';
 import { sayCard, hearAt, levelEnd, levelMask, richText } from '../levels.js';
 import { COLOURS, WRITERS, PS } from '../../core/deep/style.js';
@@ -19,6 +21,10 @@ export const AT2 = {
 /** A seagull that flies to the left (flip: to the right), about 90 wide; hold(c): what hangs from its beak. */
 function bird(c, x, y, s, t, { flip = false, hold = null, r = 0 } = {}) {
   const w = Math.sin(t * 11); K.at(c, x, y, { s, flip, r }, () => {
+    if (P.has('st_gull')) {
+      const wing = (dx, dy, k) => { c.save(); c.translate(dx, dy); c.rotate(k * (0.1 - w * 0.34)); c.scale(1, k * (0.72 + 0.28 * Math.max(-0.4, w))); R.thing(c, 'gull_wing'); c.restore(); }; c.save(); c.globalAlpha *= 0.86; wing(12, -8, 0.86); c.restore();
+      if (hold) K.at(c, -50, -2, {}, () => hold(c)); R.thing(c, 'gull'); wing(0, -6, 1); return;
+    }
     K.shape(c, () => { c.moveTo(6, -6); c.quadraticCurveTo(24, -30 - w * 16, 60, -34 - w * 30); c.quadraticCurveTo(44, -10 - w * 8, 20, 6); }, '#c3ccd8'); K.poly(c, [[34, 2], [58, -4], [56, 8], [34, 12]], '#ffffff'); K.oval(c, 4, 4, 34, 16, '#ffffff'); K.oval(c, -28, -8, 14, 13, '#ffffff'); K.oval(c, -20, -2, 10, 9, '#ffffff', null);
     if (hold) K.at(c, -50, -2, {}, () => hold(c)); K.poly(c, [[-40, -10], [-60, -5], [-40, 0]], '#f6b32e', INK, 2.2); K.line(c, [[-41, -5], [-55, -5]], INK, 1.6); K.oval(c, -32, -11, 2.6, 3, INK, null); K.line(c, [[-37, -17], [-28, -15]], INK, 2.2);
     K.shape(c, () => { c.moveTo(-10, -2); c.quadraticCurveTo(-6, -40 - w * 22, 30, -58 - w * 40); c.quadraticCurveTo(26, -20 - w * 8, 16, 6); c.quadraticCurveTo(2, 12, -10, -2); }, '#dfe5ee'); K.shape(c, () => { c.moveTo(16, -48 - w * 34); c.lineTo(30, -58 - w * 40); c.quadraticCurveTo(29, -46 - w * 30, 27, -36 - w * 22); }, '#4a5262', INK, 1.8);
@@ -26,16 +32,17 @@ function bird(c, x, y, s, t, { flip = false, hold = null, r = 0 } = {}) {
 }
 /** The seagull on its feet, about 60 tall; it, col: the piece it has taken. */
 function standing(c, x, y, s, t, it = 'hat', col = 'red') {
-  K.shadow(c, x, y + 1, 24 * s, 5 * s, 0.24); K.at(c, x, y, { s }, () => { const n = Math.sin(t * 3) * 2; for (const k of [-5, 7]) { K.line(c, [[k, -16], [k, -2]], '#f29a3a', 3.6); K.line(c, [[k - 6, -1], [k + 5, -1]], '#f29a3a', 3.6); } K.poly(c, [[22, -30], [46, -24], [24, -18]], '#4a5262'); K.oval(c, 4, -30, 28, 17, '#ffffff'); K.shape(c, () => { c.moveTo(-8, -38); c.quadraticCurveTo(16, -44, 36, -24); c.quadraticCurveTo(12, -16, -8, -24); }, '#dfe5ee'); K.oval(c, -18, -52 + n, 14, 14, '#ffffff'); K.oval(c, -13, -42 + n, 9, 9, '#ffffff', null); K.poly(c, [[-30, -54 + n], [-50, -49 + n], [-30, -45 + n]], '#f6b32e', INK, 2.2); K.oval(c, -22, -55 + n, 2.6, 3, INK, null); if (it === 'hat') alone(c, it, HEX[col], -16, -73 + n, 50); else alone(c, it, HEX[col], -44, -28 + n, 38); });
+  K.shadow(c, x, y + 1, 24 * s, 5 * s, 0.24); K.at(c, x, y, { s }, () => { const n = Math.sin(t * 3) * 2; if (R.thing(c, 'gull_stand', 0, n * 0.3)) { if (it === 'hat') alone(c, it, HEX[col], -16, -73 + n, 50); else alone(c, it, HEX[col], -44, -28 + n, 38); return; } for (const k of [-5, 7]) { K.line(c, [[k, -16], [k, -2]], '#f29a3a', 3.6); K.line(c, [[k - 6, -1], [k + 5, -1]], '#f29a3a', 3.6); } K.poly(c, [[22, -30], [46, -24], [24, -18]], '#4a5262'); K.oval(c, 4, -30, 28, 17, '#ffffff'); K.shape(c, () => { c.moveTo(-8, -38); c.quadraticCurveTo(16, -44, 36, -24); c.quadraticCurveTo(12, -16, -8, -24); }, '#dfe5ee'); K.oval(c, -18, -52 + n, 14, 14, '#ffffff'); K.oval(c, -13, -42 + n, 9, 9, '#ffffff', null); K.poly(c, [[-30, -54 + n], [-50, -49 + n], [-30, -45 + n]], '#f6b32e', INK, 2.2); K.oval(c, -22, -55 + n, 2.6, 3, INK, null); if (it === 'hat') alone(c, it, HEX[col], -16, -73 + n, 50); else alone(c, it, HEX[col], -44, -28 + n, 38); });
 }
-const owlHead = (c, mood, wink) => { K.at(c, 0, -290, { s: 1.06 }, () => {
+const calm = (mood) => mood === 'sorry' || mood === 'think';
+const owlHead = (c, mood, wink) => { if (R.thing(c, 'head_owl')) { for (const k of [-1, 1]) { const x = k * 18, y = -289; if (wink || mood === 'glad') { K.oval(c, x, y, 14, 14, '#ffe9b0', null); K.arc(c, x, y + (mood === 'glad' ? 4 : -4), 8, mood === 'glad' ? 3.5 : 0.2, mood === 'glad' ? 5.9 : 2.94, '#2a1810', 3.4); } else { K.oval(c, x - k, y, 8, 9, '#2a1810', null); K.oval(c, x - k + 3, y - 4, 2.9, 3.1, '#ffffff', null); K.oval(c, x - k - 2.6, y + 4, 1.5, 1.6, 'rgba(255,255,255,.7)', null); } } return; } K.at(c, 0, -290, { s: 1.06 }, () => {
   for (const k of [-1, 1]) K.poly(c, [[k * 40, -18], [k * 41, -56], [k * 10, -40]], '#9a6e42'); K.shape(c, () => { c.moveTo(-44, 0); c.bezierCurveTo(-46, -56, 46, -56, 44, 0); c.bezierCurveTo(42, 48, -42, 48, -44, 0); }, '#9a6e42'); K.oval(c, 0, 22, 24, 14, '#f0d8a8', null);
   for (const k of [-1, 1]) { K.oval(c, k * 17, -2, 18.6, 18.6, '#fff3cc', INK, 2.6); if (wink || mood === 'glad') K.arc(c, k * 17, mood === 'glad' ? 3 : -5, 8, mood === 'glad' ? 3.5 : 0.2, mood === 'glad' ? 5.9 : 2.94, INK, 3.2); else { K.oval(c, k * 16, -1, 8, 9, '#2a1810', null); K.oval(c, k * 16 + 3, -5, 2.8, 3, '#ffffff', null); } K.bend(c, [k * 4, -20], [k * 18, -30], [k * 34, -22], '#7a5230', 4); }
   K.poly(c, [[-7, 10], [7, 10], [0, 24]], '#f0a13a', INK, 2.2); if (mood === 'sorry' || mood === 'think') K.line(c, [[-5, 31], [5, 31]], '#7a5230', 2.4); }); };
-const gullHead = (c, mood, wink) => { K.at(c, 0, -290, {}, () => {
+const gullHead = (c, mood, wink) => { if (R.thing(c, 'head_gull')) { K.at(c, 0, -290, {}, () => { for (const k of [-1, 1]) { if (wink || mood === 'glad') K.arc(c, k * 15, 0, 6, 3.4, 6, '#24130c', 3); else { K.oval(c, k * 15, -5, 5.4, 6.8, '#24130c', null); K.oval(c, k * 15 - 1.6, -8, 2.1, 2.4, '#ffffff', null); K.oval(c, k * 15 + 1.8, -2, 1, 1.2, 'rgba(255,255,255,.8)', null); } if (calm(mood)) K.line(c, [[k * 9, -20], [k * 21, -15]], '#54301a', 3); } }); return; } K.at(c, 0, -290, {}, () => {
   K.oval(c, 0, 0, 40, 40, '#ffffff', INK, 2.6); K.bend(c, [-6, -40], [-2, -54], [8, -50], INK, 3); K.bend(c, [4, -40], [10, -50], [18, -46], INK, 3); for (const k of [-1, 1]) { if (wink || mood === 'glad') K.arc(c, k * 15, 0, 6, 3.4, 6, INK, 3); else { K.oval(c, k * 15, -5, 5.4, 6.6, INK, null); K.oval(c, k * 15 + 2, -8, 2, 2.2, '#ffffff', null); } K.oval(c, k * 25, 9, 6, 4, 'rgba(240,110,96,.4)', null); if (mood === 'sorry' || mood === 'think') K.line(c, [[k * 9, -20], [k * 21, -15]], INK, 3); }
   K.shape(c, () => { c.moveTo(-13, 6); c.quadraticCurveTo(0, -4, 13, 6); c.quadraticCurveTo(6, 27, 0, 29); c.quadraticCurveTo(-6, 27, -13, 6); }, '#f6b32e', INK, 2.4); K.bend(c, [-11, 9], [0, 15], [11, 9], INK, 2); K.oval(c, 0, 23, 2.8, 2.6, '#e2542e', null); }); };
-const ballHead = (c) => { K.limb(c, [[0, -250], [0, -262]], 14, '#b98654'); K.oval(c, 0, -290, 37, 39, '#e9d6b4', INK, 2.8); K.oval(c, -11, -304, 11, 9, 'rgba(255,255,255,.6)', null); for (const k of [-1, 1]) K.arc(c, k * 60, -290, 40, k > 0 ? 2.5 : -0.65, k > 0 ? 3.8 : 0.65, 'rgba(150,110,60,.45)', 2); K.label(c, '?', 0, -288, 50, '#c0548a', { halo: '#fffaf0' }); };
+const ballHead = (c) => { if (R.thing(c, 'head_doll')) { K.label(c, '?', 0, -288, 50, '#c0548a', { halo: '#fffaf0' }); return; } K.limb(c, [[0, -250], [0, -262]], 14, '#b98654'); K.oval(c, 0, -290, 37, 39, '#e9d6b4', INK, 2.8); K.oval(c, -11, -304, 11, 9, 'rgba(255,255,255,.6)', null); for (const k of [-1, 1]) K.arc(c, k * 60, -290, 40, k > 0 ? 2.5 : -0.65, k > 0 ? 3.8 : 0.65, 'rgba(150,110,60,.45)', 2); K.label(c, '?', 0, -288, 50, '#c0548a', { halo: '#fffaf0' }); };
 const DOLL = { id: 'doll', skin: '#e9d6b4', bare: '#e0caa2', foot: '#b98654', cut: 'none', head: ballHead };
 const LOOKS = { owl: { id: 'owl', skin: '#b98a58', bare: '#9a6e42', belly: '#f0d8a8', foot: '#f0a13a', cut: 'none', head: owlHead }, gull: { id: 'gull', skin: '#e8edf4', bare: '#ffffff', belly: '#eef2f8', foot: '#f29a3a', cut: 'none', head: gullHead },
   hana: { ...K.LOOKS.farmer, id: 'hana', top: '#e2463a', legs: '#6cb04a', cut: 'bob' }, gus: { ...K.LOOKS.builder, id: 'gus', skin: K.SKIN[1], hair: K.HAIR.grey, tash: true, old: true, top: '#e8a13a', cut: 'side' } };
@@ -48,20 +55,22 @@ const nightSky = (c, h, low = '#7a4f8c') => { const g = c.createLinearGradient(0
 const lantern = (c, x, y, h) => { K.box(c, x - 4, y - h, 8, h, 2, '#4a4660'); K.oval(c, x, y - h - 12, 34, 34, 'rgba(255,226,140,.25)', null); K.box(c, x - 13, y - h - 28, 26, 30, 6, '#ffe9a0'); K.box(c, x - 16, y - h - 33, 32, 8, 3, '#4a4660'); };
 const pier = (c) => { c.fillStyle = '#b98654'; c.fillRect(0, 330, 560, 120); for (let i = 0; i < 6; i++) K.line(c, [[0, 330 + i * 21], [560, 330 + i * 21]], '#94683c', 2.4); for (let i = 0; i < 9; i++) K.line(c, [[i * 70 + 20, 330], [i * 70 + 6, 444]], '#a57648', 1.6); K.line(c, [[0, 330], [560, 330]], INK, 2.6); };
 Object.assign(PLACES, {
-  night: { still: (c) => { nightSky(c, 330); K.moon(c, 470, 70, 28); K.hills(c, 560, 280, 22, '#2f3a66', { seed: 5 }); K.meadow(c, 560, 318, 130, '#3f6a58', 26); K.shape(c, () => { c.moveTo(200, 444); c.quadraticCurveTo(330, 390, 380, 320); c.lineTo(444, 320); c.quadraticCurveTo(440, 400, 400, 444); }, '#b9a98c', '#6f6450', 2); for (const x of [352, 456]) { K.box(c, x, 196, 26, 150, 4, '#8b86a4'); for (const y of [226, 260, 294]) K.line(c, [[x, y], [x + 26, y]], '#6c6786', 2); K.box(c, x - 5, 186, 36, 14, 3, '#a7a2bf'); } K.arc(c, 417, 196, 52, Math.PI, 0, INK, 26); K.arc(c, 417, 196, 52, Math.PI, 0, '#8b86a4', 21); K.badge(c, '?', 417, 145, 15, K.C.orange); lantern(c, 300, 352, 120); lantern(c, 530, 356, 120); K.pine(c, 40, 336, 170); }, cold: true },
-  harbour: { still: (c) => { const g = c.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, '#8296ac'); g.addColorStop(1, '#c4d2da'); c.fillStyle = g; c.fillRect(0, 0, 560, 270); K.clouds(c, 2, { y: 40, n: 5, s: 1.3, col: '#aab8c6', low: '#8d9dae' }); c.fillStyle = '#4c88a8'; c.fillRect(0, 236, 560, 100); K.item(c, 'boat', 330, 236, 110); craneTower(c, 490, 330, 1); pier(c); for (const x of [270, 540]) { K.box(c, x - 9, 306, 18, 46, 4, '#7a5432'); K.oval(c, x, 307, 9, 4, '#a57648'); } K.item(c, 'basket', 420, 372, 54); }, wet: true },
+  night: { still: (c) => { if (P.scene(c, 'place_night', 0, 0, 560, 444)) { K.badge(c, '?', 417, 145, 15, K.C.orange); return; } nightSky(c, 330); K.moon(c, 470, 70, 28); K.hills(c, 560, 280, 22, '#2f3a66', { seed: 5 }); K.meadow(c, 560, 318, 130, '#3f6a58', 26); K.shape(c, () => { c.moveTo(200, 444); c.quadraticCurveTo(330, 390, 380, 320); c.lineTo(444, 320); c.quadraticCurveTo(440, 400, 400, 444); }, '#b9a98c', '#6f6450', 2); for (const x of [352, 456]) { K.box(c, x, 196, 26, 150, 4, '#8b86a4'); for (const y of [226, 260, 294]) K.line(c, [[x, y], [x + 26, y]], '#6c6786', 2); K.box(c, x - 5, 186, 36, 14, 3, '#a7a2bf'); } K.arc(c, 417, 196, 52, Math.PI, 0, INK, 26); K.arc(c, 417, 196, 52, Math.PI, 0, '#8b86a4', 21); K.badge(c, '?', 417, 145, 15, K.C.orange); lantern(c, 300, 352, 120); lantern(c, 530, 356, 120); K.pine(c, 40, 336, 170); }, cold: true },
+  harbour: { still: (c) => { if (P.scene(c, 'place_harbour', 0, 0, 560, 444)) return; const g = c.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, '#8296ac'); g.addColorStop(1, '#c4d2da'); c.fillStyle = g; c.fillRect(0, 0, 560, 270); K.clouds(c, 2, { y: 40, n: 5, s: 1.3, col: '#aab8c6', low: '#8d9dae' }); c.fillStyle = '#4c88a8'; c.fillRect(0, 236, 560, 100); K.item(c, 'boat', 330, 236, 110); craneTower(c, 490, 330, 1); pier(c); for (const x of [270, 540]) { K.box(c, x - 9, 306, 18, 46, 4, '#7a5432'); K.oval(c, x, 307, 9, 4, '#a57648'); } K.item(c, 'basket', 420, 372, 54); }, wet: true },
 });
 function craneTower(c, x, y, s, col = '#e8a13a') { K.at(c, x, y, { s }, () => { for (const k of [-20, 20]) K.line(c, [[k, 0], [k * 0.6, -190]], INK, 8); for (const k of [-20, 20]) K.line(c, [[k, 0], [k * 0.6, -190]], col, 4.6); for (let i = 0; i < 5; i++) K.line(c, [[-19 + i * 1.6, -i * 38], [17 - i * 1.6, -38 - i * 38]], col, 3); K.box(c, -20, -214, 40, 28, 5, col); K.box(c, -12, -208, 16, 14, 3, '#cfe8f2', INK, 2); K.poly(c, [[-16, -206], [-150, -232], [-150, -224], [-16, -194]], col); K.line(c, [[-140, -226], [-140, -150]], INK, 2.4); K.box(c, -152, -150, 24, 18, 3, '#c8604a'); }); }
 
 // ---------------------------------------------------------------- the big show: the dressing room and the catwalk
 const curtain = (c, x, y, w, h, col, dir) => { K.box(c, x, y, w, h, 0, col, INK, 2.6); for (let i = 1; i < 6; i++) K.bend(c, [x + i * w / 6, y], [x + i * w / 6 + dir * 5, y + h / 2], [x + i * w / 6, y + h], K.darker(col, 0.25), 3.4); };
 function dressing(c) {
+  if (P.scene(c, 'style_dressing', 0, 0, 560, 376)) { K.box(c, -6, 368, 572, 200, 0, '#fff1ea', '#c58a92', 2.4); return; }
   wallpaper(c); wood(c, 316, 60); K.box(c, -4, 306, 568, 11, 0, '#fff6f0', '#c08a70', 2); c.fillStyle = '#f3cfd8'; c.fillRect(0, 366, 560, 194);
   for (let i = 0; i < 3; i++) { const x = COL(i) + 89; K.box(c, x - 80, 152, 160, 158, 12, '#f2c75c', INK, 2.6); K.box(c, x - 73, 158, 146, 150, 9, '#d6ecf4', INK, 2); K.inside(c, () => c.rect(x - 72, 159, 144, 148), () => { for (const [a, w] of [[-60, 20], [-26, 8], [36, 16]]) K.poly(c, [[x + a, 310], [x + a + w, 310], [x + a + w + 54, 156], [x + a + 54, 156]], 'rgba(255,255,255,.42)', null); }); for (const y of [180, 216, 252, 288]) for (const k of [-1, 1]) K.oval(c, x + k * 76.5, y, 4.4, 4.4, '#fffbe2', INK, 1.6); K.oval(c, x, 326, 66, 11, '#b86a88'); K.oval(c, x, 321, 66, 11, '#f29ab8'); }
   K.box(c, -6, 368, 572, 200, 0, '#fff1ea', '#c58a92', 2.4);
 }
 /** The catwalk at the harbour, painted once; big: the night of the last show. */
 const HALL = {}; const hall = (big) => HALL[big] || (HALL[big] = K.layer(560, 560, (c) => {
+  if (P.scene(c, big ? 'style_hall_big' : 'style_hall')) { if (big) for (const [x, y] of [[80, 116], [170, 132], [390, 132], [480, 116]]) K.star(c, x, y, 11, K.C.yellow, INK, 2); return; }
   nightSky(c, 330, big ? '#c0607a' : '#7a4f8c'); K.moon(c, big ? 420 : 452, 126, big ? 34 : 24); c.fillStyle = '#26406e'; c.fillRect(0, 300, 560, 140); c.fillStyle = '#6d3657'; c.fillRect(0, 430, 560, 130); for (let i = 0; i < 26; i++) K.line(c, [[K.chance(i) * 540, 306 + K.chance(i + 40) * 60], [K.chance(i) * 540 + 14 + K.chance(i + 9) * 26, 306 + K.chance(i + 40) * 60]], ['rgba(255,226,140,.5)', 'rgba(160,200,240,.4)'][i % 2], 2.4);
   craneTower(c, 92, 306, 0.8, '#5a5f92'); craneTower(c, 470, 306, 0.62, '#4f5488'); K.item(c, 'boat', 300, 296, 78); for (const [x, h] of [[180, 34], [208, 52], [236, 40], [366, 46], [392, 30]]) { K.box(c, x, 304 - h, 24, h, 1, '#2f3364', null); for (let k = 0; k < 4; k++) K.box(c, x + 4 + (k % 2) * 10, 310 - h + Math.floor(k / 2) * 14, 6, 7, 1, '#ffd98a', null); }
   // the boards, the lamps along their edge
@@ -72,7 +81,13 @@ const HALL = {}; const hall = (big) => HALL[big] || (HALL[big] = K.layer(560, 56
 }));
 /** A string of coloured lamps over the stage. */
 const lamps = (c, t, y = 90) => { for (const [a, b] of [[0, 280], [280, 560]]) K.bend(c, [a, y], [(a + b) / 2, y + 46], [b, y], INK, 2.4); for (let i = 0; i < 18; i++) { const u = (i % 9 + 0.5) / 9, x = (i < 9 ? 0 : 280) + u * 280, q = y + 4 * u * (1 - u) * 23, on = Math.sin(t * 3 + i * 1.9) > -0.2; if (on) K.oval(c, x, q + 8, 12, 12, 'rgba(255,240,180,.35)', null); K.oval(c, x, q + 8, 5.6, 6.6, on ? [K.C.yellow, '#ff9ac0', '#8fe0ff', '#b8f09a'][i % 4] : '#8a7a8a', INK, 1.8); } };
-const beam = (c, x, y, k, col = 'rgba(255,246,190,.26)') => { if (k > 0) { K.at(c, 0, 0, { a: k }, () => { K.poly(c, [[280 + (x - 280) * 0.4 - 8, 92], [280 + (x - 280) * 0.4 + 8, 92], [x + 62, y], [x - 62, y]], col, null); K.oval(c, x, y, 62, 11, 'rgba(255,246,190,.4)', null); }); } };
+/** A cone of light with soft sides, painted once: many thin cones in one another. (x0, r0): its top, (x1, r1): its foot. */
+const CONE = new Map(), cone = (c, x0, y0, r0, x1, y1, r1, col, a) => {
+  const key = [x0, y0, r0, x1, y1, r1, col, a].map((v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v)).join(); let l = CONE.get(key), n = 14, x = Math.min(x0 - r0, x1 - r1 * 1.3) - 2;
+  if (!l) { if (CONE.size > 12) CONE.clear(); CONE.set(key, l = K.layer(Math.max(x0 + r0, x1 + r1 * 1.3) - x + 4, y1 - y0, (d) => { d.translate(-x, -y0); const g = d.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, `rgba(${col},${a * 2 / n})`); g.addColorStop(1, `rgba(${col},${a * 0.7 / n})`); for (let i = 1; i <= n; i++) { const w = 1.3 * i / n; K.poly(d, [[x0 - r0 * w, y0], [x0 + r0 * w, y0], [x1 + r1 * w, y1], [x1 - r1 * w, y1]], g, null); } })); }
+  l.draw(c, x, y0);
+};
+const beam = (c, x, y, k, col = '255,246,190') => { if (k > 0) { K.at(c, 0, 0, { a: k }, () => { cone(c, 280 + (x - 280) * 0.4, 92, 8, x, y, 62, col, 0.34); K.oval(c, x, y, 62, 11, 'rgba(255,246,190,.4)', null); }); } };
 const fireworks = (c, t) => { for (let i = 0; i < 3; i++) { const u = (t * 0.55 + i / 3) % 1, x = [120, 300, 440][i] + Math.sin(Math.floor(t * 0.55 + i / 3) * 5 + i) * 30, y = 170 + i * 14, r = 12 + u * 54; for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5; K.line(c, [[x + Math.cos(a) * r * 0.7, y + Math.sin(a) * r * 0.7 + u * 10], [x + Math.cos(a) * r, y + Math.sin(a) * r + u * 12]], ['#ffd86a', '#ff9ac0', '#8fe0ff'][i], 3.4 * (1 - u) + 0.4); } } };
 
 const themeId = (q) => q.id.split('.')[1];
@@ -89,6 +104,7 @@ function emblem(c, id, ws, k, t, y) {
 
 // ---------------------------------------------------------------- the letter: the shop with the doll
 function letterRoom(c) {
+  if (P.scene(c, 'style_letter', 0, 0, 560, 376)) { K.box(c, -6, 370, 572, 200, 0, '#fff1ea', '#c58a92', 2.4); return; }
   wallpaper(c); wood(c, 330, 50); K.box(c, -4, 319, 568, 12, 0, '#fff6f0', '#c08a70', 2); K.box(c, 384, 84, 160, 236, 70, '#f2c75c', INK, 2.6); K.box(c, 391, 91, 146, 226, 64, '#d6ecf4', INK, 2); K.inside(c, () => c.rect(394, 96, 140, 220), () => { for (const [a, w] of [[400, 20], [436, 8], [480, 18]]) K.poly(c, [[a, 320], [a + w, 320], [a + w + 76, 90], [a + 76, 90]], 'rgba(255,255,255,.42)', null); });
   K.oval(c, 464, 364, 76, 13, '#b86a88'); K.oval(c, 464, 358, 76, 13, '#f29ab8'); K.box(c, -6, 370, 572, 200, 0, '#fff1ea', '#c58a92', 2.4);
 }
@@ -109,6 +125,7 @@ const REST = [0.3, -0.16], UP = (k, wave) => [[REST[0] + k * 2.05 + wave, REST[1
 const ROOM = {}, roomOf = (show) => ROOM[show] || (ROOM[show] = K.layer(560, 560, show ? dressing : letterRoom));
 const kept = (w, h) => { let was = null, fn = null; const l = K.layer(w, h, (c) => fn(c)); return (c, key, x, y, paint) => { fn = (d) => K.at(d, -x, -y, {}, () => paint(d)); if (key !== was) { was = key; l.redraw(); } l.draw(c, onDot(c, x), onDot(c, y)); }; };
 export function painter2(g) {
+  R.want();
   const fx = new K.Fx(), show = g.show, bodies = [customer(), customer(), customer()], texts = kept(560, 370), low = kept(560, 192), A = { q: null, t: 0, whoT: 0, worn: ['', '', ''], trip: null, tripT: 0, notes: null, notesT: 0, moved: null, burst: 0, reveal: null, album: null, flash: 0 };
   const N = show ? 3 : 1, foot = (i) => AT2.feet(show, i);
   /** Middle of a piece on model i. */
@@ -121,7 +138,7 @@ export function painter2(g) {
   /** The lower part: the pieces with the number of the model who wears them, the ten colours. */
   function shelf(c) {
     const w = g.ws[g.m];
-    g.items.forEach((it, i) => { const b = AT2.tab(i), on = it === g.sel, x = b.x + b.w / 2, j = g.ws.findIndex((v) => v[it]), lost = g.q.gone.includes(it); tab(c, b.x, b.y, b.w, b.h - 3, on, lost ? '#9aa0a8' : '#e26a9c'); K.at(c, 0, 0, { a: lost ? 0.3 : 1 }, () => alone(c, it, j >= 0 ? HEX[g.ws[j][it]] : on ? '#fff3cf' : '#d8c3a5', x, b.y + 21, it === 'bag' || it === 'glasses' ? 30 : /shoes|sandals/.test(it) ? 31 : 36)); if (lost) K.cross(c, b.x + b.w - 8, b.y + 8, 8); else if (j >= 0) { if (show) K.badge(c, j + 1, b.x + b.w - 8, b.y + 8, 8.6, j === g.m ? K.C.orange : '#6a7ab8'); else K.tick(c, b.x + b.w - 7, b.y + 7, 8); } });
+    g.items.forEach((it, i) => { const b = AT2.tab(i), on = it === g.sel, x = b.x + b.w / 2, j = g.ws.findIndex((v) => v[it]), lost = g.q.gone.includes(it); tab(c, b.x, b.y, b.w, b.h - 3, on, lost ? '#9aa0a8' : '#e26a9c'); K.at(c, 0, 0, { a: lost ? 0.3 : 1 }, () => alone(c, it, j >= 0 ? HEX[g.ws[j][it]] : on ? '#fff3cf' : '#ecd3ab', x, b.y + 21, it === 'bag' || it === 'glasses' ? 30 : /shoes|sandals/.test(it) ? 31 : 36)); if (lost) K.cross(c, b.x + b.w - 8, b.y + 8, 8); else if (j >= 0) { if (show) K.badge(c, j + 1, b.x + b.w - 8, b.y + 8, 8.6, j === g.m ? K.C.orange : '#6a7ab8'); else K.tick(c, b.x + b.w - 7, b.y + 7, 8); } });
     K.label(c, show ? `${g.sel} · number ${g.m + 1}` : g.sel, 172, 474.5, 17, '#8a2f5e');
     COLOURS.forEach((col, k) => { const b = AT2.card(k), x = b.x + b.w / 2; choice(c, b.x, b.y, b.w, b.h - 3, w[g.sel] === col); alone(c, g.sel, HEX[col], x, b.y + 25, 38); K.label(c, col, x, b.y + 54, 15, K.TEXT, { max: b.w - 3 }); });
   }
@@ -139,7 +156,7 @@ export function painter2(g) {
   function room(c, t) {
     roomOf(show).draw(c); const a = K.clamp(A.whoT / 0.55), wink = t % 3.9 < 0.13, ev = g.phase === 'turn' ? g.ev : null, marks = g.helper ? g.q.reqs : [];
     if (show) {
-      const [bx] = foot(g.m); K.poly(c, [[bx - 26, 158], [bx + 26, 158], [bx + 70, 322], [bx - 70, 322]], 'rgba(255,238,150,.55)', null); K.oval(c, bx, 321, 70, 12, null, K.C.orange, 3.4);
+      const [bx] = foot(g.m); cone(c, bx, 158, 24, bx, 322, 62, '255,240,170', 0.62); K.oval(c, bx, 321, 70, 12, null, K.C.orange, 3.4);
       for (let i = 0; i < 3; i++) { const [x, y, s] = foot(i), sad = g.notes && A.notesT < 1.6 && !noteOf(i).ok, hit = ev && ev.at === i && ev.t > 0.8, dx = (i - 1) * 260 * (1 - a) * (1 - a) || 0, hop = i === g.m && !sad ? Math.abs(Math.sin(t * 2.6)) * 1.6 : 0; K.shadow(c, x + dx, y + 1, 24, 4, 0.24); bodies[i](c, g.models[i], g.ws[i], x + dx + (sad ? K.shake(A.notesT / 0.5, 4) : 0), y - hop, s, { t: t + i * 1.3, mood: hit ? 'oh' : sad ? 'think' : 'happy', wink: (t + i * 1.3) % 3.9 < 0.13, nod: sad ? 0.09 : Math.sin(t * 1.8 + i) * 0.024 }); }
       if (ev) thief(c, t, ev);
       texts(c, `${g.q.id}|${g.at}|${g.n}|${g.extra}|${g.m}|${g.q.news || ''}|${g.helper}`, 0, 0, (d) => { sayCard(d, 8, 4, 544, 64, g.q.text, { look: 'tailor', right: 66, max: 20, min: 15, marks: marks.filter((r) => r.at < 0).map((r) => r.mark), style: 'line' }); for (let i = 0; i < 3; i++) numberCard(d, i, g.q.wishes[i], i === g.m, marks.filter((r) => r.at === i).map((r) => r.mark), g.q.newsAt === i); });
@@ -159,7 +176,7 @@ export function painter2(g) {
   /** The seagull comes, takes a piece (or brings the P.S.) and flies away. */
   function thief(c, t, ev) {
     const aim = show ? (ev.from >= 0 ? spot(ev.from, ev.gone) : [AT2.tab(g.items.indexOf(ev.gone)).x + 22, AT2.tab(g.items.indexOf(ev.gone)).y + 20]) : [290, 246], q = ev.t < 1.2 ? K.ease(ev.t / 1.2) : 1, z = K.clamp((ev.t - 1.3) / 1.2), away = show ? -aim[0] - 180 : 420, x = ev.t < 1.2 ? 640 + (aim[0] + 60 - 640) * q : aim[0] + 60 + z * away, y = ev.t < 1.2 ? 60 + (aim[1] - 60) * q - Math.sin(Math.PI * q) * 30 : aim[1] - z * z * 260 + Math.sin(z * 9) * 8;
-    const hold = show ? (ev.came ? (d) => alone(d, ev.gone, ev.col ? HEX[ev.col] : '#d8c3a5', 0, 26, 46) : null) : ev.came ? null : (d) => { K.box(d, -26, -2, 44, 30, 3, '#fff3b8', INK, 2.2); for (const y1 of [8, 16]) K.line(d, [[-20, y1], [10, y1]], '#b08a5a', 2); };
+    const hold = show ? (ev.came ? (d) => alone(d, ev.gone, ev.col ? HEX[ev.col] : '#ecd3ab', 0, 26, 46) : null) : ev.came ? null : (d) => { K.box(d, -26, -2, 44, 30, 3, '#fff3b8', INK, 2.2); for (const y1 of [8, 16]) K.line(d, [[-20, y1], [10, y1]], '#b08a5a', 2); };
     bird(c, x, y, 1.25, t, { hold, flip: !show && ev.came });
     if (ev.came && !A.flash) { A.flash = 1; fx.puff(aim[0], aim[1], 8, '#ffffff', 40); } if (!ev.came) A.flash = 0;
   }
@@ -170,7 +187,7 @@ export function painter2(g) {
   // ---- the catwalk
   function walk(c, t) {
     const o = g.trip, u = A.tripT, big = g.step.kind === 'guest' && g.n === g.rounds, after = !o.ok && u > 4.4, ws = after ? o.mended : o.ws; hall(big).draw(c); if (big && o.ok && u > 2.4) { fireworks(c, t); emblem(c, themeId(g.q), ws, K.ease(K.clamp((u - 2.4) / 0.9)), t, 412); } lamps(c, t);
-    const come = (i) => K.clamp((u - 0.15 - i * 0.55) / 0.9), place = [102, 280, 458]; for (let i = 0; i < 3; i++) beam(c, place[i], 498, come(i) >= 1 ? 1 : 0, !o.ok && o.at === i ? 'rgba(255,170,150,.26)' : undefined);
+    const come = (i) => K.clamp((u - 0.15 - i * 0.55) / 0.9), place = [102, 280, 458]; for (let i = 0; i < 3; i++) beam(c, place[i], 498, come(i) >= 1 ? 1 : 0, !o.ok && o.at === i ? '255,170,150' : undefined);
     if (after && !A.burst) { A.burst = 2; for (const x of place) for (const y of [330, 430]) fx.puff(x, y, 6, '#ffffff', 50); } if (o.ok && u > 2.3 && !A.burst) { A.burst = 1; fx.confetti(191, 400, 14, 0.8); fx.confetti(369, 400, 14, 0.8); fx.love(280, 230, 4); }
     for (let i = 2; i >= 0; i--) { const k = come(i); if (k <= 0) continue; const e = K.ease(k), x = 280 + (place[i] - 280) * e, y = 384 + 114 * e, s = 0.44 + 0.3 * e, wrong = !o.ok && !after && (o.at === i || o.at < 0) && u > 2.2, glad = (o.ok || after) && u > 2.3, cheer = glad ? K.ease(K.clamp((u - 2.3) / 0.25)) : 0, wave = Math.sin(t * 9 + i) * 0.14 * cheer, hop = glad && o.ok ? Math.abs(Math.sin((u - 2.3) * 6 + i * 0.6)) * 10 : 0;
       K.shadow(c, x, y + 1, 44 * s, 8 * s, 0.3); bodies[i](c, g.models[i], ws[i], x, y - hop, s, { t: t + i, walk: k < 1 ? 1 : 0, mood: glad ? 'glad' : wrong ? 'think' : 'calm', lift: glad ? (ws[i].bag ? [UP(cheer, wave)[0], REST] : UP(cheer, wave)) : wrong && o.at === i ? TILT : null, nod: wrong ? 0.1 : 0 }); }
@@ -213,6 +230,7 @@ export function painter2(g) {
 }
 /** The street of the shops in the evening, for the end of level 5. */
 function nightish(c) {
+  if (P.scene(c, 'style_evening')) return;
   const s = c.createLinearGradient(0, 0, 0, 340); s.addColorStop(0, '#5a6ab8'); s.addColorStop(0.7, '#f0a07a'); s.addColorStop(1, '#ffd9a0'); c.fillStyle = s; c.fillRect(0, 0, 560, 560); K.clouds(c, 3, { y: 80, n: 4, col: '#ffd9c8', low: '#e8a8a8' }); c.fillStyle = '#5a88b0'; c.fillRect(0, 330, 560, 40); K.item(c, 'boat', 300, 326, 60);
   for (const [x, wall, aw, it, col] of [[-20, '#ffe3ec', '#e26a9c', 'dress', 'purple'], [420, '#fff0d8', '#3f8ad0', 'coat', 'red']]) { K.box(c, x, 246, 160, 160, 2, wall); K.box(c, x + 34, 296, 92, 84, 4, '#ffe9a8'); alone(c, it, HEX[col], x + 62, 338, 72); alone(c, 'hat', HEX.yellow, x + 102, 350, 34); K.awning(c, x + 22, 278, 116, 28, { a: aw, n: 7 }); }
   c.fillStyle = '#e8c79a'; c.fillRect(0, 392, 560, 170); for (let j = 0; j < 6; j++) { const y = 392 + j * 22 + j * j * 2; K.line(c, [[0, y], [560, y]], '#cfa873', 2); for (let i = 0; i < 10; i++) K.line(c, [[i * 64 + (j % 2) * 32, y], [i * 64 + (j % 2) * 32, y + 22 + j * 4]], '#cfa873', 1.6); }
@@ -221,6 +239,6 @@ function nightish(c) {
 // ---------------------------------------------------------------- the idea cards
 const small = (c, look, w, x, y, s, o = {}) => K.at(c, x, y, { s }, () => { figure(c, look, hexOf(w), o); top(c, look, hexOf(w), o.mood || 'happy', false); });
 export const IDEAS2 = [
-  (c, t) => { nightSky(c, 168); c.fillStyle = '#a8683c'; c.fillRect(0, 134, 420, 34); K.line(c, [[0, 134], [420, 134]], INK, 2.4); const own = Math.floor(t / 1.6) % 2; [70, 178, 286].forEach((x, i) => { K.poly(c, [[x - 8, 0], [x + 8, 0], [x + 40, 156], [x - 40, 156]], 'rgba(255,246,190,.26)', null); small(c, SHOPPERS[[1, 6, 3][i]], [{ ...(own ? {} : { hat: 'yellow' }), scarf: 'blue' }, { ...(own ? { hat: 'yellow' } : {}), trousers: 'blue' }, { dress: 'blue' }][i], x, 158, 0.41, { mood: i === own ? 'glad' : 'happy' }); K.badge(c, i + 1, x - 34, 24, 13, '#6a7ab8'); }); alone(c, 'hat', HEX.yellow, 366, 60, 62); K.badge(c, '1x', 398, 94, 17, K.C.red); bird(c, 372, 134, 0.5, t); },
+  (c, t) => { nightSky(c, 168); c.fillStyle = '#a8683c'; c.fillRect(0, 134, 420, 34); K.line(c, [[0, 134], [420, 134]], INK, 2.4); const own = Math.floor(t / 1.6) % 2; [70, 178, 286].forEach((x, i) => { cone(c, x, 0, 8, x, 156, 38, '255,246,190', 0.4); small(c, SHOPPERS[[1, 6, 3][i]], [{ ...(own ? {} : { hat: 'yellow' }), scarf: 'blue' }, { ...(own ? { hat: 'yellow' } : {}), trousers: 'blue' }, { dress: 'blue' }][i], x, 158, 0.41, { mood: i === own ? 'glad' : 'happy' }); K.badge(c, i + 1, x - 34, 24, 13, '#6a7ab8'); }); alone(c, 'hat', HEX.yellow, 366, 60, 62); K.badge(c, '1x', 398, 94, 17, K.C.red); bird(c, 372, 134, 0.5, t); },
   (c, t) => { c.fillStyle = '#ffe3ec'; c.fillRect(0, 0, 420, 168); c.fillStyle = '#e2b283'; c.fillRect(0, 138, 420, 30); K.at(c, 78, 80, { r: -0.06 }, () => { K.box(c, -56, -60, 112, 120, 5, '#fffdf4', '#b08a5a', 2.4); K.label(c, 'Dear Mia,', -46, -44, 16, '#a03a6a', { align: 'left' }); for (let i = 0; i < 4; i++) K.line(c, [[-46, -22 + i * 16], [i === 3 ? 4 : 46, -22 + i * 16]], '#a9bccb', 4); K.label(c, '?', 34, 38, 34, '#c0548a'); }); K.arrow(c, 160, 84, 15); small(c, DOLL, { raincoat: 'yellow', boots: 'red' }, 218, 160, 0.44); K.arrow(c, 278, 84, 15); const i = Math.floor(t / 1.1) % 3; face(c, ['leo', 'owl', 'ruby'][i], 350, 78, 46, 'glad', t); K.label(c, '?', 398, 30, 34, K.C.orange, { halo: '#ffffff' }); },
 ];

@@ -2,6 +2,8 @@
 // the days in the magic mirror (level 4), the make-up room, the page, the stage with the play (level 5) and the cards of both ideas. Head units as in
 // ui/deep/salon_art.js: a head of radius 20, the middle of the face at (0, 0). Nothing here runs when the file is loaded: the two files need each other.
 import * as K from '../art/kit.js';
+import * as P from '../art/pics.js';
+import * as R3 from './salon_art3.js';
 import { pic, slot, onDot } from '../art/shops.js';
 import { richText, levelEnd, levelMask, hearAt } from '../levels.js';
 import * as S from '../../core/deep/salon.js';
@@ -35,7 +37,7 @@ const flowerOn = (c) => { for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; K
 /** What stands on, over or in the hair. s: the shades of the hair. */
 export function propOn(c, h, s) {
   if (h.paint === 'cat') for (const k of [-1, 1]) for (const [y, d] of [[6.4, -2], [9, 0.4], [11.4, 2.6]]) K.line(c, [[k * 9, y], [k * 25, y + d]], '#5a3a20', 1.3);
-  const v = h.prop; if (!v) return;
+  const v = h.prop; if (!v || R3.prop(c, v, s)) return;
   if (v === 'crown') K.at(c, 0, -19.6, {}, () => goldCrown(c));
   else if (v === 'ears') for (const k of [-1, 1]) { K.shape(c, () => { c.moveTo(k * 4.4, -20); c.quadraticCurveTo(k * 8, -31, k * 15.6, -37); c.quadraticCurveTo(k * 20.4, -26, k * 18.4, -13); }, s.m); K.shape(c, () => { c.moveTo(k * 8.6, -20.6); c.quadraticCurveTo(k * 11, -28, k * 14.6, -31.4); c.quadraticCurveTo(k * 17, -24, k * 16, -17); }, '#ffb0c4', null); }
   else if (v === 'patch') { K.line(c, [[-19.4, -8.6], [3, -4.4]], '#2a2630', 2.2); K.line(c, [[12, -2.4], [20, 1.4]], '#2a2630', 2.2); K.shape(c, () => { c.moveTo(1.4, -4.8); c.quadraticCurveTo(8, -6.6, 14, -2.8); c.quadraticCurveTo(14, 7.4, 7.4, 8); c.quadraticCurveTo(1, 6.6, 1.4, -4.8); }, '#33303c', INK, 1.8); K.bend(c, [4, -2.6], [8, -4], [11.6, -1.6], '#6a6478', 1.4); }
@@ -90,6 +92,7 @@ export const wordLate = (k, v) => (k === 'paint' ? `paint a ${v}'s face` : k ===
 
 // ---------------------------------------------------------------- the make-up room of the theatre
 export function theatreRoom(c) {
+  if (P.scene(c, 'salon_theatre')) { c.fillStyle = '#b8483c'; c.fillRect(0, 430, 560, 130); K.line(c, [[0, 430], [560, 430]], INK, 2.6); K.line(c, [[0, 434], [560, 434]], '#e07a62', 3); for (let i = 0; i < 12; i++) K.bend(c, [i * 50 + 10, 440], [i * 50 + 16, 500], [i * 50 + 8, 560], 'rgba(90,20,24,.22)', 5); return; }
   const g = c.createLinearGradient(0, 80, 0, 460); g.addColorStop(0, '#ffe2bf'); g.addColorStop(1, '#ffd0b0'); c.fillStyle = g; c.fillRect(0, 0, 560, 560); for (let i = 0; i < 15; i++) { c.fillStyle = i % 2 ? 'rgba(255,248,230,.6)' : 'rgba(236,160,120,.16)'; c.fillRect(i * 40, 0, 40, 420); }
   for (let y = 0; y < 6; y++) { c.fillStyle = y % 2 ? '#c98a52' : '#bd7c46'; c.fillRect(0, 418 + y * 26, 560, 26); } K.box(c, -4, 408, 568, 11, 0, '#8a4a2c', INK, 2);
   // clothes for the play, seen between the mirror and Ruby
@@ -101,7 +104,7 @@ export function theatreRoom(c) {
   const lamp = (x, y) => { K.oval(c, x, y, 11, 11, 'rgba(255,246,190,.55)', null); K.oval(c, x, y, 5.8, 5.8, '#fffbdc', INK, 1.8); K.oval(c, x - 1.2, y - 1.4, 2.3, 2.3, '#ffffff', null); }; for (let i = 0; i < 6; i++) lamp(36 + i * 45.2, 122.5); for (let i = 0; i < 5; i++) for (const x of [18, 280]) lamp(x, 160 + i * 50);
   c.fillStyle = '#b8483c'; c.fillRect(0, 430, 560, 130); K.line(c, [[0, 430], [560, 430]], INK, 2.6); K.line(c, [[0, 434], [560, 434]], '#e07a62', 3); for (let i = 0; i < 12; i++) K.bend(c, [i * 50 + 10, 440], [i * 50 + 16, 500], [i * 50 + 8, 560], 'rgba(90,20,24,.22)', 5);
 }
-export function theatreTable(c) { K.box(c, -4, 390, 298, 60, 8, '#c98a52', INK, 2.6); K.line(c, [[6, 396], [284, 396]], '#ecb984', 3); K.box(c, 62, 386, 174, 46, 9, '#ffe6b0', INK, 2.4); K.line(c, [[70, 393], [228, 393]], '#ffffff', 3); for (const [x, col] of [[16, '#e8443a'], [32, '#3f8ae0'], [48, '#f8c63a']]) { K.box(c, x - 7, 408, 14, 16, 3, '#fff6e4', INK, 2); K.oval(c, x, 408, 7, 3, col, INK, 1.6); } K.limb(c, [[252, 424], [262, 394]], 4, '#c98a4a', INK, 1.8); K.limb(c, [[270, 426], [266, 398]], 4, '#5a86c0', INK, 1.8); K.box(c, 250, 410, 24, 18, 4, '#7a4a9e'); }
+export function theatreTable(c) { if (R3.table(c, '2')) return; K.box(c, -4, 390, 298, 60, 8, '#c98a52', INK, 2.6); K.line(c, [[6, 396], [284, 396]], '#ecb984', 3); K.box(c, 62, 386, 174, 46, 9, '#ffe6b0', INK, 2.4); K.line(c, [[70, 393], [228, 393]], '#ffffff', 3); for (const [x, col] of [[16, '#e8443a'], [32, '#3f8ae0'], [48, '#f8c63a']]) { K.box(c, x - 7, 408, 14, 16, 3, '#fff6e4', INK, 2); K.oval(c, x, 408, 7, 3, col, INK, 1.6); } K.limb(c, [[252, 424], [262, 394]], 4, '#c98a4a', INK, 1.8); K.limb(c, [[270, 426], [266, 398]], 4, '#5a86c0', INK, 1.8); K.box(c, 250, 410, 24, 18, 4, '#7a4a9e'); }
 
 // ---------------------------------------------------------------- the magic mirror: her day. A box 236 × 252, the head in front of (118, 91).
 const sky = (c, a, b) => { const g = c.createLinearGradient(0, 0, 0, 252); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(0, 0, 236, 252); }, houses = (c, snow) => { for (const [x, y, w, col, r] of [[-14, 84, 62, '#ffe0b0', '#d8563e'], [178, 74, 70, '#cfe4f4', '#5a78b8']]) { K.box(c, x, y, w, 190, 0, col, INK, 2.2); K.poly(c, [[x - 6, y], [x + w / 2, y - 34], [x + w + 6, y]], snow ? '#ffffff' : r, INK, 2.2); for (let k = 0; k < 3; k++) for (const q of [0.2, 0.6]) K.box(c, x + w * q, y + 14 + k * 38, w * 0.22, 20, 2, '#fff6c8', INK, 1.8); } };
@@ -125,6 +128,19 @@ const DAYS = {
   sun: (c) => { sky(c, '#ffb84a', '#ffe8a8'); K.sun(c, 190, 52, 24); K.box(c, -4, 170, 244, 90, 0, '#3aa6d8', INK, 2); K.shape(c, () => { c.moveTo(-6, 206); c.quadraticCurveTo(118, 176, 242, 206); c.lineTo(242, 258); c.lineTo(-6, 258); }, '#f6dca0', INK, 2.2); K.palm(c, 34, 222, 150); K.item(c, 'umbrella', 206, 196, 56); },
   night: (c) => { sky(c, '#141a3c', '#2c3866'); K.stars(c, 236, 110, 26, 0); K.moon(c, 200, 34, 13); K.hills(c, 236, 170, 10, '#1f3a3a', { deep: 90 }); K.tree(c, 30, 216, 120, { sway: 0 }); K.bush(c, 208, 224, 70, { col: '#244a40' }); c.fillStyle = 'rgba(16,20,54,.5)'; c.fillRect(0, 0, 236, 252); },
 };
+// Some of them are seen in the pictures of the places of Style Studio.
+const DAY = { kitchen: 'kitchen', home: 'home', baby: 'home', paint: 'home', pool: 'pool', match: 'match', race: 'race', twins: 'class', passport: 'air' };
+const FAR = { snow: ['snow', -230], street: ['market', -110], sun: ['beach', -60], night: ['night', -231], party: ['party', -230], play: ['concert', -160], storm: ['town', -20], road: ['lawn', -160] };
+for (const [id, [name, x]] of Object.entries(FAR)) { const flat = DAYS[id]; DAYS[id] = (c) => { if (P.scene(c, 'place_' + name, x * 0.72, -20, 560 * 0.72, 444 * 0.72)) more(c, id); else flat(c); }; }
+for (const [id, name] of Object.entries(DAY)) { const flat = DAYS[id]; DAYS[id] = (c) => { if (P.scene(c, 'salon_day_' + name, 0, 0, 236, 252)) more(c, id); else flat(c); }; }
+function more(c, id) {
+  if (id === 'baby') K.stampPerson(c, 'tom', 206, 226, 88, { arm: 'up', mood: 'glad', flip: true }); else if (id === 'passport') { K.stampPerson(c, 'captain', 204, 236, 112, { mood: 'happy' }); K.at(c, 32, 172, { r: -0.08 }, () => { K.box(c, -21, -17, 42, 34, 4, '#2f5a9a', INK, 2); K.oval(c, 0, -5, 6, 6, null, '#ffe08a', 1.8); K.label(c, 'PASS', 0, 9, 11, '#ffe08a'); }); }
+  else if (id === 'twins') for (const x of [38, 196]) K.label(c, '?', x, 56, 34, '#ffe36e');
+  else if (id === 'paint') { P.pic(c, 'sa_easel', 34, 240, 1.15); K.stampPerson(c, 'grandpa', 204, 236, 112, { arm: 'hold', mood: 'happy', flip: true, item: 'key', itemSize: 1 }); }
+  if (id === 'snow') K.item(c, 'snowman', 206, 200, 60); else if (id === 'party') { K.item(c, 'cake', 196, 178, 48); for (const [x, y, col] of [[24, 90, '#e8503a'], [50, 126, '#3f9ad0'], [218, 108, '#8a5cc0']]) K.item(c, 'toyballoon', x, y, 58, { col }); }
+  else if (id === 'sun') { K.palm(c, 34, 226, 150); if (!P.pic(c, 'sa_parasol', 204, 216, 0.72)) K.item(c, 'umbrella', 206, 196, 56); } else if (id === 'storm') { c.fillStyle = 'rgba(30,40,70,.34)'; c.fillRect(0, 0, 236, 252); for (const [w, a] of [[16, 0.12], [10, 0.2], [5, 0.3]]) K.line(c, [[204, 38], [191, 82], [204, 78], [187, 120]], `rgba(255,240,150,${a})`, w); K.poly(c, [[196, 40], [184, 84], [196, 82], [186, 120], [212, 74], [200, 76], [210, 40]], '#fff2a0', '#f2b83a', 1.4); }
+  else if (id === 'road') { K.poly(c, [[93, 138], [143, 138], [258, 256], [-22, 256]], '#e6dcc4', null); K.poly(c, [[98, 138], [138, 138], [244, 256], [-8, 256]], '#8f95a6', null); K.poly(c, [[108, 138], [128, 138], [190, 256], [46, 256]], 'rgba(255,255,255,.1)', null); for (const [y, w] of [[150, 4], [172, 7], [204, 10]]) K.poly(c, [[118 - w / 2, y], [118 + w / 2, y], [118 + w, y + w * 2], [118 - w, y + w * 2]], '#ffffff', null); K.tree(c, 28, 160, 70); K.tree(c, 212, 166, 82); }
+}
 /** Behind her in the mirror. */
 export function mirrorScene(c, task, who, k, t) {
   const f = DAYS[task.scene] || DAYS.street, id = task.scene; K.at(c, 0, 0, { a: k }, () => { pic(`day|${id}`, 236, 252, f).draw(c, onDot(c, 31), onDot(c, 135));
@@ -143,7 +159,7 @@ export function mirrorOver(c, task, h, ok, k, t, x, y, z) {
   if (id === 'sun' && !ok) for (let i = 0; i < 3; i++) K.item(c, 'drop', x + [-44, 46, 40][i], y - 20 + ((t * 40 + i * 30) % 70), 15);
   if (id === 'snow' && h.wet) for (const q of [-19, -11, 11, 19]) K.poly(c, [[x + (q - 2.4) * z, y + 14 * z], [x + (q + 2.4) * z, y + 14 * z], [x + q * z, y + (26 + Math.abs(q) * 0.3) * z]], '#d4f2ff', '#5aa8d8', 1.8);
   // the hair falls over her eyes
-  if (!ok && !S.clear(h) && ['pool', 'storm', 'kitchen', 'race', 'road'].includes(id)) { const w = Math.sin(t * 5) * 2; for (const [a, b, d] of [[-9, -2, 5], [-2, 4, 6], [5, 9, 4], [-14, -10, 4]]) { K.shape(c, () => { c.moveTo(x + a * z, y - 17 * z); c.quadraticCurveTo(x + (b - 4) * z + w, y - 6 * z, x + b * z + w, y + d * z); c.quadraticCurveTo(x + (b + 2) * z + w, y - 6 * z, x + (a + 6) * z, y - 17 * z); }, s, INK, 2); } }
+  if (!ok && !S.clear(h) && ['pool', 'storm', 'kitchen', 'race', 'road'].includes(id)) { const w = Math.sin(t * 5) * 2; if (!R3.fringe(c, s, x + w * 0.4, y, z)) for (const [a, b, d] of [[-9, -2, 5], [-2, 4, 6], [5, 9, 4], [-14, -10, 4]]) { K.shape(c, () => { c.moveTo(x + a * z, y - 17 * z); c.quadraticCurveTo(x + (b - 4) * z + w, y - 6 * z, x + b * z + w, y + d * z); c.quadraticCurveTo(x + (b + 2) * z + w, y - 6 * z, x + (a + 6) * z, y - 17 * z); }, s, INK, 2); } }
 }
 
 // ---------------------------------------------------------------- level 5: the four actors at the right, the card at the top
@@ -203,12 +219,13 @@ export function doorCard(c, g, t) {
 // ---------------------------------------------------------------- the stage
 const SLOT = [96, 219, 342, 465], stage = {};
 function theatre(c) {
+  if (P.scene(c, 'salon_stage')) return;
   // behind the actors: a castle by the sea at night
   const g = c.createLinearGradient(0, 100, 0, 380); g.addColorStop(0, '#24306a'); g.addColorStop(1, '#8a78c0'); c.fillStyle = g; c.fillRect(0, 0, 560, 560); c.save(); c.translate(40, 112); K.stars(c, 480, 110, 34, 0); c.restore(); K.moon(c, 440, 160, 24); K.box(c, 0, 292, 560, 90, 0, '#3a5aa8', null); for (let i = 0; i < 14; i++) K.bend(c, [i * 42, 306 + (i % 3) * 12], [i * 42 + 10, 300 + (i % 3) * 12], [i * 42 + 20, 306 + (i % 3) * 12], '#8ab0e8', 2.2);
   for (const [x, y, w] of [[92, 150, 62], [168, 190, 96], [262, 136, 58]]) { K.box(c, x, y, w, 220, 0, '#5a4f86', INK, 2.6); for (let i = 0; i < Math.floor(w / 18); i++) K.box(c, x + i * 18 + 1, y - 11, 10, 13, 0, '#5a4f86', INK, 2.2); for (let k = 0; k < 2; k++) K.box(c, x + w / 2 - 6, y + 24 + k * 40, 12, 20, 6, '#ffd86a', INK, 2); } K.poly(c, [[84, 140], [123, 96], [162, 140]], '#c8485a'); K.poly(c, [[254, 126], [291, 84], [328, 126]], '#c8485a');
 }
-function wallFront(c) { const top = 360; for (let i = 0; i < 9; i++) K.box(c, 14 + i * 62, top - 15, 36, 20, 2, '#b9a7c8', INK, 2.4); K.box(c, -6, top, 572, 62, 0, '#b9a7c8', INK, 2.6); for (let y = 0; y < 2; y++) for (let x = 0; x < 12; x++) K.box(c, x * 50 - (y % 2) * 25, top + 4 + y * 19, 46, 16, 3, (x + y) % 3 ? '#c8b8d6' : '#ab98bc', null); K.box(c, -6, 400, 572, 26, 0, '#a8683c', INK, 2.6); K.line(c, [[0, 405], [560, 405]], '#d89a62', 3); for (let i = 0; i < 9; i++) { K.oval(c, 34 + i * 62, 418, 15, 12, 'rgba(255,240,170,.5)', null); K.oval(c, 34 + i * 62, 421, 9, 7, '#fff6c0', INK, 2); } c.fillStyle = '#3a1c26'; c.fillRect(0, 426, 560, 140); for (let i = 0; i < 9; i++) { const x = 30 + i * 62, h = 474 + (i % 3) * 8; K.oval(c, x, h, 21, 22, '#1f0e18', null); K.shape(c, () => { c.moveTo(x - 32, 566); c.quadraticCurveTo(x - 30, h + 16, x, h + 16); c.quadraticCurveTo(x + 30, h + 16, x + 32, 566); }, '#1f0e18', null); if (i % 3 === 1) K.puffs(c, [[x - 12, h - 14, 9], [x, h - 20, 10], [x + 12, h - 14, 9]], '#1f0e18', null); } }
-function drape(c, w, side) { const n = 6; for (let i = 0; i < n; i++) { const x = (side < 0 ? 0 : 560 - w) + i * w / n; K.shape(c, () => { c.moveTo(x, 60); c.lineTo(x + w / n, 60); c.lineTo(x + w / n, 406); c.quadraticCurveTo(x + w / n / 2, 416, x, 406); }, i % 2 ? '#d8443c' : '#b8302e', '#7a1a22', 1.8); } K.box(c, side < 0 ? 0 : 560 - w, 384, w, 10, 0, '#f8c63a', INK, 1.6); }
+function wallFront(c) { const top = 360, drawn = R3.ready(); if (!drawn) { for (let i = 0; i < 9; i++) K.box(c, 14 + i * 62, top - 15, 36, 20, 2, '#b9a7c8', INK, 2.4); K.box(c, -6, top, 572, 62, 0, '#b9a7c8', INK, 2.6); for (let y = 0; y < 2; y++) for (let x = 0; x < 12; x++) K.box(c, x * 50 - (y % 2) * 25, top + 4 + y * 19, 46, 16, 3, (x + y) % 3 ? '#c8b8d6' : '#ab98bc', null); K.box(c, -6, 400, 572, 26, 0, '#a8683c', INK, 2.6); K.line(c, [[0, 405], [560, 405]], '#d89a62', 3); for (let i = 0; i < 9; i++) { K.oval(c, 34 + i * 62, 418, 15, 12, 'rgba(255,240,170,.5)', null); K.oval(c, 34 + i * 62, 421, 9, 7, '#fff6c0', INK, 2); } } c.fillStyle = '#3a1c26'; c.fillRect(0, 426, 560, 140); if (drawn) R3.wall(c); if (P.pic(c, 'sa_audience', 0, 562)) { const g = c.createLinearGradient(0, 428, 0, 560); g.addColorStop(0, 'rgba(46,14,34,.22)'); g.addColorStop(1, 'rgba(46,14,34,.62)'); c.fillStyle = g; c.fillRect(0, 428, 560, 140); return; } for (let i = 0; i < 9; i++) { const x = 30 + i * 62, h = 474 + (i % 3) * 8; K.oval(c, x, h, 21, 22, '#1f0e18', null); K.shape(c, () => { c.moveTo(x - 32, 566); c.quadraticCurveTo(x - 30, h + 16, x, h + 16); c.quadraticCurveTo(x + 30, h + 16, x + 32, 566); }, '#1f0e18', null); if (i % 3 === 1) K.puffs(c, [[x - 12, h - 14, 9], [x, h - 20, 10], [x + 12, h - 14, 9]], '#1f0e18', null); } }
+function drape(c, w, side) { if (R3.drape(c, w, side)) return; const n = 6; for (let i = 0; i < n; i++) { const x = (side < 0 ? 0 : 560 - w) + i * w / n; K.shape(c, () => { c.moveTo(x, 60); c.lineTo(x + w / n, 60); c.lineTo(x + w / n, 406); c.quadraticCurveTo(x + w / n / 2, 416, x, 406); }, i % 2 ? '#d8443c' : '#b8302e', '#7a1a22', 1.8); } K.box(c, side < 0 ? 0 : 560 - w, 384, w, 10, 0, '#f8c63a', INK, 1.6); }
 /** Level 5: the play, the last line, the bow and the end. */
 export function stagePlay(c, g, t, dt, A, fx, R) {
   const s = stage; s.back = s.back || K.layer(560, 560, theatre); s.front = s.front || K.layer(560, 240, (d) => { d.translate(0, -320); wallFront(d); }); s.card = s.card || slot(560, 112);
@@ -217,14 +234,14 @@ export function stagePlay(c, g, t, dt, A, fx, R) {
   const cast = g.script.play.map(([r]) => r).filter((r, i, l) => l.indexOf(r) === i).map((r) => g.cast.find((a) => a.role === r));
   cast.forEach((a, i) => {
     const mine = !all && beat && beat.role === a.role, x = SLOT[i], k = mine ? K.ease(K.clamp(p.t / 0.3)) : 0, z = 1.42 + k * 0.3, bow = all ? Math.sin(t * 3 + i * 0.7) * 6 : mine ? -Math.abs(Math.sin(p.t * 6)) * 5 * K.clamp(1.6 - p.t * 0.6) : Math.sin(t * 1.4 + i * 2) * 1.6, y = 272 - k * 14 - (over ? 46 * K.ease(K.clamp(g.endT / 0.5)) : 0) + bow;
-    if (mine) K.poly(c, [[x - 26, 60], [x + 26, 60], [x + 78, 400], [x - 78, 400]], 'rgba(255,248,190,.26)', null);
+    if (mine) { s.spot = s.spot || K.layer(200, 340, (d) => { const g = d.createLinearGradient(0, 0, 0, 340); g.addColorStop(0, 'rgba(255,248,190,.17)'); g.addColorStop(1, 'rgba(255,248,190,.04)'); for (const w of [1.2, 1, 0.8, 0.6]) K.poly(d, [[100 - 26 * w, 0], [100 + 26 * w, 0], [100 + 78 * w, 340], [100 - 78 * w, 340]], g, null); }); s.spot.draw(c, x - 100, 60); }
     const mood = all ? 'glad' : mine ? (kind === 'ask' ? 'oh' : beat.joke ? 'sad' : Math.sin(t * 11) > 0.1 ? 'oh' : 'happy') : p && beat && beat.joke ? 'glad' : 'happy', id = `play|${a.who}|${keyOf(a.h)}|${a.role}|${mood}|${mine ? 1 : 0}`, q = mine ? 1.72 : 1.42;
     pic(id, 150, 230, (d) => bust(d, dressed(LADIES[a.who], a.role), a.h, 75, 76, q, mood)).draw(c, x - 75 * z / q, y - 76 * z / q, z / q);
     if (all && i % 2 === 0) K.item(c, 'flower', x + 40, y + 62, 34);
   });
-  s.front.draw(c, 0, 320); if (all) for (let i = 0; i < 9; i++) { const x = 30 + i * 62, y = 452 + (i % 3) * 8 - Math.abs(Math.sin(t * 8 + i)) * 8; for (const q of [-1, 1]) K.limb(c, [[x + q * 24, y + 44], [x + q * 9, y - 4]], 8, '#3a2030', null); }
+  s.front.draw(c, 0, 320); if (all) for (let i = 0; i < 9; i++) { const x = 25 + i * 63, u = Math.abs(Math.sin(t * 8 + i * 1.3)), y = 444 + (i % 3) * 3 - u * 3, skin = K.darker(K.SKIN[(i * 2) % 5], 0.3); for (const q of [-1, 1]) { const hx = x + q * (5 + u * 8); K.limb(c, [[x + q * 23, y + 48], [x + q * 21, y + 22], [hx + q * 2, y + 8]], 9, ['#4c3a6e', '#6e2f4c', '#2f5a5c', '#6a4a26'][i % 4], '#2a1220', 1.6); K.oval(c, hx, y, 5.6, 8.4, skin, '#2a1220', 1.6, q * 0.22); } }
   const w = 44 + (1 - opening) * 238; s.dl = s.dl || K.layer(282, 420, (d) => drape(d, 282, -1)); if (opening >= 1) { s.dn = s.dn || [K.layer(50, 420, (d) => drape(d, 44, -1)), K.layer(50, 420, (d) => { d.translate(-514, 0); drape(d, 44, 1); })]; s.dn[0].draw(c, 0, 0); s.dn[1].draw(c, 514, 0); } else { c.save(); c.beginPath(); c.rect(0, 0, 560, 426); c.clip(); s.dl.draw(c, w - 282, 0); s.dl.draw(c, 560 - w, 0); c.restore(); }
-  s.top = s.top || K.layer(560, 108, (d) => { K.box(d, -4, -4, 568, 112, 0, '#8e2434', INK, 2.4); for (let i = 0; i < 15; i++) K.star(d, 20 + i * 37.2, i % 2 ? 30 : 74, 6, 'rgba(255,214,120,.32)', null); K.line(d, [[0, 98], [560, 98]], '#f8c63a', 4); }); s.top.draw(c); K.awning(c, 4, 107, 552, 26, { a: '#c8382f', b: '#e2574c', n: 14 });
+  s.top = s.top || K.layer(560, 108, (d) => { K.box(d, -4, -4, 568, 112, 0, '#8e2434', INK, 2.4); for (let i = 0; i < 15; i++) K.star(d, 20 + i * 37.2, i % 2 ? 30 : 74, 6, 'rgba(255,214,120,.32)', null); K.line(d, [[0, 98], [560, 98]], '#f8c63a', 4); }); s.top.draw(c); if (!R3.pelmet(c, 108)) K.awning(c, 4, 107, 552, 26, { a: '#c8382f', b: '#e2574c', n: 14 });
   if (over) {
     const r = g.result, m = levelMask(r); fx.draw(c); levelEnd(c, g.levelRow, { title: m & 1 ? 'What a night!' : 'The end', line: `${g.firsts} of ${g.total} actors were right the first time.${g.lineOk ? ' You knew the last line, too!' : ''}`, mask: m, pts: g.pts, k: g.endT / 0.35, t, x: 76, w: 408, y: 318, h: 238 });
     K.ribbon(c, g.night.title, 280, 34, { px: 24, col: '#b8342c' }); K.label(c, 'Bravo! Bravo!', 280, 78, 22, '#fff6c0', { halo: '#5a1a22' }); return;

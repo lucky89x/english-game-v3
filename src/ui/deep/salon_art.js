@@ -2,6 +2,8 @@
 // styled, the six tools at work, the photo wall. The faces, bodies and hands are those of ui/art/salon_room.js, taken over because that file keeps
 // them to itself; the hair is new. Head units: a head of radius 20, the middle of the face at (0, 0).
 import * as K from '../art/kit.js';
+import * as P from '../art/pics.js';
+import * as R from './salon_art3.js';
 import { LADIES } from '../art/salon_room.js';
 import { shades, slot, pic, onDot, choice } from '../art/shops.js';
 import { richText, hearAt, levelEnd, levelMask } from '../levels.js';
@@ -26,6 +28,7 @@ const curlAt = (c, x, y, r, s) => { K.arc(c, x, y, r, 2.5, 6.6, s.l, 1.9); K.arc
 const ROWS = [[21, -8, 5.4], [23.4, 1, 6], [23, 11, 6.2], [24, 21, 6], [23.6, 31, 6], [21.4, 40.6, 5.4]], ROWN = { 1: 3, 2: 4, 3: 6 };
 /** Behind the head and the shoulders. */
 function hairBack(c, h, s, sw) {
+  if (R.hairBack(c, h, s, sw)) return;
   const L = h.len, yb = END[L], st = h.style;
   if (st === 'ponytail') { const k = L === 3 ? 1 : 0.68; K.at(c, 12, -16, { s: k }, () => { K.shape(c, () => { c.moveTo(-2, -5); c.bezierCurveTo(18, -16, 30 + sw, 4, 27 + sw, 26); c.quadraticCurveTo(27 + sw, 44, 16 + sw * 2, 56); c.quadraticCurveTo(17 + sw, 40, 12 + sw, 28); c.quadraticCurveTo(10, 12, -2, 6); }, s.m); K.bend(c, [9, -3], [21 + sw, 8], [21 + sw, 32], s.l, 2.4); K.bend(c, [6, 4], [15 + sw, 16], [17 + sw, 44], s.d, 1.8); }); return; }
   if (st === 'braids') { K.shape(c, () => { c.moveTo(-19, -8); c.quadraticCurveTo(-24, 6, -18, 13); c.lineTo(18, 13); c.quadraticCurveTo(24, 6, 19, -8); }, s.d); return; }
@@ -36,6 +39,7 @@ function hairBack(c, h, s, sw) {
 /** The locks in front of the shoulders. */
 function locks(c, h, s, sw) {
   const L = h.len, yb = END[L], st = h.style, e = yb - 2, m = (y) => (y <= 6 ? y : 6 + (y - 6) * (yb - 6) / 41);
+  if (R.locks(c, h, s, sw)) { if (h.limp && st !== 'ponytail' && st !== 'braids' && L > 1) for (const k of [-1, 1]) { K.arc(c, k * 21, e + 1, 3.4, 0.2, 5.2, '#54301a', 4.6); K.arc(c, k * 21, e + 1, 3.4, 0.2, 5.2, s.m, 3.2); } return; }
   for (const k of [-1, 1]) {
     if (st === 'curly') { const list = ROWS.slice(0, ROWN[L]); K.puffs(c, list.map(([x, y, r]) => [k * x, y, r]), s.m); for (const [x, y, r] of list) curlAt(c, k * (x + 0.4), y, r * 0.56, s); continue; }
     if (st === 'wavy') { const n = L === 3 ? 4 : L === 2 ? 3 : 2, d = L === 1 ? 5 : 6.2; K.shape(c, () => { c.moveTo(k * 9, -17); c.bezierCurveTo(k * 24, -15, k * 22, -4, k * 25, 1); wave(c, k, 25, 1, e, n, d); c.quadraticCurveTo(k * 18, yb + 2.4, k * 14.6, e - 1); wave(c, k, 14.6, e - 1, 4, n, 4.2); c.quadraticCurveTo(k * 16, -6, k * 9, -17); }, s.m); for (const [q, col, w] of [[21.6, s.l, 2.3], [17.6, s.d, 1.7]]) { c.beginPath(); c.moveTo(k * q, 0); wave(c, k, q, 0, e - 3, n, 4.2); c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.stroke(); } continue; }
@@ -48,6 +52,7 @@ function locks(c, h, s, sw) {
   }
 }
 function hairFront(c, h, s) {
+  if (R.hairFront(c, h, s)) return;
   const st = h.style, cap = (fn) => () => { c.moveTo(-19.8, 2); c.bezierCurveTo(-22, -28, 22, -28, 19.8, 2); fn(); };
   if (st === 'curly') { K.puffs(c, [[-17, -12, 5.6], [-10, -16.4, 6.4], [-1.4, -18.4, 7], [8, -17, 6.6], [16, -12, 5.8]], s.m, INK, 2.2); for (const [x, y, r] of [[-17, -12, 3], [-10, -16.6, 3.5], [-1.2, -18.6, 3.9], [8.2, -17, 3.6], [16.2, -12, 3]]) curlAt(c, x, y, r, s); return; }
   if (st === 'ponytail') { K.shape(c, cap(() => { c.quadraticCurveTo(16.4, -6, 11, -11); c.quadraticCurveTo(0, -16.4, -11, -11); c.quadraticCurveTo(-16.4, -6, -19.8, 2); }), s.m); for (const [x, y, q] of [[-12, -12, -1], [-4, -14.6, 3], [5, -14.4, 8]]) K.bend(c, [x, y], [q, -19], [13, -18.6], s.d, 1.5); K.bend(c, [-14, -13], [-7, -20], [3, -20.6], s.l, 2.4); K.oval(c, 15, -16.6, 4.6, 6.2, '#ff7aa6', INK, 1.9, 0.66); K.line(c, [[13.4, -19.6], [16.6, -14]], '#ffc4d8', 1.7); return; }
@@ -69,30 +74,38 @@ function paintLips(c, L, w, y, u) {
   K.shape(c, () => { c.moveTo(-w, top); c.quadraticCurveTo(-3.2 * k, y - 3.2, -1.5, y - 3.3); c.quadraticCurveTo(-0.6, y - 3.2, 0, y - 2.3); c.quadraticCurveTo(0.6, y - 3.2, 1.5, y - 3.3); c.quadraticCurveTo(3.2 * k, y - 3.2, w, top); c.bezierCurveTo(w * 0.62, y + 4.9, -w * 0.62, y + 4.9, -w, top); }, L.m, rim, 1.3);
   K.bend(c, [-w + 0.5, top + 0.1], [0, y + u * 1.6], [w - 0.5, top + 0.1], K.mix(L.d, INK, 0.55), 1.2); K.oval(c, -1.3, y + 2.3, 1.5, 0.6, 'rgba(255,255,255,.75)', null); for (const q of [-1, 1]) K.line(c, [[q * w, top], [q * (w + 1.1), top - u * 0.7]], INK, 1.4);
 }
+/** One open eye, k the side (the canvas is turned over for the left one): round and shiny, the light falls into both eyes from the same side, thin lashes. */
+function openEye(c, k, who, w) {
+  const egg = (x, y, a, b, col) => K.oval(c, x, y, a, b, col, null); egg(0.2, 0.9, 4.5 * w, 5 * w, '#fffaf4'); egg(-0.1, 1, 3.7 * w, 4.7 * w, '#2a1610'); egg(-0.1, 2.5, 2.9 * w, 3 * w, '#7c4a28'); egg(-0.1, 3.5, 2 * w, 1.7 * w, '#b87842'); egg(-0.1, 1.2, 1.7 * w, 2.1 * w, '#1a0c08'); egg(-1.3 * k - 0.1, -0.9, 1.45, 1.6, '#ffffff'); egg(1.2 * k, 3, 0.75, 0.8, 'rgba(255,255,255,.85)');
+  K.bend(c, [-4.1 * w, -1.4], [0.2, -7.4 * w], [4.9 * w, -0.8], INK, 1.5); K.line(c, [[4.5 * w, -1.4], [6.5 * w, -2.6]], INK, 1.2); K.line(c, [[3.5 * w, -3.1], [5.2 * w, -4.9]], INK, 1.1);
+}
 /** The head with its hair. mood: happy, glad, think, sad, oh (mouth and eyes wide), shut (eyes closed). body() is painted between the back of the hair and the face. */
 export function head(c, who, h, { sw = 0, blink = false, mood = 'happy', body = null } = {}) {
   const { s: dry, spot } = hueOf(h), s = h.wet ? { m: K.mix(dry.m, '#20203a', 0.24), d: K.mix(dry.d, '#20203a', 0.24), l: K.mix(dry.l, '#ffffff', 0.3) } : dry, skin = SKINS[h.paint] || who.skin, dim = K.darker(skin, 0.16), deep = K.darker(skin, 0.42), sad = mood === 'sad' || mood === 'think', dark = skin === K.SKIN[3] || skin === K.SKIN[4], made = h.lips || (h.paint === 'queen' ? 'red' : null), covered = h.style !== 'ponytail' && h.style !== 'braids' && (h.len > 1 || h.style !== 'plain');
   hairBack(c, h, s, sw); if (body) body(); if (h.style === 'braids') locks(c, h, s, sw);
-  if (!covered) for (const k of [-1, 1]) { K.oval(c, k * 18.4, 2.6, 3.8, 5, skin, INK, 2.2); K.arc(c, k * 18.8, 3, 1.7, k > 0 ? -1.6 : 1.5, k > 0 ? 1.5 : 4.7, dim, 1.3); }
-  K.shape(c, () => { c.moveTo(-18, -3); c.bezierCurveTo(-18.4, -24, 18.4, -24, 18, -3); c.bezierCurveTo(18, 9, 10, 18.6, 0, 18.6); c.bezierCurveTo(-10, 18.6, -18, 9, -18, -3); }, dim); K.oval(c, -0.9, -1.4, 16, 17.4, skin, null);
+  if (!R.skull(c, skin, !covered)) {
+    if (!covered) for (const k of [-1, 1]) { K.oval(c, k * 18.4, 2.6, 3.8, 5, skin, INK, 2.2); K.arc(c, k * 18.8, 3, 1.7, k > 0 ? -1.6 : 1.5, k > 0 ? 1.5 : 4.7, dim, 1.3); }
+    K.shape(c, () => { c.moveTo(-18, -3); c.bezierCurveTo(-18.4, -24, 18.4, -24, 18, -3); c.bezierCurveTo(18, 9, 10, 18.6, 0, 18.6); c.bezierCurveTo(-10, 18.6, -18, 9, -18, -3); }, dim); K.oval(c, -0.9, -1.4, 16, 17.4, skin, null);
+  }
   for (const k of [-1, 1]) K.oval(c, k * 11.2, 7.2, 3.7, 2.5, dark ? 'rgba(224,84,60,.26)' : 'rgba(244,110,106,.36)', null);
   if (who.freckles) for (const k of [-1, 1]) for (const [a, b] of [[7.6, 6.6], [9.4, 5.8], [11.4, 6.2], [8.8, 8], [10.8, 7.9]]) K.oval(c, k * a, b, 0.5, 0.5, '#c98a5e', null); if (who.mole) K.oval(c, 8.4, 9.6, 0.8, 0.8, '#6a3a24', null);
   if (h.paint) facePaint(c, h.paint, who);
   const shut = blink || mood === 'glad' || mood === 'shut';
   for (const k of [-1, 1]) K.at(c, k * 7.6, 1.4, { flip: k < 0 }, () => {
     if (shut) { if (mood === 'glad') K.arc(c, 0, 1.6, 3.8, Math.PI * 1.06, Math.PI * 1.94, INK, 2.3); else K.bend(c, [-3.8, 0.4], [0, 2.4], [4, 0.2], INK, 2.2); for (const [x, y, u, v] of [[3.4, 0, 6.2, -1], [2.6, 1.4, 5, 2]]) K.line(c, [[x, y], [u, v]], INK, 1.4); }
-    else { const w = mood === 'oh' ? 1.16 : 1; K.oval(c, 0, 0.8, 3.3 * w, 4.2 * w, '#2a1810', null); K.oval(c, 0, 2.4, 2.2, 2.1, '#8a5630', null); K.oval(c, 1.1, -0.9, 1.35, 1.6, '#ffffff', null); K.oval(c, -1.2, 2.6, 0.7, 0.7, '#ffffff', null); K.bend(c, [-3.6 * w, -0.6], [0.2, -5.6 * w], [4.2 * w, -0.4], INK, 1.7); K.line(c, [[3.8, -1], [6, -2]], INK, 1.5); K.line(c, [[3, -2.4], [4.9, -4.2]], INK, 1.3); }
-    const brow = K.mix(dry.d, INK, 0.35); if (sad) K.line(c, [[-3.2, -10.2], [4, -7.6]], brow, 2); else { const u = mood === 'glad' || mood === 'oh' ? -1.6 : 0; K.bend(c, [-3, -9.4 + u], [1.2, -12 + u], [5, -8 + u], brow, 1.5); }
+    else openEye(c, k, who, mood === 'oh' ? 1.12 : 1);
+    const brow = K.mix(dry.d, INK, 0.35); if (sad) K.line(c, [[-3.2, -10.2], [4, -7.6]], brow, 2); else { const u = mood === 'glad' || mood === 'oh' ? -1.6 : 0; K.bend(c, [-3.2, -8.6 + u], [1.4, -12.6 + u], [6, -8.2 + u], brow, 1.5); }
   });
   K.arc(c, 0, 5.8, 1.6, 0.4, 2.7, deep, 1.5); const line = dark ? '#5c2018' : '#a04838';
   if (mood === 'oh') K.oval(c, 0, 12.4, 3.6, 4.4, '#8a2a24', made ? LIPS[made] : INK, made ? 2.6 : 1.5); else if (made) paintLips(c, shades(LIPS[made]), mood === 'glad' ? 6.8 : sad ? 4.5 : 5.4, sad ? 12 : mood === 'glad' ? 10.6 : 11, sad ? -1 : mood === 'glad' ? 1.5 : 1);
   else if (mood === 'glad') { const m = () => { c.moveTo(-6.4, 9.2); c.quadraticCurveTo(0, 11, 6.4, 9.2); c.quadraticCurveTo(5, 16.2, 0, 16.2); c.quadraticCurveTo(-5, 16.2, -6.4, 9.2); }; K.shape(c, m, '#8a2a24', INK, 1.5); K.inside(c, m, () => { K.box(c, -6, 8.6, 12, 3.4, 1, '#ffffff', null); K.oval(c, 0, 16.4, 3.4, 2.4, '#f0827a', null); }); }
   else if (sad) K.arc(c, 0, 14.6, 4.2, Math.PI + 0.55, -0.55, line, 2.1); else K.arc(c, 0, 6.6, 6.6, 0.55, Math.PI - 0.55, line, 2.1);
   if (h.paint) faceOver(c, h.paint, mood);
-  hairFront(c, h, s); if (h.style !== 'braids') locks(c, h, s, sw); extras(c, h, spot); if (h.paint || h.prop) propOn(c, h, s);
+  const under = R.ready() && h.style !== 'braids' && h.style !== 'curly'; if (under) locks(c, h, s, sw); hairFront(c, h, s); if (h.style !== 'braids' && !under) locks(c, h, s, sw); extras(c, h, spot); if (h.paint || h.prop) propOn(c, h, s);
   if (who.gold && !covered) for (const k of [-1, 1]) K.oval(c, k * 19.4, 10.4, 2.4, 2.4, K.C.yellow, INK, 1.4);
 }
 export function torso(c, who) {
+  if (R.torso(c, who)) return;
   if (who.dress) { costume(c, who); return; }
   const col = who.top, d = K.darker(col, 0.2), body = () => { c.moveTo(-7.4, 21); c.bezierCurveTo(-13, 25, -22, 24, -22.6, 34); c.quadraticCurveTo(-19, 56, -21, 84); c.lineTo(21, 84); c.quadraticCurveTo(19, 56, 22.6, 34); c.bezierCurveTo(22, 24, 13, 25, 7.4, 21); c.quadraticCurveTo(0, 30, -7.4, 21); };
   for (const k of [-1, 1]) K.limb(c, [[k * 18.4, 33], [k * 26.4, 58], [k * 19, 81]], 11, col);
@@ -103,6 +116,7 @@ export function torso(c, who) {
 function finger(c, skin, low, nail, l, w) { K.limb(c, [[0, 0], [0, l]], w, skin); K.line(c, [[w * 0.3, 4], [w * 0.3, l - 3]], low, 1.8); const n = () => { c.moveTo(-3.7, l - 5.6); c.quadraticCurveTo(0, l - 9, 3.7, l - 5.6); c.lineTo(3.7, l + 1.6); c.quadraticCurveTo(3.4, l + 6.6, 0, l + 6.6); c.quadraticCurveTo(-3.4, l + 6.6, -3.7, l + 1.6); }; K.shape(c, n, nail || K.lighter(skin, 0.5), nail ? INK : K.darker(skin, 0.4), nail ? 1.8 : 1.2); if (nail) K.line(c, [[-1.4, l - 3], [-1.4, l + 2]], 'rgba(255,255,255,.8)', 1.6); }
 /** A hand on the table, seen from above. */
 function hand(c, k, who, nail) {
+  if (R.hand(c, k, who, nail)) return;
   const skin = who.skin, low = K.darker(skin, 0.13), F = [[-14.6, 24, -0.13], [-5, 30, -0.03], [5, 29, 0.05], [14, 22, 0.15]]; K.limb(c, [[k * 14, -46], [k * 2, -15]], 25, who.top); K.line(c, [[k * 3 - 12, -15 - k * 4], [k * 3 + 12, -15 + k * 4]], K.darker(who.top, 0.3), 3);
   K.at(c, 0, 0, { flip: k > 0 }, () => {
     K.oval(c, 1, 22, 26, 18, 'rgba(80,30,60,.16)', null); K.at(c, 15, -1, { r: -0.62 }, () => finger(c, skin, low, nail, 20, 10.6)); for (const [x, l, r] of F) K.at(c, x, 13, { r: -r }, () => finger(c, skin, low, nail, l, 9.8));
@@ -120,6 +134,7 @@ const HAIRY = '#b0693a';
 /** A picture about 40 units big. id: a tool or a step. */
 export function sign(c, id, x, y, s = 1, o = {}) {
   const [k, v] = id.split(':'); K.at(c, x, y, { s, r: o.r || 0 }, () => {
+    if (R.sign(c, k, v, o, HUE)) return;
     if (k === 'wash') { K.limb(c, [[14, -17], [2, -17], [-3, -10]], 5, '#b8c4d4'); K.shape(c, () => { c.moveTo(-15, -3); c.quadraticCurveTo(-13, -13, -3, -13); c.quadraticCurveTo(7, -13, 9, -3); }, '#dbe4ef'); for (const [a, b] of [[-11, 4], [-3, 6], [5, 4], [-7, 13], [1, 14]]) K.shape(c, () => { c.moveTo(a, b - 4); c.quadraticCurveTo(a + 4.4, b + 3, a, b + 4); c.quadraticCurveTo(a - 4.4, b + 3, a, b - 4); }, '#6cc0ee', '#2f7fb0', 1.4); }
     else if (k === 'cut') { const w = o.open === undefined ? 0.42 : o.open; for (const q of [-1, 1]) K.at(c, 0, 2, { r: q * w }, () => { K.shape(c, () => { c.moveTo(-3, 2); c.lineTo(-1.4 * q, -20); c.lineTo(3, 2); }, q > 0 ? '#d6dde8' : '#eef2f8', INK, 2); K.oval(c, q * -2.6, 12, 5.6, 6.6, null, INK, 6.6); K.oval(c, q * -2.6, 12, 5.6, 6.6, null, '#f0608c', 3.4); }); K.oval(c, 0, 2, 2.4, 2.4, '#8a93a8', INK, 1.4); }
     else if (k === 'dry') { K.limb(c, [[5, 3], [8, 17]], 7.6, '#4a4458'); K.shape(c, () => { c.moveTo(-10, -9); c.lineTo(3, -12); c.quadraticCurveTo(16, -12, 16, -2); c.quadraticCurveTo(16, 7, 4, 7); c.lineTo(-10, 4); }, '#f0719c'); K.box(c, -14, -9.4, 6, 14, 2, '#4a4458'); K.oval(c, 7, -2.6, 4.4, 4.4, '#ffd0e0', INK, 1.8); for (const [a, b] of [[-7, 4], [-2, 8], [3, 4]]) K.line(c, [[-17, a], [-17 - b * 0.6, a]], '#5aa8d8', 2.4); }
@@ -128,7 +143,7 @@ export function sign(c, id, x, y, s = 1, o = {}) {
     else if (k === 'col') { const col = v ? HUE[v] : null; K.shape(c, () => { c.moveTo(-16, -1); c.lineTo(16, -1); c.quadraticCurveTo(14, 16, 0, 16); c.quadraticCurveTo(-14, 16, -16, -1); }, '#f6f2ff'); K.oval(c, 0, -1, 16, 5, col || '#ff8fc0'); if (!col) { K.shape(c, () => { c.moveTo(-15, -1); c.quadraticCurveTo(-6, -7, 0, -1); c.quadraticCurveTo(-4, 4, -10, 2.6); }, '#ffcf4a', null); K.oval(c, 7, 0, 5, 2, '#6aa8ff', null); } K.limb(c, [[8, -18], [1, -3]], 4, '#c98a4a', INK, 1.8); }
     else if (k === 'wait') { K.box(c, -12, -18, 24, 5, 2, '#c98a4a'); K.box(c, -12, 13, 24, 5, 2, '#c98a4a'); const g = () => { c.moveTo(-9, -13); c.quadraticCurveTo(-9, -3, -1.6, 0); c.quadraticCurveTo(-9, 3, -9, 13); c.lineTo(9, 13); c.quadraticCurveTo(9, 3, 1.6, 0); c.quadraticCurveTo(9, -3, 9, -13); }; K.shape(c, g, '#e8f6ff'); K.inside(c, g, () => { K.box(c, -9, -8, 18, 9, 0, '#f2b43a', null); K.poly(c, [[-9, 13], [0, 4], [9, 13]], '#f2b43a', null); }); K.shape(c, g, null); }
     else if (k === 'lips') K.at(c, 0, 0, { s: 1.7 }, () => paintLips(c, shades(LIPS[v]), 8.6, 1, 1.6));
-    else if (k === 'nails') { K.at(c, -7, -12, { s: 1.1 }, () => finger(c, K.SKIN[1], K.darker(K.SKIN[1], 0.13), NAIL[v], 17, 11)); K.box(c, 3, -2, 13, 16, 4, NAIL[v]); K.box(c, 6, -16, 7, 15, 2.2, '#4a4458', INK, 2); }
+    else if (k === 'nails') { K.at(c, -7, -12, { s: 1.1 }, () => finger(c, K.SKIN[1], K.darker(K.SKIN[1], 0.13), NAIL[v], 17, 11)); if (R.bottle(c, NAIL[v], 10, 1, 0.86)) return; K.box(c, 3, -2, 13, 16, 4, NAIL[v]); K.box(c, 6, -16, 7, 15, 2.2, '#4a4458', INK, 2); }
     else if (signLate(c, k, v)) { /* the theatre: faces and props */ }
     else if (v === 'curly') { spiral(c, -5, -3, 9, INK, 6.4); spiral(c, -5, -3, 9, HAIRY, 3.4); spiral(c, 8, 9, 6.4, INK, 5.6); spiral(c, 8, 9, 6.4, HAIRY, 2.8); }
     else if (v === 'wavy') for (const q of [-8, 0, 8]) for (const [col, w] of [[INK, 6.4], [HAIRY, 3.4]]) { c.beginPath(); c.moveTo(q, -16); c.bezierCurveTo(q + 9, -9, q - 9, -3, q, 2); c.bezierCurveTo(q + 7, 7, q - 7, 11, q, 17); c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.stroke(); }
@@ -145,6 +160,7 @@ export const wayOf = (plan) => { const l = plan.map(wordOf), s = plan.length ===
 
 // ---------------------------------------------------------------- the room
 function room(c) {
+  if (P.scene(c, 'salon_room')) return;
   const g = c.createLinearGradient(0, 80, 0, 460); g.addColorStop(0, '#eadcff'); g.addColorStop(1, '#ffe0ee'); c.fillStyle = g; c.fillRect(0, 0, 560, 560); for (let y = 0; y < 17; y++) for (let x = 0; x < 15; x++) K.star(c, x * 40 + (y % 2) * 20, 12 + y * 26, 3.4, 'rgba(255,255,255,.75)', null, 1, 4, 0.3);
   for (let y = 0; y < 6; y++) for (let x = 0; x < 15; x++) { c.fillStyle = (x + y) % 2 ? '#fff6fb' : '#e3cff2'; c.fillRect(x * 40, 418 + y * 26, 40, 26); } K.box(c, -4, 408, 568, 11, 0, '#ffffff', '#b090c8', 2);
   // the mirror with its lamps, and a shelf seen in it
@@ -155,7 +171,7 @@ function room(c) {
   for (let i = 0; i < 6; i++) lamp(c, 36 + i * 45.2, 122.5); for (let i = 0; i < 5; i++) for (const x of [18, 280]) lamp(c, x, 160 + i * 50);
 }
 function lamp(c, x, y) { K.oval(c, x, y, 11, 11, 'rgba(255,246,190,.45)', null); K.oval(c, x, y, 5.8, 5.8, '#fffbdc', INK, 1.8); K.oval(c, x - 1.2, y - 1.4, 2.3, 2.3, '#ffffff', null); }
-function table(c) { K.box(c, -4, 390, 298, 60, 8, '#f6e2ee', INK, 2.6); K.line(c, [[6, 396], [284, 396]], '#ffffff', 3); K.box(c, 62, 386, 174, 46, 9, '#a6dcd6', INK, 2.4); K.line(c, [[70, 393], [228, 393]], '#ffffff', 3); K.limb(c, [[30, 428], [30, 410]], 5, '#8a5cc0'); K.oval(c, 30, 398, 8.6, 13, '#8a5cc0'); K.oval(c, 30, 398, 5, 9.4, '#f2d9b8', null); K.box(c, 254, 396, 16, 34, 5, '#6cc0d8'); K.poly(c, [[256, 396], [256, 388], [250, 388], [250, 383], [267, 383], [267, 396]], '#f28ab0'); }
+function table(c) { if (R.table(c)) return; K.box(c, -4, 390, 298, 60, 8, '#f6e2ee', INK, 2.6); K.line(c, [[6, 396], [284, 396]], '#ffffff', 3); K.box(c, 62, 386, 174, 46, 9, '#a6dcd6', INK, 2.4); K.line(c, [[70, 393], [228, 393]], '#ffffff', 3); K.limb(c, [[30, 428], [30, 410]], 5, '#8a5cc0'); K.oval(c, 30, 398, 8.6, 13, '#8a5cc0'); K.oval(c, 30, 398, 5, 9.4, '#f2d9b8', null); K.box(c, 254, 396, 16, 34, 5, '#6cc0d8'); K.poly(c, [[256, 396], [256, 388], [250, 388], [250, 383], [267, 383], [267, 396]], '#f28ab0'); }
 const COMBS = (c) => { c.fillStyle = '#d9b2e6'; c.fillRect(0, 430, 560, 130); K.line(c, [[0, 430], [560, 430]], INK, 2.6); K.line(c, [[0, 434], [560, 434]], '#efd6f8', 3); };
 export const pill = (c, s, x, y, col, drop = null) => pic(`pill|${s}|${col}`, 110, 28, (q) => { q.font = '800 15px sans-serif'; const w = q.measureText(s).width + (drop ? 36 : 22); K.box(q, 2, 3, w, 23, 11.5, '#ffffff', col, 2.4); if (drop) K.item(q, 'drop', 15, 14, 18); K.label(q, s, drop ? 26 : 13, 15.5, 15, '#3a2350', { align: 'left' }); }).draw(c, x, y);
 
@@ -164,6 +180,7 @@ const ruler = (c, x, y, z, len) => { for (const l of [1, 2, 3]) K.line(c, [[x, y
 
 // ---------------------------------------------------------------- the painter of the game
 export function painter(g) {
+  R.want();
   const back = K.layer(560, 560, (c) => { room(c); COMBS(c); }), front = K.layer(300, 60, (c) => { c.translate(0, -378); c.beginPath(); c.rect(0, 378, 300, 53); c.clip(); table(c); }), crown = slot(260, 260, 1.1), palms = slot(210, 116), wallPic = slot(262, 142), menuPic = slot(262, 184), toolPic = slot(560, 76), card = slot(560, 112), strip = slot(334, 58), fx = new K.Fx();
   const back2 = g.level > 3 ? K.layer(560, 560, (c) => { theatreRoom(c); }) : null, front2 = g.level > 3 ? K.layer(300, 60, (c) => { c.translate(0, -378); c.beginPath(); c.rect(0, 378, 300, 53); c.clip(); theatreTable(c); }) : null, TOTAL = S.customersOf(g.level), dress = (i, role) => (role ? dressed(LADIES[i], role) : LADIES[i]);
   const A = { last: 0, sh: null, shT: 0, anim: null, task: null, age: 0, hit: 0, no: 0 };
@@ -233,9 +250,9 @@ export function painter(g) {
     if (g.open) menuPic(c, `${g.open}|${g.pots}|${g.item}|${g.moved}|${keyOf(g.h)}|${g.who}`, onDot(c, 298), onDot(c, 248), menuOf);
     else {
       K.stampPerson(c, 'hairdresser', sh && sh.way ? 0 - 400 : 512, 426, 92, { mood: ok ? 'glad' : sh ? 'sorry' : 'happy', arm: ok ? 'up' : sh ? 'think' : 'hips', hop: ok ? Math.abs(Math.sin(t * 8)) * 0.14 : 0, lean: Math.sin(t * 1.1) * 0.012 });
-      if (sh) { bubble(c, 256, 70, sh.line, ok ? 'good' : 'bad', ok ? '#145a28' : '#7a2410'); if (sh.way) { K.card(c, 302, 338, 250, 90, { tone: ['#fffaff', '#9a58c0'] }); K.label(c, "Ruby's way:", 314, 353, 15, '#5a2a7a', { align: 'left' }); K.para(c, wayOf(g.task.plan), 312, 362, 232, 62, { max: 18, min: 15, align: 'left' }); } else if (ok) { K.para(c, note(), 304, 338, 156, 48, { max: 16, min: 14, col: '#4a2a6a' }); if (g.gain) K.label(c, `+${g.gain}`, 382, 402, 30, K.C.good, { halo: '#fffbea' }); } else K.para(c, (sh.last ? 'Không sao! Màn sắp kéo lên rồi.' : 'Con sửa được một lần: làm tiếp rồi giơ gương lại nhé!'), 304, 340, 156, 74, { max: 16, min: 14, col: '#4a2a6a' }); }
+      if (sh) { bubble(c, 256, 70, sh.line, ok ? 'good' : 'bad', ok ? '#145a28' : '#7a2410'); if (sh.way) { K.card(c, 302, 338, 250, 90, { tone: ['#fffaff', '#9a58c0'] }); K.label(c, "Ruby's way:", 314, 353, 15, '#5a2a7a', { align: 'left' }); K.para(c, wayOf(g.task.plan), 312, 362, 232, 62, { max: 18, min: 15, align: 'left' }); } else if (ok) { R.soft(c, 300, 334, 164, 56); K.para(c, note(), 304, 338, 156, 48, { max: 16, min: 14, col: '#4a2a6a' }); if (g.gain) K.label(c, `+${g.gain}`, 382, 402, 30, K.C.good, { halo: '#fffbea' }); } else { R.soft(c, 300, 340, 164, 74); K.para(c, (sh.last ? 'Không sao! Màn sắp kéo lên rồi.' : 'Con sửa được một lần: làm tiếp rồi giơ gương lại nhé!'), 304, 340, 156, 74, { max: 16, min: 14, col: '#4a2a6a' }); } }
       else if (g.talkT > 0 && g.talk) bubble(c, 262, 58, g.talk, '', K.TEXT); else if (g.bad) bubble(c, 256, 70, g.bad.line, 'bad', '#7a2410');
-      else K.para(c, g.cast ? nightTip() : next === 'trial' && g.level === 4 ? 'Con thử trước, chưa tính điểm. Khách cần gì nhất lúc này?' : next === 'trial' ? 'Con thử trước một khách, chưa tính điểm. Chọn dụng cụ bên dưới!' : A.log.length ? 'Đủ việc rồi thì giơ gương!' : 'Đọc hết câu rồi hãy chọn dụng cụ.', 304, 286, 156, 84, { max: 17, min: 14, col: '#4a2a6a' });
+      else { R.soft(c, 300, 290, 164, 76); K.para(c, g.cast ? nightTip() : next === 'trial' && g.level === 4 ? 'Con thử trước, chưa tính điểm. Khách cần gì nhất lúc này?' : next === 'trial' ? 'Con thử trước một khách, chưa tính điểm. Chọn dụng cụ bên dưới!' : A.log.length ? 'Đủ việc rồi thì giơ gương!' : 'Đọc hết câu rồi hãy chọn dụng cụ.', 304, 286, 156, 84, { max: 17, min: 14, col: '#4a2a6a' }); }
     }
     if (g.cast) { nightCard(c, g, sh, face); toolBar(c); return; }
     // the wish at the top
@@ -267,6 +284,7 @@ let shop = null;
 /** The ground of the level map: the salon by the harbour. */
 export function scene(c, t = 0) {
   shop = shop || K.layer(560, 560, (d) => {
+    R.want(); if (P.scene(d, 'salon_map')) { K.ribbon(d, 'Beauty Salon', 96, 98, { px: 16, col: '#9a58c0' }); return; }
     K.sky(d, 560, 330); K.sun(d, 490, 112, 22); K.box(d, 0, 150, 560, 60, 0, '#5ab4d8', null); for (let i = 0; i < 16; i++) K.bend(d, [i * 38, 164 + (i % 3) * 12], [i * 38 + 9, 158 + (i % 3) * 12], [i * 38 + 18, 164 + (i % 3) * 12], 'rgba(255,255,255,.7)', 2.4); K.item(d, 'boat', 424, 150, 56);
     d.fillStyle = '#efd9b4'; d.fillRect(0, 206, 560, 354); for (let y = 0; y < 8; y++) for (let x = 0; x < 13; x++) K.box(d, x * 46 - (y % 2) * 23, 208 + y * 22, 44, 20, 4, (x * 3 + y) % 4 ? '#f3e0c0' : '#e8cfa6', null);
     K.shadow(d, 96, 214, 86, 10, 0.2); K.box(d, 20, 96, 152, 116, 6, '#f7e6fb', INK, 2.8); K.box(d, 34, 132, 56, 50, 5, '#cfeaf8', INK, 2.4); K.box(d, 108, 134, 42, 78, 5, '#b77ad0', INK, 2.4); K.oval(d, 142, 176, 3, 3, K.C.yellow, INK, 1.4); sign(d, 'cut', 62, 158, 0.9, { r: 0.6 }); K.awning(d, 14, 114, 164, 20, { a: '#c06ad8' }); K.ribbon(d, 'Beauty Salon', 96, 98, { px: 16, col: '#9a58c0' });
