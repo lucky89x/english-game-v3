@@ -8,12 +8,14 @@ import { HEAR_HIT } from '../levels.js';
 import { readTime } from '../speech.js';
 import { pickIndex } from '../../core/keys.js';
 import { painter, mapScene, ideaPic, PEEK_BOX, BURN_BOX, READY_BOX, X0, GAP } from './balloon_art.js';
+import { farPainter, farIdea, slotAt } from './balloon_art2.js';
 
 /** Seconds a row needs from the top to the balloon, by itself and with the burner; where the wind blows (0-1 of the way). */
 export const FALL = [3, 3, 4.4], FALL_CANS = 4.6, BURN = 0.3, GUST = 0.72;
 const FRESH = 0.3, readIn = (s) => Math.max(readTime(s), s.split(' ').length * 0.45);
 
 export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, helper = false, first = false, cards = [], guest = false } = {}) {
+  if (level > 3) return farGame(rnd, { grade, level, st, helper, first, cards, guest });
   const row = B.LEVELS[level - 1], fresh = (list, k) => pickFresh(list, k, st || {}, rnd), flight = B.makeFlight({ cards, st, level, meaning: (w) => DICT.get(w) || '', fresh, rnd });
   const g = { title: '🎈 Balloon Ride', help: `← → (phím 1–5, bấm vào cột): lái. ↑ hoặc bấm lại vào cột: đốt lửa, chữ tới ngay. Hứng chữ KẾ TIẾP của từ. Hứng nhầm tốn thêm nhiên liệu. P: xem lại từ (tốn 2). R: nghe lại. ${['', 'Bình khí viết đúng: thêm 3 cho từ sau, viết sai: mất 2. ', 'Trái là west, phải là east; gió light đẩy 1 cột, strong đẩy 2 cột. '][level - 1]}${prizeNote('balloon', guest)}`, music: 'lofi', tap: true, look: 'captain', hostName: 'Felix',
     level, levelRow: row, helper, first, flight, need: B.NEED, total: B.FLIGHT, tray: Array(B.FLIGHT).fill(''), phase: 'start', step: null, at: 0, n: 0, right: 0, pts: 0, gain: 0, col: 2, from: 2, word: null, i: 0, fuel: 0, tank: 0, row: null, burn: false, queue: [], hover: 0, showT: 0, peekT: 0, noFuel: 0, slips: 0, wordSlips: 0, cans: 0, peeks: 0, blown: 0, spare: 0, report: null, secret: null, found: false, shown: null, calm: 0, over: false, endT: 0, t: 0, hits: 0 };
@@ -110,6 +112,135 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   };
   g.done = () => (g.over && g.endT > 6 ? { id: 'balloon', score: g.right, right: g.right, asked: B.FLIGHT, study: 'spelling', ...g.result, pts: g.pts, seen: [...new Set(seen)], miss: back.miss, keep: { book: [...new Set([...book, ...(g.found ? [flight.secret.w] : [])])] }, words: cards.filter((k) => k && flight.words.some((w) => w.id === k.id)), text: `Balloon Ride: ${g.right} of ${B.FLIGHT} words spelled!${g.found ? ` The secret word was "${flight.secret.w}".` : ''}` } : null);
   const art = painter(g); g.draw = (c, w, h, t) => art(c, t); g.ideaPic = (c, t) => ideaPic(c, level, t);
+  return g;
+}
+// ================================================================ levels 4 and 5: the long flight and the Storm King (23/12)
+/** Where a row waits for the pilot (0 = top, 1 = the balloon): in these levels nothing is caught before she burns. */
+export const REST = 0.42, FAR_GUST = 0.74;
+const BLOWING = 1.5, SHOW = 3.6;
+
+function farGame(rnd, { grade, level, st, helper, first, cards, guest }) {
+  const five = level === 5, row = B.LEVELS[level - 1], fresh = (list, k) => pickFresh(list, k, st || {}, rnd), o = { cards, st, meaning: (w) => DICT.get(w) || '', fresh, rnd }, plan = five ? B.makeStorm(o) : { rounds: B.makeJourney(o), secret: null, gold: [] };
+  const g = { title: '🎈 Balloon Ride', help: `← → (phím 1–5, bấm vào cột): lái. ↑ hoặc bấm lại vào cột: bay lên lấy. Chưa bấm thì chưa lấy, con cứ nghĩ kỹ. P: xem lại từ (tốn 2). R: nghe lại. ${five ? 'Chữ bay mất: lấy lại cho ô viền cam. Chữ bị tráo: bay tới dưới chữ SAI rồi đốt nó đi. ' : 'Lấy mảnh viết ĐÚNG cho ô viền cam. Các từ của một chặng dùng chung một bình nhiên liệu. '}${prizeNote('balloon', guest)}`, music: five ? 'chiptune' : 'lofi', tap: true, look: 'captain', hostName: 'Felix',
+    level, levelRow: row, helper, first, five, plan, need: B.NEED, total: B.ROUNDS, tray: Array(B.ROUNDS).fill(''), stage: Array(B.ROUNDS).fill(''), phase: 'start', step: null, at: 0, n: 0, right: 0, pts: 0, col: 2, w: 0, word: null, spec: {}, parts: [], filled: [], bads: [], i: 0, pick: 0, sure: [], fuel: 0, tank: 0, row: null, burn: false, queue: [], hover: 0, showT: 0, peekT: 0, noFuel: 0, tired: 0, idle: 0, slips: 0, wordSlips: 0, peeks: 0, blown: 0, locks: 0, neat: true, shout: null, found: false, finds: 0, shown: null, calm: 0, over: false, endT: 0, t: 0, place: 0, want: null, aimed: false };
+  const back = new Again(2), seen = [], hard = new Set(), known = new Set((st && st.seen) || []), book = ((st && Array.isArray(st.book) && st.book) || []).filter((w) => B.SECRETS.some((s) => s.w === w)); g.book = book.length; g.had = !!plan.secret && book.includes(plan.secret.w);
+  const specOf = (n, k) => (five ? B.STORMS[n][k] : { mix: plan.rounds[n][k].mix }), trial = five ? [{ word: B.TRIAL5, spec: { blow: 2 } }] : [{ word: B.TRIAL4, spec: {} }];
+  const rows = B.ROUNDS, steps = [...(first ? [{ trial: true, jobs: trial }] : []), ...plan.rounds.map((words, n) => ({ n, jobs: words.map((word, k) => ({ word, spec: specOf(n, k), k })) })), ...(plan.secret ? [{ secret: true, jobs: [] }] : []), ...(five ? [] : [{ gate: true, n: rows, jobs: [] }])];
+  /** Rows a word needs when nothing goes wrong. */
+  const rowsOf = ({ word, spec }) => (five ? (spec.blow || spec.swap * 2) : word.parts.length);
+
+  // ---- lines on the board. talk: somebody says something; tell: right or wrong
+  const tell = (o, min, line, voice = line) => { const h = hold(min, line); g.shown = { line, ...o, min: h.min, t: Math.max(h.t, 1 + line.length * 0.05) }; g.burn = false; g.want = null; say(g, voice, 0.85); };
+  const talk = (who, line, then) => tell({ talk: true, who, ok: true, then }, 0.5, line);
+
+  // ---- the steps of a visit
+  const next = () => {
+    g.row = null; g.burn = false; g.queue = []; g.want = null; g.peekT = 0; g.shout = null; g.gone = false; if (g.step) g.calm = Math.max(g.calm, 0.3);
+    const once = steps[g.at] && !steps[g.at].trial && !(g.step && g.step.extra) && g.n >= 3 ? back.due(g.n) : null; g.step = once ? { extra: true, id: once.id, jobs: [once.idea], n: Math.min(g.n, rows - 1) } : steps[g.at];
+    const won = g.right >= B.NEED; if (g.step && !won && (g.step.secret || g.step.gate)) g.step = undefined; if (!g.step) { if (five && !won && !g.bye) { g.bye = true; g.phase = 'king'; g.step = {}; talk('king', B.KING.lost, next); return; } g.phase = 'over'; g.over = true; if (won) g.place = rows; g.result = outcome(); return; } if (!once) g.at += 1; const s = g.step; if (s.secret) { g.phase = 'king'; talk('king', B.KING.riddle, startSecret); return; } if (s.gate) s.jobs = B.gateWords(plan.rounds.flat().map((w) => ({ ...w, bad: hard.has(w.word) })), rnd).map((word) => ({ word, spec: { mix: true } }));
+    g.w = -1; g.tank = g.fuel = s.jobs.reduce((a, j) => a + rowsOf(j), 0) + B.FAR_SPARE[level - 4] + (helper ? B.HELP_FUEL : 0); g.phase = 'hello'; g.word = null; if (s.n !== undefined) g.place = s.n;
+    if (s.trial || s.extra) nextWord(); else talk(five ? 'king' : 'felix', s.gate ? B.GATE.hello : five ? B.KING.hello[s.n] : B.LANDS[s.n].hello, nextWord);
+  };
+  const nextWord = () => {
+    g.w += 1; const s = g.step, job = s.jobs[g.w], { word, spec } = job; g.job = job; g.word = word; g.spec = spec; g.parts = word.parts || [...word.word].map((t) => ({ t })); g.filled = g.parts.map(() => !!five); g.bads = []; g.sure = []; g.wordSlips = 0; g.shout = null; g.row = null; g.find = false; g.burn = false; g.queue = []; g.want = null;
+    g.clue = B.riddleOf(word.id) || word.gap; g.voice = B.riddleOf(word.id) || word.full || word.gap.replace('___', word.word); g.gold = five && !s.trial && !s.extra && g.w === 0 ? plan.gold[s.n] : null; g.phase = 'hello'; if (s.gate) { g.clue = g.voice = B.GATE.ask(g.w + 1); say(g, g.voice); act(); return; }
+    if (spec.mix && !s.extra) talk('felix', B.MIX_LINE[Math.max(0, s.n - 2)], open); else if (spec.swap && !s.extra) talk('king', B.KING.swap[s.n - 1], open); else open();
+  };
+  const open = () => { const isNew = !g.step.trial && !known.has(g.word.id) || g.step.extra; if (g.word.id && !seen.includes(g.word.id)) seen.push(g.word.id); known.add(g.word.id); if (isNew) { g.phase = 'show'; g.showT = SHOW; say(g, g.word.word); } else { say(g, g.voice); act(); } };
+  /** The King breaks the finished word; in level 4 the pilot begins at once. */
+  const act = () => {
+    if (!five) { work(); return; } const { word, spec } = g; g.phase = 'blow'; g.blowT = BLOWING; g.gone = false;
+    if (spec.swap) g.bads = B.swapsIn(word.word, spec.swap, rnd); else { g.holes = word.holes || B.holesIn(word.word, spec.blow, g.gold ? g.gold.at : -1, rnd); if (spec.gust && !g.step.extra) g.shout = B.makeShout(grade, g.holes.length, rnd); }
+  };
+  const work = () => { g.phase = 'work'; g.idle = 0; g.age = 0; if (five && g.spec.swap) { startFind(); return; } if (five) for (const h of g.holes) g.filled[h] = false; g.i = nextHole(); g.took = 0; g.row = ready(five ? B.blownRow(g.word.word, g.holes, rnd) : firstRow()); };
+  const nextHole = () => g.filled.indexOf(false), firstRow = () => (g.spec.mix ? B.mixedRow(g.word.word, g.parts, rnd) : B.pieceRow(g.word.word, g.parts, g.i, rnd));
+  const ready = (items, grey = []) => { g.age = 0; g.burn = false; g.aimed = false; g.hover = 0.35; const u = (g.shout && g.shout.gusts.find((x) => x.at === g.took)) || null; return { items: u ? B.forWind(items, g.parts[g.i].t, u.push, rnd) : items, grey, y: 0, gust: u, push: u ? u.push : 0, blew: false, stood: -1 }; };
+  const shuffled = (r, bad) => { const cols = B.mixed([0, 1, 2, 3, 4], rnd), items = r.items.filter((x) => x !== bad), grey = [...r.grey, ...(bad ? [bad] : [])]; [...items, ...grey].forEach((x, k) => { x.col = cols[k]; }); return ready(items, grey); };
+  const startFind = () => { g.find = true; g.row = null; g.age = 0; g.pick = Math.min(g.pick, g.parts.length - 1); g.burn = false; g.i = -1; };
+  const startSecret = () => {
+    const s = plan.secret; g.phase = 'secret'; g.word = { id: 's:' + s.w, word: s.w, vi: s.vi }; g.spec = {}; g.clue = g.voice = s.say; g.parts = [...s.w].map((t) => ({ t })); g.filled = g.parts.map(() => false); g.i = 0; g.took = 0; g.gold = null; g.wordSlips = 0; g.idle = 0; g.tank = g.fuel = s.w.length + 4 + (helper ? B.HELP_FUEL : 0);
+    g.row = ready(shuffle(plan.gold.map((q, k) => ({ t: s.w[q.n], hid: !g.tray[k] })))); seen.push(g.word.id); say(g, s.say);
+  };
+  const shuffle = (items) => { const cols = B.mixed([0, 1, 2, 3, 4], rnd); return items.map((x, k) => ({ ...x, col: cols[k] })); };
+
+  // ---- she burns: what does she get?
+  const isRight = (x) => !x.fake && x.t === g.parts[g.i].t, left = () => (g.phase === 'secret' ? g.filled.filter((x) => !x).length : g.filled.filter((x) => !x).length + (g.spec.swap ? g.bads.length * 2 : 0)) + (g.step.jobs || []).slice(g.w + 1).reduce((a, j) => a + rowsOf(j), 0);
+  g.needs = () => (g.phase === 'work' || g.phase === 'secret' ? left() : g.step && g.step.jobs ? g.step.jobs.slice(Math.max(0, g.w)).reduce((a, j) => a + rowsOf(j), 0) : 0);
+  const pay = (n) => { if (!g.step.trial) g.fuel -= n; };
+  const land = () => {
+    const r = g.row, hit = r.items.find((x) => x.col === g.col) || null, q = g.queue; g.queue = []; g.burn = false; const lost = r.blew && !(hit && isRight(hit)) && (!hit || B.windFault(r.gust, r.stood, r.items.find(isRight).col)); pay(lost ? 1 + B.FAR_WRONG : 1);
+    if (lost) blownOff(r, hit); else if (hit && isRight(hit)) caught(hit); else if (hit) wrong(hit); else { if (!dry()) { g.row = shuffled(r, null); g.missed = 1.2; } } if (!g.shown) replay(hit && g.row && !g.row.gust ? q : q.slice(0, (q.indexOf('Burn') + 1 || q.length + 1) - 1));
+  };
+  const caught = (hit) => {
+    const r = g.row, at = g.i, p = g.step.trial ? 0 : five ? 2 + (r.blew ? 3 : 0) : 2; g.filled[at] = true; g.took += 1; g.pts += p; g.last = { t: hit.t, col: g.col, i: at, n: g.parts.length, p, gold: g.gold && g.gold.at === at }; g.i = nextHole();
+    if (g.i < 0) { if (g.bads.length) { startFind(); return; } done(); return; }
+    if (!five && !g.spec.mix) { g.row = ready(firstRow()); return; } g.row = ready(r.items.filter((x) => x !== hit), r.grey);
+  };
+  /** A word is whole again. */
+  const done = () => {
+    if (g.phase === 'secret') { g.found = true; const add = Math.max(5, 20 - 5 * g.wordSlips); g.pts += add; tell({ ok: true, gain: add, then: () => talk('king', B.KING.solved, next) }, 1.6, 'You found the secret word!', `You found the secret word: ${g.word.word}!`); return; }
+    const s = g.step, last = g.w === s.jobs.length - 1, clean = !g.wordSlips; if (s.trial) { tell({ ok: true, then: next }, 1.4, five ? 'Great! Now the real storm begins.' : 'Great! Now we fly for real.'); return; }
+    if (s.gate) { g.locks += 1; g.pts += clean ? 8 : 4; tell({ ok: true, big: last, gain: clean ? 8 : 4, then: last ? next : nextWord }, last ? 1.6 : 1, last ? B.GATE.last : B.GATE.open, last ? B.GATE.last : `${g.word.word}!`); return; }
+    let add = (clean ? 10 : 6) + (last && !s.extra ? 5 + Math.max(0, g.fuel) : 0); if (s.extra) { back.mended(s.id); add = 8; } g.pts += add; if (last && !s.extra) { g.right += 1; g.n += 1; g.stage[s.n] = 'right'; if (five && plan.gold[s.n]) g.tray[s.n] = s.jobs[0].word.word[plan.gold[s.n].at]; g.won = g.t; }
+    const line = s.extra ? 'You remember it now!' : last ? (five ? 'The storm is over. You saved all the words!' : clean ? 'Perfect! This stage is done.' : 'You did it! This stage is done.') : clean ? 'Perfect spelling!' : 'You did it!'; tell({ ok: true, big: last, gain: add, then: last ? next : nextWord }, last ? 1.5 : 1.1, line, `${g.word.word}!`);
+  };
+  const dry = () => {
+    if (g.step.trial || g.fuel >= left()) return false; const s = g.step; g.fuel = Math.max(0, g.fuel); if (!s.secret && !s.extra && !s.gate) { g.n += 1; g.stage[s.n] = 'wrong'; back.missed(g.n, { word: g.word, spec: { ...g.spec, gust: false } }, g.word.id); }
+    if (s.gate) g.neat = false; const line = s.gate ? B.GATE.shut : s.secret ? 'Not enough fuel! Here is the secret word.' : 'Not enough fuel! Look at the word once more.'; g.find = false; g.fell = true; tell({ ok: false, dry: true, then: () => { g.fell = false; if (s.secret) talk('king', B.KING.won, next); else next(); } }, 3, line, `${line} ${g.word.word}.`); return true;
+  };
+  const slip = () => { if (g.step.trial) return; g.wordSlips += 1; if (g.step.gate) { g.neat = false; return; } g.slips += 1; hard.add(g.word.word); };
+  const wrong = (hit) => {
+    const r = g.row, later = !hit.fake; pay(B.FAR_WRONG); if (g.phase !== 'secret') slip(); else g.wordSlips += 1; if (dry()) { g.shown.bad = hit; return; } const why = g.phase === 'secret' ? 'Not this one. Read the riddle once more!' : five ? B.whyLetter(hit.t, later) : B.whyPiece(g.parts[g.i].t, hit.t, later);
+    tell({ ok: false, bad: hit, then: () => { g.row = shuffled(r, later ? null : hit); say(g, g.voice); g.line = g.voice; } }, 1.6, why, g.phase === 'secret' ? why : `${why} ${g.word.word}.`);
+  };
+  const blownOff = (r, bad) => { if (!g.step.trial) g.blown += 1; if (dry()) return; const y = B.whyShout(r.gust, r.stood, r.items.find(isRight).col); tell({ ok: false, bad, wind: true, mark: y.mark, then: () => { g.row = shuffled(r, null); } }, 2, y.line); };
+  /** The flame reached the letter above the balloon: was it the wrong one? */
+  const burnt = () => {
+    g.burn = false; const k = g.bads.findIndex((x) => x.i === g.pick); g.queue = []; g.finds += 1;
+    if (k >= 0) { pay(1); const x = g.bads.splice(k, 1)[0]; g.ash = { i: x.i, ch: x.ch, t: g.t }; g.filled[x.i] = false; g.i = x.i; g.took = 0; g.find = false; g.pts += g.step.trial ? 0 : 2; g.row = ready(B.mendRow(g.word.word, x.i, x.ch, rnd)); return; }
+    g.sure.push(g.pick); const free = g.finds === 1; if (!free) { pay(1 + B.FAR_WRONG); slip(); } if (dry()) return; tell({ ok: false, right: g.pick, then: () => startFind() }, 1.6, free ? B.WHY_FIRST : B.WHY_RIGHT);
+  };
+  const outcome = () => { const goal = g.right >= B.NEED, clean = g.right === rows && g.slips <= B.FAR_SLIPS, skill = (five ? g.found && !g.peeks : g.locks >= B.LOCKS && g.neat) && !helper; return { goal, clean, skill, helper }; };
+
+  // ---- hands
+  const locked = () => g.burn || (g.row && g.row.blew), steer = (k) => { g.col = Math.max(0, Math.min(B.COLS - 1, k)); };
+  const move = (code) => {
+    const d = code === 'ArrowLeft' || code === 'KeyA' ? -1 : code === 'ArrowRight' || code === 'KeyD' ? 1 : 0; if (g.find) { const n = g.parts.length, k = pickIndex(code, n); if (k >= 0) g.pick = k; else if (d) { let p = g.pick + d; while (p >= 0 && p < n && g.sure.includes(p)) p += d; if (p >= 0 && p < n) g.pick = p; } return; }
+    const k = pickIndex(code, B.COLS); if (k >= 0) steer(k); else if (d) steer(g.col + d);
+  };
+  const able = () => (g.phase === 'work' || g.phase === 'secret') && (g.row || g.find), press = (code) => { g.idle = 0; if (g.want) g.want.push(code); else if (locked()) g.queue.push(code); else { move(code); g.aimed = true; } };
+  /** Where the letters keep their columns after a catch, a pilot can plan ahead: steer and burn, steer and burn. What she pressed while the balloon was still
+   *  busy waits in g.queue, and g.want holds what comes after a burn that is due. A burn without a new place never waits. */
+  const stays = () => !g.find && (five || g.spec.mix || g.phase === 'secret'), replay = (q) => { while (q.length) { const code = q.shift(); if (code === 'Burn') { g.want = q; return; } move(code); } };
+  const wait = (q) => { if (stays() && q.length && q[q.length - 1] !== 'Burn') q.push('Burn'); }, aim = () => { const q = g.want || g.queue; for (let i = q.length - 1; i >= 0; i--) { const k = pickIndex(q[i], B.COLS); if (k >= 0) return k; } return g.col; };
+  const fire = () => { if (!able() || g.peekT > 0) return; if (g.want) { wait(g.want); return; } if (locked()) { wait(g.queue); return; } if (g.age < FRESH) { if (g.aimed && stays()) g.want = []; return; } g.idle = 0; if (g.find && g.sure.includes(g.pick)) return; g.burn = true; g.fire = 0; };
+  const peek = () => { if (g.phase !== 'work' || g.peekT > 0 || locked()) return; g.idle = 0; if (!g.step.trial) { if (g.fuel - B.PEEK < left()) { g.noFuel = 1.6; return; } g.fuel -= B.PEEK; g.peeks += 1; if (g.step.gate) g.neat = false; else hard.add(g.word.word); } g.peekT = 1.8; say(g, g.word.word, 0.8); };
+  g.hear = () => { if (!g.shown) g.line = g.phase === 'show' ? g.word.word : g.voice; again(g); };
+  g.info = () => `${(g.phase === 'secret' || g.phase === 'king') && !g.bye ? 'Từ bí mật' : g.step && g.step.gate && !g.over ? 'Cổng lâu đài' : `${g.over || g.bye ? rows : Math.min((g.step && g.step.n || 0) + 1, rows)}/${rows}`} · ✔ ${g.right} · ${g.pts}đ`;
+  const go = () => { if (g.phase === 'show' && g.showT < SHOW - 0.6) { g.calm = 0.3; say(g, g.voice); act(); } };
+  g.key = (code) => {
+    if (g.over) { if (g.endT > 1.8 && /Enter|Space/.test(code)) g.endT = 99; return; } if (!g.step || skip(g)) return; const yes = ['Enter', 'NumpadEnter', 'Space', 'ArrowUp', 'KeyW'].includes(code);
+    if (g.phase === 'show') { if (yes) go(); return; } if (!able()) return; if (code === 'KeyP') peek(); else if (yes) fire(); else if (pickIndex(code, 9) >= 0 || ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(code)) press(code);
+  };
+  g.click = (x, y) => {
+    if (g.over) { if (g.endT > 1.8) g.endT = 99; return; } if (!g.step) return; if (inBox(x, y, HEAR_HIT)) { g.hear(); return; } if (skip(g)) return; if (g.phase === 'show') { go(); return; } if (!able()) return;
+    if (g.phase === 'work' && inBox(x, y, PEEK_BOX)) { peek(); return; } if (inBox(x, y, BURN_BOX)) { fire(); return; } if (y < 84) return;
+    if (g.find) { let k = 0; g.parts.forEach((_, i) => { if (Math.abs(slotAt(g.parts, i, level).x - x) < Math.abs(slotAt(g.parts, k, level).x - x)) k = i; }); if (k === g.pick && !locked()) fire(); else press('Digit' + (k + 1)); return; }
+    if (y < 150) return; const k = Math.max(0, Math.min(B.COLS - 1, Math.round((x - X0) / GAP))); if (k === aim()) fire(); else press('Digit' + (k + 1));
+  };
+  // ---- the clock
+  g.update = (dt) => {
+    g.t += dt; rest(g, dt); if (g.phase === 'start') { next(); return; } if (g.over) { g.endT += dt; return; } g.noFuel = Math.max(0, g.noFuel - dt); g.tired = Math.max(0, g.tired - dt); g.missed = Math.max(0, (g.missed || 0) - dt);
+    if (g.shown) { if (!wane(g, dt)) return; const s = g.shown; g.shown = null; s.then(); return; }
+    if (g.phase === 'show') { g.showT -= dt; if (g.showT <= 0) { say(g, g.voice); act(); } return; } if (g.phase === 'blow') { g.blowT -= dt; if (g.blowT < BLOWING * 0.5) g.gone = true; if (g.blowT <= 0) work(); return; }
+    if (g.peekT > 0) { g.peekT -= dt; return; } g.age += dt; if (!able()) return; if (g.want && !locked() && g.age >= FRESH) { const q = g.want; g.want = null; g.idle = 0; g.burn = true; g.fire = 0; g.queue = q; }
+    if (!g.burn && !(g.row && g.row.blew) && !g.step.trial) { g.idle += dt; if (g.idle > B.IDLE) { g.idle = B.IDLE - B.IDLE_MORE; g.fuel -= 1; g.tired = 2.4; if (dry()) return; } }
+    if (g.find) { if (g.burn && (g.fire += dt / BURN) >= 1) burnt(); return; } const r = g.row; if (g.hover > 0 && !g.burn) { g.hover -= dt; return; }
+    if (r.wait > 0) { r.wait -= dt; return; } r.y = r.blew || g.burn ? r.y + dt / (r.blew ? 1.1 : BURN) : Math.min(REST, r.y + dt / 3.4);
+    if (r.gust && !r.blew && r.y >= FAR_GUST) { r.y = FAR_GUST; r.blew = true; r.stood = g.col; g.burn = false; steer(B.blow(g.col, r.gust.push)); r.wait = 0.45; return; } if (r.y >= 1) { r.y = 1; land(); }
+  };
+  g.done = () => (g.over && g.endT > 7 ? { id: 'balloon', score: g.right, right: g.right, asked: rows, study: 'spelling', ...g.result, pts: g.pts, seen: [...new Set(seen)], miss: back.miss, keep: { book: [...new Set([...book, ...(g.found ? [plan.secret.w] : [])])] }, words: cards.filter((k) => k && plan.rounds.flat().some((w) => w.id === k.id)), text: five ? `Balloon Ride: you stopped ${g.right} of ${rows} storms!${g.found ? ` The secret word was "${plan.secret.w}".` : ''}` : `Balloon Ride: ${g.right} of ${rows} stages of the long flight!` } : null);
+  const art = farPainter(g); g.draw = (c, w, h, t) => art(c, t); g.ideaPic = (c, t) => farIdea(c, level, t);
   return g;
 }
 export const MAP = { title: '🎈 Balloon Ride', look: 'captain', music: 'lofi', scene: mapScene };

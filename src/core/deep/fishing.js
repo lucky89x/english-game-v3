@@ -1,4 +1,4 @@
-// (22/12, turn 143) Catch of the Day, the deeper game (docs/KE_HOACH_MINI_GAME_SAU.md, 2.20), levels 1-3. Pure rules and sentences; the board is
+// (22/12, turn 143) Catch of the Day, the deeper game (docs/KE_HOACH_MINI_GAME_SAU.md, 2.20), levels 1-3 (level 4, Old Whiskers: at the end of the file). Pure rules and sentences; the board is
 // ui/deep/fishing.js. Old Barney looks after a small sea school: his orders describe ONE animal and say what must happen to it.
 //
 // A visit has 7 orders, 5 are needed. An order is built from whole sentences that were written by hand: WHO it is (level 1 and 2: facts and looks,
@@ -14,10 +14,12 @@ export const LEVELS = [
     idea: { en: 'The wrong food brings the wrong animal. Read what it wants today!', vi: 'Mồi sai thì con khác tới ăn. Đọc xem hôm nay nó muốn ăn gì.' } },
   { en: 'Barney measures', vi: 'Đo rồi mới quyết', goal: 'Đúng 5 trên 7 đơn', clean: 'Đúng cả 7 đơn', skill: 'Nhớ đơn khi đo, không mở xem lại, 5 đơn',
     idea: { en: 'Is it long enough? The ruler and the order tell you: keep it or not?', vi: 'Kéo lên thì đo: thước và tờ đơn cho biết giữ lại hay thả về biển.' } },
+  { en: 'Old Whiskers', vi: 'Con cá già huyền thoại', goal: 'Old Whiskers tin con: đúng 8 trên 10', clean: 'Đúng cả 10', skill: 'Gạch đúng người nói sai trước, 3 lần',
+    idea: { en: 'Everybody tells you something different. One person is wrong. Who?', vi: 'Ba người kể về cá già, một người nói sai. Tìm ra người đó, rồi chọn!' } },
 ];
 export const HELPER = { en: 'I will underline the important words for you.', vi: 'Bác Barney gạch chân những chữ quan trọng, và con vật đợi bên lưỡi câu lâu hơn. Con có muốn giúp không? (Sao kỹ năng để lần sau.)' };
 export const NAMES = ['Barney'];
-export const WORDS = "mussel:con vẹm (hai mảnh vỏ)|mussels:những con vẹm|claw:cái càng|claws:những cái càng|stripes:các sọc, vằn|striped:có sọc vằn|spikes:các gai nhọn|fins:các vây cá|sideways:đi ngang|flippers:chân chèo (của rùa biển)|surface:mặt nước|sandy:có cát|bait:mồi câu|bite:cắn; cắn câu|rod:cần câu|quarter:một phần tư|measure:đo|measures:đo; dài (bao nhiêu)|tag:thẻ đánh dấu|sting:chích, đốt|stinging:gây rát, chích được|anemone:hải quỳ|anemones:những con hải quỳ|brain:bộ não|stomach:dạ dày|unlike:khác với, không giống|sunlight:ánh nắng|loose:lỏng, chùng|tight:căng, chặt|sauce:nước chấm; nước mắm|male:con đực|female:con cái|born:được sinh ra|jellyfish:con sứa|seahorse:con cá ngựa|starfish:con sao biển|pufferfish:con cá nóc|clownfish:con cá hề|swordfish:con cá kiếm|mackerel:con cá thu|sardine:con cá mòi|sardines:những con cá mòi|anchovy:con cá cơm|anchovies:những con cá cơm|salmon:con cá hồi|tuna:con cá ngừ|bass:cá vược (sea bass)|lobster:con tôm hùm|lobsters:những con tôm hùm|shrimp:con tôm|shrimps:những con tôm|squid:con mực ống|octopus:con bạch tuộc|crab:con cua|crabs:những con cua|turtle:con rùa|turtles:những con rùa|spotted:có đốm|body:thân mình|large:lớn|tentacles:những xúc tu|backwards:giật lùi, về phía sau|ink:mực (chất lỏng đen)|umbrella:cái ô|hook:lưỡi câu|dinosaurs:khủng long|waterfalls:những thác nước|poisonous:có độc|seaweed:rong biển|centimetres:xăng-ti-mét|metre:mét|metres:mét|tank:bể nuôi|rubbish:rác|deeper:sâu hơn|scared:sợ hãi|enormous:khổng lồ|bigger:to hơn|smaller:nhỏ hơn|longer:dài hơn|shorter:ngắn hơn|longest:dài nhất|shortest:ngắn nhất|biggest:to nhất|smallest:nhỏ nhất|lonely:cô đơn";
+export const WORDS = "mussel:con vẹm (hai mảnh vỏ)|mussels:những con vẹm|claw:cái càng|claws:những cái càng|stripes:các sọc, vằn|striped:có sọc vằn|spikes:các gai nhọn|fins:các vây cá|sideways:đi ngang|flippers:chân chèo (của rùa biển)|surface:mặt nước|sandy:có cát|bait:mồi câu|bite:cắn; cắn câu|rod:cần câu|quarter:một phần tư|measure:đo|measures:đo; dài (bao nhiêu)|tag:thẻ đánh dấu|sting:chích, đốt|stinging:gây rát, chích được|anemone:hải quỳ|anemones:những con hải quỳ|brain:bộ não|stomach:dạ dày|unlike:khác với, không giống|sunlight:ánh nắng|loose:lỏng, chùng|tight:căng, chặt|sauce:nước chấm; nước mắm|male:con đực|female:con cái|born:được sinh ra|jellyfish:con sứa|seahorse:con cá ngựa|starfish:con sao biển|pufferfish:con cá nóc|clownfish:con cá hề|swordfish:con cá kiếm|mackerel:con cá thu|sardine:con cá mòi|sardines:những con cá mòi|anchovy:con cá cơm|anchovies:những con cá cơm|salmon:con cá hồi|tuna:con cá ngừ|bass:cá vược (sea bass)|lobster:con tôm hùm|lobsters:những con tôm hùm|shrimp:con tôm|shrimps:những con tôm|squid:con mực ống|octopus:con bạch tuộc|crab:con cua|crabs:những con cua|turtle:con rùa|turtles:những con rùa|spotted:có đốm|body:thân mình|large:lớn|tentacles:những xúc tu|backwards:giật lùi, về phía sau|ink:mực (chất lỏng đen)|umbrella:cái ô|hook:lưỡi câu|dinosaurs:khủng long|waterfalls:những thác nước|poisonous:có độc|seaweed:rong biển|centimetres:xăng-ti-mét|metre:mét|metres:mét|tank:bể nuôi|rubbish:rác|deeper:sâu hơn|scared:sợ hãi|enormous:khổng lồ|bigger:to hơn|smaller:nhỏ hơn|longer:dài hơn|shorter:ngắn hơn|longest:dài nhất|shortest:ngắn nhất|biggest:to nhất|smallest:nhỏ nhất|lonely:cô đơn|unable:không thể|headache:cơn đau đầu|frightens:làm (ai) sợ|fin:cái vây|dive:lặn xuống|dives:lặn xuống|whenever:bất cứ khi nào|whistle:cái còi|sturgeon:cá tầm|medal:huy chương|snack:món ăn nhẹ|shoe:chiếc giày|trust:tin tưởng|trusts:tin tưởng";
 
 // ---------------------------------------------------------------- small helpers
 const pick = (a, rnd) => a[Math.floor(rnd() * a.length) % a.length];
@@ -278,11 +280,231 @@ export function rulesFor(grade, fresh, rnd = Math.random) {
   let out = mixed(all7, rnd); for (let k = 0; k < 40 && out.some((id, i) => id === out[i + 1]); k++) out = mixed(all7, rnd); return out;
 }
 
+// ================================================================ level 4: Old Whiskers (23/12, turn 146)
+// The oldest fish of the harbour. Everybody tells something different about him. THE RULE OF THE WITNESSES: three people answer one question, exactly
+// one of them is wrong. One says x, one says y, and what the third one says is true of x and not of y: so only x leaves one person wrong. Every
+// statement carries the list of answers for which it is true (is), and solve() tries them all: there is always one right answer, never two.
+// A visit: where he sleeps, what he eats, [a letter in a bottle], when he comes, what he is afraid of, [four fish with whiskers: which is he?], four rounds
+// of holding and letting go, and what to do with him. Ten decisions; with seven of them right at the first go he trusts the child and gives something back.
+export const HUNT = 10, TRUST = 8, SPOTS = 3;
+/** what: the answers (a letter each) with the words on the button, the fact for the notebook in both languages. */
+export const TOPICS = {
+  size: { ask: 'One of the three is wrong. How long is Old Whiskers?', what: { s: ['a shoe', 'He is as small as a shoe.', 'Nó bé như chiếc giày.'], b: ['a boat', 'He is as long as a boat.', 'Nó dài bằng chiếc thuyền.'], u: ['a bus', 'He is as long as a bus.', 'Nó dài bằng xe buýt.'] } },
+  place: { ask: 'Old Whiskers is back! One of the three is wrong. Where does he sleep?', what: { u: ['near the surface', 'He sleeps near the surface.', 'Nó ngủ gần mặt nước.'], r: ['among the rocks', 'He sleeps among the rocks.', 'Nó ngủ giữa các tảng đá.'], s: ['on the sand', 'He sleeps on the sand.', 'Nó ngủ trên cát dưới đáy.'] } },
+  food: { ask: 'One of the three is wrong. What does he like to eat?', what: { w: ['seaweed', 'He likes seaweed.', 'Nó thích ăn rong biển.'], h: ['shrimp', 'He likes shrimps.', 'Nó thích ăn tôm.'], f: ['fish', 'He likes small fish.', 'Nó thích ăn cá nhỏ.'], m: ['mussel', 'He likes mussels.', 'Nó thích ăn vẹm.'] } },
+  time: { ask: 'One of the three is wrong. When does he come to the pier?', what: { m: ['7 a.m.', 'He comes in the morning.', 'Nó tới vào buổi sáng.'], a: ['2 p.m.', 'He comes in the afternoon.', 'Nó tới vào buổi chiều.'], e: ['6 p.m.', 'He comes in the evening.', 'Nó tới lúc mặt trời lặn.'], n: ['11 p.m.', 'He comes at night.', 'Nó tới vào ban đêm.'] } },
+  fear: { ask: 'One of the three is wrong. What is he afraid of? We will put it away.', what: { l: ['the lamp', 'He is afraid of the lamp.', 'Nó sợ cái đèn.'], r: ['the radio', 'He is afraid of the radio.', 'Nó sợ tiếng đài.'], c: ['the cat', 'He is afraid of the cat.', 'Nó sợ con mèo.'], u: ['the umbrella', 'He is afraid of the umbrella.', 'Nó sợ cái ô đỏ.'] } },
+};
+/** What people say about him. is: the answers for which it is true (one letter: it names the answer). mark: the words that decide. */
+export const TALES = [
+  ['wpa1', 'A', 'place', 'u', 'He sleeps near the surface.', 'near the surface'], ['wpa2', 'A', 'place', 'u', 'He sleeps just under the waves.', 'just under the waves'],
+  ['wpa3', 'A', 'place', 'r', 'He sleeps among the rocks.', 'among the rocks'], ['wpa4', 'A', 'place', 'r', 'His bed is a hole in the rocks.', 'in the rocks'],
+  ['wpa5', 'A', 'place', 's', 'He sleeps on the sand.', 'on the sand'], ['wpa6', 'A', 'place', 's', 'He sleeps down there on the soft sand.', 'on the soft sand'],
+  ['wpa7', 'A', 'place', 'rs', 'He never sleeps near the surface.', 'never sleeps near the surface'], ['wpa8', 'A', 'place', 'rs', 'The waves are too loud for him. He sleeps deeper down.', 'deeper down'],
+  ['wpa9', 'A', 'place', 'us', 'He is too big to sleep between the rocks.', 'too big to sleep between the rocks'], ['wpa10', 'A', 'place', 'us', "I looked between all the rocks. He wasn't there.", "wasn't there"],
+  ['wpa11', 'A', 'place', 'ur', 'He never lies on the sand.', 'never lies on the sand'], ['wpa12', 'A', 'place', 'ur', "He doesn't go down to the sand. It is too cold there.", "doesn't go down to the sand"],
+  ['wpb1', 'B', 'place', 'u', 'He sleeps so near the surface that I can hear him.', 'so near the surface'], ['wpb2', 'B', 'place', 'u', 'He likes to sleep just below the waves.', 'just below the waves'],
+  ['wpb3', 'B', 'place', 'r', 'He sleeps in a gap between two big rocks.', 'between two big rocks'], ['wpb4', 'B', 'place', 'r', 'The rocks around him keep him safe while he sleeps.', 'rocks around him'],
+  ['wpb5', 'B', 'place', 's', 'He goes all the way down to the sand to sleep.', 'down to the sand to sleep'], ['wpb6', 'B', 'place', 's', 'He lies on the bottom, with some sand on his back.', 'on the bottom'],
+  ['wpb7', 'B', 'place', 'rs', "He can't sleep where the waves move him.", "can't sleep where the waves move him"], ['wpb8', 'B', 'place', 'rs', 'If he slept near the surface, we would see him.', 'If he slept near the surface'],
+  ['wpb9', 'B', 'place', 'us', 'No gap in the rocks is wide enough for him.', 'No gap in the rocks is wide enough'], ['wpb10', 'B', 'place', 'us', 'He stays away from the rocks, because they hurt him.', 'stays away from the rocks'],
+  ['wpb11', 'B', 'place', 'ur', 'He hates sand in his whiskers, so he never lies on it.', 'never lies on it'], ['wpb12', 'B', 'place', 'ur', 'He has never slept as deep as the sand.', 'never slept as deep as the sand'],
+
+  ['wea1', 'A', 'food', 'w', 'He is a salad fish: he eats seaweed.', 'eats seaweed'], ['wea2', 'A', 'food', 'w', 'He loves green food.', 'green food'],
+  ['wea3', 'A', 'food', 'h', 'Shrimps are his favourite food.', 'Shrimps are his favourite food'], ['wea4', 'A', 'food', 'h', 'He likes food with a lot of little legs.', 'a lot of little legs'],
+  ['wea5', 'A', 'food', 'f', 'He eats small fish.', 'eats small fish'], ['wea6', 'A', 'food', 'f', 'I saw him with a sardine in his mouth.', 'with a sardine in his mouth'],
+  ['wea7', 'A', 'food', 'm', 'He loves mussels.', 'loves mussels'], ['wea8', 'A', 'food', 'm', 'His favourite food lives between two shells.', 'between two shells'],
+  ['wea9', 'A', 'food', 'hfm', 'He never eats plants.', 'never eats plants'], ['wea10', 'A', 'food', 'wfm', "He doesn't like food with legs.", "doesn't like food with legs"],
+  ['wea11', 'A', 'food', 'whm', 'He never eats other fish. They are his friends.', 'never eats other fish'], ['wea12', 'A', 'food', 'whf', "He doesn't eat mussels. Their shells are too hard.", "doesn't eat mussels"],
+  ['wea13', 'A', 'food', 'wm', "His favourite food can't swim.", "can't swim"], ['wea14', 'A', 'food', 'hf', 'He only likes food that can swim.', 'can swim'],
+  ['web1', 'B', 'food', 'w', 'He would rather eat seaweed than meat.', 'rather eat seaweed than meat'], ['web2', 'B', 'food', 'w', 'He only eats what grows on the sea bed like grass.', 'grows on the sea bed like grass'],
+  ['web3', 'B', 'food', 'h', 'I have seen him with a shrimp between his whiskers.', 'with a shrimp between his whiskers'], ['web4', 'B', 'food', 'h', 'Nothing makes him happier than a shrimp.', 'happier than a shrimp'],
+  ['web5', 'B', 'food', 'f', 'He follows small fish until he catches one.', 'follows small fish'], ['web6', 'B', 'food', 'f', 'He has eaten every sardine near the pier.', 'eaten every sardine'],
+  ['web7', 'B', 'food', 'm', 'He can smell a fresh mussel from far away.', 'smell a fresh mussel'], ['web8', 'B', 'food', 'm', 'He breaks hard shells open to get his dinner.', 'breaks hard shells open'],
+  ['web9', 'B', 'food', 'hfm', "He wouldn't eat a plant even if he were very hungry.", "wouldn't eat a plant"], ['web10', 'B', 'food', 'wfm', "He can't stand food that has legs.", "can't stand food that has legs"],
+  ['web11', 'B', 'food', 'whm', 'He has never hurt another fish.', 'never hurt another fish'], ['web12', 'B', 'food', 'whf', 'He is unable to open a mussel. The shell is too hard.', 'unable to open a mussel'],
+  ['web13', 'B', 'food', 'wm', 'He is too slow to catch food that swims.', 'too slow to catch food that swims'], ['web14', 'B', 'food', 'hf', "He gets bored if his food doesn't swim away.", "bored if his food doesn't swim away"],
+
+  ['wta1', 'A', 'time', 'm', 'He comes when I have my breakfast.', 'when I have my breakfast'], ['wta2', 'A', 'time', 'm', 'He comes early in the morning.', 'early in the morning'],
+  ['wta3', 'A', 'time', 'a', 'He comes just after lunch.', 'just after lunch'], ['wta4', 'A', 'time', 'a', 'He comes in the afternoon.', 'in the afternoon'],
+  ['wta5', 'A', 'time', 'e', 'He comes when the sun goes down.', 'when the sun goes down'], ['wta6', 'A', 'time', 'e', 'He comes in the evening.', 'in the evening'],
+  ['wta7', 'A', 'time', 'n', 'He comes when everybody is asleep.', 'when everybody is asleep'], ['wta8', 'A', 'time', 'n', 'He comes late at night.', 'late at night'],
+  ['wta9', 'A', 'time', 'aen', 'He never gets up in the morning.', 'never gets up in the morning'], ['wta10', 'A', 'time', 'men', 'I am here every afternoon, but I never see him.', 'every afternoon, but I never see him'],
+  ['wta11', 'A', 'time', 'man', 'I watch the sun go down every day, but he never comes.', 'the sun go down every day, but he never comes'], ['wta12', 'A', 'time', 'mae', 'He never comes in the dark.', 'never comes in the dark'],
+  ['wta13', 'A', 'time', 'en', 'He never comes before five in the afternoon.', 'never comes before five'], ['wta14', 'A', 'time', 'ma', 'He never comes after four in the afternoon.', 'never comes after four'],
+  ['wtb1', 'B', 'time', 'm', 'He turns up while I am still having breakfast.', 'while I am still having breakfast'], ['wtb2', 'B', 'time', 'm', 'If you want to see him, you have to get up early.', 'have to get up early'],
+  ['wtb3', 'B', 'time', 'a', 'He always turns up soon after lunch.', 'soon after lunch'], ['wtb4', 'B', 'time', 'a', 'He enjoys the hottest hours of the afternoon.', 'hottest hours of the afternoon'],
+  ['wtb5', 'B', 'time', 'e', 'He comes up to watch the sun go down.', 'watch the sun go down'], ['wtb6', 'B', 'time', 'e', 'He turns up just before it gets dark.', 'just before it gets dark'],
+  ['wtb7', 'B', 'time', 'n', 'He waits until the whole town is asleep.', 'until the whole town is asleep'], ['wtb8', 'B', 'time', 'n', "He doesn't come until the sky is full of stars.", 'until the sky is full of stars'],
+  ['wtb9', 'B', 'time', 'aen', 'He is much too lazy to get up in the morning.', 'too lazy to get up in the morning'], ['wtb10', 'B', 'time', 'men', "I've sat here every afternoon, and he has never come.", 'every afternoon, and he has never come'],
+  ['wtb11', 'B', 'time', 'man', 'I watch the sun go down here, but he never joins me.', 'the sun go down here, but he never joins me'], ['wtb12', 'B', 'time', 'mae', 'He has never come after dark.', 'never come after dark'],
+  ['wtb13', 'B', 'time', 'en', "Don't wait for him before five in the afternoon.", "Don't wait for him before five"], ['wtb14', 'B', 'time', 'ma', 'By four in the afternoon he has always gone home.', 'By four in the afternoon'],
+
+  ['wxa1', 'A', 'fear', 'l', 'He is afraid of the lamp.', 'afraid of the lamp'], ['wxa2', 'A', 'fear', 'l', 'Bright light makes him swim away.', 'Bright light'],
+  ['wxa3', 'A', 'fear', 'r', 'He is afraid of loud music.', 'loud music'], ['wxa4', 'A', 'fear', 'r', 'He swims away when the radio is on.', 'when the radio is on'],
+  ['wxa5', 'A', 'fear', 'c', 'He is afraid of the cat.', 'afraid of the cat'], ['wxa6', 'A', 'fear', 'c', 'An animal with four legs scares him.', 'An animal with four legs'],
+  ['wxa7', 'A', 'fear', 'u', 'He is afraid of the umbrella.', 'afraid of the umbrella'], ['wxa8', 'A', 'fear', 'u', 'Something big and red scares him.', 'Something big and red'],
+  ['wxa9', 'A', 'fear', 'rcu', 'He likes light. He often swims to the lamp.', 'likes light'], ['wxa10', 'A', 'fear', 'lcu', 'My radio is always on, and he still comes.', 'radio is always on, and he still comes'],
+  ['wxa11', 'A', 'fear', 'lru', 'He and the cat are good friends.', 'are good friends'], ['wxa12', 'A', 'fear', 'lrc', 'I always sit under the red umbrella, and he still comes.', 'under the red umbrella, and he still comes'],
+  ['wxa13', 'A', 'fear', 'lr', 'He is afraid of something that you can turn off.', 'you can turn off'], ['wxa14', 'A', 'fear', 'rc', 'He is afraid of something that you can hear.', 'you can hear'], ['wxa15', 'A', 'fear', 'lu', 'He is afraid of something that makes no noise.', 'makes no noise'],
+  ['wxb1', 'B', 'fear', 'l', 'He is gone as soon as somebody lights the lamp.', 'as soon as somebody lights the lamp'], ['wxb2', 'B', 'fear', 'l', "His old eyes can't stand bright light.", "can't stand bright light"],
+  ['wxb3', 'B', 'fear', 'r', 'Loud music gives him a headache.', 'Loud music'], ['wxb4', 'B', 'fear', 'r', 'Turn the radio on, and he is gone.', 'Turn the radio on'],
+  ['wxb5', 'B', 'fear', 'c', 'The cat only has to look at him, and he is gone.', 'The cat only has to look at him'], ['wxb6', 'B', 'fear', 'c', 'He has stayed away since the cat arrived.', 'since the cat arrived'],
+  ['wxb7', 'B', 'fear', 'u', 'Anything red makes him nervous.', 'Anything red'], ['wxb8', 'B', 'fear', 'u', 'He thinks that the umbrella is a giant jellyfish. Help!', 'the umbrella is a giant jellyfish'],
+  ['wxb9', 'B', 'fear', 'rcu', 'The brighter the lamp is, the closer he comes.', 'The brighter the lamp is, the closer he comes'], ['wxb10', 'B', 'fear', 'lcu', 'He loves music so much that he dances to my radio.', 'dances to my radio'],
+  ['wxb11', 'B', 'fear', 'lru', "The cat sleeps here every day, and he doesn't mind.", "he doesn't mind"], ['wxb12', 'B', 'fear', 'lrc', "The umbrella has stood here all summer. He doesn't mind it.", "doesn't mind it"],
+  ['wxb13', 'B', 'fear', 'lr', 'He would come if we switched something off.', 'if we switched something off'], ['wxb14', 'B', 'fear', 'rc', 'It is a noise that frightens him.', 'a noise that frightens him'], ['wxb15', 'B', 'fear', 'lu', "The thing that frightens him doesn't make a sound.", "doesn't make a sound"],
+].map(([id, g, topic, is, en, mark]) => ({ id, g, topic, is, en, mark }));
+/** What people say about each other. good: about the one who says x; bad: about the one who says y. */
+export const GOSSIP = [
+  { id: 'wma1', g: 'A', good: true, en: (n) => `${n} is right. I saw it, too.`, mark: (n) => `${n} is right` }, { id: 'wma2', g: 'A', good: false, en: (n) => `Don't listen to ${n}!`, mark: (n) => `Don't listen to ${n}` }, { id: 'wma3', g: 'A', good: false, en: (n) => `No, ${n}! That isn't true.`, mark: () => "That isn't true" }, { id: 'wma4', g: 'A', good: true, en: (n) => `Yes, ${n}! You are right.`, mark: () => 'You are right' },
+  { id: 'wmb1', g: 'B', good: true, en: (n) => `If I were you, I would believe ${n}.`, mark: (n) => `I would believe ${n}` }, { id: 'wmb2', g: 'B', good: false, en: (n) => `I'm afraid ${n} has made a mistake.`, mark: (n) => `${n} has made a mistake` }, { id: 'wmb3', g: 'B', good: true, en: (n) => `I saw exactly what ${n} saw.`, mark: (n) => `exactly what ${n} saw` }, { id: 'wmb4', g: 'B', good: false, en: (n) => `I wouldn't believe a word ${n} says.`, mark: () => "wouldn't believe a word" },
+];
+/** The people of the harbour: a look of ui/art/kit.js and a name. Every one of them speaks once in a visit. */
+export const PEOPLE = [['lily', 'Lily'], ['ben', 'Ben'], ['zoe', 'Zoe'], ['tom', 'Tom'], ['mia', 'Mia'], ['vy', 'Vy'], ['chef', 'Leo'], ['builder', 'Max'], ['omar', 'Omar'], ['grandma', 'Grandma'], ['grandpa', 'Grandpa'], ['farmer', 'Hana']];
+NAMES.push('Whiskers', 'Zoe', 'Vy', 'Max');
+const talesOf = (topic, grade) => TALES.filter((t) => t.topic === topic && t.g === bandOf(grade));
+/** The answers that leave exactly one of the three people wrong. */
+export const solve = (q) => q.opts.filter((w) => q.people.filter((p) => !p.is.includes(w)).length === 1);
+/** Who is wrong if the answer is w: numbers of people. */
+export const wrongIf = (q, w) => [0, 1, 2].filter((i) => !q.people[i].is.includes(w));
+/** One question to three people. kind: 'not' (the third one says what it is not), 'set' (it is one of two), 'who' (about another person). fresh(ids, k). */
+export function makeClue({ topic, kind = 'not', x = '', grade = 6, folk, fresh, rnd }) {
+  const opts = Object.keys(TOPICS[topic].what), all = talesOf(topic, grade), one = (l) => lineBy(fresh(l.map((t) => t.id), 1)[0]);
+  for (let tries = 0; tries < 80; tries++) {
+    const good = x || pick(opts, rnd), bad = pick(opts.filter((o) => o !== good), rnd); let third;
+    if (kind !== 'who') { const l = all.filter((t) => t.is.length > 1 && (kind === 'set') === (t.is.length === 2 && opts.length > 3) && t.is.includes(good) && !t.is.includes(bad)); if (!l.length) continue; third = one(l); }
+    const says = [one(all.filter((t) => t.is === good)), one(all.filter((t) => t.is === bad))]; let list;
+    if (third) list = mixed([...says.map((t, i) => ({ ...t, bad: i === 1 })), { ...third, bad: false }], rnd).map((t, i) => ({ look: folk[i][0], name: folk[i][1], id: t.id, en: t.en, mark: t.mark, is: t.is, bad: t.bad }));
+    else { const order = mixed([0, 1, 2], rnd), m = lineBy(fresh(GOSSIP.filter((r) => r.g === bandOf(grade)).map((r) => r.id), 1)[0]), about = folk[order.indexOf(m.good ? 0 : 1)][1]; list = order.map((k, i) => (k < 2 ? { ...says[k], bad: k === 1 } : { id: m.id, en: m.en(about), mark: m.mark(about), is: m.good ? good : opts.filter((o) => o !== bad).join(''), bad: false })).map((t, i) => ({ look: folk[i][0], name: folk[i][1], id: t.id, en: t.en, mark: t.mark, is: t.is, bad: t.bad })); }
+    const q = { kind: 'clue', topic, how: kind, ask: TOPICS[topic].ask, opts, people: list, right: good, other: bad, bad: list.findIndex((p) => p.bad) }, s = solve(q); if (s.length === 1 && s[0] === good) return q;
+  }
+  throw new Error(`no clue for ${topic} (${kind}, ${x})`);
+}
+/** The first try: two people agree nearly word for word. */
+export const TRIAL_CLUE = () => ({ kind: 'clue', trial: true, topic: 'size', how: 'who', ask: TOPICS.size.ask, opts: ['s', 'b', 'u'], right: 'b', other: 's', bad: 1, people: [{ look: 'lily', name: 'Lily', id: '', en: 'He is as long as our boat.', mark: 'as long as our boat', is: 'b', bad: false }, { look: 'ben', name: 'Ben', id: '', en: 'He is as small as my shoe.', mark: 'as small as my shoe', is: 's', bad: true }, { look: 'grandpa', name: 'Grandpa', id: '', en: "No, Ben! He isn't small.", mark: "isn't small", is: 'bu', bad: false }] });
+const join2 = (l) => (l.length > 2 ? 'all three of them' : `both ${l[0]} and ${l[1]}`);
+/** Why the answer w cannot be right: it leaves two or three people wrong. It names them, not the answer. */
+export function whyClue(q, w, grade = 6) { const l = wrongIf(q, w).map((i) => q.people[i].name); return { who: wrongIf(q, w), line: grade >= 8 ? `If that were true, ${join2(l)} would be wrong. Only one is!` : `Then ${l.length > 2 ? 'all three of them' : `${l[0]} and ${l[1]}`} are wrong. But only one of the three is!` }; }
+
+// ---------------------------------------------------------------- the letter in the bottle: what he looks like, and what to do with him
+/** f: { long, tail, whole }: long or short whiskers, the white spot on the tail or on the head, the back fin whole or broken. */
+export const PORTRAITS = [
+  { id: 'wla1', g: 'A', en: (f) => `He has ${f.long ? 'long' : 'short'} whiskers and a white spot on his ${f.tail ? 'tail' : 'head'}. ${f.whole ? "His back fin isn't broken." : 'His back fin is broken.'}` },
+  { id: 'wla2', g: 'A', en: (f) => `His white spot is on his ${f.tail ? 'tail, not on his head' : 'head, not on his tail'}. His back fin is ${f.whole ? 'fine' : 'broken'}, and his whiskers are ${f.long ? 'long' : 'short'}.` },
+  { id: 'wla3', g: 'A', en: (f) => `His whiskers aren't ${f.long ? 'short' : 'long'}. He has a ${f.whole ? 'perfect' : 'broken'} back fin and a white spot on his ${f.tail ? 'tail' : 'head'}.` },
+  { id: 'wlb1', g: 'B', en: (f) => `You will know him by his ${f.long ? 'long' : 'short'} whiskers and the white spot on his ${f.tail ? 'tail' : 'head'}. There is ${f.whole ? 'nothing wrong with' : 'a piece missing from'} his back fin.` },
+  { id: 'wlb2', g: 'B', en: (f) => `Unlike other old fish, he has ${f.long ? 'long' : 'short'} whiskers. His back fin ${f.whole ? 'has never been broken' : 'was broken in a storm'}, and the spot on his ${f.tail ? 'tail' : 'head'} is white.` },
+  { id: 'wlb3', g: 'B', en: (f) => `There is a white spot on his ${f.tail ? 'tail, but none on his head' : 'head, but none on his tail'}. His whiskers are ${f.long ? 'anything but short' : 'anything but long'}, and his back fin is ${f.whole ? 'still whole' : 'no longer whole'}.` },
+];
+/** What can be done with him before he swims home. */
+export const DEEDS = { hook: 'Take the hook out', food: 'Give him a snack', song: 'Sing to him', photo: 'Take a photo', once: 'Let him go at once', tank: 'Put him in the tank' };
+/** The end of the letter. do: what it asks for; not: what it speaks against (it is among the four buttons). */
+export const WISHES = [
+  { id: 'wna1', g: 'A', do: 'hook', not: ['tank', 'once'], en: "Please don't put him in a tank. First, take my hook out of his lip. Then let him go.", mark: 'First, take my hook out' },
+  { id: 'wna2', g: 'A', do: 'food', not: ['photo', 'song'], en: "Please don't take a photo. He hates that. Give him something to eat. Then let him go.", mark: 'Give him something to eat' },
+  { id: 'wna3', g: 'A', do: 'song', not: ['food', 'photo'], en: "Please don't give him any food. He eats too much already! First some music, then let him go.", mark: 'First some music' },
+  { id: 'wna4', g: 'A', do: 'once', not: ['photo', 'food'], en: "Please don't stop to take a photo or to feed him. He must be back in the deep water soon!", mark: "don't stop to take a photo or to feed him" },
+  { id: 'wna5', g: 'A', do: 'photo', not: ['song', 'once'], en: "I would like a picture of him! Please don't sing: it makes him cry. Then let him go.", mark: 'I would like a picture of him' },
+  { id: 'wnb1', g: 'B', do: 'hook', not: ['once', 'photo'], en: "Please don't let him go before you have helped him: there is still something sharp in his lip. It was mine. I'm sorry!", mark: 'still something sharp in his lip' },
+  { id: 'wnb2', g: 'B', do: 'food', not: ['photo', 'song'], en: 'He would rather have a sardine than a song or a photo. Let him go when he has finished it.', mark: 'rather have a sardine' },
+  { id: 'wnb3', g: 'B', do: 'song', not: ['food', 'photo'], en: 'He needs neither food nor photos. Unless he hears some music, he will never go home happy.', mark: 'Unless he hears some music' },
+  { id: 'wnb4', g: 'B', do: 'once', not: ['hook', 'food'], en: 'He is neither hurt nor hungry, so there is nothing to wait for. The sooner he is home, the better.', mark: 'nothing to wait for' },
+  { id: 'wnb5', g: 'B', do: 'photo', not: ['food', 'song'], en: "I wish I had a picture of him! Don't feed him, though: he eats far too much. Then let him go.", mark: 'I wish I had a picture of him' },
+];
+export const HELLO = { A: ['My name is B. and I am nine years old. Today I met Old Whiskers!', 'If you meet him one day:'], B: ['I am nine, and today I have met Old Whiskers. Nobody believes me!', 'If you ever meet him:'] };
+/** The four fish with whiskers: he and three others, each of them different in one thing only. */
+export function makeLine(f, rnd) { const l = mixed([f, ...['long', 'tail', 'whole'].map((k) => ({ ...f, [k]: !f[k] }))], rnd); return { fish: l, right: l.indexOf(f) }; }
+/** What is wrong with the fish that was chosen: the thing to look at again, never what it should be. */
+export function whyFish(f, x) { return `Look at his ${f.long !== x.long ? 'whiskers' : f.tail !== x.tail ? 'white spot' : 'back fin'} again. What does the letter say?`; }
+
+// ---------------------------------------------------------------- the long friendly fight: when to pull and when to let go
+/** What he does: j jumps, d dives, r rests, s turns round. */
+export const MOVES = { j: ['jumps', 'jumped', 'jumping'], d: ['dives', 'dived', 'diving'], r: ['rests', 'rested', 'resting'], s: ['turns round', 'turned round', 'turning round'] };
+const nth = (a, i, m) => a.slice(0, i + 1).filter((x) => x === m).length;
+/** pull(a, i): should she pull while he makes move i of the list a? null: both are right (the moment in which it changes). */
+export const FIGHTS = [
+  { id: 'wga1', g: 'A', no: 1, en: 'Pull only when he rests.', mark: 'only when he rests', pull: (a, i) => a[i] === 'r' },
+  { id: 'wga2', g: 'A', no: 1, en: 'Let go when he jumps. At all other times, pull!', mark: 'Let go when he jumps', pull: (a, i) => a[i] !== 'j' },
+  { id: 'wga3', g: 'A', no: 1, en: "Don't pull when he dives. At all other times, pull!", mark: "Don't pull when he dives", pull: (a, i) => a[i] !== 'd' },
+  { id: 'wga4', g: 'A', no: 2, en: "Don't pull when he jumps or turns round. At all other times, pull!", mark: "Don't pull when he jumps or turns round", pull: (a, i) => !'js'.includes(a[i]) },
+  { id: 'wga5', g: 'A', no: 2, en: 'Pull when he rests or turns round. At all other times, let go!', mark: 'Pull when he rests or turns round', pull: (a, i) => 'rs'.includes(a[i]) },
+  { id: 'wga6', g: 'A', no: 2, en: 'Pull only when he dives or rests.', mark: 'only when he dives or rests', pull: (a, i) => 'dr'.includes(a[i]) },
+  { id: 'wga7', g: 'A', no: 3, en: 'Wait until he jumps. After that, pull and pull!', mark: 'Wait until he jumps', pull: (a, i) => (i === a.indexOf('j') ? null : i > a.indexOf('j')) },
+  { id: 'wga8', g: 'A', no: 3, en: "Pull until he dives. After that, don't pull any more!", mark: 'Pull until he dives', pull: (a, i) => (i === a.indexOf('d') ? null : i < a.indexOf('d')) },
+  { id: 'wga9', g: 'A', no: 3, en: 'Pull until he turns round. After that, let go!', mark: 'Pull until he turns round', pull: (a, i) => (i === a.indexOf('s') ? null : i < a.indexOf('s')) },
+  { id: 'wga10', g: 'A', no: 4, en: "Don't pull before his second jump. After that, pull!", mark: 'before his second jump', pull: (a, i) => (a[i] === 'j' && nth(a, i, 'j') === 2 ? null : nth(a, i, 'j') >= 2) },
+  { id: 'wga11', g: 'A', no: 4, en: 'Pull until he dives for the second time. Then let go!', mark: 'dives for the second time', pull: (a, i) => (a[i] === 'd' && nth(a, i, 'd') === 2 ? null : nth(a, i, 'd') < 2) },
+  { id: 'wgb1', g: 'B', no: 1, en: 'Keep pulling unless he jumps.', mark: 'unless he jumps', pull: (a, i) => a[i] !== 'j' },
+  { id: 'wgb2', g: 'B', no: 1, en: 'Let go whenever he dives. Otherwise, keep pulling.', mark: 'Let go whenever he dives', pull: (a, i) => a[i] !== 'd' },
+  { id: 'wgb3', g: 'B', no: 1, en: 'Pull while he is resting, but at no other time.', mark: 'but at no other time', pull: (a, i) => a[i] === 'r' },
+  { id: 'wgb4', g: 'B', no: 2, en: "Unless he is resting or turning round, don't pull.", mark: 'Unless he is resting or turning round', pull: (a, i) => 'rs'.includes(a[i]) },
+  { id: 'wgb5', g: 'B', no: 2, en: 'You can pull all the time, except when he jumps or dives.', mark: 'except when he jumps or dives', pull: (a, i) => !'jd'.includes(a[i]) },
+  { id: 'wgb6', g: 'B', no: 2, en: "Don't pull while he is jumping, or while he is turning round. Otherwise, keep pulling.", mark: 'while he is jumping, or while he is turning round', pull: (a, i) => !'js'.includes(a[i]) },
+  { id: 'wgb7', g: 'B', no: 3, en: "Don't start to pull until he has jumped.", mark: 'until he has jumped', pull: (a, i) => (i === a.indexOf('j') ? null : i > a.indexOf('j')) },
+  { id: 'wgb8', g: 'B', no: 3, en: "Keep pulling until he dives. From then on, don't pull at all.", mark: 'From then on', pull: (a, i) => (i === a.indexOf('d') ? null : i < a.indexOf('d')) },
+  { id: 'wgb9', g: 'B', no: 3, en: 'Once he has turned round, you can pull all the time, but not before that.', mark: 'Once he has turned round', pull: (a, i) => (i === a.indexOf('s') ? null : i > a.indexOf('s')) },
+  { id: 'wgb10', g: 'B', no: 4, en: "Don't pull until he has jumped twice. Then never stop pulling!", mark: 'until he has jumped twice', pull: (a, i) => (a[i] === 'j' && nth(a, i, 'j') === 2 ? null : nth(a, i, 'j') >= 2) },
+  { id: 'wgb11', g: 'B', no: 4, en: 'Keep pulling until he dives for the second time. Then let go for good.', mark: 'dives for the second time', pull: (a, i) => (a[i] === 'd' && nth(a, i, 'd') === 2 ? null : nth(a, i, 'd') < 2) },
+  { id: 'wgb12', g: 'B', no: 4, en: 'As soon as he jumps, let go, and wait until he rests. Then pull again. Start pulling now!', mark: 'wait until he rests', fair: (a) => { const j = a.indexOf('j'), r = a.indexOf('r', j); return j > 0 && r > j && a.indexOf('j', r) < 0; }, pull: (a, i) => { let on = true; for (let k = 0; k <= i; k++) { if (a[k] === 'j') on = false; if (a[k] === 'r') on = true; } return on; } },
+];
+const LINES = new Map([...TALES, ...GOSSIP, ...PORTRAITS, ...WISHES, ...FIGHTS].map((x) => [x.id, x])), lineBy = (id) => LINES.get(id); export { lineBy as taleOf };
+export const BEATS = 5;
+/** How many of the moves were answered in the wrong way. did: for every move whether she pulled. */
+export const slips = (f, a, did) => a.map((m, i) => i).filter((i) => { const w = f.pull(a, i); return w !== null && w !== did[i]; });
+/** One wrong move is forgiven. */
+export const roundOk = (f, a, did) => slips(f, a, did).length <= 1;
+/** Five moves for a sentence: always pulling, never pulling and doing the opposite all fail, and so does pulling only while he rests (unless that is what it says). */
+export function makeFight(id, rnd = Math.random) {
+  const f = lineBy(id), said = Object.keys(MOVES).filter((m) => MOVES[m].some((w) => f.en.includes(w)) || (m === 'j' && f.en.includes('jump')));
+  for (let k = 0; k < 900; k++) {
+    const a = []; while (a.length < BEATS) { const m = pick('jdrs'.split('').filter((x) => x !== a[a.length - 1]), rnd); a.push(m); } if (said.some((m) => !a.includes(m)) || new Set(a).size < 3 || (f.fair && !f.fair(a))) continue; const want = a.map((_, i) => f.pull(a, i));
+    if (want.filter((w) => w === true).length < 2 || want.filter((w) => w === false).length < 2) continue; const rest = a.map((m) => m === 'r'), same = want.every((w, i) => w === null || w === rest[i]); if (!same && slips(f, a, rest).length < 2) continue; if (!same || f.no === 1) return { kind: 'fight', id, f, en: f.en, mark: f.mark, moves: a, want };
+  }
+  throw new Error('no fight for ' + id);
+}
+/** The very first round: only two different things happen. It must be all right (there are only three moves), and it comes back once if it was not. */
+export const TRIAL_FIGHT = () => { const f = { id: '', no: 0, en: 'Pull when he rests. Let go when he jumps.', mark: 'Pull when he rests. Let go when he jumps', pull: (a, i) => a[i] === 'r' }, moves = ['r', 'j', 'r']; return { kind: 'fight', trial: true, id: '', f, en: f.en, mark: f.mark, moves, want: moves.map((_, i) => f.pull(moves, i)) }; };
+/** What happened at the first wrong move. */
+export function whyFight(q, did) { const i = slips(q.f, q.moves, did)[0], m = MOVES[q.moves[i]], n = nth(q.moves, i, q.moves[i]), late = q.moves.filter((x) => x === q.moves[i]).length > 1 && q.f.no > 2; return { i, line: did[i] ? `You pulled when he ${m[1]}${late ? ` for the ${n > 2 ? 'third' : n > 1 ? 'second' : 'first'} time` : ''}. Look at the words again.` : `You didn't pull when he ${m[1]}${late ? ` for the ${n > 2 ? 'third' : n > 1 ? 'second' : 'first'} time` : ''}. Look at the words again.` }; }
+
+// ---------------------------------------------------------------- what he gives back, and what is true about fish like him
+/** One of them in every visit in which he trusts the child; a new one as long as there are new ones. say: what Barney says. fact: true facts about sturgeon. */
+export const GIFTS = [
+  { id: 'whistle', en: 'an old whistle', vi: 'cái còi cũ', say: 'My old whistle! I lost it when I was nine.', fact: 'A sturgeon finds its food with the four whiskers under its nose.' },
+  { id: 'key', en: 'an old key', vi: 'chiếc chìa khoá cũ', say: 'The key to my first boat! I looked for it for years.', fact: 'Some sturgeon live for more than a hundred years.' },
+  { id: 'watch', en: "a sailor's watch", vi: 'đồng hồ của thuỷ thủ', say: "My father's watch! It fell into the sea when I was a boy.", fact: 'There were already sturgeon at the time of the dinosaurs.' },
+  { id: 'medal', en: 'a swimming medal', vi: 'huy chương bơi lội', say: 'My swimming medal! I thought it was gone.', fact: 'A sturgeon can jump right out of the water.' },
+  { id: 'coin', en: 'a gold coin', vi: 'đồng tiền vàng', say: 'A gold coin! It must come from a very old ship.', fact: 'An adult sturgeon has no teeth at all.' },
+  { id: 'gem', en: 'a blue stone', vi: 'viên đá xanh', say: "The stone from my grandmother's ring! She lost it on this beach.", fact: 'The biggest sturgeon are longer than a car.' },
+];
+export const giftFor = (have, rnd = Math.random) => { const l = GIFTS.filter((x) => !have.includes(x.id)); return pick(l.length ? l : GIFTS, rnd); };
+export const TRUE_STORY = { A: 'I was the boy with the letter. He still remembers me!', B: 'I was the boy who wrote that letter. He has never forgotten me!' };
+
+/** Everything of one visit. fresh(ids, k): the newest k of these ids. */
+export function makeHunt({ grade = 6, fresh, rnd = Math.random }) {
+  const g = bandOf(grade), folk = mixed(PEOPLE, rnd), kinds = mixed(['not', 'set', 'who'], rnd), used = new Set(), pull = (ids, k) => { const l = fresh(ids.filter((id) => !used.has(id)), k); const out = l.length ? l : fresh(ids, k); out.forEach((id) => used.add(id)); return out; };
+  const fear = pick('lrcu'.split(''), rnd), clue = (topic, kind, i, x = '') => makeClue({ topic, kind, x, grade, folk: folk.slice(i * 3, i * 3 + 3), fresh: pull, rnd }), clues = [clue('place', 'not', 0), clue('food', kinds[0], 1), clue('time', kinds[1], 2, fear === 'l' ? pick(['e', 'n'], rnd) : ''), clue('fear', kinds[2], 3, fear)];
+  const f = { long: rnd() < 0.5, tail: rnd() < 0.5, whole: rnd() < 0.5 }, face = lineBy(pull(PORTRAITS.filter((p) => p.g === g).map((p) => p.id), 1)[0]), wish = lineBy(pull(WISHES.filter((p) => p.g === g).map((p) => p.id), 1)[0]), line = makeLine(f, rnd);
+  const fights = [1, 2, 3, 4].map((no) => makeFight(pull(FIGHTS.filter((x) => x.g === g && x.no === no).map((x) => x.id), 1)[0], rnd)), other = [...wish.not, ...(wish.not.includes('tank') ? mixed(['food', 'photo', 'song'], rnd).slice(0, 1) : ['tank'])];
+  return { clues, look: { kind: 'line', id: face.id, f, en: face.en(f), ...line }, fights, deed: { kind: 'deed', id: wish.id, en: wish.en, mark: wish.mark, opts: mixed([wish.do, ...other], rnd), right: wish.do }, letter: [HELLO[g][0], face.en(f), HELLO[g][1]] };
+}
+export const DEED_WHY = { A: 'Read the letter again. What does it ask for?', B: 'That is not what the letter asks for. Read it once more.' };
+
 /** For tests/deep_print.mjs: orders as a person would solve them, and the answer apart. */
 export function sample(level, grade, rnd) {
+  if (level === 4) return sampleHunt(grade, rnd);
   const ids = level === 1 ? [...poolOf('name', grade).slice(0, 3), ...poolOf('single', grade), ...poolOf('pair', grade)] : level === 2 ? poolOf('pair', grade) : own(RULES, grade).flatMap((r) => [r.id, r.id]), where = ['near the surface', 'among the rocks', 'on the sand'];
   return ids.map((id, i) => {
     const keep = canKeep(id) && i % 2 === 0, seconds = own([null, PLACES, FOODS, SIZES][level], grade), q = makeOrder({ level, grade, id, keep, second: seconds[i % seconds.length].id, rnd }), show = where.map((w, z) => `${w}: ${q.animals.filter((a) => a.z === z).map((a) => nameOf(a.sp) + (level === 3 && a.len ? ` ${a.len} cm${a.tag ? ' with a yellow tag' : ''}` : '')).join(', ')}`).join(' | ');
     return { id, ask: `${show}\n   ${q.text}${level === 2 ? '\n   bait: ' + BAITS.join(' / ') : ''}\n   keep it or set it free?`, answer: `${nameOf(q.animals[q.a].sp)}${level === 3 ? ` ${q.len} cm` : ''}, ${where[q.z]}${level === 2 ? ', bait: ' + q.bait : ''}, ${keep ? 'keep it' : 'set it free'}` };
   });
+}
+/** Level 4 for a reader without the answers. */
+function sampleHunt(grade, rnd) {
+  const fresh = (ids, k) => mixed(ids, rnd).slice(0, k), h = makeHunt({ grade, fresh, rnd }), out = [], say = (f) => `${f.long ? 'long' : 'short'} whiskers, white spot on the ${f.tail ? 'tail' : 'head'}, back fin ${f.whole ? 'whole' : 'broken'}`, word = { j: 'jumps', d: 'dives', r: 'rests', s: 'turns round' };
+  for (const q of h.clues) out.push({ id: q.topic, ask: `${q.ask}\n${q.people.map((p) => `   ${p.name}: "${p.en}"`).join('\n')}\n   answers: ${q.opts.map((o) => TOPICS[q.topic].what[o][0]).join(' / ')}. Who is wrong?`, answer: `${TOPICS[q.topic].what[q.right][0]} (${q.people[q.bad].name} is wrong)` });
+  out.push({ id: h.look.id, ask: `The letter: "${h.look.en}" Which fish is he?\n${h.look.fish.map((f, i) => `   ${i + 1}. ${say(f)}`).join('\n')}`, answer: String(h.look.right + 1) });
+  for (const q of h.fights) out.push({ id: q.id, ask: `"${q.en}"\n   He ${q.moves.map((m) => word[m]).join(', ')}. When do you pull?`, answer: q.moves.map((m, i) => `${word[m]}: ${q.want[i] === null ? 'either' : q.want[i] ? 'PULL' : 'let go'}`).join(', ') });
+  out.push({ id: h.deed.id, ask: `The letter: "${h.deed.en}" What do you do?\n   ${h.deed.opts.map((o) => DEEDS[o]).join(' / ')}`, answer: DEEDS[h.deed.right] }); return out;
 }

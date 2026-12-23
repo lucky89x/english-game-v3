@@ -2,6 +2,7 @@
 // robot that is put together from them, the test track with a station for every part, the parade at the end. Same metal, colours and light as the old
 // workshop of ui/art/works_robot.js, which keeps its drawings to itself. Robot units: the ground under the feet is (0, 0), about 300 tall without the
 // gadget on the head, 190 wide.
+// (23/12) painter(g, late): `late` brings what levels 4 and 5 show in another way (ui/deep/robot_art2.js): room, left, note, outside, scene, spot, parade, tag.
 import * as K from '../art/kit.js';
 import { richText, hearAt, levelEnd, levelMask } from '../levels.js';
 import * as S from '../../core/deep/robot.js';
@@ -15,7 +16,7 @@ export const AT = {
   tile: (r, k) => (r < 3 ? { x: 226 + k * 82, y: 124 + r * 77, w: 79, h: 73 } : { x: 226 + k * 65.4, y: 355, w: 62.4, h: 46 }), test: { x: 330, y: 466, w: 222, h: 62 },
   repair: { x: 16, y: 482, w: 344, h: 64 }, no: { x: 370, y: 482, w: 176, h: 64 }, retry: { x: 130, y: 482, w: 300, h: 64 },
 };
-const CARD = { x: 14, y: 8, w: 532, h: 109 }, BOOKAT = { x: 200, y: 409, w: 352, h: 50 }, HOME = [96, 505], GROUND = 428, STEP = 250;
+export const CARD = { x: 14, y: 8, w: 532, h: 109 }, BOOKAT = { x: 200, y: 409, w: 352, h: 50 }, HOME = [96, 505], GROUND = 428, STEP = 250;
 
 // ---------------------------------------------------------------- the parts
 const bolt = (c, x, y, r = 3) => K.oval(c, x, y, r, r, '#e8eef6', INK, 1.5);
@@ -81,20 +82,20 @@ export function robot(c, r, { look = 'happy', t = 0, roll = 0, walk = 0, press =
   });
 }
 /** Copies a finished picture onto whole points of the screen: many times faster than between two points, and sharper. */
-function crisp(c, l, x, y) { const m = c.getTransform && c.getTransform(); if (!m || !m.a || m.b) { l.draw(c, x, y); return; } c.save(); c.setTransform(m.a, 0, 0, m.d, Math.round(m.a * x + m.e), Math.round(m.d * y + m.f)); l.draw(c); c.restore(); }
+export function crisp(c, l, x, y) { const m = c.getTransform && c.getTransform(); if (!m || !m.a || m.b) { l.draw(c, x, y); return; } c.save(); c.setTransform(m.a, 0, 0, m.d, Math.round(m.a * x + m.e), Math.round(m.d * y + m.f)); l.draw(c); c.restore(); }
 const keyOf = (r) => [r.head, r.hands.join('+'), r.base, r.colour].join('|'), STILL = new Map();
 /** A robot that stands still, kept as a picture h units tall. */
-function still(c, r, x, y, h, look = 'happy') { const id = `${keyOf(r)}|${h}|${look}`, s = h / 300, w = 230 * s, H = 312 * s; let l = STILL.get(id); if (!l) { if (STILL.size > 40) STILL.clear(); STILL.set(id, l = K.layer(w, H, (d) => K.at(d, w / 2, H - 4 * s, { s }, () => robot(d, r, { look, arm: look === 'glad' ? 1 : 0 })))); } crisp(c, l, x - w / 2, y - H + 4 * s); }
+export function still(c, r, x, y, h, look = 'happy') { const id = `${keyOf(r)}|${h}|${look}`, s = h / 300, w = 230 * s, H = 312 * s; let l = STILL.get(id); if (!l) { if (STILL.size > 40) STILL.clear(); STILL.set(id, l = K.layer(w, H, (d) => K.at(d, w / 2, H - 4 * s, { s }, () => robot(d, r, { look, arm: look === 'glad' ? 1 : 0 })))); } crisp(c, l, x - w / 2, y - H + 4 * s); }
 /** The picture of one part on the shelf, inside a box of about 64 x 46 with its middle at (x, y). */
-function partPic(c, part, x, y, k = 1) {
+export function partPic(c, part, x, y, k = 1) {
   if (S.HEADS.includes(part)) K.at(c, x, y + 21 * k, { s: 0.84 * k }, () => GADGET[part](c, false, 0)); else if (S.HANDS.includes(part)) { const [dx, dy, s, r] = { mop: [19, -10, 0.52, 1.05], magnet: [-3, -23, 0.72, 0], hose: [-9, -15, 0.76, 0], drill: [-14, -9, 0.74, 0] }[part]; K.at(c, x + dx * k, y + dy * k, { s: s * k, r }, () => TOOL[part](c, false, 0)); }
   else K.at(c, x, y + 22 * k, { s: { wheels: 0.62, legs: 0.64, boat: 0.38, springs: 0.64 }[part] * k }, () => K.at(c, 0, part === 'boat' ? -14 : 0, {}, () => BASE[part](c, { roll: 0.3, walk: 0, t: 0, press: 0 })));
 }
 
 // ---------------------------------------------------------------- the workshop
 function tower(c, x, y, w, h, col, k) { K.box(c, x, y, w, h + 40, 5, col, null); for (let a = 0; a < Math.floor(h / 15); a++) for (let b = 0; b < Math.floor(w / 12); b++) if (K.chance(k * 31 + a * 7 + b) > 0.35) K.box(c, x + 5 + b * 11, y + 8 + a * 14, 5, 7, 1, 'rgba(255,255,255,.6)', null); }
-function city(c, y, cols = ['#b4dcea', '#a6d2e4', '#bfe2ec'], x0 = 0, x1 = 560) { for (let i = 0, x = x0; x < x1; i++) { const w = 26 + K.chance(i + 3) * 26, h = 50 + K.chance(i + 9) * 110; tower(c, x, y - h, w, h, cols[i % cols.length], i); x += w + 6 + K.chance(i) * 22; } }
-function workshop(c, board) {
+export function city(c, y, cols = ['#b4dcea', '#a6d2e4', '#bfe2ec'], x0 = 0, x1 = 560) { for (let i = 0, x = x0; x < x1; i++) { const w = 26 + K.chance(i + 3) * 26, h = 50 + K.chance(i + 9) * 110; tower(c, x, y - h, w, h, cols[i % cols.length], i); x += w + 6 + K.chance(i) * 22; } }
+export function workshop(c, board) {
   const w = c.createLinearGradient(0, 0, 0, 470); w.addColorStop(0, '#8fcbdc'); w.addColorStop(1, '#c9e9ea'); c.fillStyle = w; c.fillRect(0, 0, 560, 560);
   if (!board) { K.box(c, 10, 128, 180, 126, 10, '#e9f7fa', '#5d8aa0', 5); K.inside(c, () => c.rect(13, 131, 174, 120), () => { K.sky(c, 560, 260, '#a4dcf2', '#cdeef6', '#fdf3dc'); city(c, 262, undefined, 8, 200); K.poly(c, [[130, 130], [152, 130], [96, 252], [74, 252]], 'rgba(255,255,255,.28)', null); }); }
   const q = c.createRadialGradient(101, 360, 20, 101, 360, 150); q.addColorStop(0, 'rgba(255,255,246,.95)'); q.addColorStop(0.6, 'rgba(255,255,246,.55)'); q.addColorStop(1, 'rgba(255,255,246,0)'); c.fillStyle = q; c.fillRect(0, 206, 230, 300);
@@ -127,7 +128,7 @@ function facts(c, g, t) {
     Object.keys(S.FACTS).forEach((k, i) => { const y = 21 + i * 30, mine = hot && g.flip === k, e = mine && a < 1 ? Math.abs(Math.cos(a * Math.PI)) : 1; if (mine) K.box(c, -84, y - 14, 168, 28, 7, `rgba(255,216,74,${0.32 + Math.sin(t * 6) * 0.12})`, '#ffd84a', 2.4); if (i) K.line(c, [[-78, y - 15], [78, y - 15]], 'rgba(255,255,255,.2)', 1.6); K.at(c, 0, y, { sy: Math.max(0.06, e) }, () => { ICON[k](c, f[k], -66, 0); K.label(c, S.FACTS[k][f[k] ? 0 : 1], -44, 1, 19, '#fffbea', { align: 'left' }); }); });
   });
 }
-const spannerPic = (c, x, y, s, r, off = false) => K.at(c, x, y, { s, r, a: off ? 0.3 : 1 }, () => { K.box(c, -4.5, -15, 9, 38, 4, off ? '#9aa4b2' : '#f28a30', INK, 2.4); K.shape(c, () => { c.arc(0, -21, 12, -0.95, Math.PI + 0.95); c.lineTo(-4, -18); c.lineTo(4, -18); }, off ? '#9aa4b2' : '#ffb25e', INK, 2.4); });
+export const spannerPic = (c, x, y, s, r, off = false) => K.at(c, x, y, { s, r, a: off ? 0.3 : 1 }, () => { K.box(c, -4.5, -15, 9, 38, 4, off ? '#9aa4b2' : '#f28a30', INK, 2.4); K.shape(c, () => { c.arc(0, -21, 12, -0.95, Math.PI + 0.95); c.lineTo(-4, -18); c.lineTo(4, -18); }, off ? '#9aa4b2' : '#ffb25e', INK, 2.4); });
 
 // ---------------------------------------------------------------- the test track
 /** One station. back(c, need): what stands still (kept as a picture 250 wide, the ground at y = 0, y from -250); live(c, u, ok, t, need): what moves; u: 0-1 while the robot works.
@@ -135,7 +136,7 @@ const spannerPic = (c, x, y, s, r, off = false) => K.at(c, x, y, { s, r, a: off 
 const lin = (a, b, k) => a + (b - a) * K.clamp(k), mark = (c, x, y, u) => { if (u > 0.5) K.at(c, x, y, { s: K.pop(K.clamp((u - 0.5) / 0.18)) + 0.01 }, () => K.badge(c, '?', 0, 0, 13, K.C.orange)); };
 const stay = (x) => (u, ok) => ({ x, y: 0, r: 0, look: ok ? (u > 0.6 ? 'glad' : 'work') : u > 0.45 ? 'sorry' : 'work' });
 const stairY = (x) => -Math.max(0, Math.min(5, Math.floor((x + 78) / 22))) * 17;
-const TRACK = {
+export const TRACK = {
   lamp: {
     back: (c) => { K.shape(c, () => { c.moveTo(-112, 0); c.lineTo(-112, -96); c.bezierCurveTo(-108, -262, 108, -262, 112, -96); c.lineTo(112, 0); }, '#8d97ab', INK, 3); for (let i = 0; i < 9; i++) { const a = Math.PI + i * Math.PI / 8, x = Math.cos(a) * 99, y = -92 + Math.sin(a) * 117; K.at(c, x, y, { r: a + Math.PI / 2 }, () => K.box(c, -17, -11, 34, 22, 5, i % 2 ? '#a9b3c6' : '#9aa5ba', INK, 2)); } for (const k of [-1, 1]) for (let i = 0; i < 3; i++) K.box(c, k * 99 - 12, -30 - i * 28, 24, 26, 4, i % 2 ? '#9aa5ba' : '#a9b3c6', INK, 2); K.shape(c, () => { c.moveTo(-84, 0); c.lineTo(-84, -92); c.bezierCurveTo(-80, -222, 80, -222, 84, -92); c.lineTo(84, 0); }, '#1c2036', INK, 2.6); },
     live: (c, u, ok, t) => { const lit = ok ? K.ease(K.clamp(u / 0.25)) : 0; if (lit) K.oval(c, 0, -96, 84 * lit, 90 * lit, 'rgba(255,238,150,.5)', null); if (!ok || u < 0.1) for (const [x, y] of [[-46, -150], [44, -120]]) if (t % 2.6 > 0.14) for (const k of [-1, 1]) K.oval(c, x + k * 7, y, 4.4, 5.4, '#ffe27a', null); if (lit > 0.6) { K.animal(c, 'owl', -48, -126, 40, { t, shade: false }); K.item(c, 'chest', 56, -18, 38); } },
@@ -203,7 +204,7 @@ const TRACK = {
 const KEPT = new Map(), stationBack = (c, n) => { const id = n.part + n.pic; let l = KEPT.get(id); if (!l) KEPT.set(id, l = K.layer(260, 330, (d) => K.at(d, 130, 262, {}, () => TRACK[n.part].back(d, n)))); crisp(c, l, -130, -262); };
 /** The sky and the ground of the track: sun or rain, day or night. Two pictures wide enough for the longest walk. */
 const SKY = new Map();
-function outside(c, f, x, t) {
+export function outside(c, f, x, t) {
   const wet = f && f.wet, night = f && f.night, id = `${!!wet}|${!!night}`; let l = SKY.get(id); if (!l) SKY.set(id, l = [K.layer(700, 430, (d) => { if (night) { K.sky(d, 700, 430, '#1e2a5c', '#3c4c86', '#7a7fae'); K.stars(d, 700, 300, 46); if (!wet) K.moon(d, 470, 160, 24); } else if (wet) K.sky(d, 700, 430, '#8fa6b8', '#b6c8d2', '#d5dfe2'); else { K.sky(d, 700, 430); K.sun(d, 480, 160, 26); } city(d, 426, night ? ['#3a4a80', '#44558e', '#334274'] : wet ? ['#9db4c2', '#8fa9ba', '#a9bdc8'] : ['#a8d6e8', '#98cade', '#b6deea'], 0, 700); }), K.layer(600, 170, (d) => { const a = night ? '#4f8a58' : wet ? '#74ac62' : '#8ccc68'; d.fillStyle = a; d.fillRect(0, 4, 600, 170); K.line(d, [[-4, 4], [604, 4]], INK, 2.6); K.line(d, [[-4, 8], [604, 8]], K.lighter(a, 0.3), 4); for (let i = 0; i < 15; i++) K.grass(d, 20 + i * 40, 60 + (i * 37) % 90, 1.2, K.darker(a, 0.16)); })]);
   crisp(c, l[0], -Math.min(136, x * 0.12), 0); const q = x % 600; crisp(c, l[1], -q, GROUND - 4); if (q > 38) crisp(c, l[1], 600 - q, GROUND - 4); if (!night) K.clouds(c, t, { y: 150, n: 3, s: 0.8, a: wet ? 0.9 : 0.8, col: wet ? '#c6d2da' : '#ffffff', low: wet ? '#9aabb8' : '#dcecf6' });
 }
@@ -211,7 +212,7 @@ const at0 = (i) => 330 + i * STEP;
 
 // ---------------------------------------------------------------- the painter
 const IDEA_ROBOT = { head: 'speaker', hands: ['mop'], base: 'legs', colour: 'blue' };
-let IDEA = null; const ideaBack = (c) => { if (!IDEA) IDEA = K.layer(420, 168, (d) => { K.sky(d, 420, 150, '#a4dcf2', '#d4f0f8', '#fdf3dc'); K.at(d, 0, 66, { s: 0.58 }, () => city(d, 134, undefined, 0, 730)); d.fillStyle = '#8ccc68'; d.fillRect(0, 142, 420, 30); K.line(d, [[-4, 142], [424, 142]], INK, 2.2); }); IDEA.draw(c); };
+let IDEA = null; export const ideaBack = (c) => { if (!IDEA) IDEA = K.layer(420, 168, (d) => { K.sky(d, 420, 150, '#a4dcf2', '#d4f0f8', '#fdf3dc'); K.at(d, 0, 66, { s: 0.58 }, () => city(d, 134, undefined, 0, 730)); d.fillStyle = '#8ccc68'; d.fillRect(0, 142, 420, 30); K.line(d, [[-4, 142], [424, 142]], INK, 2.2); }); IDEA.draw(c); };
 export const IDEAS = [
   (c, t) => { ideaBack(c); K.at(c, 266, 143, { s: 0.7 }, () => TRACK.legs.back(c)); K.at(c, 78, 142, { s: 0.42 }, () => robot(c, IDEA_ROBOT, { look: t % 4 > 2 ? 'glad' : 'happy', t, walk: 0.5 })); K.bubble(c, 128, 12, 170, 44, 102, 40); K.label(c, 'climb the stairs', 213, 34, 17); K.arrow(c, 178, 100, 15); },
   (c, t) => { ideaBack(c); K.at(c, 92, 142, { s: 0.45 }, () => robot(c, { head: 'camera', hands: ['mop', 'hose'], base: 'wheels', colour: 'yellow' }, { look: 'glad', t, roll: 0.3 })); K.at(c, 300, 128, { s: 0.42 }, () => TRACK.boat.back(c)); K.at(c, 300, 88, { s: K.pop(K.clamp((t - 0.5) / 0.3)) + 0.01 }, () => { partPic(c, 'boat', 0, -10, 1.2); K.cross(c, 34, -26, 14); }); K.label(c, 'not near the pond', 300, 40, 17, K.TEXT, { halo: '#fffbea' }); },
@@ -222,37 +223,37 @@ const MAPBACK = { l: null };
 export function scene(c, t = 0) {
   if (!MAPBACK.l) MAPBACK.l = K.layer(560, 350, (d) => {
     K.sky(d, 560, 200); K.sun(d, 500, 112, 20); K.at(d, 0, 0, { s: 0.7 }, () => city(d, 212, undefined, -4, 800)); d.fillStyle = '#8ccc68'; d.fillRect(0, 146, 560, 210); K.line(d, [[-4, 146], [564, 146]], INK, 2.4); K.line(d, [[-4, 150], [564, 150]], '#b4e494', 4); for (let i = 0; i < 16; i++) K.grass(d, 16 + i * 36, 170 + (i * 53) % 160, 1.1, '#74b252');
-    K.at(d, 446, 172, { s: 0.3 }, () => TRACK.legs.back(d)); K.at(d, 206, 172, { s: 0.3 }, () => TRACK.springs.back(d, { pic: '' })); K.at(d, 352, 170, { s: 0.3 }, () => TRACK.boat.back(d)); for (const [x, y] of [[24, 334], [206, 330], [366, 334], [540, 330]]) K.flower(d, x, y, 1, K.C.pink);
+    K.at(d, 446, 172, { s: 0.3 }, () => TRACK.legs.back(d)); K.at(d, 206, 172, { s: 0.3 }, () => TRACK.springs.back(d, { pic: '' })); K.at(d, 352, 170, { s: 0.3 }, () => TRACK.boat.back(d)); for (const [x, y] of [[20, 334], [220, 334], [342, 336], [548, 334]]) K.flower(d, x, y, 1, K.C.pink);
   });
   c.fillStyle = '#8ccc68'; c.fillRect(0, 340, 560, 220); MAPBACK.l.draw(c); K.clouds(c, t, { y: 98, n: 3, s: 0.55, a: 0.8 });
-  K.shadow(c, 42, 240, 26, 4, 0.24); still(c, { head: 'lamp', hands: ['mop'], base: 'wheels', colour: 'yellow' }, 42, 240 - Math.max(0, Math.sin(t * 3)) * 4, 92, 'glad'); K.shadow(c, 524, 240, 26, 4, 0.24); still(c, { head: 'radar', hands: ['drill'], base: 'legs', colour: 'red' }, 524, 240 - Math.max(0, Math.sin(t * 3 + 2)) * 4, 92);
+  K.shadow(c, 170, 337, 22, 4, 0.24); still(c, { head: 'lamp', hands: ['mop'], base: 'wheels', colour: 'yellow' }, 170, 336 - Math.max(0, Math.sin(t * 3)) * 4, 74, 'glad'); K.shadow(c, 391, 337, 22, 4, 0.24); still(c, { head: 'radar', hands: ['drill'], base: 'legs', colour: 'red' }, 391, 336 - Math.max(0, Math.sin(t * 3 + 2)) * 4, 74);
 }
 
-export function painter(g) {
-  const fx = new K.Fx(), room = [K.layer(560, 560, (c) => workshop(c, false)), K.layer(560, 560, (c) => workshop(c, true))], parts = K.layer(560, 290, (c) => K.at(c, 0, -118, {}, () => shelf(c, g)));
-  const A = { t: 0, key: '', q: null, qT: 0, robot: null, pop: {}, phase: '', pT: 0, roll: 0, said: 0, trk: null, st: -1, end: 0 };
+export function painter(g, late = null) {
+  const fx = new K.Fx(), room = [K.layer(560, 560, (c) => (late && late.room ? late.room(c, g) : workshop(c, false))), K.layer(560, 560, (c) => workshop(c, true))], parts = K.layer(560, 290, (c) => K.at(c, 0, -118, {}, () => shelf(c, g)));
+  const A = { t: 0, key: '', q: null, qT: 0, robot: null, pop: {}, phase: '', pT: 0, roll: 0, said: 0, trk: null, st: -1, end: 0, bot: '', t0: 0 };
   const follow = (t) => {
-    const dt = K.clamp(t - A.t, 0, 0.1); A.t = t; if (g.q && (!A.q || A.q.text !== g.q.text)) { A.q = g.q; A.qT = 0; A.robot = null; } A.qT += dt; if (g.phase !== A.phase) { A.phase = g.phase; A.pT = 0; } A.pT += dt; fx.update(dt); for (const k of Object.keys(A.pop)) A.pop[k] = Math.min(1, A.pop[k] + dt / 0.3);
-    if (g.robot !== A.robot) { const o = A.robot || S.bare(), n = g.robot; if (A.robot) for (const [k, x, y] of [['head', 96, 280], ['hands', 150, 430], ['base', 96, 482], ['colour', 96, 390]]) if (String(o[k]) !== String(n[k])) { A.pop[k] = 0; if (String(n[k])) fx.sparkle(x, y, 7, 46, k === 'colour' ? PAINT[n.colour] || '#fff2a8' : '#fff2a8'); } A.robot = n; }
-    const k = `${g.row}|${g.col}|${keyOf(g.robot)}|${g.q ? g.q.id + g.q.hands : ''}`; if (k !== A.key) { A.key = k; parts.redraw(); }
+    const dt = K.clamp(t - A.t, 0, 0.1); A.t = t; if (g.q && (!A.q || A.q.text !== g.q.text)) { A.q = g.q; A.qT = 0; A.robot = null; } const bot = g.q && g.q.bot !== undefined ? `${g.act}|${g.q.bot}` : ''; if (bot !== A.bot) { A.bot = bot; A.robot = g.robot; A.pop = {}; } A.qT += dt; if (g.phase !== A.phase) { A.phase = g.phase; A.pT = 0; } A.pT += dt; fx.update(dt); for (const k of Object.keys(A.pop)) A.pop[k] = Math.min(1, A.pop[k] + dt / 0.3);
+    if (g.robot !== A.robot) { const o = A.robot || S.bare(), n = g.robot; if (A.robot) for (const [k, x, y] of [['head', 96, 280], ['hands', 150, 430], ['base', 96, 482], ['colour', 96, 390]]) if (String(o[k]) !== String(n[k])) { A.pop[k] = 0; if (String(n[k])) fx.sparkle(...(late && late.spot ? late.spot(g, x, y) : [x, y]), 7, 46, k === 'colour' ? PAINT[n.colour] || '#fff2a8' : '#fff2a8'); } A.robot = n; }
+    const k = `${bot}|${g.row}|${g.col}|${keyOf(g.robot)}|${g.q ? g.q.id + g.q.hands : ''}`; if (k !== A.key) { A.key = k; parts.redraw(); }
     if (g.trk && g.trk !== A.trk) { A.trk = g.trk; A.st = -1; } if (g.phase === 'tell' && g.shown && A.said !== g.shown) { A.said = g.shown; if (g.shown.ok) { fx.confetti(170, 300, 20); fx.confetti(420, 300, 20); fx.love(330, 250, 5); } }
     if (g.over && !A.end) { A.end = 1; if (g.result.goal) { fx.confetti(60, 420, 20, 0.7); fx.confetti(500, 420, 20, 0.7); } } return dt;
   };
   /** The order at the top; lit: the words that glow. */
   const order = (c, t, lit) => {
-    const q = g.q, note = g.trial ? 'Just a try!' : g.extra ? 'Once more!' : '', sh = g.shown, ok = sh && sh.ok, sad = g.phase === 'fail' || (sh && !ok); K.card(c, CARD.x, CARD.y, CARD.w, CARD.h); K.stampPortrait(c, q.who, 50, 63, 30, { t, mood: ok ? 'glad' : sad ? 'sorry' : A.qT < 2.4 && g.phase === 'build' ? 'talk' : 'happy' });
-    richText(c, q.text, 90, 14, 382, 97, { max: 21, min: 15, marks: lit || (g.helper && g.phase === 'build' ? S.helpMarks(q) : []), style: lit ? 'glow' : 'line' }); hearAt(c); if (note) K.at(c, 509, 92, {}, () => K.para(c, note, -34, -20, 66, 38, { max: 15, min: 15, col: '#8a4a1c' }));
+    const q = g.q, note = g.trial ? 'Just a try!' : g.extra ? 'Once more!' : late && late.note ? late.note(g) : '', sh = g.shown, ok = sh && sh.ok, slim = q.text.length > 160 && !!late, sad = g.phase === 'fail' || (sh && !ok); K.card(c, CARD.x, CARD.y, CARD.w, CARD.h); K.stampPortrait(c, q.who, slim ? 42 : 50, 63, slim ? 23 : 30, { t, mood: ok ? 'glad' : sad ? 'sorry' : A.qT < 2.4 && g.phase === 'build' ? 'talk' : 'happy' });
+    richText(c, q.text, slim ? 71 : 90, 13, slim ? 402 : 382, slim ? 101 : 97, { max: 21, min: 15, marks: lit || (g.helper && g.phase === 'build' ? S.helpMarks(q) : []), style: lit ? 'glow' : 'line' }); hearAt(c); if (note) K.at(c, 509, 92, {}, () => K.para(c, note, -34, -20, 66, 38, { max: 15, min: 15, col: '#8a4a1c' }));
   };
   const book = (c, t) => {
     const b = BOOKAT, tip = g.tip, hot = tip && !/^What/.test(tip.line), over = g.my >= 0 ? S.ROWS.flatMap((r, i) => r.list.map((p, k) => [p, AT.tile(i, k)])).find(([, q]) => g.mx >= q.x && g.mx <= q.x + q.w && g.my >= q.y && g.my <= q.y + q.h) : null, p = (over && S.BOOK[over[0]] && over[0]) || (S.BOOK[g.book] ? g.book : ''); K.card(c, b.x, b.y, b.w, b.h, { tone: hot ? 'sun' : 'sky', r: 11, lw: 2.4, lift: 3 });
     if (tip) { K.at(c, b.x + 20, b.y + 25, { s: 1 + Math.sin(t * 7) * 0.06 }, () => K.badge(c, '!', 0, 0, 12, K.C.orange)); K.para(c, tip.line, b.x + 38, b.y + 3, b.w - 48, b.h - 6, { max: 18, min: 15, align: 'left', col: '#6e2c10' }); return; }
-    if (p) { partPic(c, p, b.x + 36, b.y + 26, 0.86); K.para(c, S.BOOK[p], b.x + 74, b.y + 3, b.w - 84, b.h - 6, { max: 18, min: 15, align: 'left' }); } else { K.item(c, 'book', b.x + 28, b.y + 25, 38, { col: '#3a7bd5' }); K.para(c, 'Choose the parts. This book tells you what they can do.', b.x + 56, b.y + 3, b.w - 64, b.h - 6, { max: 17, min: 15, align: 'left' }); }
+    if (p) { partPic(c, p, b.x + 36, b.y + 26, 0.86); K.para(c, S.BOOK[p], b.x + 74, b.y + 3, b.w - 84, b.h - 6, { max: 18, min: 15, align: 'left' }); } else { K.item(c, 'book', b.x + 28, b.y + 25, 38, { col: '#3a7bd5' }); K.para(c, (late && late.hint && late.hint(g)) || 'Choose the parts. This book tells you what they can do.', b.x + 56, b.y + 3, b.w - 64, b.h - 6, { max: 17, min: 15, align: 'left' }); }
   };
   const spanners = (c, x, y) => { K.box(c, x, y, 122, 57, 11, '#fffbea', INK, 2.4); const all = S.SPARES[g.level - 1]; for (let i = 0; i < all; i++) spannerPic(c, x + (all < 2 ? 36 : 25) + i * 27, y + 27, 0.92, 0.35, i >= g.spares); K.label(c, `${g.spares} left`, x + 92, y + 29, 16); };
   function building(c, t) {
-    room[g.q.facts ? 1 : 0].draw(c); if (g.q.facts) facts(c, g, t); K.shadow(c, HOME[0], HOME[1] + 1, 66, 6, 0.3); const all = !S.missing(g.robot, g.q.hands), inn = K.ease(K.clamp(A.qT / 0.45));
-    K.at(c, HOME[0] - (g.fixing ? 0 : (1 - inn) * 210), HOME[1], { s: 0.8 }, () => robot(c, g.robot, { t, look: all ? 'glad' : 'happy', pop: A.pop, roll: (1 - inn) * -8, arm: all ? 0.35 : 0 }));
-    if (g.fixing) { K.at(c, 28, 236, { r: Math.sin(t * 5) * 0.12 }, () => spannerPic(c, 0, 0, 1.1, 0.4)); }
+    room[g.q.facts ? 1 : 0].draw(c); if (g.q.facts) facts(c, g, t); if (!late || !late.left) K.shadow(c, HOME[0], HOME[1] + 1, 66, 6, 0.3); const all = !S.missing(g.robot, g.q.hands), inn = K.ease(K.clamp(A.qT / 0.45));
+    if (late && late.left) late.left(c, g, t, A); else K.at(c, HOME[0] - (g.fixing ? 0 : (1 - inn) * 210), HOME[1], { s: 0.8 }, () => robot(c, g.robot, { t, look: all ? 'glad' : 'happy', pop: A.pop, roll: (1 - inn) * -8, arm: all ? 0.35 : 0 }));
+    if (g.fixing && !late) { K.at(c, 28, 236, { r: Math.sin(t * 5) * 0.12 }, () => spannerPic(c, 0, 0, 1.1, 0.4)); }
     crisp(c, parts, 0, 118); book(c, t); spanners(c, 200, 468); const hover = g.my >= 0 && g.mx >= AT.test.x && g.mx <= AT.test.x + AT.test.w && g.my >= AT.test.y && g.my <= AT.test.y + AT.test.h;
     K.button(c, AT.test, 'Test it!', { key: 'Enter', tone: all ? 'green' : 'cream', px: 24, state: g.press === 'test' ? 'pressed' : hover ? 'hover' : 'normal' }); K.steps(c, 304, 545, Array.from({ length: S.ROUNDS }, (_, i) => g.marks[i] || (i === g.marks.length && !g.trial && !g.extra ? 'now' : '')), 29, 7.5); order(c, t, g.fixing && g.trk && g.trk.need ? [g.trk.need.mark] : null);
     const p = g.guide(); if (p === AT.test) K.hand(c, p.x + p.w * 0.72, p.y + p.h * 0.55 + Math.abs(Math.sin(t * 4)) * 7, 0.95); else if (p) K.at(c, p.x + p.w * 0.6 + Math.abs(Math.sin(t * 4)) * 7, p.y + Math.min(p.h * 0.42, 32), { r: -Math.PI / 2 }, () => K.hand(c, 0, 0, 0.95)); fx.draw(c);
@@ -261,12 +262,13 @@ export function painter(g) {
     const k = g.trk, n = k.list[k.i], last = !n, failing = g.phase === 'fail' || (g.phase === 'tell' && !g.shown.ok), act = K.clamp((k.u - WALK) / (ACT * (k.i === k.bad ? 1.25 : last ? 0.7 : 1))), good = k.i !== k.bad, S0 = 0.58;
     const from = k.i ? at0(k.i - 1) + (exit(k.list[k.i - 1])) : 60, spot = last ? { x: -30, y: 0, r: 0, look: good ? 'glad' : act > 0.3 ? 'sorry' : 'happy' } : TRACK[n.part].way(act, good, n), start = last ? spot : TRACK[n.part].way(0, good, n), base = at0(k.i), w = K.ease(K.clamp(k.u / WALK)), moving = k.u < WALK;
     let x = moving ? from + (base + start.x - from) * w : base + spot.x, y = moving ? fall(k, w) : spot.y; const cam = Math.max(0, x - 215); A.cam = A.st < 0 ? cam : A.cam + (Math.max(0, base - 270) - A.cam) * Math.min(1, dt * 5 * (g.fast || 1)); A.st = k.i;
-    const f = g.q.facts; outside(c, f, A.cam, t); A.roll += moving || (n && n.part === 'wheels') ? dt * 7 * (g.fast || 1) : 0;
+    const f = late && late.facts ? late.facts(g) : g.q.facts; outside(c, f, A.cam, t); if (late && late.behind) late.behind(c, g, A.cam, t); A.roll += moving || (n && n.part === 'wheels') ? dt * 7 * (g.fast || 1) : 0;
     K.at(c, -A.cam, GROUND, {}, () => {
       k.list.forEach((m, i) => { if (Math.abs(at0(i) - A.cam - 280) > 420) return; K.at(c, at0(i), 0, {}, () => { stationBack(c, m); TRACK[m.part].live(c, i < k.i ? 1 : i === k.i ? act : 0, i === k.bad ? false : i <= k.i, t, m); }); });
       const fin = at0(k.list.length); if (fin - A.cam < 640) { const u = last ? act : 0, sad = last && !good && u > 0.25, glad = last && good && u > 0.15; K.box(c, fin + 96, -178, 7, 178, 3, '#c98a4a', INK, 2.4); K.poly(c, [[fin + 103, -176], [fin + 152, -160], [fin + 103, -142]], '#e5482f', INK, 2.4); K.person(c, g.q.who, fin + 66, 0, 124, { t, flip: true, mood: sad ? 'sad' : glad ? 'glad' : 'happy', arm: sad ? 'cover' : glad ? 'up' : 'wave', hop: glad ? Math.abs(Math.sin(t * 8)) * 0.16 : 0 }); }
       if (y > -20 && !spot.sink) K.shadow(c, x, 1, 46, 5, 0.22); const lie = moving ? 0 : spot.lie || 0, r = moving ? 0 : spot.r;
       if (!(g.phase === 'tell' && !g.shown.ok)) sunk(c, !moving && spot.sink ? n : null, base, () => K.at(c, x, y - (spot.spin && !moving ? 70 : 0) - lie * 26, { s: S0, r }, () => K.at(c, 0, spot.spin && !moving ? 120 : 0, {}, () => robot(c, turned(g.robot, n), { t, roll: A.roll, walk: moving || (n && n.part === 'legs' && good && act < 0.85) || spot.fast ? 1 : 0, look: moving ? 'happy' : spot.look, press: moving ? Math.abs(Math.sin(t * 9)) * 0.5 : spot.press || 0, on: !moving && good && n && act > 0.08 && act < 0.95 ? n.part : '', arm: (last || spot.look === 'glad') && good && !moving ? 0.6 : 0 }))));
+      if (late && late.tag) late.tag(c, g, x, moving ? 0 : spot.sink ? 1 : 0, t);
       if (n && !moving && TRACK[n.part].front) K.at(c, base, 0, {}, () => TRACK[n.part].front(c, act, good, t, n));
       for (let i = 0; i < k.i; i++) K.tick(c, at0(i), 26, 13); if (!moving && good && !last && act > 0.8) K.tick(c, base, 26, 13, true, K.clamp((act - 0.8) / 0.2)); if (failing && !moving) K.cross(c, last ? base - 30 : base, 26, 13);
     });
@@ -286,12 +288,12 @@ export function painter(g) {
   }
   function told(c, t) {
     const sh = g.shown, s = K.pop(K.clamp(A.pT / 0.25)); if (sh.ok) { K.at(c, 280, 500, { s: Math.max(0.05, s) }, () => { K.card(c, -210, -30, 420, 56, { tone: 'good', r: 14 }); K.para(c, sh.line, -196, -27, g.gain ? 318 : 392, 50, { max: 21, min: 16, col: '#145a28' }); if (g.gain) { K.box(c, 136, -19, 64, 34, 17, K.C.good, INK, 2.4); K.label(c, `+${g.gain}`, 168, -1, 20, '#ffffff'); } }); return; }
-    K.at(c, 280, 300, { s: Math.max(0.05, s) }, () => K.at(c, -280, -300, {}, () => { K.card(c, 176, 150, 208, 266, { tone: 'sky', r: 18 }); K.ribbon(c, 'Like this!', 280, 152, { px: 20, col: K.C.good }); K.at(c, 280, 398, { s: 0.68 }, () => robot(c, g.model, { t, look: 'glad' })); }));
+    K.at(c, 280, 300, { s: Math.max(0.05, s) }, () => K.at(c, -280, -300, {}, () => { K.card(c, 176, 150, 208, 266, { tone: 'sky', r: 18 }); K.ribbon(c, g.modelName ? `${g.modelName}: like this!` : 'Like this!', 280, 152, { px: g.modelName ? 18 : 20, col: K.C.good }); K.at(c, 280, 398, { s: 0.68 }, () => robot(c, g.model, { t, look: 'glad' })); }));
     K.card(c, 24, 438, 512, 104, { r: 14 }); K.para(c, sh.line, 40, 444, 480, 58, { max: 20, min: 15 }); const own = g.model, l = [sh.need && sh.need.part ? sh.need.part : own.colour]; l.forEach((p) => { if (S.BOOK[p]) { partPic(c, p, 250, 518, 0.8); K.label(c, p, 288, 519, 18, K.TEXT, { align: 'left' }); } else { K.oval(c, 252, 518, 11, 11, PAINT[p], INK, 2.4); K.label(c, p, 272, 519, 18, K.TEXT, { align: 'left' }); } });
   }
   function parade(c, t) {
-    outside(c, null, 60, t); K.box(c, -6, 498, 572, 16, 6, '#f28a30', INK, 2.6); const n = g.album.length; g.album.forEach((r, i) => { const x = n < 2 ? 280 : 62 + i * 436 / (n - 1), hop = Math.max(0, Math.sin(t * 5 + i * 1.1)) * 10; K.shadow(c, x, 499, 30, 4, 0.25); still(c, r, x, 498 - hop, 134, i % 2 === Math.floor(t * 1.2) % 2 ? 'glad' : 'happy'); }); if (!n) K.stampPerson(c, 'builder', 280, 498, 110, { mood: 'happy', arm: 'wave' }); fx.draw(c);
+    outside(c, null, 60, t); K.box(c, -6, 498, 572, 16, 6, '#f28a30', INK, 2.6); const n = g.album.length; g.album.forEach((r, i) => { const x = n < 2 ? 280 : 62 + i * 436 / (n - 1), hop = Math.max(0, Math.sin(t * 5 + i * 1.1)) * 10; if (late && late.owner) late.owner(c, r, x, t, i); K.shadow(c, x, 499, 30, 4, 0.25); still(c, r, x, 498 - hop, 134, i % 2 === Math.floor(t * 1.2) % 2 ? 'glad' : 'happy'); }); if (!n) K.stampPerson(c, 'builder', 280, 498, 110, { mood: 'happy', arm: 'wave' }); fx.draw(c);
     levelEnd(c, g.levelRow, { title: `${g.right} / ${S.ROUNDS}`, line: g.result.goal ? 'What a team of robots! Well done!' : 'Good work! The next robots will be even better!', mask: levelMask(g.result), pts: g.pts, k: g.endT / 0.35, t, y: 74, h: 250 }); K.label(c, n ? 'Đội robot của con' : 'Lần sau con sẽ có cả một đội robot!', 280, 538, 17, '#24401a', { halo: '#f0ffe8' });
   }
-  return (c, t) => { const dt = follow(t); if (g.over) { parade(c, t); return; } if (!g.q) { room[0].draw(c); return; } if (g.phase === 'build') building(c, t); else { track(c, t, dt); if (g.phase === 'fail') failed(c, t); else if (g.phase === 'tell') told(c, t); } };
+  return (c, t) => { const dt = follow(t); if (g.over) { if (late && late.parade) late.parade(c, g, t, fx); else parade(c, t); return; } if (late && late.scene && late.scene(c, g, t, A, order, fx)) return; if (!g.q) { room[0].draw(c); return; } if (g.phase === 'build') building(c, t); else { track(c, t, dt); if (g.phase === 'fail') failed(c, t); else if (g.phase === 'tell') told(c, t); } };
 }

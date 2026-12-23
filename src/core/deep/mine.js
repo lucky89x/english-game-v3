@@ -1,4 +1,4 @@
-// (22/12, turn 142) Gem Mine, the deeper game (docs/KE_HOACH_MINI_GAME_SAU.md, 2.16), levels 1-3. Pure rules and sentences; the board is
+// (22/12, turn 142) Gem Mine, the deeper game (docs/KE_HOACH_MINI_GAME_SAU.md, 2.16), levels 1-3 (4 and 5: at the end of this file). Pure rules and sentences; the board is
 // ui/deep/mine.js, the pictures ui/deep/mine_art.js.
 //
 // A visit goes down through three caves. Each cave is a wall of 5 x 5 rocks; five of them are things in plain sight (a lamp, a cart, …). In
@@ -20,10 +20,14 @@ export const LEVELS = [
     idea: { en: 'One clue is not enough. Find the rock that fits both of them!', vi: 'Mỗi manh mối đúng với vài tảng, chỉ một tảng đúng CẢ HAI. "Next to" là chung một cạnh.' } },
   { en: "Might and won't", vi: "Có thể (might), không (won't)", goal: 'Đào được 10 viên', clean: 'Đủ 4 viên lớn, không đào hụt trước đó', skill: 'Được 15 viên nhờ đọc số lấp lánh',
     idea: { en: "Look at every place where it might be. Then cross out where it won't be!", vi: "Tìm mọi chỗ có thể (might), rồi lấy phấn gạch những chỗ không thể (won't)." } },
+  { en: 'One is a joke', vi: 'Hai tờ giấy, một tờ là trò đùa', goal: 'Đào được 10 viên', clean: 'Đủ 4 viên lớn, không đào hụt trước đó', skill: 'Được 14 viên nhờ đọc số lấp lánh',
+    idea: { en: 'Two notes, but one is a joke. Everything in the joke is wrong! Find the mistake.', vi: 'Một tờ là đùa, câu nào cũng sai. Nhìn tường tìm chỗ sai, đừng đoán!' } },
+  { en: 'The crystal door', vi: 'Đèn của ai? mine, his, hers, theirs', goal: 'Đủ 10 viên để mở cửa pha lê', clean: 'Đủ 9 viên pha lê, không đào hụt trước đó', skill: 'Hai hang đào đúng thứ tự vẽ trên cửa',
+    idea: { en: 'Who wrote the note? Then you know whose lamp is "mine". Go from lamp to crystal!', vi: 'Ai viết giấy? mine là đèn của người đó, hers: của cô ấy, theirs: của họ.' } },
 ];
 export const HELPER = { en: 'I will underline the important words and give you one more pickaxe in every cave.', vi: 'Bác Garnet gạch chân những chữ quan trọng và cho thêm một cái cuốc mỗi hang. Con có muốn giúp không? (Sao kỹ năng để lần sau.)' };
-export const WORDS = 'cart:xe goòng, xe đẩy|shovel:cái xẻng|ruby:hồng ngọc|emerald:ngọc lục bảo|sapphire:ngọc xanh (sa-phia)|diamond:kim cương|column:cột dọc|pickaxe:cuốc chim|barrel:cái thùng gỗ|drum:cái trống|mole:con chuột chũi|dug:đã đào (quá khứ của dig)';
-export const NAMES = ['Flint', 'Button'];
+export const WORDS = 'cart:xe goòng, xe đẩy|shovel:cái xẻng|ruby:hồng ngọc|emerald:ngọc lục bảo|sapphire:ngọc xanh (sa-phia)|diamond:kim cương|column:cột dọc|pickaxe:cuốc chim|barrel:cái thùng gỗ|drum:cái trống|mole:con chuột chũi|dug:đã đào (quá khứ của dig)|joke:trò đùa, chuyện cười|jokes:trò đùa, chuyện cười|crystal:pha lê, viên pha lê|crystals:các viên pha lê|boing:bô-ing (tiếng lò xo bật)|comb:cái lược|clap:vỗ tay';
+export const NAMES = ['Flint', 'Button', 'Opal'];
 
 /** The things that can stand in the wall, five in each cave. */
 export const THINGS = ['lamp', 'ladder', 'cart', 'bucket', 'drum', 'barrel', 'shovel', 'helmet'];
@@ -211,6 +215,167 @@ export function makeLock(cards, asked = [], rnd = Math.random) {
 }
 /** Tasks for a second reader (tests/deep_print.mjs): a wall in letters and its notes. */
 export function sample(level, grade, rnd) {
+  if (level > 3) return sampleLate(level, grade, rnd);
   const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXY', cut = (i) => `${abc[i]}`; return framesOf(level, grade).map((id) => { const c = makeCave({ level, grade, lists: [[id]], rnd }), name = (i) => Object.keys(c.things).find((s) => c.things[s] === i); const pic = Array.from({ length: N }, (_, r) => Array.from({ length: N }, (_, k) => (name(r * N + k) || cut(r * N + k)).padEnd(8)).join(' ')).join('\n');
     return { id, ask: `${pic}\n   "${c.notes[0].text}" Which rock?`, answer: cut(c.notes[0].cell) }; });
+}
+
+// ================================================================ level 4: one of the two notes is a joke
+// (23/12) Two notes lie in every cave. Each says something about the WALL (a fact: about the things, or about the numbers on the open rocks) and where the big
+// stone is. One note is a joke of Opal, the little sister of Flint: everything in a joke is wrong. The fact of the joke can be proved wrong, and the fact
+// of the other note right, with what the child sees; so nobody has to guess. In the last cave a P.S. says that a rock is empty: in the joke this is wrong, too,
+// so the second big stone is there. A stroke into the place of the joke opens a box with a spring: the bang breaks the stone (3 becomes 1).
+/** How many big stones a visit has, how many pickaxes a cave gives, what a big stone is worth after n empty strokes (in level 5 a crystal gives one gem, the last one
+ *  of a cave two when no stroke was empty), and the gems of the skill star. */
+export const stonesOf = (level) => (level === 5 ? 9 : STONES), strokesOf = (level) => (level === 5 ? 4 : STROKES), worthIn = (level, n, left = 1) => (level === 5 ? (left > 1 || n ? 1 : 2) : worth(n)), RICH_JOKE = 14, BOING = 2;
+/** What the numbers of the open rocks tell: rocks that cannot hide a small gem (they touch a 0), and rocks one of which must hide one. open: { rock: number }. */
+export function seenOf(at, open) {
+  const things = Object.values(at), closed = Array.from({ length: CELLS }, (_, i) => i).filter((i) => !things.includes(i) && open[i] === undefined), touch = (i, j) => i !== j && Math.abs(rowOf(i) - rowOf(j)) < 2 && Math.abs(colOf(i) - colOf(j)) < 2;
+  const nums = Object.keys(open).map(Number), dead = new Set(closed.filter((i) => nums.some((j) => open[j] === 0 && touch(i, j)))), must = nums.filter((j) => open[j] > 0).map((j) => closed.filter((i) => touch(i, j) && !dead.has(i)));
+  return { closed, dead, must };
+}
+/** A fact: { f: 'thing', s, q } the thing s stands in the place q · { f: 'num', q, i, n } the open rock i (in the place q) has n small gems around it ·
+ *  { f: 'some' | 'none', q } there is a / there is no small gem in the place q · { f: 'more' | 'same', q, r, i, j } two open rocks.
+ *  proofOf: true or false when the child can see it, null when she cannot. */
+export function proofOf(at, open, x) {
+  if (x.f === 'thing') return fits(at, x.q, at[x.s]); if (x.f === 'num') return open[x.i] === x.n; if (x.f === 'more') return open[x.i] > open[x.j]; if (x.f === 'same') return open[x.i] === open[x.j];
+  const { closed, dead, must } = seenOf(at, open), here = closed.filter((i) => fits(at, x.q, i)), empty = here.every((i) => dead.has(i)), full = must.some((m) => m.length && m.every((i) => here.includes(i))); if (here.length < 2 || (!empty && !full)) return null; return (x.f === 'some') === full;
+}
+const NUMBER = ['no small gems', 'one small gem', 'two small gems', 'three small gems'];
+/** The words of a fact, and what is said when it was the joke: { text, mark, why }. */
+export function sayFact(at, open, x, { grade = 6, rnd = Math.random } = {}) {
+  const p = phrase(x.q), B = grade >= 8; if (x.f === 'thing') return { text: `The ${x.s} is ${p}.`, mark: p, why: `Look: the ${x.s} isn't ${p}.` };
+  if (x.f === 'num') return { text: pick(B ? [`The open rock ${p} has ${NUMBER[x.n]} around it.`, `If you look at the open rock ${p}, you will see that it has ${NUMBER[x.n]} around it.`] : [`The open rock ${p} has ${NUMBER[x.n]} around it.`, `There ${x.n === 1 ? 'is' : 'are'} ${NUMBER[x.n]} around the open rock ${p}.`], rnd), mark: NUMBER[x.n], why: `The number on the open rock ${p} is ${open[x.i]}, not ${x.n}.` };
+  if (x.f === 'more') return { text: `The open rock ${p} has more small gems around it than the open rock ${phrase(x.r)}.`, mark: 'more small gems', why: `Look at the two numbers: ${open[x.i]} isn't more than ${open[x.j]}.` };
+  if (x.f === 'same') return { text: `The open rock ${p} has as many small gems around it as the open rock ${phrase(x.r)}.`, mark: 'as many small gems', why: `Look at the two numbers: ${open[x.i]} and ${open[x.j]} aren't the same.` };
+  if (x.f === 'some') return { text: pick(B ? [`At least one small gem is hiding ${p}.`, `There must be a small gem ${p}.`] : [`There is a small gem ${p}.`, `You can find a small gem ${p}.`], rnd), mark: 'small gem', why: `The 0 tells us that there are no small gems ${p}.` };
+  return { text: pick(B ? [`There can't be any small gems ${p}.`, `None of the rocks ${p} are hiding small gems.`] : [`There aren't any small gems ${p}.`, `There are no small gems ${p}.`], rnd), mark: 'small gems', why: `Look at the numbers: there must be a small gem ${p}.` };
+}
+/** The kinds of jokes, by the cave they can stand in: about the things, about the number of one open rock, about what the numbers mean. */
+const JOKE_KINDS = [['jl', 'je'], ['jr', 'jb', 'jn', 'jl'], ['jo', 'jp'], ['js', 'jm']], JOKE_B = [[], [], ['jq', 'ju'], []];
+export const jokesOf = (cave, grade = 6) => [...JOKE_KINDS[cave], ...(grade >= 8 ? JOKE_B[cave] : [])], jokeStage = (id) => JOKE_KINDS.findIndex((a, k) => k && (a.includes(id) || JOKE_B[k].includes(id)));
+const lineQ = Object.keys(LINES).map((v) => ({ k: 'line', v }));
+/** Every fact of one kind that this wall allows. */
+function factsOf(at, open, id) {
+  const T = Object.keys(at), two = T.flatMap((a) => T.filter((b) => b !== a).map((b) => [a, b])), nums = Object.keys(open).map(Number);
+  /** The words that name one open rock and no other. */
+  const names = (list) => list.map((q) => [q, nums.filter((i) => fits(at, q, i))]).filter(([, a]) => a.length === 1).map(([q, a]) => ({ q, i: a[0] })), next = T.map((a) => ({ k: 'next', a }));
+  switch (id) {
+    case 'jr': return two.flatMap(([s, a]) => ['row', 'col'].map((k) => ({ f: 'thing', s, q: { k, a } }))); case 'jb': return two.flatMap(([s, a]) => DIRS.map((v) => ({ f: 'thing', s, q: { k: 'by', a, v } }))); case 'jn': return two.map(([s, a]) => ({ f: 'thing', s, q: { k: 'next', a } }));
+    case 'jl': return T.flatMap((s) => lineQ.map((q) => ({ f: 'thing', s, q }))); case 'je': return T.flatMap((s) => ['corner', 'edge'].map((k) => ({ f: 'thing', s, q: { k } })));
+    case 'jo': case 'jp': return names(id === 'jo' ? next : lineQ).flatMap((x) => [0, 1, 2, 3].filter((n) => Math.abs(n - open[x.i]) < 2).map((n) => ({ f: 'num', ...x, n })));
+    case 'jq': case 'ju': { const a = names([...next, ...lineQ]); return a.flatMap((x) => a.filter((y) => y.i !== x.i && y.q.k === x.q.k).map((y) => ({ f: id === 'jq' ? 'more' : 'same', q: x.q, r: y.q, i: x.i, j: y.i }))); }
+    default: return [...next, ...lineQ].map((q) => ({ f: id === 'js' ? 'some' : 'none', q }));
+  }
+}
+/** Is a wrong fact half right, so that a quick reader takes it for true? */
+const nearly = (at, x) => { const q = x.q; if (x.f !== 'thing') return true; const i = at[x.s]; return q.k === 'row' ? colOf(i) === colOf(at[q.a]) : q.k === 'col' ? rowOf(i) === rowOf(at[q.a]) : q.k === 'by' ? near(i, at[q.a]) : q.k === 'line' ? isEdge(i) : q.k === 'next' ? rowOf(i) === rowOf(at[q.a]) || colOf(i) === colOf(at[q.a]) : isEdge(i); };
+const PLACE_IDS = ['over', 'side', 'two', 'mid', 'both', 'cross', 'cnear', 'mline'], EMPTY_IDS = ['over', 'side', 'mid', 'both', 'mline'], sameQ = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/** A cave with two notes. no: 0 the first try, 1-3 the caves (3: two big stones and a P.S.); id: the kind of the joke. Returns
+ *  { no, things, wall, notes: [{ joke, stone, cell, text, ps, psCell, marks, fact, why }], big: [{ stone, cell, id }], open: [rocks], start }. */
+export function makeJokeCave({ grade = 6, no: num = 0, id = '', stage = num, stones = null, rnd = Math.random } = {}) {
+  const names = stones || mixed(JEWELS, rnd), trial = !num && !stage, last = num === CAVES, kinds = jokesOf(stage, grade);
+  for (let round = 0; ; round++) {
+    const cells = mixed(Array.from({ length: CELLS }, (_, i) => i), rnd), T = mixed(THINGS, rnd).slice(0, 5), at = Object.fromEntries(T.map((s, k) => [s, cells[k]])), taken = new Set(Object.values(at)), places = [], wanted = last ? 4 : 2;
+    for (let k = 0; k < 60 && places.length < wanted; k++) {
+      const empty = places.length >= 2, from = trial ? ['over', 'side'] : empty ? EMPTY_IDS : PLACE_IDS, pid = pick(from, rnd), groups = makeGroups(at, pid, mixed(T, rnd), rnd); if (!groups) continue;
+      const cell = placesOf(at, groups)[0]; if (taken.has(cell) || places.some((x) => sameQ(x.groups, groups) || (x.pid === 'two' && pid === 'two'))) continue; taken.add(cell); places.push({ pid, groups, cell });
+    }
+    if (places.length < wanted) continue;
+    const [real, false_, hidden, empty] = places, wall = Array.from({ length: CELLS }, () => 'none'), rest = mixed(wall.map((_, i) => i).filter((i) => !taken.has(i)), rnd), gems = trial ? [] : rest.slice(0, stage === 2 ? 3 : 2); for (const i of Object.values(at)) wall[i] = 'thing'; wall[real.cell] = 'big'; wall[false_.cell] = 'joke'; if (last) wall[hidden.cell] = 'big'; for (const i of gems) wall[i] = 'gem';
+    const open = {}; if (!trial) for (const i of rest.slice(3, 6)) open[i] = sparkles(wall, i); const nums = Object.values(open); if (!trial && (Math.max(...nums) < 1 || new Set(nums).size < 2)) continue;
+    const want = round < 400 && kinds.includes(id) ? id : pick(kinds, rnd), other = pick(kinds, rnd), wrong = factsOf(at, open, want).filter((x) => proofOf(at, open, x) === false && !(x.q.k === 'edge' && trial)), right = factsOf(at, open, other).filter((x) => proofOf(at, open, x) === true); if (!wrong.length || !right.length) continue;
+    const half = wrong.filter((x) => nearly(at, x)), lie = pick(!trial && half.length && rnd() < 0.75 ? half : wrong, rnd), truth = pick(right, rnd); if (lie.f === truth.f && lie.s === truth.s && sameQ(lie.q, truth.q)) continue;
+    const first = rnd() < 0.5, note = (fact, place, hole, joke) => { const a = sayFact(at, open, fact, { grade, rnd }), b = sayNote(place.pid, place.groups, names[0], { grade, rnd }), h = hole && phrase(hole.groups[0].any[0]); return { joke, stone: names[0], cell: place.cell, id: want, fact, text: first ? `${a.text} ${b.text}` : `${b.text} ${a.text}`, why: a.why, marks: [b.marks[0], [a.mark]], factMark: a.mark, factPhrase: phrase(fact.q), psCell: hole ? hole.cell : -1, ps: hole ? `P.S. ${pick(grade >= 8 ? [`There is nothing in the rock ${h}.`, `Don't dig ${h}. That rock is empty.`] : [`The rock ${h} is empty.`, `The rock ${h} is empty. Don't dig there!`], rnd)}` : '' }; };
+    const notes = [note(truth, real, empty, false), note(lie, false_, hidden, true)]; if (notes.some((n) => n.text.length > (last ? 140 : 175))) continue; if (rnd() < 0.5) notes.reverse();
+    return { no: num, joke: notes.findIndex((n) => n.joke), things: at, wall, notes, big: [{ stone: names[0], cell: real.cell, id: want }, ...(last ? [{ stone: names[1], cell: hidden.cell, id: want, hidden: true }] : [])], open: Object.keys(open).map(Number), start: trial ? -1 : +Object.keys(open)[0], trial, ps: null, psText: '' };
+  }
+}
+/** What Garnet says about an empty stroke in level 4: { line, note, mark }. */
+export function jokeReason(cave, i) {
+  const j = cave.notes[cave.joke], t = cave.notes[1 - cave.joke]; if (i === j.cell) return { boing: true, line: `Boing! It was the joke! ${j.why}`, note: cave.joke, mark: j.factMark };
+  if (i === t.psCell) return { line: 'So that P.S. is true, and the other note is the joke.', note: 1 - cave.joke, mark: 'P.S.' }; return { line: 'Neither note sends you to this rock. Read them again.', note: -1, mark: null };
+}
+/** Opal opens a box in the lift before the last cave. */
+export const OPAL_SAYS = "Ha ha! I'm Opal, Flint's little sister. I write the jokes. If my joke says a rock is empty, dig there!";
+/** Under the second stone of the last cave lies a joke of Opal instead of a page of the diary. Eight jokes; the save counts them (key jokes). */
+export const RIDDLES = ['What gets bigger when you take more away from it? A hole!', 'What has two hands but can never clap? A clock!', 'Why did the bat bring a ladder? He wanted to go to high school!', 'What goes up when the rain comes down? An umbrella!', 'Why did the lamp go to school? It wanted to be brighter!', 'What has a lot of teeth but never eats? A comb!', 'What did one gem say to the other gem? You rock!', 'What can you catch but never throw? A cold!'];
+/** 1 gem, 2 gems. */
+export const gemsOf = (n) => `${n} gem${n === 1 ? '' : 's'}`;
+export const countOf = (st, key, max) => { const n = st && st[key]; return typeof n === 'number' && n > 0 ? Math.min(max, Math.floor(n)) : 0; };
+
+// ================================================================ level 5: the crystal door
+// Long ago Flint, Opal and their parents hid three crystals in every cave. Each of the family has a lamp in the wall, with a face: Flint's lamp, Opal's lamp, and one
+// lamp that Mum and Dad share. ONE note says where the crystals are, as a chain: some are seen from a lamp ("just below hers"), some from the crystal before
+// ("two rocks above the ruby"), some from both. Who wrote the note is new in every cave (Flint, Opal, their parents), so "mine" is another lamp every time; and
+// from the second cave on the chain does not begin with the first sentence. The P.S. gives a lock with two gems. The door shows the three crystals in an order:
+// who digs them in this order gets the skill star, and for that the whole chain has to be thought through before the first stroke. Every gem lights a lamp of
+// the door; ten of them open it.
+export const OWNERS = ['flint', 'opal', 'folks'], CRYSTALS = ['ruby', 'emerald', 'sapphire'], WHO = { flint: 'Flint', opal: 'Opal', folks: 'Mum and Dad' }, WRITERS = ['flint', 'flint', 'opal', 'folks'], ORDERS_NEED = 2;
+const OF = { flint: ['his', 'his', 'He'], opal: ['hers', 'her', 'She'], folks: ['theirs', 'their', 'They'] };
+/** mine, his, …: the lamp of o, in a note that w wrote. my, his, …: before a noun. */
+export const whose = (o, w) => (o === w ? (o === 'folks' ? 'ours' : 'mine') : OF[o][0]), whoseA = (o, w) => (o === w ? (o === 'folks' ? 'our' : 'my') : OF[o][1]);
+/** The words of a clue in such a note. noun: the first lamp of the note is "my lamp", the next ones are "hers", "theirs", … */
+export function phraseIn(q, w, noun = false) {
+  let first = noun; const n = (a) => { if (!OWNERS.includes(a)) return `the ${a}`; const s = first ? `${whoseA(a, w)} lamp` : whose(a, w); first = false; return s; }, a = n(q.a), b = q.b && n(q.b);
+  return { by: () => `${BESIDE[q.v]} ${a}`, two: () => `two rocks ${{ up: 'above', down: 'below', left: 'to the left of', right: 'to the right of' }[q.v]} ${a}`, mid: () => `between ${a} and ${b}`, both: () => `next to both ${a} and ${b}`, cross: () => `in the same row as ${a} and in the same column as ${b}` }[q.k]();
+}
+/** The shapes of a chain: what each crystal is seen from (L a lamp, 1 the first crystal, 2 the second, both letters: from both), and say: the order of the sentences. */
+const CHAINS = { da: { from: ['L', '1', 'L'], say: [0, 1, 2] }, db: { from: ['L', 'L', '2'], say: [0, 1, 2] }, dc: { from: ['L', '1', 'L'], say: [1, 0, 2] }, dd: { from: ['L', '1', 'L'], say: [2, 1, 0] }, de: { from: ['L', 'L', '2'], say: [2, 1, 0] }, df: { from: ['L', '1L', 'L'], say: [1, 2, 0] }, dg: { from: ['L', 'L', '1L'], say: [2, 0, 1] }, dh: { from: ['L', '1', '2L'], say: [2, 1, 0] } }, CHAIN_KINDS = [[], ['da', 'db'], ['dc', 'dd', 'de'], ['df', 'dg', 'dh']];
+export const chainsOf = (cave) => CHAIN_KINDS[cave], chainStage = (id) => CHAIN_KINDS.findIndex((a) => a.includes(id));
+/** One cave of level 5: { no, writer, things (the lamps are there as flint, opal, folks), wall, notes: [one note], big: [{ stone, cell, id, q, phrase, said }] in the order of the
+ *  chain, order: the crystals of the door, lock: { cell, q } }. */
+export function makeDoorCave({ grade = 6, no: num = 0, id = '', stage = num, rnd = Math.random } = {}) {
+  const trial = !num && !stage, writer = WRITERS[stage] || 'flint', kinds = chainsOf(stage), shape = trial ? 'try' : kinds.includes(id) ? id : pick(kinds, rnd), S = trial ? { from: ['L', 'L'], say: [0, 1] } : CHAINS[shape], B = grade >= 8;
+  for (;;) {
+    const cells = mixed(Array.from({ length: CELLS }, (_, i) => i), rnd), T = mixed(THINGS.filter((s) => s !== 'lamp'), rnd).slice(0, 2), at = Object.fromEntries([...OWNERS, ...T].map((s, k) => [s, cells[k]])), names = mixed(CRYSTALS, rnd).slice(0, S.from.length), all = { ...at }, chain = [];
+    const free = (i) => i >= 0 && !Object.values(all).includes(i), /* no crystal found before may fit the words, too */ clue = (list) => { for (const q of mixed(list, rnd)) { const hit = placesOf(all, [yes(q)]); if (hit.length === 1 && !names.some((x) => all[x] !== undefined && fits(all, q, all[x])) && !(q.k === 'two' && !free(stepFrom(all[q.a], q.v)))) return { q, cell: hit[0] }; } return null; };
+    const one = (a) => { const k = trial ? 'by' : pick(['by', 'two', 'two'], rnd); return DIRS.map((v) => ({ k, a, v })); }, two = (a, b) => [...DIRS.map((v) => ({ k: 'mid', a, b, v })), { k: 'both', a, b }, { k: 'cross', a, b }, { k: 'cross', a: b, b: a }]; let lamps = mixed(OWNERS, rnd), bad = false; if (trial) lamps = ['flint', 'opal'];
+    for (let n = 0; n < names.length && !bad; n++) {      // every lamp stands in the note at most once, so that each of them has to be understood
+      const from = S.from[n], stone = /\d/.test(from) ? names[+from[0] - 1] : '', lamp = from.includes('L') ? lamps.shift() : ''; const x = clue(stone && lamp ? two(stone, lamp) : stone ? one(stone) : !trial && B && n && lamps.length && rnd() < 0.4 ? two(lamp, lamps.shift()) : !trial && n && rnd() < 0.2 ? two(lamp, pick(T, rnd)) : one(lamp)); if (!x) bad = true; else { chain.push(x); all[names[n]] = x.cell; }
+    }
+    if (bad || (!trial && new Set(chain.map((x) => x.q.k)).size < 2)) continue; let lock = null; if (!trial) { lock = clue([...OWNERS, ...names].flatMap((a) => DIRS.map((v) => ({ k: 'by', a, v })))); if (!lock || chain.some((x) => x.q.k === 'two' && stepFrom(all[x.q.a], x.q.v) === lock.cell)) continue; }
+    // no wrong lamp may lead to the right rock: "hers" has to be read
+    const swaps = (q) => OWNERS.flatMap((o) => ['a', 'b'].filter((k) => OWNERS.includes(q[k]) && q[k] !== o).map((k) => ({ ...q, [k]: o }))); if (chain.some((x) => swaps(x.q).some((q) => q.a !== q.b && fits(all, q, x.cell)))) continue;
+    // … and in the caves every wrong lamp leads to a closed rock too, so that nobody can leave the others out
+    const closedAt = (q) => { const l = Array.from({ length: CELLS }, (_, i) => i).filter((i) => fits(all, q, i)); return l.length === 1 && !Object.values(at).includes(l[0]); }; if (!trial && chain.some((x) => (OWNERS.includes(x.q.a) || OWNERS.includes(x.q.b)) && swaps(x.q).filter((v) => v.a !== v.b && closedAt(v)).length < (x.q.k === 'mid' || x.q.k === 'both' ? 1 : 2))) continue;
+    if (lock && chain.some((x) => swaps(x.q).some((v) => v.a !== v.b && fits(all, v, lock.cell)))) continue;
+    const wall = Array.from({ length: CELLS }, () => 'none'); for (const i of Object.values(at)) wall[i] = 'thing'; for (const x of chain) wall[x.cell] = 'big'; if (lock) wall[lock.cell] = 'lock';
+    // Opal's boxes with a spring lie where a wrong lamp leads to
+    if (!trial) for (const x of chain) for (const v of swaps(x.q)) if (v.a !== v.b && closedAt(v)) { const i = wall.findIndex((k, j) => fits(all, v, j)); if (wall[i] === 'none') wall[i] = 'joke'; }
+    let noun = true; const say = S.say, words = [], me = writer === 'folks' ? 'We' : 'I', said = say.map((k) => { const s = names[k], q = chain[k].q, p = phraseIn(q, writer, noun); if ([q.a, q.b].some((a) => OWNERS.includes(a))) noun = false; words[k] = p; return pick(B ? [`The ${s} is ${p}.`, `${me} hid the ${s} ${p}.`, `You will find the ${s} ${p}.`, `Look for the ${s} ${p}.`] : [`The ${s} is ${p}.`, `The ${s} is ${p}.`, `${me} hid the ${s} ${p}.`], rnd); });
+    const text = said.join(' '); if (text.length > 175) continue; let order = [...names]; while (num > 1 && order.join() === names.join()) order = mixed(names, rnd);
+    const big = chain.map((x, k) => ({ stone: names[k], cell: x.cell, id: shape, q: x.q, phrase: words[k], said: said[say.indexOf(k)] })), psText = lock ? `P.S. ${pick(['There is', 'Look for'], rnd)} a lock ${phraseIn(lock.q, writer)}.` : '';
+    return { no: num, writer, things: at, wall, big, order, lock, start: -1, trial, open: [], ps: null, psText, notes: [{ id: shape, stone: '', cell: -1, text, ps: psText, marks: big.map((b) => [b.phrase]) }] };
+  }
+}
+/** What Garnet says about an empty stroke in level 5: { line, note, mark }. found(cell): is this rock open? A rock that would be right from another lamp gets the
+ *  reason that helps most: whose lamp it was. */
+export function chainReason(cave, i, found, took = false) {
+  const at = { ...cave.things, ...Object.fromEntries(cave.big.map((b) => [b.stone, b.cell])) }, known = (a) => !a || cave.things[a] !== undefined || found(at[a]), hid = cave.big.filter((x) => !found(x.cell)), w = cave.writer; if (!hid.length) return { line: 'The lock is somewhere else. Read the P.S. again.', note: 0, mark: phraseIn(cave.lock.q, w) };
+  for (const b of hid) if (known(b.q.a) && known(b.q.b)) for (const k of ['a', 'b']) if (OWNERS.includes(b.q[k])) for (const o of OWNERS) if (o !== b.q[k] && o !== b.q[k === 'a' ? 'b' : 'a'] && fits(at, { ...b.q, [k]: o }, i)) return { boing: cave.wall[i] === 'joke', line: `${cave.wall[i] === 'joke' ? (took ? 'Boing! A pickaxe is gone. ' : 'Boing! ') : ''}You started from ${o === 'folks' ? "Mum and Dad's" : `${WHO[o]}'s`} lamp. Whose lamp is "${b.phrase.includes(' lamp') && b.phrase.includes(whoseA(b.q[k], w) + ' lamp') ? `${whoseA(b.q[k], w)} lamp` : whose(b.q[k], w)}"?`, note: 0, mark: b.phrase };
+  const b = hid.find((x) => known(x.q.a) && known(x.q.b)) || hid[0]; return { line: `${cave.wall[i] === 'joke' && took ? 'A pickaxe is gone. ' : ''}The ${b.stone} isn't here. The note says "${b.phrase}".`, note: 0, mark: b.phrase };
+}
+/** The letters of the family: one comes when all three crystals of a cave are found (Flint, Opal, their parents). Two sets, for two good visits. */
+export const LETTERS = [
+  'I was ten and Opal was eight when we found a crystal door. We pushed and pulled, but it was shut!', 'We sang to the door, and one lamp went on. Then Flint sang alone, and it went off again!', 'The children think that nobody knows about their door. We made it for them! Please keep our secret.',
+  'Opal says that the door only likes gems. I gave it half of my sandwich, and it is still hungry.', 'I told Flint that a dragon lives behind the door. He ran home without his boots!', 'Every evening two small lamps go down into the mine. We count them when they come back up.',
+];
+/** Which letters were read: one bit for each of them (key letters). letterFor: the letter of this cave (1-3), a new one first. */
+export const lettersRead = (bits) => LETTERS.filter((_, k) => bits & (1 << k)).length, letterFor = (bits, no) => (bits & (1 << (no - 1)) && !(bits & (1 << (no + 2))) ? no + 2 : no - 1);
+export const SECRET = 'You did it! This cave was mine, hers and theirs. Now it is yours, so come in and sing with us!';
+/** Garnet's lines of the two last levels. */
+export const LATE = {
+  4: { trial: 'Just a try. One of these two notes is a joke. Which one is wrong about the wall?', extra: 'Once more! Two notes, and one of them is a joke.', hello: ['Two notes, but one is a joke. Look at the things in the wall!', 'Now look at the numbers. One note is wrong about them!', 'Two big stones! Everything in the joke is wrong, even the P.S.'], tried: 'You found the mistake! Now the real mine begins.', again: 'You found the mistake this time. Well done!' },
+  5: { trial: 'Just a try. Flint wrote this when he was ten, so "my lamp" is the one with his face.', extra: 'Once more! Another old note from the family.', hello: ['Everybody has a lamp here. Mum and Dad share theirs.', 'Look, Opal wrote this one! So which lamp is "mine" now?', 'This note is from Mum and Dad. So which lamp is "ours"?'], tried: 'You found both of them! Now the real mine begins.', again: 'You found them all this time. Well done!' },
+  lamp: (o) => `That is ${o === 'folks' ? "Mum and Dad's" : `${WHO[o]}'s`} lamp. The crystals are behind the rocks.`,
+  crystal: (s, n) => `The ${s}! ${n === 1 ? 'One crystal is' : 'Two crystals are'} still hiding.`, inOrder: (s, k) => `The ${s} ${k ? 'comes next' : 'comes first'}, just as the door wants it!`, all3: 'All three, in the order of the door!', stillC: (n) => `${['', 'One crystal is', 'Two crystals are', 'Three crystals are'][n]} still hiding here. Do you really want to go?`, wasC: (n) => (n === 1 ? 'The last crystal was here. Look at the words again.' : 'The crystals were here. Look at the words again.'), lockLeft: 'All three! There is still a lock: read the P.S. of the note.', noLeft: (up) => `All three! There are no pickaxes left, so ${up ? 'up' : 'down'} we go.`,
+  shut: (n) => `The door needs ten lamps, but ${n ? `only ${n} ${n === 1 ? 'is' : 'are'} on` : 'none of them is on'}. Come back and try again!`, open: 'Ten lamps are on! The crystal door is opening!',
+};
+/** Tasks of the last levels for a second reader: a wall in letters with the numbers of the open rocks, and the notes. */
+export function sampleLate(level, grade, rnd, n = 8) {
+  return Array.from({ length: n }, (_, k) => { const no = 1 + k % 3, c = level === 4 ? makeJokeCave({ grade, no, rnd }) : makeDoorCave({ grade, no, rnd }), L = (i) => String.fromCharCode(65 + i), name = (i) => Object.keys(c.things).find((s) => c.things[s] === i), cellOf = (i) => ({ flint: 'FLINT', opal: 'OPAL', folks: 'MUM+DAD' }[name(i)]) || name(i) || (c.open.includes(i) ? `(${sparkles(c.wall, i)})` : L(i));
+    const pic = Array.from({ length: N }, (_, r) => Array.from({ length: N }, (_, q) => cellOf(r * N + q).padEnd(8)).join(' ')).join('\n');
+    return level === 4 ? { id: c.big[0].id, ask: `${pic}\n${c.notes.map((x, j) => `   Note ${j + 1}: "${x.text} ${x.ps}"`).join('\n')}\n   Which note is the joke, and why? Which rock${no === 3 ? 's have the two big stones (one is where the joke says a rock is empty)' : ' has the big stone'}?`, answer: `joke: note ${c.joke + 1} (${c.notes[c.joke].why}) rocks ${c.big.map((b) => L(b.cell)).join(', ')}` }
+      : { id: c.big[0].id, ask: `${pic}\n   ${WHO[c.writer]} wrote: "${c.notes[0].text} ${c.psText}"\n   (FLINT, OPAL, MUM+DAD: their lamps.) Where are the three crystals? Where is the lock?`, answer: `${c.big.map((b) => `${b.stone} ${L(b.cell)}`).join(', ')}; lock ${L(c.lock.cell)}` }; });
 }

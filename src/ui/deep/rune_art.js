@@ -1,12 +1,13 @@
 // (22/12, turn 143) The pictures of Rune Decoder, the deeper game (ui/deep/rune.js has the rules of play): a ruined hall with six niches or six old wall
 // pictures, the stone slab for the sentence, the loose stones, Pebble the stone guardian, and what happens when a chest or a lever is touched.
+// (turn 147) Levels 4 to 6 bring their own pictures as `more` (ui/deep/rune_art2.js): painter(g, more) asks for them where they differ; levels 1 to 3 have none.
 // thing() draws one thing of a niche, fresco() one wall picture ('giant:carry:rock@hill', see pic() in core/deep/rune.js); (0, 0) is the middle of its floor.
 import * as K from '../art/kit.js';
 import * as S from '../../core/deep/rune.js';
 import { richText, hearAt, levelEnd, levelMask } from '../levels.js';
 
 const { C, INK, clamp, ease, chance } = K;
-const STONE = '#e9e0c8', EDGE = '#28302e', GLOW = '#6fe6c4';
+export const STONE = '#e9e0c8', EDGE = '#28302e', GLOW = '#6fe6c4';
 export const HUE = { red: '#e2483c', blue: '#3f86d4', green: '#4aa548', yellow: '#f5c832', golden: '#ffcf3e', silver: '#cfd8e2' };
 export const AT = {
   slab: { x: 10, y: 6, w: 540, h: 138 }, row2: 81, lay: { x: 408, y: 492, w: 140, h: 58 }, card: { x: 96, y: 486, w: 452, h: 66 }, deed: { x: 156, y: 486, w: 392, h: 66 },
@@ -17,7 +18,7 @@ export const AT = {
 };
 
 // ---------------------------------------------------------------- where the stones lie: the largest letters that need at most two rows
-const wide = (s, px) => Math.max(42, Math.round(s.length * px * 0.56 + 22));
+export const wide = (s, px) => Math.max(42, Math.round(s.length * px * 0.56 + 22));
 function flow(words, all, rows, top, mid) {
   let px = 21; const lines = (list, p) => { const out = [[]]; let u = 0; for (const s of list) { const n = wide(s, p), lim = rows[Math.min(out.length - 1, rows.length - 1)]; if (u && u + n > lim) { out.push([]); u = 0; } out[out.length - 1].push(n); u += n + 6; } return out; };
   // the laid stones may come in any order: leave room for a long one that has to go to the second row
@@ -29,7 +30,7 @@ export const floorTiles = (words) => flow(words, words, [532, 532], [376, 430], 
 export const slabTiles = (words, all) => flow(words, all, [452, 516], [34, 86], false);
 
 // ---------------------------------------------------------------- the hall
-const TONES = [['#3c4b50', ['#495a5c', '#445456', '#506163', '#4b5c58', '#42504f'], '#2c393c', '#6a6a58', '#8b8a72'], ['#54443c', ['#6b574a', '#645146', '#745f50', '#6a5a48', '#5f4d42'], '#3a2c26', '#7a6248', '#a08460'], ['#3f4560', ['#4d5472', '#474e6a', '#565e7e', '#4c5670', '#434a64'], '#2a2f46', '#5c5f7c', '#7f82a0']];
+export const TONES = [['#3c4b50', ['#495a5c', '#445456', '#506163', '#4b5c58', '#42504f'], '#2c393c', '#6a6a58', '#8b8a72'], ['#54443c', ['#6b574a', '#645146', '#745f50', '#6a5a48', '#5f4d42'], '#3a2c26', '#7a6248', '#a08460'], ['#3f4560', ['#4d5472', '#474e6a', '#565e7e', '#4c5670', '#434a64'], '#2a2f46', '#5c5f7c', '#7f82a0']];
 /** One recess of the wall, empty. */
 function recess(c, i, hue) {
   const b = AT.niche(i), [, tones, dark] = TONES[hue], arch = (d) => () => { c.moveTo(b.x + d, b.y + b.h - 8); c.lineTo(b.x + d, b.y + 30); c.quadraticCurveTo(b.x + d, b.y + d, b.x + 34, b.y + d); c.lineTo(b.x + b.w - 34, b.y + d); c.quadraticCurveTo(b.x + b.w - d, b.y + d, b.x + b.w - d, b.y + 30); c.lineTo(b.x + b.w - d, b.y + b.h - 8); };
@@ -42,7 +43,7 @@ function panel(c, i) { const b = AT.niche(i); K.box(c, b.x, b.y, b.w, b.h, 9, '#
 function hall(c, hue, world) {
   const [back, tones, dark, floor, lip] = TONES[hue]; c.fillStyle = back; c.fillRect(0, 0, 560, 560);
   for (let j = 0; j < 10; j++) for (let i = -1; i < 7; i++) { const x = i * 92 + (j % 2) * 46, y = j * 41 - 6, n = j * 9 + i; K.box(c, x + 1.5, y + 1.5, 89, 38, 5, tones[Math.floor(chance(n + 2) * 5)], dark, 2); K.line(c, [[x + 8, y + 5], [x + 80, y + 5]], 'rgba(255,255,255,.08)', 2); if (chance(n + 50) > 0.8) K.line(c, [[x + 30, y + 10], [x + 38, y + 18], [x + 34, y + 27]], dark, 1.8); }
-  for (let i = 0; i < 6; i++) if (world === 'paint') panel(c, i); else recess(c, i, hue);
+  for (let i = 0; i < 6; i++) if (world === 'paint') panel(c, i); else if (world !== 'gate') recess(c, i, hue);
   c.fillStyle = floor; c.fillRect(0, 366, 560, 194); c.fillStyle = lip; c.fillRect(0, 366, 560, 6); K.line(c, [[0, 366], [560, 366]], EDGE, 2.6); for (const y of [412, 464, 516]) K.line(c, [[0, y], [560, y]], 'rgba(20,20,16,.24)', 2); for (let j = 0; j < 4; j++) for (let i = 0; i < 7; i++) { const x = i * 88 + (j % 2) * 44; K.line(c, [[x, 372 + j * 48], [x, 412 + j * 50]], 'rgba(20,20,16,.18)', 2); }
   for (const [x, y, s] of [[8, 372, 1], [552, 372, 1.1], [190, 371, 0.55], [368, 371, 0.5]]) K.bush(c, x, y + 4, 34 * s, { col: '#4f9048' });
   for (const [x, len] of [[4, 118], [556, 150]]) { K.bend(c, [x, 144], [x + (x < 99 ? 5 : -5), 144 + len / 2], [x, 144 + len], '#2f5a34', 3); for (let k = 10, i = 0; k < len; k += 13, i++) K.oval(c, x + (i % 2 ? 5 : -5), 144 + k, 5.6, 3.6, i % 3 ? '#58a052' : '#7fbe5e', '#27502e', 1.4, i % 2 ? 0.6 : -0.6); }
@@ -99,14 +100,14 @@ function held(c, o, x, y) { const col = o.holdCol ? HUE[o.holdCol] : { key: '#ff
 export function thing(c, x, y, o, k = 0, t = 0) { const f = { chest, urn, lever, wheel, torch, statue }[o.k]; K.at(c, x, y, { s: (o.k === 'chest' ? [0.62, 0.86, 1.14] : o.k === 'urn' ? [0.56, 0.78, 1.02] : o.k === 'statue' ? [0.58, 0.8, 1] : [1, 0.98, 1])[o.size ?? 1]  }, () => f(c, o, k, t)); }
 /** What moves all the time in a niche: flames and the breath of a sleeper. */
 export function live(c, x, y, o, t) { if (o.k === 'torch' && o.lit) K.at(c, x, y, { s: 0.98 }, () => flame(c, 0, -57, t, 1.05)); if (o.k === 'statue' && o.sleep) snore(c, x + 34, y - 58, t); }
-function snore(c, x, y, t, s = 1) { for (let i = 0; i < 3; i++) { const k = (t * 0.42 + i / 3) % 1; K.at(c, x + k * 20 * s, y - k * 26 * s, { a: Math.min(1, 2.4 * (1 - k)), s: s * (0.6 + k * 0.6), r: 0.16 }, () => { K.line(c, [[-6, -6], [6, -6], [-6, 6], [6, 6]], INK, 5.4); K.line(c, [[-6, -6], [6, -6], [-6, 6], [6, 6]], '#ffffff', 2.8); }); } }
+export function snore(c, x, y, t, s = 1) { for (let i = 0; i < 3; i++) { const k = (t * 0.42 + i / 3) % 1; K.at(c, x + k * 20 * s, y - k * 26 * s, { a: Math.min(1, 2.4 * (1 - k)), s: s * (0.6 + k * 0.6), r: 0.16 }, () => { K.line(c, [[-6, -6], [6, -6], [-6, 6], [6, 6]], INK, 5.4); K.line(c, [[-6, -6], [6, -6], [-6, 6], [6, 6]], '#ffffff', 2.8); }); } }
 
 // ---------------------------------------------------------------- the old wall pictures: a box 164 × 92 with its corner at (0, 0), the ground at 82
-const HUMAN = ['giant', 'queen', 'baker', 'farmer', 'miner', 'explorer'], LOOK = { giant: { ...K.LOOKS.builder, hat: '', cut: 'curly', hair: '#b04a24', beard: true, top: '#8a5cc0' } };
-const G = 82, look = (n) => LOOK[n] || n;
+export const HUMAN = ['giant', 'queen', 'baker', 'farmer', 'miner', 'explorer'], LOOK = { giant: { ...K.LOOKS.builder, hat: '', cut: 'curly', hair: '#b04a24', beard: true, top: '#8a5cc0' } };
+const G = 82; export const look = (n) => LOOK[n] || n;
 function hammer(c, x, y, s, r) { K.at(c, x, y, { s, r }, () => { K.limb(c, [[0, 0], [0, -20]], 4, '#b98146'); K.box(c, -9, -29, 18, 10, 2, '#9aa4b0', INK, 2); }); }
 /** A person or an animal of a picture. */
-function actor(c, a, x, y, h, o) {
+export function actor(c, a, x, y, h, o) {
   const man = HUMAN.includes(a.n), f = o.flip;
   if (a.do === 'sleep') { if (man) { K.at(c, x - h * 0.42, y - h * 0.2, { r: Math.PI / 2 }, () => K.person(c, look(a.n), 0, 0, h, { mood: 'sleep', shade: false, t: 0 })); K.at(c, 0, 0, {}, () => snore(c, x + h * 0.4, y - h * 0.42, 0.9, 0.8)); } else { K.animal(c, a.n, x, y, h * 0.86, { t: shutAt(a.n), mood: a.n === 'dragon' ? 'sleep' : 'happy' }); snore(c, x + h * 0.32, y - h * 0.72, 0.9, 0.8); } return; }
   const mood = { cry: 'sad', dance: 'glad', eat: 'glad', look: 'oh', read: 'think' }[a.do] || 'happy', arm = { carry: 'up', carry2: 'up', dance: 'up', eat: 'hold', feed: 'give', read: 'hold', fish: 'give', look: 'point', cry: 'cover', build: 'up' }[a.do] || 'down', hop = a.do === 'dance' ? o.hop ?? 0.25 : 0;
@@ -116,9 +117,9 @@ function actor(c, a, x, y, h, o) {
   if (a.do === 'build') { const q = f ? -1 : 1; hammer(c, x + q * h * 0.34, y - h * (man ? 0.82 : 0.5), 0.9, q * 0.5); } if (a.do === 'fish') { const q = o.px ?? x + 44; K.limb(c, [[x + h * 0.24, y - h * 0.36], [q - 4, y - h * 0.86]], 3, '#b98146', INK, 1.6); K.line(c, [[q - 4, y - h * 0.86], [q, y - 2]], '#ffffff', 1.6); }
 }
 /** A little note of music. */
-function tune(c, x, y) { K.line(c, [[x + 5, y + 7], [x + 5, y - 10], [x + 13, y - 6]], INK, 3.2); K.oval(c, x + 1, y + 8, 5.4, 4.2, C.orange, INK, 1.8, -0.3); }
+export function tune(c, x, y) { K.line(c, [[x + 5, y + 7], [x + 5, y - 10], [x + 13, y - 6]], INK, 3.2); K.oval(c, x + 1, y + 8, 5.4, 4.2, C.orange, INK, 1.8, -0.3); }
 /** A house with a coloured roof; (x, y) the middle of its foot. */
-const cottage = (c, x, y, s, col) => K.item(c, 'house', x, y - s * 0.45, s, { wall: '#fff3d6', roof: col });
+export const cottage = (c, x, y, s, col) => K.item(c, 'house', x, y - s * 0.45, s, { wall: '#fff3d6', roof: col });
 function lofty(c, x, h, w = 30) { K.box(c, x - w / 2, G - h, w, h, 2, '#cfc3a2'); for (let j = 0; j * 13 < h - 14; j++) for (let i = 0; i < 2; i++) K.line(c, [[x - w / 2 + 4 + i * 13 + (j % 2) * 5, G - 7 - j * 13], [x - w / 2 + 12 + i * 13 + (j % 2) * 4, G - 7 - j * 13]], '#9c8f6e', 2); K.poly(c, [[x - w / 2 - 6, G - h], [x, G - h - 19], [x + w / 2 + 6, G - h]], '#c8503c'); K.box(c, x - 4, G - h + 8, 8, 11, 3, '#4a3a2a', INK, 1.6); }
 /** One wall picture. p: { cast, set } of core/deep/rune.js. */
 export function fresco(c, p) {
@@ -147,7 +148,7 @@ export function fresco(c, p) {
     }
   }
 }
-function hull(c, x, y, w, dry = false) { K.shape(c, () => { c.moveTo(x - w / 2, y - 22); c.lineTo(x + w / 2, y - 22); c.quadraticCurveTo(x + w / 2 - 6, y + 4, x + w / 4, y + 4); c.lineTo(x - w / 4, y + 4); c.quadraticCurveTo(x - w / 2 + 6, y + 4, x - w / 2, y - 22); }, '#b06a34'); K.line(c, [[x - w / 2 + 5, y - 12], [x + w / 2 - 5, y - 12]], '#7a4420', 2.4); K.box(c, x - w / 2 - 3, y - 26, w + 6, 7, 3, '#d9934e'); if (dry) { K.line(c, [[x, y - 24], [x, y - 70]], INK, 5); K.poly(c, [[x + 3, y - 70], [x + 34, y - 38], [x + 3, y - 34]], '#fff6e0'); } }
+export function hull(c, x, y, w, dry = false) { K.shape(c, () => { c.moveTo(x - w / 2, y - 22); c.lineTo(x + w / 2, y - 22); c.quadraticCurveTo(x + w / 2 - 6, y + 4, x + w / 4, y + 4); c.lineTo(x - w / 4, y + 4); c.quadraticCurveTo(x - w / 2 + 6, y + 4, x - w / 2, y - 22); }, '#b06a34'); K.line(c, [[x - w / 2 + 5, y - 12], [x + w / 2 - 5, y - 12]], '#7a4420', 2.4); K.box(c, x - w / 2 - 3, y - 26, w + 6, 7, 3, '#d9934e'); if (dry) { K.line(c, [[x, y - 24], [x, y - 70]], INK, 5); K.poly(c, [[x + 3, y - 70], [x + 34, y - 38], [x + 3, y - 34]], '#fff6e0'); } }
 /** Whoever built it: one or three, with hammers. */
 function builders(c, a, mid) { const n = +a.x || 1, man = HUMAN.includes(a.n); if (man) { actor(c, a, 34, G + 2, a.n === 'giant' ? 78 : 62, {}); return; } const at = n > 1 ? [[24, 0], [mid + 58, 1], [mid - 34, 2]] : [[26, 0]]; at.forEach(([x, i]) => actor(c, a, x, G + (i === 2 ? 6 : 3), i === 2 ? 32 : 38, { flip: i === 1 })); }
 
@@ -157,14 +158,14 @@ function slab(c, lit) {
   K.poly(c, [[x + w - 30, y + h], [x + w - 22, y + h - 8], [x + w - 12, y + h - 5], [x + w - 6, y + h]], '#4b5c58', EDGE, 2); for (const [a, b] of [[x + 3, y + h - 4], [x + w - 5, y + 5]]) K.puffs(c, [[a, b, 6], [a + (a < 200 ? 9 : -9), b, 5], [a + (a < 200 ? 16 : -16), b + 1, 3.4]], '#6aa850', '#27502e', 1.6);
 }
 /** A loose stone with a word. o: num (its key), bad, glow. */
-function stone(c, b, i, word, o = {}) {
+export function stone(c, b, i, word, o = {}) {
   const { x, y, w, h } = b, cut = 4 + chance(i) * 4, face = () => { c.moveTo(x + cut, y); c.lineTo(x + w - 7, y); c.quadraticCurveTo(x + w, y, x + w, y + 7); c.lineTo(x + w, y + h - 5 - cut); c.lineTo(x + w - cut, y + h - 5); c.lineTo(x + 7, y + h - 5); c.quadraticCurveTo(x, y + h - 5, x, y + h - 12); c.lineTo(x, y + cut); };
   K.box(c, x, y + 5, w, h - 5, 9, '#6f6a55', '#1f2725', 2.2); K.shape(c, face, o.bad ? '#ffc4b0' : o.good ? '#cdeeb4' : '#f7efd8', o.bad ? C.bad : o.good ? '#3a8a34' : '#1f2725', o.bad || o.good ? 3 : 2.3); K.line(c, [[x + cut + 3, y + 3.6], [x + w - 9, y + 3.6]], '#ffffff', 2);
-  if (i % 4 === 1 && !o.good && !o.bad) K.puffs(c, [[x + w - 11, y + 1, 4], [x + w - 5, y + 4, 4.2]], '#6aa850', '#27502e', 1.4); K.label(c, word, x + w / 2, y + h / 2 - 2, b.px, o.bad ? '#7a1f10' : '#1f2a26', { max: w - 10 });
+  if (i % 4 === 1 && !o.good && !o.bad) K.puffs(c, [[x + w - 11, y + 1, 4], [x + w - 5, y + 4, 4.2]], '#6aa850', '#27502e', 1.4); (o.write || K.label)(c, word, x + w / 2, y + h / 2 - 2, b.px, o.bad ? '#7a1f10' : '#1f2a26', { max: w - 10 });
   if (o.num) { K.oval(c, x + 3, y + 3, 9, 9, '#4b5c58', '#ffffff', 1.6); K.label(c, String(o.num), x + 3, y + 3.5, 12, '#ffffff'); }
 }
 /** Pebble, the stone guardian who sleeps on his feet. mood: 'wait' | 'glad' | 'sad' | 'sleep' | 'yum' | 'boo'. (0, 0): the middle of his foot. */
-function pebble(c, mood, blink) {
+export function pebble(c, mood, blink) {
   const eye = mood === 'glad' || mood === 'yum' ? '#ffd84a' : mood === 'sad' ? '#9fc4bc' : GLOW, shut = blink || mood === 'sleep';
   for (const k of [-1, 1]) { K.box(c, k * 58 - 13, -56, 26, 32, 8, '#8f8f7c', EDGE); K.box(c, k * 58 - 7, -49, 14, 18, 4, '#6d6e5e', null); }
   K.shape(c, () => { c.moveTo(-54, 0); c.lineTo(-56, -62); c.quadraticCurveTo(-54, -96, -22, -99); c.lineTo(22, -99); c.quadraticCurveTo(54, -96, 56, -62); c.lineTo(54, 0); }, '#b3b09b', EDGE, 2.8); K.shape(c, () => { c.moveTo(24, -97); c.quadraticCurveTo(54, -94, 55, -62); c.lineTo(53, -1.5); c.lineTo(38, -1.5); c.quadraticCurveTo(44, -50, 24, -97); }, '#96957f', null);
@@ -175,15 +176,16 @@ function pebble(c, mood, blink) {
   K.puffs(c, [[-44, -86, 9], [-33, -95, 9], [-20, -99, 8], [-50, -75, 6]], '#6aa850', '#27502e', 2); K.flower(c, -34, -97, 0.66, '#ffd1dc'); K.line(c, [[34, -30], [40, -20], [34, -12]], '#6d6e5e', 2.2);
 }
 const FACES = Object.fromEntries(['wait', 'blink', 'glad', 'sad', 'sleep', 'yum', 'boo'].map((m) => [m, K.layer(180, 140, (c) => K.at(c, 90, 128, { s: 1.12 }, () => pebble(c, m === 'blink' ? 'wait' : m, m === 'blink')))]));
-const face = (c, x, y, s, mood, t) => FACES[mood === 'wait' && t % 4.3 < 0.14 ? 'blink' : mood].draw(c, x - 90 * s, y - 128 * s, s);
+export const face = (c, x, y, s, mood, t) => FACES[mood === 'wait' && t % 4.3 < 0.14 ? 'blink' : mood].draw(c, x - 90 * s, y - 128 * s, s);
 /** A piece of chalk. */
 const chalkAt = (c, x, y, on) => K.at(c, x, y, { r: 0.24 }, () => K.box(c, -3.4, -8, 6.8, 16, 2.4, on ? '#ffffff' : 'rgba(60,50,40,.22)', on ? INK : 'rgba(60,50,40,.3)', 1.6));
 
 // ---------------------------------------------------------------- the painter: keeps only the motion
-export function painter(g) {
+export function painter(g, more = null) {
+  const write = more && more.word, para = more ? more.para : K.para, lit2 = () => g.phase === 'do' || g.phase === 'read' || g.phase === 'name' || g.phase === 'write', firstOne = (i) => (more && Array.isArray(g.asked.first) ? g.asked.first.includes(i) : g.asked.first === i), gone = (i) => (more ? g.isUsed(i) : g.laid.includes(i));
   const halls = {}, hallOf = (hue, world) => (halls[hue + world] = halls[hue + world] || K.layer(560, 560, (c) => hall(c, hue, world))), dull = K.layer(560, 160, (c) => slab(c, false)), bright = K.layer(560, 160, (c) => slab(c, true)), fx = new K.Fx();
   let last = 0, wall = null, seen = null, room = -1, old = null, sent = false, over = false, laidWas = 0, fly = [], q = null, zoom = 0.62, frog = 0; const spot = (i) => { const b = AT.niche(i); return [b.x + b.w / 2, b.y + b.h - 11]; };
-  const things = (rq) => K.layer(560, 380, (c) => rq.wall.forEach((o, i) => { const b = AT.niche(i); if (rq.world === 'paint') { K.inside(c, () => { c.rect(b.x + 5, b.y + 5, b.w - 10, b.h - 10); }, () => K.at(c, b.x + 5, b.y + 5, {}, () => { fresco(c, o); aged(c, i); })); K.box(c, b.x + 5, b.y + 5, b.w - 10, b.h - 10, 6, null, '#6a4c2c', 2); } else thing(c, ...spot(i), o, 0, -1); }));
+  const things = (rq) => K.layer(560, 380, (c) => rq.wall.forEach((o, i) => { const b = AT.niche(i); if (rq.world === 'paint') { K.inside(c, () => { c.rect(b.x + 5, b.y + 5, b.w - 10, b.h - 10); }, () => K.at(c, b.x + 5, b.y + 5, {}, () => { (o.L ? more.fresco : fresco)(c, o); aged(c, i); })); K.box(c, b.x + 5, b.y + 5, b.w - 10, b.h - 10, 6, null, '#6a4c2c', 2); } else (o.k === 'gift' || o.k === 'folk' ? more.thing : thing)(c, ...spot(i), o, 0, -1); }));
   /** Dust and cracks over an old picture. */
   function aged(c, i) { c.fillStyle = 'rgba(214,170,104,.2)'; c.fillRect(0, 0, 164, 92); for (const [x, y] of [[8 + chance(i) * 20, 0], [128 + chance(i + 7) * 20, 92]]) { const d = y ? -1 : 1; K.line(c, [[x, y], [x + 5, y + d * 8], [x - 1, y + d * 14], [x + 6, y + d * 21]], 'rgba(90,60,30,.55)', 1.8); } for (const [x, y, w] of [[0, 0, 13], [164, 92, 12]]) K.poly(c, x ? [[x, y], [x - w, y], [x, y - w]] : [[x, y], [x + w, y], [x, y + w]], '#c8a878', '#8a6a42', 1.6); }
   const hue = (n, rq) => (rq && rq.world === 'paint' ? 1 : n % 2 ? 0 : 2), numbers = K.layer(560, 380, (c) => { for (let i = 0; i < 6; i++) { const b = AT.niche(i); K.oval(c, b.x + 15, b.y + 15, 12, 12, '#4b5c58', '#ffffff', 2); K.label(c, String(i + 1), b.x + 15, b.y + 16, 15.5, '#ffffff'); } });
@@ -191,35 +193,35 @@ export function painter(g) {
     if (g.room !== room) { old = room >= 0 && q ? { q, hue: hue(room, q), wall } : null; room = g.room; q = g.q; wall = q ? things(q) : null; laidWas = 0; fly = []; frog = 0; }
     if (g.phase === 'lay' && g.laid.length > laidWas && g.slab.length) { const b = g.slab[Math.max(0, g.cur - 1)]; if (b) fx.puff(b.x + b.w / 2, b.y + 40, 4, '#d8cfb4', 22); } laidWas = g.laid.length;
     if (g.shown && g.shown !== seen) { const s = g.shown; if (s.kind === 'lay') { for (const x of [120, 280, 430]) fx.splash(x, 136, 5, '#b9b196', 0.6); } }
-    seen = g.shown; if (g.phase === 'do' && !sent) { for (let i = 0; i < 6; i++) fx.sparkle(60 + i * 88, 30 + (i % 2) * 96, 5, 40, '#ffe070'); } sent = g.phase === 'do'; if (g.over && !over && g.result.goal) for (const x of [60, 500]) fx.confetti(x, 420, 22, 1.05); over = g.over;
+    seen = g.shown; if (more) more.event(fx); if (g.phase === 'do' && !sent) { for (let i = 0; i < 6; i++) fx.sparkle(60 + i * 88, 30 + (i % 2) * 96, 5, 40, '#ffe070'); } sent = g.phase === 'do'; if (g.over && !over && g.result.goal) for (const x of [60, 500]) fx.confetti(x, 420, 22, 1.05); over = g.over;
   };
   // ---- the parts of the picture
   function gems(c, t) {
     for (let i = 0; i < S.ROOMS; i++) { const x = 34 + i * 27, m = g.marks[i], now = i === g.n && !g.over && !(g.shown && g.shown.counts), s = 8.4 + (now ? Math.sin(t * 3) * 0.7 : 0), y = 17; K.oval(c, x, y, 12, 11.5, '#7d7c69', EDGE, 2); K.poly(c, [[x, y - s], [x + s, y], [x, y + s], [x - s, y]], m ? (m > 1 ? '#ffd24a' : '#d9e2ea') : m === 0 ? '#5f625c' : now ? GLOW : '#4d6c68', EDGE, 2); if (m === 0) K.line(c, [[x - 3, 11], [x + 2, 16], [x - 2, 20], [x + 2, 25]], '#d9d6c8', 1.8); else K.line(c, [[x - 4, 16], [x - 0.5, 12.4]], 'rgba(255,255,255,.85)', 2); }
-    const x = 34 + S.ROOMS * 27 + 12, m = g.marks.side; K.at(c, x, 17, {}, () => { K.shape(c, () => { c.moveTo(-10, 11); c.lineTo(-10, -2); c.quadraticCurveTo(-10, -12, 0, -12); c.quadraticCurveTo(10, -12, 10, -2); c.lineTo(10, 11); }, m ? '#ffd24a' : m === false ? '#5f625c' : '#7a5a3a', EDGE, 2); K.oval(c, 5, 1, 1.8, 1.8, m ? INK : '#ffd24a', null); });
+    if (more && more.strip(c, t)) return; const x = 34 + S.ROOMS * 27 + 12, m = g.marks.side; K.at(c, x, 17, {}, () => { K.shape(c, () => { c.moveTo(-10, 11); c.lineTo(-10, -2); c.quadraticCurveTo(-10, -12, 0, -12); c.quadraticCurveTo(10, -12, 10, -2); c.lineTo(10, 11); }, m ? '#ffd24a' : m === false ? '#5f625c' : '#7a5a3a', EDGE, 2); K.oval(c, 5, 1, 1.8, 1.8, m ? INK : '#ffd24a', null); });
   }
   function onSlab(c, t) {
-    const lit = g.phase === 'do' || g.phase === 'read', { x, y, w, h } = AT.slab, bad = g.shown && g.shown.kind === 'lay' ? 1 : 0, sx = bad ? K.shake(clamp((g.shown.min > 0 ? 1.6 - g.shown.min : 1.6) / 0.7), 7) : 0;
+    const lit = lit2(), { x, y, w, h } = AT.slab, bad = g.shown && g.shown.kind === 'lay' ? 1 : 0, sx = bad ? K.shake(clamp((g.shown.min > 0 ? 1.6 - g.shown.min : 1.6) / 0.7), 7) : 0;
     K.at(c, sx, 0, {}, () => {
-      (lit ? bright : dull).draw(c); gems(c, t); if (g.phase === 'door') { K.para(c, 'A side door!', 30, 34, 440, 40, { max: 28, col: '#26302c' }); K.para(c, 'A long sentence, one try, no chalk. You can only win!', 30, 78, 440, 52, { max: 21, min: 16, col: '#4a5048' }); return; } if (!g.q || g.over) return;
-      if (lit) { const why = g.shown && g.shown.why, marks = why ? [why.mark] : g.helper ? S.helpMarks(g.q) : []; richText(c, g.solved, 28, 34, 446, 100, { max: 29, min: 18, col: g.fixed ? '#1f3d5c' : '#1d5a2a', marks, style: why ? 'glow' : 'line' }); if (!g.fixed && !why) K.tick(c, 508, 96, 13, true, clamp(g.fuse / 0.3)); return; }
+      (lit && !(g.q && g.q.two) ? bright : dull).draw(c); gems(c, t); if (g.phase === 'door') { K.para(c, 'A side door!', 30, 34, 440, 40, { max: 28, col: '#26302c' }); K.para(c, more ? 'Two tablets and a false stone, one try, no chalk. You can only win!' : 'A long sentence, one try, no chalk. You can only win!', 30, 78, 440, 52, { max: 21, min: 16, col: '#4a5048' }); return; } if (!g.q || g.over) return; if (g.q.two) { more.tablets(c, t, bad); return; }
+      if (lit) { const why = g.shown && g.shown.why, marks = why ? [why.mark] : g.helper ? S.helpMarks(g.q) : []; (more ? more.rich : richText)(c, g.solved, 28, 34, 446, 100, { max: 29, min: 18, col: g.fixed ? '#1f3d5c' : '#1d5a2a', marks, style: why ? 'glow' : 'line' }); if (!g.fixed && !why) K.tick(c, 508, 96, 13, true, clamp(g.fuse / 0.3)); return; }
       const q2 = g.q, n = g.slab.length, note = g.note; K.label(c, `${g.laid.length}/${q2.need}`, 508, 68, 18, g.laid.length > q2.need ? C.bad : '#4a5048'); if (!n) { K.label(c, 'Press a stone, or drag it here.', 32, 80, 19, '#8a8468', { align: 'left' }); }
-      g.slab.forEach((b, i) => { const id = g.laid[i], s = q2.loose[id]; if (!s) return; const off = bad && g.bad === 1 ? Math.sin(t * 22 + i * 2) * 0.05 : 0, lie = bad && g.lie === i || g.asked.false === id; K.at(c, b.x + b.w / 2, b.y + b.h / 2, { r: off }, () => stone(c, { ...b, x: -b.w / 2, y: -b.h / 2 }, id, s.t, { bad: lie || note && note.bad && i === note.good, good: note && i < note.good })); if (note) { if (i < note.good) K.tick(c, b.x + b.w - 4, b.y + 3, 8); else if (note.bad && i === note.good) K.cross(c, b.x + b.w - 4, b.y + 3, 8); } if (lie) K.cross(c, b.x + b.w - 4, b.y + 3, 9); });
+      g.slab.forEach((b, i) => { const id = g.laid[i], s = q2.loose[id]; if (!s) return; const off = bad && g.bad === 1 ? Math.sin(t * 22 + i * 2) * 0.05 : 0, lie = bad && g.lie === i || g.asked.false === id; K.at(c, b.x + b.w / 2, b.y + b.h / 2, { r: off }, () => stone(c, { ...b, x: -b.w / 2, y: -b.h / 2 }, id, s.t, { bad: lie || note && note.bad && i === note.good, good: note && i < note.good, write })); if (note) { if (i < note.good) K.tick(c, b.x + b.w - 4, b.y + 3, 8); else if (note.bad && i === note.good) K.cross(c, b.x + b.w - 4, b.y + 3, 8); } if (lie) K.cross(c, b.x + b.w - 4, b.y + 3, 9); });
       const e = g.slab[n - 1], gap = g.held && g.held.on ? g.held.gap : g.cur; if (e) K.label(c, q2.mark, e.x + e.w + 12, e.y + 26, 26, '#26302c');
       if (gap >= 0 && !bad && (n < q2.need || g.held || g.row === 'slab')) { const at = g.slab[gap], pre = g.slab[gap - 1], cx = at && (!pre || pre.row === at.row || gap === 0) ? at.x - 3 : pre ? pre.x + pre.w + 3 : 21, cy = at && (!pre || pre.row === at.row) ? at.y : pre ? pre.y : 34; if (n || g.held) { const a = g.held || g.row === 'slab' ? 1 : 0.55 + 0.45 * Math.sin(t * 5); K.at(c, 0, 0, { a }, () => { K.line(c, [[cx, cy - 2], [cx, cy + 43]], INK, 6); K.line(c, [[cx, cy - 2], [cx, cy + 43]], C.orange, 3.4); }); } } void x; void y; void w; void h;
-    }); hearAt(c);
+    }); if (!(g.q && g.q.two && g.phase === 'lay')) hearAt(c);
   }
   /** The wall with its things, moved by dx while one room makes way for the next. */
   function onWall(c, t, rq, layer, h2, dx, now) {
     K.at(c, dx, 0, {}, () => {
-      hallOf(h2, rq.world).draw(c); if (layer) { const act = now && g.act && !rq.plates ? g.act : null; layer.draw(c); if (rq.world !== 'paint') rq.wall.forEach((o, i) => { if (!act || act.i !== i) live(c, ...spot(i), o, t); }); if (act) deed(c, act, rq, t, h2); }
-      if (now && g.phase === 'do' && !rq.plates) { numbers.draw(c); if (g.focus >= 0 && !g.shown) { const b = AT.niche(g.focus); K.box(c, b.x - 1, b.y - 1, b.w + 2, b.h, 10, null, C.orange, 4.4); } const s = g.shown; if (s && !s.ok && g.act && g.act.t > 1) { const b = AT.niche(rq.a), k = 0.8 + 0.2 * Math.sin(t * 6); K.box(c, b.x - 2, b.y - 2, b.w + 4, b.h + 2, 11, null, `rgba(255,214,70,${k})`, 6); K.tick(c, b.x + b.w - 14, b.y + 16, 12); } if (s && s.ok) { const b = AT.niche(rq.a); K.tick(c, b.x + b.w - 14, b.y + 16, 13, true, clamp((g.act.t - 0.5) / 0.3)); } }
+      hallOf(h2, rq.world).draw(c); if (layer) { const act = now && g.act && !rq.plates ? g.act : null; if (rq.gate) { more.gate(c, t, rq, act, now); return; } layer.draw(c); if (rq.world !== 'paint') rq.wall.forEach((o, i) => { if (!act || act.i !== i) live(c, ...spot(i), o, t); }); if (act) deed(c, act, rq, t, h2); }
+      if (now && g.phase === 'do' && !rq.plates) { const right = g.part ? g.part.a : rq.a; numbers.draw(c); if (more && g.done1.length) for (const i of g.done1) { const b = AT.niche(i); if (!g.act || g.act.i !== i) K.tick(c, b.x + b.w - 14, b.y + 16, 12); } if (g.focus >= 0 && !g.shown) { const b = AT.niche(g.focus); K.box(c, b.x - 1, b.y - 1, b.w + 2, b.h, 10, null, C.orange, 4.4); } const s = g.shown; if (s && !s.ok && g.act && g.act.t > 1) { const b = AT.niche(right), k = 0.8 + 0.2 * Math.sin(t * 6); K.box(c, b.x - 2, b.y - 2, b.w + 4, b.h + 2, 11, null, `rgba(255,214,70,${k})`, 6); K.tick(c, b.x + b.w - 14, b.y + 16, 12); } if (s && s.ok) { const b = AT.niche(right); K.tick(c, b.x + b.w - 14, b.y + 16, 13, true, clamp((g.act.t - 0.5) / 0.3)); } }
     });
   }
   /** What the touched thing does: right things open, wrong ones play a joke. */
   function deed(c, a, rq, t, h2) {
     const [x, y] = spot(a.i), o = rq.wall[a.i], b = AT.niche(a.i), k = ease(clamp((a.t - 0.35) / 0.55)); if (rq.world === 'paint') { if (a.ok) { c.fillStyle = `rgba(255,244,170,${0.35 * Math.max(0, 1 - Math.abs(a.t - 0.8))})`; c.fillRect(b.x + 5, b.y + 5, b.w - 10, b.h - 10); K.box(c, b.x + 1, b.y + 1, b.w - 2, b.h - 2, 9, null, '#ffd24a', 5 * k); if (a.t > 0.5 && !a.fx) { a.fx = 1; fx.sparkle(x, y - 46, 12, 90, '#ffe070'); } } else { K.box(c, b.x + 1, b.y + 1, b.w - 2, b.h - 2, 9, null, C.bad, 4); if (a.t < 0.9) K.at(c, K.shake(a.t / 0.9, 5), 0, {}, () => K.cross(c, x, y - 44, 24, true, clamp(a.t / 0.25))); else K.cross(c, b.x + b.w - 14, b.y + 16, 12); } return; }
-    recess(c, a.i, h2); const wob = !a.ok && a.t > 0.8 && a.t < 1.5 ? Math.sin(a.t * 40) * 2 : 0; thing(c, x + wob, y, o, k, t); live(c, x + wob, y, o.k === 'torch' ? { ...o, lit: false } : { ...o, sleep: o.sleep && k < 0.3 }, t); if (a.t < 0.5) return; if (a.ok) { if (!a.fx) { a.fx = 1; fx.sparkle(x, y - 48, 12, 80, '#ffe070'); if (o.k === 'statue') fx.love(x, y - 70, 5); } return; }
+    recess(c, a.i, h2); if (o.k === 'gift' || o.k === 'folk') { more.deed(c, a, o, x, y, t, fx); return; } const wob = !a.ok && a.t > 0.8 && a.t < 1.5 ? Math.sin(a.t * 40) * 2 : 0; thing(c, x + wob, y, o, k, t); live(c, x + wob, y, o.k === 'torch' ? { ...o, lit: false } : { ...o, sleep: o.sleep && k < 0.3 }, t); if (a.t < 0.5) return; if (a.ok) { if (!a.fx) { a.fx = 1; fx.sparkle(x, y - 48, 12, 80, '#ffe070'); if (o.k === 'statue') fx.love(x, y - 70, 5); } return; }
     const p = clamp((a.t - 0.5) / 0.7); if (o.k === 'chest') { const u = Math.min(1, p * 1.1); K.at(c, 0, 0, {}, () => K.animal(c, 'frog', x + 58 * u * (a.i % 3 === 2 ? -1 : 1), y - 24 * (1 - u) - Math.sin(u * Math.PI) * 46, 42, { t, flip: a.i % 3 === 2, shade: u >= 1 })); }
     if (!a.fx) { a.fx = 1; if (o.k === 'urn') fx.puff(x, y - 66, 16, '#cbb890', 70); if (o.k === 'lever') { fx.splash(x, y - 90, 26, '#6cc0ee', 1.1); } if (o.k === 'torch') fx.puff(x, y - 60, 16, '#8a8a90', 60); if (o.k === 'wheel') fx.puff(x, y, 9, '#d8cfb4', 60); } if (o.k === 'lever' && a.t < 1.6) { for (let i = 0; i < 7; i++) K.line(c, [[x - 40 + i * 13, b.y + 8 + ((a.t * 160 + i * 23) % 70)], [x - 40 + i * 13, b.y + 22 + ((a.t * 160 + i * 23) % 70)]], '#6cc0ee', 4); } if (o.k === 'statue' && a.t < 2.4) { K.at(c, x, b.y + 22, { s: K.pop(clamp((a.t - 0.5) / 0.25)) }, () => { K.puffs(c, [[-26, 0, 15], [0, -4, 19], [26, 0, 15]], '#ffffff'); K.label(c, 'Boo!', 0, -1, 24, C.bad); }); }
   }
@@ -233,19 +235,19 @@ export function painter(g) {
       K.at(c, m.x + b.w / 2 + dx, m.y + b.h / 2 + dy, { s: me && s && !s.ok && a.t > 1 ? 0.45 + 0.55 * clamp((a.t - 1) / 0.5) : z, a: s && !me && i !== g.q.a ? 0.55 : 1 }, () => { const good = s && !s.ok && i === g.q.a && a.t > 1, bad = me && s && !s.ok && a.t > 1.5; K.box(c, -b.w / 2, -b.h / 2 + 5, b.w, b.h - 3, 14, '#8a5a2a', EDGE, 2.4); K.box(c, -b.w / 2, -b.h / 2, b.w, b.h - 4, 14, good ? '#ffe36e' : bad ? '#ffc4b0' : '#fff6e0', good ? '#e0a820' : bad ? C.bad : i === g.focus && !s ? C.orange : EDGE, good || bad || i === g.focus && !s ? 4 : 2.6); K.para(c, p, -b.w / 2 + 22, -b.h / 2 + 3, b.w - 30, b.h - 10, { max: 21, min: 15 }); K.badge(c, i + 1, -b.w / 2 + 12, -b.h / 2 + 12, 10.5, '#4b5c58'); if (good) K.tick(c, b.w / 2 - 6, -b.h / 2 + 4, 10); if (bad) K.cross(c, b.w / 2 - 6, -b.h / 2 + 4, 10); }); });
   }
   function bottom(c, t) {
-    const s = g.shown, big = g.phase === 'do' || g.phase === 'read' || g.over; zoom += ((big ? 0.86 : 0.56) - zoom) * 0.2; const eats = g.q && g.q.plates && g.act, mood = g.over ? (g.result.goal ? 'glad' : 'sleep') : s ? (s.kind === 'lay' ? 'sad' : s.ok ? (eats ? (g.act.t < 0.6 ? 'boo' : 'yum') : 'glad') : eats ? (g.act.t < 0.6 ? 'boo' : 'sad') : 'sad') : g.phase === 'do' && g.q.plates ? (t % 2.6 < 1.3 ? 'boo' : 'wait') : g.phase === 'lay' && !g.tip && g.moved > 12 && t % 9 < 6 ? 'sleep' : 'wait';
+    const s = g.shown, big = lit2() && g.phase !== 'write' && g.phase !== 'name' || g.over; zoom += ((big ? 0.86 : 0.56) - zoom) * 0.2; const eats = g.q && g.q.plates && g.act, mood = g.over ? (g.result.goal ? 'glad' : 'sleep') : s ? (s.kind === 'lay' ? 'sad' : s.ok ? (eats ? (g.act.t < 0.6 ? 'boo' : 'yum') : 'glad') : eats ? (g.act.t < 0.6 ? 'boo' : 'sad') : 'sad') : g.phase === 'do' && g.q.plates ? (t % 2.6 < 1.3 ? 'boo' : 'wait') : g.phase === 'lay' && !g.tip && g.moved > 12 && t % 9 < 6 ? 'sleep' : 'wait';
     const px = big ? 78 : 50, py = 551; K.oval(c, px, py, 74 * zoom, 8, 'rgba(20,24,20,.35)', null); face(c, px, py - (s && s.ok ? Math.abs(Math.sin(t * 8)) * 5 : 0), zoom, mood, t); if (mood === 'sleep') snore(c, px + 40 * zoom, py - 88 * zoom, t, 0.8);
     if (g.phase === 'lay') {
-      const n = g.chalks.length; g.chalks.forEach((k, i) => { const b = AT.chalk(i, n), off = g.chalk < 1 || g.step.kind === 'side'; K.box(c, b.x, b.y + 4, b.w, b.h - 4, 11, '#2a332f', null); K.box(c, b.x, b.y, b.w, b.h - 5, 11, off ? '#8f9488' : '#3f5a50', EDGE, 2.4); K.keycap(c, k.key.slice(3), b.x + 15, b.y + 15, 10.5, off); for (let j = 0; j < Math.max(S.CHALK, g.chalk); j++) chalkAt(c, b.x + b.w - 11 - j * 11, b.y + 15, j < g.chalk); K.label(c, k.name, b.x + b.w / 2, b.y + 38, 15, off ? '#dcdccf' : '#ffffff', { max: b.w - 8 }); });
-      K.button(c, AT.lay, 'Ready!', { key: 'Space', tone: g.laid.length ? 'green' : 'cream', px: 21, state: g.laid.length ? 'normal' : 'off' });
+      const n = more ? 3 : g.chalks.length; if (more) more.extra(c, t); g.chalks.forEach((k, i) => { if (k.id === 'book') return; const b = AT.chalk(i, n), off = g.chalk < 1 || g.step.kind === 'side'; K.box(c, b.x, b.y + 4, b.w, b.h - 4, 11, '#2a332f', null); K.box(c, b.x, b.y, b.w, b.h - 5, 11, off ? '#8f9488' : '#3f5a50', EDGE, 2.4); K.keycap(c, k.key.slice(3), b.x + 15, b.y + 15, 10.5, off); for (let j = 0; j < Math.max(S.CHALK, g.chalk); j++) chalkAt(c, b.x + b.w - 11 - j * 11, b.y + 15, j < g.chalk); K.label(c, k.name, b.x + b.w / 2, b.y + 38, 15, off ? '#dcdccf' : '#ffffff', { max: b.w - 8 }); });
+      const any = more ? g.sets.some((l) => l.laid.length) : g.laid.length; K.button(c, AT.lay, 'Ready!', { key: 'Space', tone: any ? 'green' : 'cream', px: 21, state: any ? 'normal' : 'off' });
     }
-    const line = s ? (s.kind === 'lay' ? (s.more && s.min <= 0 ? s.more : s.line) : s.why ? (g.act.t > 1.3 ? s.why.line : s.why.gag) : s.line) : g.tip ? g.tip.line : g.phase === 'do' ? (g.q.plates ? 'Press the right answer.' : g.q.world === 'paint' ? 'Press the right picture.' : 'Press the right place on the wall.') : '';
-    if (line && !g.over) { const b = big ? AT.deed : AT.card; K.bubble(c, b.x, b.y, b.w, b.h, b.x - 14, b.y + 38); K.para(c, line, b.x + 14, b.y + 5, b.w - (s && s.kind === 'do' && g.gain ? 86 : 28), b.h - 10, { max: 21, min: 15 }); if (s && s.kind === 'do' && g.gain) { K.at(c, b.x + b.w - 40, b.y + 33, { s: K.pop(clamp((g.act.t - 0.4) / 0.3)) }, () => K.label(c, `+${g.gain}`, 0, 0, 26, '#2f8a34')); } if (s && s.min <= 0 && s.t > 0.3) K.arrow(c, b.x + b.w - 14, b.y + b.h - 11, 7, 'right'); }
+    const line = s ? (s.kind === 'name' ? s.line : s.kind === 'lay' ? (s.more && s.min <= 0 ? s.more : s.line) : s.why ? (g.act.t > 1.3 ? s.why.line : s.why.gag) : s.line) : g.tip ? g.tip.line : more && more.prompt() ? more.prompt() : g.phase === 'do' ? (g.q.plates ? 'Press the right answer.' : g.q.world === 'paint' ? 'Press the right picture.' : 'Press the right place on the wall.') : '';
+    if (line && !g.over) { const b = big ? AT.deed : AT.card; K.bubble(c, b.x, b.y, b.w, b.h, b.x - 14, b.y + 38); para(c, line, b.x + 14, b.y + 5, b.w - (s && s.kind !== 'lay' && g.gain ? 86 : 28), b.h - 10, { max: 21, min: 15 }); if (s && s.kind !== 'lay' && g.gain) { K.at(c, b.x + b.w - 40, b.y + 33, { s: K.pop(clamp(((g.act || g.ask).t - 0.4) / 0.3)) }, () => K.label(c, `+${g.gain}`, 0, 0, 26, '#2f8a34')); } if (s && s.min <= 0 && s.t > 0.3) K.arrow(c, b.x + b.w - 14, b.y + b.h - 11, 7, 'right'); }
   }
   function floor(c, t) {
     if (g.phase !== 'lay' || !g.q) return; const near = clamp(g.moved / 0.5); g.floor.forEach((b, i) => {
-      const s = g.q.loose[i], me = g.held && g.held.on && g.held.i === i; if (g.laid.includes(i) || me) { K.box(c, b.x + 1, b.y + 3, b.w - 2, b.h - 6, 9, 'rgba(18,22,20,.3)', 'rgba(18,22,20,.4)', 2); if (!me) K.label(c, String(i + 1), b.x + b.w / 2, b.y + b.h / 2, 15, 'rgba(255,255,255,.55)'); return; }
-      const k = ease(clamp(near * 2.2 - i * 0.12)), hint = g.asked.first === i, lie = g.asked.false === i; K.at(c, b.x + b.w / 2, b.y + b.h / 2 + (1 - k) * 26, { a: k, r: (chance(i + g.room * 3) - 0.5) * 0.05, s: hint ? 1 + Math.sin(t * 5) * 0.04 : 1 }, () => { if (hint) K.box(c, -b.w / 2 - 6, -b.h / 2 - 6, b.w + 12, b.h + 11, 13, 'rgba(255,226,90,.75)', '#ffffff', 2.4); stone(c, { ...b, x: -b.w / 2, y: -b.h / 2 }, i, s.t, { num: i + 1, good: hint, bad: lie }); if (lie) K.cross(c, b.w / 2 - 3, -b.h / 2 + 3, 9); if (g.sel === i && g.row === 'floor') K.box(c, -b.w / 2 - 3, -b.h / 2 - 3, b.w + 6, b.h + 5, 11, null, C.orange, 4); });
+      const s = g.q.loose[i], me = g.held && g.held.on && g.held.i === i; if (gone(i) || me) { K.box(c, b.x + 1, b.y + 3, b.w - 2, b.h - 6, 9, 'rgba(18,22,20,.3)', 'rgba(18,22,20,.4)', 2); if (!me) K.label(c, String(i + 1), b.x + b.w / 2, b.y + b.h / 2, 15, 'rgba(255,255,255,.55)'); return; }
+      const k = ease(clamp(near * 2.2 - i * 0.12)), hint = firstOne(i), lie = g.asked.false === i; K.at(c, b.x + b.w / 2, b.y + b.h / 2 + (1 - k) * 26, { a: k, r: (chance(i + g.room * 3) - 0.5) * 0.05, s: hint ? 1 + Math.sin(t * 5) * 0.04 : 1 }, () => { if (hint) K.box(c, -b.w / 2 - 6, -b.h / 2 - 6, b.w + 12, b.h + 11, 13, 'rgba(255,226,90,.75)', '#ffffff', 2.4); stone(c, { ...b, x: -b.w / 2, y: -b.h / 2 }, i, s.t, { num: i + 1, good: hint, bad: lie, write }); if (lie) K.cross(c, b.w / 2 - 3, -b.h / 2 + 3, 9); if (g.sel === i && g.row === 'floor') K.box(c, -b.w / 2 - 3, -b.h / 2 - 3, b.w + 6, b.h + 5, 11, null, C.orange, 4); });
     });
   }
   function doors(c, t) {
@@ -254,12 +256,12 @@ export function painter(g) {
   }
   return (c, t = 0) => {
     const dt = clamp(t - last, 0, 0.1); last = t; if (g.phase === 'start') { hallOf(2, 'hall').draw(c); return; } event(); fx.update(dt); const h2 = hue(g.room, g.q);
-    if (g.over) { ending(c, t); fx.draw(c); return; } if (g.phase === 'door') { hallOf(0, 'hall').draw(c); c.fillStyle = 'rgba(40,46,48,.96)'; plainWall(c); doors(c, t); onSlab(c, t); bottom(c, t); fx.draw(c); return; }
-    const k = old ? ease(clamp(g.moved / 0.55)) : 1; if (k < 1) onWall(c, t, old.q, old.wall, old.hue, -560 * k, false); else old = null; onWall(c, t, g.q, wall, h2, 560 * (1 - k), true); onSlab(c, t); cast(c, t); floor(c, t); if (g.phase === 'do') plates(c, t); bottom(c, t); fx.draw(c); const d = g.held; if (d && d.on) { const b = g.floor[d.i]; K.at(c, d.x, d.y - 8, { r: -0.05, s: 1.08 }, () => stone(c, { ...b, x: -b.w / 2, y: -b.h / 2 }, d.i, g.q.loose[d.i].t)); }
+    if (more && g.book && more.book(c, t)) return; if (g.over) { ending(c, t); fx.draw(c); return; } if (g.phase === 'door') { hallOf(0, 'hall').draw(c); c.fillStyle = 'rgba(40,46,48,.96)'; plainWall(c); doors(c, t); onSlab(c, t); bottom(c, t); fx.draw(c); return; }
+    const k = old ? ease(clamp(g.moved / 0.55)) : 1; if (k < 1) onWall(c, t, old.q, old.wall, old.hue, -560 * k, false); else old = null; onWall(c, t, g.q, wall, h2, 560 * (1 - k), true); onSlab(c, t); cast(c, t); floor(c, t); if (g.phase === 'do') plates(c, t); if (more) more.front(c, t); bottom(c, t); fx.draw(c); const d = g.held; if (d && d.on) { const b = g.floor[d.i]; K.at(c, d.x, d.y - 8, { r: -0.05, s: 1.08 }, () => stone(c, { ...b, x: -b.w / 2, y: -b.h / 2 }, d.i, g.q.loose[d.i].t, { write })); }
   };
   function plainWall(c, tone = 0) { const [, tones, dark] = TONES[tone]; for (let j = 0; j < 6; j++) for (let i = -1; i < 7; i++) { const x = i * 92 + (j % 2) * 46, y = 144 + j * 37; K.box(c, x + 1.5, y + 1.5, 89, 34, 5, tones[Math.floor(chance(j * 9 + i + 2) * 5)], dark, 2); } }
   function ending(c, t) {
-    const e = g.endT, goal = g.result.goal; hallOf(2, 'hall').draw(c); plainWall(c, 2); K.at(c, 0, 0, {}, () => { const f = goal ? Math.abs(Math.sin(t * 5)) * 6 : 0; K.oval(c, 280, 552, 130, 12, 'rgba(20,24,20,.35)', null); face(c, 280, 550 - f, 1.55, goal ? (e < 1 ? 'boo' : 'glad') : 'sleep', t); if (!goal) snore(c, 350, 430, t, 1.2); K.stampPerson(c, 'nam', 78, 548, 118, { mood: goal ? 'glad' : 'happy', arm: goal ? 'up' : 'wave', hop: goal ? f / 24 : 0 }); K.stampPerson(c, 'tailor', 484, 548, 120, { mood: goal ? 'glad' : 'happy', arm: 'wave', flip: true }); });
+    const e = g.endT, goal = g.result.goal; if (more) { more.end(c, t, () => { hallOf(2, 'gate').draw(c); plainWall(c, 2); }); return; } hallOf(2, 'hall').draw(c); plainWall(c, 2); K.at(c, 0, 0, {}, () => { const f = goal ? Math.abs(Math.sin(t * 5)) * 6 : 0; K.oval(c, 280, 552, 130, 12, 'rgba(20,24,20,.35)', null); face(c, 280, 550 - f, 1.55, goal ? (e < 1 ? 'boo' : 'glad') : 'sleep', t); if (!goal) snore(c, 350, 430, t, 1.2); K.stampPerson(c, 'nam', 78, 548, 118, { mood: goal ? 'glad' : 'happy', arm: goal ? 'up' : 'wave', hop: goal ? f / 24 : 0 }); K.stampPerson(c, 'tailor', 484, 548, 120, { mood: goal ? 'glad' : 'happy', arm: 'wave', flip: true }); });
     const line = goal ? (g.side ? 'Good morning! You even opened the side door!' : 'Good morning! Did I sleep for a hundred years?') : 'Just five more minutes, please! Come back soon.'; levelEnd(c, g.levelRow, { title: `${g.right} / ${S.ROOMS}`, line, mask: levelMask(g.result), pts: g.pts, k: Math.min(3, e / 0.5), t, y: 60 });
   }
 }

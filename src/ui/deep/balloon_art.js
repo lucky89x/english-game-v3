@@ -8,19 +8,19 @@ import { noEnglishVoice } from '../speech.js';
 const { C, INK, TEXT, SOFT, clamp, ease, chance } = K, NAVY = '#1e3a5a';
 /** The five columns: X0 is the first one, GAP the way to the next. */
 export const X0 = 100, GAP = 90, PEEK_BOX = { x: 5, y: 494, w: 64, h: 60 }, BURN_BOX = { x: 491, y: 494, w: 64, h: 60 }, READY_BOX = { x: 180, y: 476, w: 200, h: 62 };
-const COL = (k) => X0 + k * GAP, TOP = 388, LAND = 372, PILOT = { ...K.LOOKS.vy, top: '#e8705a' };
+export const COL = (k) => X0 + k * GAP, TOP = 388, LAND = 372, PILOT = { ...K.LOOKS.vy, top: '#e8705a' };
 const loop = (v, n) => ((v % n) + n) % n;
 /** A kept picture copied pixel for pixel: the quickest way for the big ones. */
-const flat = (c, l, x = 0, y = 0) => { const k = c.canvas && c.canvas.width > 0 ? c.canvas.width / 560 : 1; c.imageSmoothingEnabled = false; l.draw(c, Math.round(x * k) / k, Math.round(y * k) / k); c.imageSmoothingEnabled = true; };
+export const flat = (c, l, x = 0, y = 0) => { const k = c.canvas && c.canvas.width > 0 ? c.canvas.width / 560 : 1; c.imageSmoothingEnabled = false; l.draw(c, Math.round(x * k) / k, Math.round(y * k) / k); c.imageSmoothingEnabled = true; };
 
 // ---------------------------------------------------------------- the ground and the skies
 /** Far mountains with the blue land in front of them; it goes on far below, so there is never a hole between it and the fields. */
-function farLand(c) {
+export function farLand(c) {
   K.mountains(c, 560, 132, 126, '#a3bfdf', { n: 4, seed: 0.6 }); K.mountains(c, 600, 136, 70, '#8fb0d6', { n: 5, seed: 0.2 }); c.fillStyle = '#9cc4cf'; c.fillRect(0, 131, 560, 200);
   for (const [y, amp, col, seed] of [[150, 20, '#9cc4cf', 1], [182, 22, '#a4cfb8', 3.1], [226, 26, '#a9d5a0', 5]]) K.hills(c, 560, y, amp, col, { seed, deep: 200, n: 3 });
   for (let i = 0; i < 26; i++) { const x = i * 22 + chance(i) * 12, y = 176 + chance(i + 5) * 12; K.puffs(c, [[x, y, 5], [x + 6, y + 1, 4], [x - 5, y + 2, 4]], '#7fb59a', null); }
 }
-function fields(c) {
+export function fields(c) {
   K.hills(c, 560, 62, 40, '#9fcf7c', { seed: 2.2, deep: 200, n: 3 });
   for (const [x, y, w, col] of [[60, 74, 74, '#e8cf6a'], [210, 66, 60, '#c6dc74'], [470, 70, 80, '#e8b85e'], [350, 82, 66, '#86c168']]) { K.oval(c, x, y, w, 14, col, null); for (let i = -3; i <= 3; i++) K.line(c, [[x + i * w * 0.2 - 6, y - 8 + Math.abs(i)], [x + i * w * 0.26 + 4, y + 9 - Math.abs(i)]], K.darker(col, 0.1), 1.6); }
   K.hills(c, 560, 126, 34, '#82c262', { seed: 0.4, deep: 160, n: 2 });
@@ -37,7 +37,7 @@ function cloudSea(c) {
 }
 const envelope = (c, k = 1) => { c.moveTo(-11 * k, 98); c.bezierCurveTo(-27 * k, 76, -52 * k, 64, -52 * k, 40); c.bezierCurveTo(-52 * k, 13, -29 * k, 0, 0, 0); c.bezierCurveTo(29 * k, 0, 52 * k, 13, 52 * k, 40); c.bezierCurveTo(52 * k, 64, 27 * k, 76, 11 * k, 98); };
 /** The silk of the balloon: 116 × 112, its top in the middle at (58, 6). */
-function silk(c) {
+export function silk(c) {
   K.at(c, 58, 6, {}, () => {
     K.shape(c, () => envelope(c), C.red, null);
     K.inside(c, () => envelope(c), () => {
@@ -50,7 +50,7 @@ function silk(c) {
   });
 }
 /** The basket: 60 × 40, its rim in the middle at (30, 8). */
-function basket(c) {
+export function basket(c) {
   K.at(c, 30, 8, {}, () => {
     const b = () => { c.moveTo(-20, 0); c.lineTo(20, 0); c.quadraticCurveTo(20, 24, 15, 27); c.lineTo(-15, 27); c.quadraticCurveTo(-20, 24, -20, 0); }; K.shape(c, b, '#dfa357', null);
     K.inside(c, b, () => { for (let r = 0; r < 4; r++) for (let i = -3; i <= 3; i++) K.box(c, i * 9 - 3.6 + (r % 2) * 4.5, 4 + r * 6, 7, 4, 2, r % 2 ? '#c9853c' : '#f0bd74', null); c.fillStyle = 'rgba(90,40,10,.16)'; c.fillRect(8, 0, 20, 30); }); K.shape(c, b, null, INK, 2.6);
@@ -59,14 +59,14 @@ function basket(c) {
   });
 }
 /** A soap bubble for a letter: 76 × 76. state: '' | 'right' | 'wrong'. */
-function soap(c, state) {
+export function soap(c, state) {
   const g = c.createRadialGradient(30, 26, 4, 38, 38, 32); const [a, b, e] = state === 'right' ? ['#f2fff2', '#a5e6ae', '#1f7a36'] : state === 'wrong' ? ['#fff4ee', '#ffb9a2', '#b03a20'] : ['#ffffff', '#d3ecfb', '#2f6fa8']; g.addColorStop(0, a); g.addColorStop(0.6, a); g.addColorStop(1, b);
   K.oval(c, 38, 38, 32, 32, g, e, 3);
   if (!state) { K.arc(c, 38, 38, 27.6, 0.25, 1.25, '#f7a8d0', 3); K.arc(c, 38, 38, 27.6, 1.35, 2.1, '#ffd98a', 3); K.arc(c, 38, 38, 27.6, -0.75, 0.12, '#9fe0c8', 3); }
   K.oval(c, 22, 20, 7, 3.6, 'rgba(255,255,255,.95)', null, 0, -0.8); K.oval(c, 38, 11.6, 3, 1.7, 'rgba(255,255,255,.95)', null);
 }
 /** A small bird with moving wings that flies to the right. */
-function gull(c, x, y, s, t, flip) { const f = Math.sin(t * 7); K.at(c, x, y, { s, flip }, () => { K.bend(c, [-1, 0], [-7, -8 * f - 3], [-15, -3 * f], NAVY, 2.6); K.bend(c, [1, 0], [7, -8 * f - 3], [15, -3 * f], NAVY, 2.6); K.oval(c, 1, 0.6, 5, 2.6, '#ffffff', NAVY, 1.8); }); }
+export function gull(c, x, y, s, t, flip) { const f = Math.sin(t * 7); K.at(c, x, y, { s, flip }, () => { K.bend(c, [-1, 0], [-7, -8 * f - 3], [-15, -3 * f], NAVY, 2.6); K.bend(c, [1, 0], [7, -8 * f - 3], [15, -3 * f], NAVY, 2.6); K.oval(c, 1, 0.6, 5, 2.6, '#ffffff', NAVY, 1.8); }); }
 
 
 /** Level 2: the evening sea with its islands and a lighthouse. */
@@ -100,13 +100,13 @@ function skyOf(level) {
   o = { low: K.layer(560, 560, (c) => { K.sky(c, 560, 560, ...s.low); if (s.sun) K.sun(c, 474, s.night ? 268 : 226, 26); else { K.puffs(c, [[80, 220, 40], [150, 206, 52], [230, 224, 40], [420, 214, 46], [500, 230, 40]], 'rgba(255,255,255,.4)', null); } }), high: K.layer(560, 560, (c) => { K.sky(c, 560, 560, ...s.high); K.stars(c, 560, 380, s.night ? 60 : 30, 0); K.moon(c, 474, 226, 24); if (level === 3) castle(c, 92, 330, 1); }), peaks: K.layer(560, 330, farLand), land: K.layer(560, 250, s.land), sea: K.layer(576, 210, cloudSea) }; farMade.set(level, o); return o;
 }
 /** A castle on a cloud, far away. */
-function castle(c, x, y, s) { K.at(c, x, y, { s, a: 0.8 }, () => { const w = '#e9e2f6', r = '#a890cc', e = '#8a7ab0'; for (const [dx, h, b] of [[-34, 46, 15], [34, 52, 15], [-14, 66, 17], [15, 74, 17]]) { K.box(c, dx - b / 2, -h, b, h, 2, w, e, 1.6); K.poly(c, [[dx - b * 0.7, -h], [dx, -h - 22], [dx + b * 0.7, -h]], r, e, 1.6); K.box(c, dx - 2.4, -h + 10, 4.8, 8, 2, e, null); } K.box(c, -40, -30, 80, 30, 2, w, e, 1.6); K.box(c, -8, -20, 16, 20, 7, e, null); K.puffs(c, [[-56, 4, 16], [-30, 8, 20], [0, 6, 24], [32, 8, 20], [58, 4, 15]], '#ffffff', null); }); }
+export function castle(c, x, y, s) { K.at(c, x, y, { s, a: 0.8 }, () => { const w = '#e9e2f6', r = '#a890cc', e = '#8a7ab0'; for (const [dx, h, b] of [[-34, 46, 15], [34, 52, 15], [-14, 66, 17], [15, 74, 17]]) { K.box(c, dx - b / 2, -h, b, h, 2, w, e, 1.6); K.poly(c, [[dx - b * 0.7, -h], [dx, -h - 22], [dx + b * 0.7, -h]], r, e, 1.6); K.box(c, dx - 2.4, -h + 10, 4.8, 8, 2, e, null); } K.box(c, -40, -30, 80, 30, 2, w, e, 1.6); K.box(c, -8, -20, 16, 20, 7, e, null); K.puffs(c, [[-56, 4, 16], [-30, 8, 20], [0, 6, 24], [32, 8, 20], [58, 4, 15]], '#ffffff', null); }); }
 
 // ---------------------------------------------------------------- small things
 /** A tiny plane with a flag behind it. */
 function plane(c, x, y, s, words) { K.at(c, x, y, { s }, () => { if (words) { K.line(c, [[-34, 0], [-50, 0]], INK, 1.8); K.box(c, -50 - words.length * 11.5, -13, words.length * 11.5, 26, 3, '#fffbea', INK, 2.2); K.label(c, words, -50 - words.length * 5.75, 0.5, 17, '#c23a28'); } K.shape(c, () => { c.moveTo(34, 1); c.quadraticCurveTo(28, -10, 6, -9); c.lineTo(-24, -6); c.lineTo(-34, -20); c.lineTo(-39, -19); c.lineTo(-34, 3); c.quadraticCurveTo(0, 14, 28, 9); c.quadraticCurveTo(34, 7, 34, 1); }, '#f2c23a', INK, 2.4); K.poly(c, [[2, 2], [-14, 18], [-4, 18], [16, 3]], '#e5482f', INK, 2.2); K.oval(c, 16, -3, 5, 3.6, '#bfe6f8', INK, 1.8); K.oval(c, 37, 0, 2.4, 11, 'rgba(255,255,255,.75)', INK, 1.4); }); }
 /** A cloud that looks like a whale. */
-function whale(c, x, y, s, t) { K.at(c, x, y + Math.sin(t) * 4, { s, r: Math.sin(t * 0.8) * 0.05 }, () => { K.shape(c, () => { c.moveTo(44, 2); c.bezierCurveTo(44, -28, 2, -32, -22, -12); c.bezierCurveTo(-34, -4, -44, -8, -50, -24); c.bezierCurveTo(-60, -18, -62, -10, -54, -2); c.bezierCurveTo(-44, 24, 38, 30, 44, 2); }, '#f3f8ff', '#9ab6d8', 2.4); K.shape(c, () => { c.moveTo(42, 8); c.bezierCurveTo(20, 22, -16, 20, -34, 8); c.bezierCurveTo(-10, 12, 24, 14, 42, 8); }, '#cfe0f2', null); K.oval(c, 26, -5, 2.6, 3.2, NAVY, null); K.arc(c, 34, 1, 6, 0.4, 1.9, NAVY, 2); for (const k of [-1, 1]) K.bend(c, [10, -26], [10 + k * 4, -38], [10 + k * 12, -38 + Math.sin(t * 4) * 2], '#8fc4ea', 2.8); }); }
+export function whale(c, x, y, s, t) { K.at(c, x, y + Math.sin(t) * 4, { s, r: Math.sin(t * 0.8) * 0.05 }, () => { K.shape(c, () => { c.moveTo(44, 2); c.bezierCurveTo(44, -28, 2, -32, -22, -12); c.bezierCurveTo(-34, -4, -44, -8, -50, -24); c.bezierCurveTo(-60, -18, -62, -10, -54, -2); c.bezierCurveTo(-44, 24, 38, 30, 44, 2); }, '#f3f8ff', '#9ab6d8', 2.4); K.shape(c, () => { c.moveTo(42, 8); c.bezierCurveTo(20, 22, -16, 20, -34, 8); c.bezierCurveTo(-10, 12, 24, 14, 42, 8); }, '#cfe0f2', null); K.oval(c, 26, -5, 2.6, 3.2, NAVY, null); K.arc(c, 34, 1, 6, 0.4, 1.9, NAVY, 2); for (const k of [-1, 1]) K.bend(c, [10, -26], [10 + k * 4, -38], [10 + k * 12, -38 + Math.sin(t * 4) * 2], '#8fc4ea', 2.8); }); }
 /** What flies by after each word: a small thank-you, never in front of letters. */
 const VISITORS = [
   (c, k, t) => { for (let i = 0; i < 5; i++) gull(c, -40 + k * 680 - Math.abs(i - 2) * 24, 226 + (i - 2) * 17, 1.05, t + i * 0.3); },
@@ -135,10 +135,10 @@ function tray(c, g, A, t) {
   for (let k = 0; k < 5; k++) { const ch = g.tray[k], y = y0 + k * 40, now = g.step && g.step.w === k && g.gold && !ch, fresh = A.gold.k === k ? A.gold.t : 1; K.at(c, x + 17, y + 17, { s: fresh < 1 ? 1 + Math.sin(fresh * Math.PI) * 0.35 : 1 }, () => { K.box(c, -17, -17, 34, 34, 8, ch ? '#ffdf6a' : 'rgba(255,250,230,.82)', now ? C.orange : ch ? '#a8662a' : '#b9a67e', now ? 3.2 : 2.2); K.label(c, ch || '?', 0, 1, 23, ch ? TEXT : '#a89468'); }); }
 }
 /** A post with the name of a side of the sky. */
-function side(c, s, x, y, right) { K.at(c, x, y, {}, () => { const w = 52; K.poly(c, right ? [[-w / 2, -13], [w / 2 - 8, -13], [w / 2 + 6, 0], [w / 2 - 8, 13], [-w / 2, 13]] : [[w / 2, -13], [-w / 2 + 8, -13], [-w / 2 - 6, 0], [-w / 2 + 8, 13], [w / 2, 13]], '#f0c67e', INK, 2.4); K.label(c, s, 0, 0.5, 17, TEXT); }); }
+export function side(c, s, x, y, right) { K.at(c, x, y, {}, () => { const w = 52; K.poly(c, right ? [[-w / 2, -13], [w / 2 - 8, -13], [w / 2 + 6, 0], [w / 2 - 8, 13], [-w / 2, 13]] : [[w / 2, -13], [-w / 2 + 8, -13], [-w / 2 - 6, 0], [-w / 2 + 8, 13], [w / 2, 13]], '#f0c67e', INK, 2.4); K.label(c, s, 0, 0.5, 17, TEXT); }); }
 
 /** The balloon of the idea cards: ropes, silk, a rider, the basket. */
-function small(c) { for (const q of [-1, 1]) K.line(c, [[q * 11, 98], [q * 20, 128]], '#6b4423', 2.6); K.at(c, -58, -6, {}, () => silk(c)); K.face(c, PILOT, 0, 115, 14.5, {}); K.at(c, -30, 122, {}, () => basket(c)); }
+export function small(c) { for (const q of [-1, 1]) K.line(c, [[q * 11, 98], [q * 20, 128]], '#6b4423', 2.6); K.at(c, -58, -6, {}, () => silk(c)); K.face(c, PILOT, 0, 115, 14.5, {}); K.at(c, -30, 122, {}, () => basket(c)); }
 /** The picture of the idea card (420 x 168). */
 export function ideaPic(c, level, t) {
   K.sky(c, 420, 168, ...(SKIES[level - 1].low)); K.cloud(c, 60, 40, 1); K.cloud(c, 356, 30, 0.8); K.hills(c, 420, 150, 14, level === 2 ? '#5aa0c0' : '#8cc46c', { deep: 60 }); const u = t % 3.6, pearl = (ch, x, y, st) => { K.at(c, x - 38, y - 38, {}, () => soap(c, st || '')); K.label(c, ch, x, y + 1, 32, NAVY); };

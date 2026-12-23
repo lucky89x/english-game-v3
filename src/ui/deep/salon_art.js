@@ -6,13 +6,14 @@ import { LADIES } from '../art/salon_room.js';
 import { shades, slot, pic, onDot, choice } from '../art/shops.js';
 import { richText, hearAt, levelEnd, levelMask } from '../levels.js';
 import * as S from '../../core/deep/salon.js';
+import { SKINS, facePaint, faceOver, propOn, dressed, costume, theatreRoom, theatreTable, signLate, wordLate, mirrorScene, mirrorOver, actorsWall, nightCard, doorCard, newsCard, pageSheet, stagePlay } from './salon_art2.js';
 export { LADIES };
 
 const { INK, TAU } = K, HX = 149, HY = 226, ZOOM = 2.35, TOP = 434;
 /** The places to press. */
 export const AT = {
   tool: (i, n) => { const w = (544 - (n - 1) * 5) / n; return { x: 8 + i * (w + 5), y: TOP, w, h: 66 }; }, mirror: { x: 340, y: 506, w: 212, h: 50 }, close: { x: 508, y: 252, w: 44, h: 44 },
-  item: (i, n) => (n <= 2 ? { x: 304 + i * 124, y: 298, w: 118, h: 126 } : { x: 304 + (i % 2) * 124, y: 298 + Math.floor(i / 2) * 65, w: 118, h: 61 }), pot: (i) => ({ x: 303 + i * 49.4, y: 298, w: 46, h: 66 }), paint: { x: 432, y: 370, w: 118, h: 54 },
+  item: (i, n) => (n <= 2 ? { x: 304 + i * 124, y: 298, w: 118, h: 126 } : n > 4 ? { x: 304 + (i % 2) * 124, y: 293 + Math.floor(i / 2) * 45, w: 118, h: 44 } : { x: 304 + (i % 2) * 124, y: 298 + Math.floor(i / 2) * 65, w: 118, h: 61 }), pot: (i) => ({ x: 303 + i * 49.4, y: 298, w: 46, h: 66 }), paint: { x: 432, y: 370, w: 118, h: 54 },
 };
 export const HUE = { brown: '#8a5a30', chestnut: '#a4552c', black: '#2a2a30', blonde: '#eebc50', orange: '#ff8a1a', purple: '#9a5ae0', pink: '#ff8fc0', green: '#3fae4a', 'light blue': '#86c8f2', 'dark blue': '#2b4596', grey: '#a7acb8', red: '#e8443a', yellow: '#f6c62e', blue: '#2f6fd0', white: '#f4f4f4', 'dark red': '#962c2e', 'light yellow': '#fbe88e', 'dark yellow': '#a88c1c' };
 const LIPS = { red: '#e0303c', pink: '#f774ac' }, NAIL = { red: '#e8343c', blue: '#2f6fe0' };
@@ -70,12 +71,13 @@ function paintLips(c, L, w, y, u) {
 }
 /** The head with its hair. mood: happy, glad, think, sad, oh (mouth and eyes wide), shut (eyes closed). body() is painted between the back of the hair and the face. */
 export function head(c, who, h, { sw = 0, blink = false, mood = 'happy', body = null } = {}) {
-  const { s: dry, spot } = hueOf(h), s = h.wet ? { m: K.mix(dry.m, '#20203a', 0.24), d: K.mix(dry.d, '#20203a', 0.24), l: K.mix(dry.l, '#ffffff', 0.3) } : dry, skin = who.skin, dim = K.darker(skin, 0.16), deep = K.darker(skin, 0.42), sad = mood === 'sad' || mood === 'think', dark = skin === K.SKIN[3] || skin === K.SKIN[4], covered = h.style !== 'ponytail' && h.style !== 'braids' && (h.len > 1 || h.style !== 'plain');
+  const { s: dry, spot } = hueOf(h), s = h.wet ? { m: K.mix(dry.m, '#20203a', 0.24), d: K.mix(dry.d, '#20203a', 0.24), l: K.mix(dry.l, '#ffffff', 0.3) } : dry, skin = SKINS[h.paint] || who.skin, dim = K.darker(skin, 0.16), deep = K.darker(skin, 0.42), sad = mood === 'sad' || mood === 'think', dark = skin === K.SKIN[3] || skin === K.SKIN[4], made = h.lips || (h.paint === 'queen' ? 'red' : null), covered = h.style !== 'ponytail' && h.style !== 'braids' && (h.len > 1 || h.style !== 'plain');
   hairBack(c, h, s, sw); if (body) body(); if (h.style === 'braids') locks(c, h, s, sw);
   if (!covered) for (const k of [-1, 1]) { K.oval(c, k * 18.4, 2.6, 3.8, 5, skin, INK, 2.2); K.arc(c, k * 18.8, 3, 1.7, k > 0 ? -1.6 : 1.5, k > 0 ? 1.5 : 4.7, dim, 1.3); }
   K.shape(c, () => { c.moveTo(-18, -3); c.bezierCurveTo(-18.4, -24, 18.4, -24, 18, -3); c.bezierCurveTo(18, 9, 10, 18.6, 0, 18.6); c.bezierCurveTo(-10, 18.6, -18, 9, -18, -3); }, dim); K.oval(c, -0.9, -1.4, 16, 17.4, skin, null);
   for (const k of [-1, 1]) K.oval(c, k * 11.2, 7.2, 3.7, 2.5, dark ? 'rgba(224,84,60,.26)' : 'rgba(244,110,106,.36)', null);
   if (who.freckles) for (const k of [-1, 1]) for (const [a, b] of [[7.6, 6.6], [9.4, 5.8], [11.4, 6.2], [8.8, 8], [10.8, 7.9]]) K.oval(c, k * a, b, 0.5, 0.5, '#c98a5e', null); if (who.mole) K.oval(c, 8.4, 9.6, 0.8, 0.8, '#6a3a24', null);
+  if (h.paint) facePaint(c, h.paint, who);
   const shut = blink || mood === 'glad' || mood === 'shut';
   for (const k of [-1, 1]) K.at(c, k * 7.6, 1.4, { flip: k < 0 }, () => {
     if (shut) { if (mood === 'glad') K.arc(c, 0, 1.6, 3.8, Math.PI * 1.06, Math.PI * 1.94, INK, 2.3); else K.bend(c, [-3.8, 0.4], [0, 2.4], [4, 0.2], INK, 2.2); for (const [x, y, u, v] of [[3.4, 0, 6.2, -1], [2.6, 1.4, 5, 2]]) K.line(c, [[x, y], [u, v]], INK, 1.4); }
@@ -83,13 +85,15 @@ export function head(c, who, h, { sw = 0, blink = false, mood = 'happy', body = 
     const brow = K.mix(dry.d, INK, 0.35); if (sad) K.line(c, [[-3.2, -10.2], [4, -7.6]], brow, 2); else { const u = mood === 'glad' || mood === 'oh' ? -1.6 : 0; K.bend(c, [-3, -9.4 + u], [1.2, -12 + u], [5, -8 + u], brow, 1.5); }
   });
   K.arc(c, 0, 5.8, 1.6, 0.4, 2.7, deep, 1.5); const line = dark ? '#5c2018' : '#a04838';
-  if (mood === 'oh') K.oval(c, 0, 12.4, 3.6, 4.4, '#8a2a24', h.lips ? LIPS[h.lips] : INK, h.lips ? 2.6 : 1.5); else if (h.lips) paintLips(c, shades(LIPS[h.lips]), mood === 'glad' ? 6.8 : sad ? 4.5 : 5.4, sad ? 12 : mood === 'glad' ? 10.6 : 11, sad ? -1 : mood === 'glad' ? 1.5 : 1);
+  if (mood === 'oh') K.oval(c, 0, 12.4, 3.6, 4.4, '#8a2a24', made ? LIPS[made] : INK, made ? 2.6 : 1.5); else if (made) paintLips(c, shades(LIPS[made]), mood === 'glad' ? 6.8 : sad ? 4.5 : 5.4, sad ? 12 : mood === 'glad' ? 10.6 : 11, sad ? -1 : mood === 'glad' ? 1.5 : 1);
   else if (mood === 'glad') { const m = () => { c.moveTo(-6.4, 9.2); c.quadraticCurveTo(0, 11, 6.4, 9.2); c.quadraticCurveTo(5, 16.2, 0, 16.2); c.quadraticCurveTo(-5, 16.2, -6.4, 9.2); }; K.shape(c, m, '#8a2a24', INK, 1.5); K.inside(c, m, () => { K.box(c, -6, 8.6, 12, 3.4, 1, '#ffffff', null); K.oval(c, 0, 16.4, 3.4, 2.4, '#f0827a', null); }); }
   else if (sad) K.arc(c, 0, 14.6, 4.2, Math.PI + 0.55, -0.55, line, 2.1); else K.arc(c, 0, 6.6, 6.6, 0.55, Math.PI - 0.55, line, 2.1);
-  hairFront(c, h, s); if (h.style !== 'braids') locks(c, h, s, sw); extras(c, h, spot);
+  if (h.paint) faceOver(c, h.paint, mood);
+  hairFront(c, h, s); if (h.style !== 'braids') locks(c, h, s, sw); extras(c, h, spot); if (h.paint || h.prop) propOn(c, h, s);
   if (who.gold && !covered) for (const k of [-1, 1]) K.oval(c, k * 19.4, 10.4, 2.4, 2.4, K.C.yellow, INK, 1.4);
 }
-function torso(c, who) {
+export function torso(c, who) {
+  if (who.dress) { costume(c, who); return; }
   const col = who.top, d = K.darker(col, 0.2), body = () => { c.moveTo(-7.4, 21); c.bezierCurveTo(-13, 25, -22, 24, -22.6, 34); c.quadraticCurveTo(-19, 56, -21, 84); c.lineTo(21, 84); c.quadraticCurveTo(19, 56, 22.6, 34); c.bezierCurveTo(22, 24, 13, 25, 7.4, 21); c.quadraticCurveTo(0, 30, -7.4, 21); };
   for (const k of [-1, 1]) K.limb(c, [[k * 18.4, 33], [k * 26.4, 58], [k * 19, 81]], 11, col);
   K.shape(c, body, col); K.inside(c, body, () => { if (who.kind === 'stripes') for (let i = 0; i < 7; i++) { c.fillStyle = '#fff6e4'; c.fillRect(-30, 30 + i * 9, 60, 4); } if (who.kind === 'dots') for (let i = 0; i < 22; i++) K.oval(c, -24 + (i * 11.3) % 50, 28 + Math.floor(i / 4.5) * 9 + (i % 2) * 3, 1.9, 1.9, '#fffbe8', null); K.shape(c, () => { c.moveTo(13, 20); c.quadraticCurveTo(16, 50, 12, 84); c.lineTo(34, 84); c.lineTo(34, 20); }, d + '66', null); }); K.shape(c, body, null);
@@ -106,8 +110,8 @@ function hand(c, k, who, nail) {
   });
 }
 /** A framed picture of somebody: x, y the middle of the face; z the zoom. */
-const bust = (c, who, h, x, y, z, mood = 'happy') => K.at(c, x, y, { s: z }, () => head(c, who, h, { mood, body: () => torso(c, who) }));
-const keyOf = (h) => [h.len, h.wet, h.col, h.patch, h.patch && h.old, h.style, h.lips, h.limp, h.mess].join();
+export const bust = (c, who, h, x, y, z, mood = 'happy') => K.at(c, x, y, { s: z }, () => head(c, who, h, { mood, body: () => torso(c, who) }));
+export const keyOf = (h) => [h.len, h.wet, h.col, h.patch, h.patch && h.old, h.style, h.lips, h.limp, h.mess, h.paint, h.prop].join();
 const face = (c, i, h, x, y, r, mood) => pic(`salon|${i}|${keyOf(h)}|${r}|${mood}`, r * 2 + 8, r * 2 + 8, (q) => { const m = r + 4, who = LADIES[i]; K.oval(q, m, m, r, r, K.lighter(who.top, 0.62), '#7a4a9e', 2.6); K.inside(q, () => q.arc(m, m, r - 1, 0, TAU), () => bust(q, who, h, m, m + r * 0.1, r / 29, mood)); }).draw(c, x - r - 4, y - r - 4);
 
 // ---------------------------------------------------------------- tools and small signs
@@ -125,6 +129,7 @@ export function sign(c, id, x, y, s = 1, o = {}) {
     else if (k === 'wait') { K.box(c, -12, -18, 24, 5, 2, '#c98a4a'); K.box(c, -12, 13, 24, 5, 2, '#c98a4a'); const g = () => { c.moveTo(-9, -13); c.quadraticCurveTo(-9, -3, -1.6, 0); c.quadraticCurveTo(-9, 3, -9, 13); c.lineTo(9, 13); c.quadraticCurveTo(9, 3, 1.6, 0); c.quadraticCurveTo(9, -3, 9, -13); }; K.shape(c, g, '#e8f6ff'); K.inside(c, g, () => { K.box(c, -9, -8, 18, 9, 0, '#f2b43a', null); K.poly(c, [[-9, 13], [0, 4], [9, 13]], '#f2b43a', null); }); K.shape(c, g, null); }
     else if (k === 'lips') K.at(c, 0, 0, { s: 1.7 }, () => paintLips(c, shades(LIPS[v]), 8.6, 1, 1.6));
     else if (k === 'nails') { K.at(c, -7, -12, { s: 1.1 }, () => finger(c, K.SKIN[1], K.darker(K.SKIN[1], 0.13), NAIL[v], 17, 11)); K.box(c, 3, -2, 13, 16, 4, NAIL[v]); K.box(c, 6, -16, 7, 15, 2.2, '#4a4458', INK, 2); }
+    else if (signLate(c, k, v)) { /* the theatre: faces and props */ }
     else if (v === 'curly') { spiral(c, -5, -3, 9, INK, 6.4); spiral(c, -5, -3, 9, HAIRY, 3.4); spiral(c, 8, 9, 6.4, INK, 5.6); spiral(c, 8, 9, 6.4, HAIRY, 2.8); }
     else if (v === 'wavy') for (const q of [-8, 0, 8]) for (const [col, w] of [[INK, 6.4], [HAIRY, 3.4]]) { c.beginPath(); c.moveTo(q, -16); c.bezierCurveTo(q + 9, -9, q - 9, -3, q, 2); c.bezierCurveTo(q + 7, 7, q - 7, 11, q, 17); c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.stroke(); }
     else if (v === 'ponytail') { K.shape(c, () => { c.moveTo(-4, -9); c.bezierCurveTo(14, -16, 18, 4, 9, 19); c.quadraticCurveTo(4, 8, -1, 2); }, HAIRY); K.bend(c, [2, -6], [11, -2], [9, 11], K.lighter(HAIRY, 0.4), 2); K.oval(c, -6, -7, 8.4, 7, HAIRY); K.oval(c, -1, -6, 3.6, 5.4, '#ff7aa6', INK, 1.8, 0.4); }
@@ -133,10 +138,10 @@ export function sign(c, id, x, y, s = 1, o = {}) {
 }
 const WORD = { wash: 'wash', dry: 'dry', wait: 'wait', 'cut:1': 'cut a little', 'cut:2': 'cut it short' };
 /** A step in words, for Ruby's way. */
-export const wordOf = (s) => { const [k, v] = s.split(':'); return WORD[s] || (k === 'style' ? (v === 'curly' || v === 'wavy' ? `make it ${v}` : v === 'braids' ? 'make two braids' : `make a ${v}`) : k === 'lips' ? `put on ${v} lipstick` : k === 'nails' ? `paint the nails ${v}` : `colour it ${v}`); };
+export const wordOf = (s) => { const [k, v] = s.split(':'); return WORD[s] || wordLate(k, v) || (k === 'style' ? (v === 'curly' || v === 'wavy' ? `make it ${v}` : v === 'braids' ? 'make two braids' : `make a ${v}`) : k === 'lips' ? `put on ${v} lipstick` : k === 'nails' ? `paint the nails ${v}` : `colour it ${v}`); };
 
 /** The shortest way as one sentence. */
-export const wayOf = (plan) => { const l = plan.map(wordOf), s = plan.length === 1 && plan[0] === 'wash' ? 'just wash it' : l.length > 1 ? `${l.slice(0, -1).join(', ')}, then ${l[l.length - 1]}` : l[0]; return s[0].toUpperCase() + s.slice(1) + '.'; };
+export const wayOf = (plan) => { const l = plan.map(wordOf), s = plan.length === 1 && plan[0] === 'wash' ? 'just wash it' : plan.length === 1 && plan[0] === 'dry' ? 'just dry it' : l.length > 1 ? `${l.slice(0, -1).join(', ')}, then ${l[l.length - 1]}` : l[0]; return s[0].toUpperCase() + s.slice(1) + '.'; };
 
 // ---------------------------------------------------------------- the room
 function room(c) {
@@ -152,7 +157,7 @@ function room(c) {
 function lamp(c, x, y) { K.oval(c, x, y, 11, 11, 'rgba(255,246,190,.45)', null); K.oval(c, x, y, 5.8, 5.8, '#fffbdc', INK, 1.8); K.oval(c, x - 1.2, y - 1.4, 2.3, 2.3, '#ffffff', null); }
 function table(c) { K.box(c, -4, 390, 298, 60, 8, '#f6e2ee', INK, 2.6); K.line(c, [[6, 396], [284, 396]], '#ffffff', 3); K.box(c, 62, 386, 174, 46, 9, '#a6dcd6', INK, 2.4); K.line(c, [[70, 393], [228, 393]], '#ffffff', 3); K.limb(c, [[30, 428], [30, 410]], 5, '#8a5cc0'); K.oval(c, 30, 398, 8.6, 13, '#8a5cc0'); K.oval(c, 30, 398, 5, 9.4, '#f2d9b8', null); K.box(c, 254, 396, 16, 34, 5, '#6cc0d8'); K.poly(c, [[256, 396], [256, 388], [250, 388], [250, 383], [267, 383], [267, 396]], '#f28ab0'); }
 const COMBS = (c) => { c.fillStyle = '#d9b2e6'; c.fillRect(0, 430, 560, 130); K.line(c, [[0, 430], [560, 430]], INK, 2.6); K.line(c, [[0, 434], [560, 434]], '#efd6f8', 3); };
-const pill = (c, s, x, y, col, drop = null) => pic(`pill|${s}|${col}`, 110, 28, (q) => { q.font = '800 15px sans-serif'; const w = q.measureText(s).width + (drop ? 36 : 22); K.box(q, 2, 3, w, 23, 11.5, '#ffffff', col, 2.4); if (drop) K.item(q, 'drop', 15, 14, 18); K.label(q, s, drop ? 26 : 13, 15.5, 15, '#3a2350', { align: 'left' }); }).draw(c, x, y);
+export const pill = (c, s, x, y, col, drop = null) => pic(`pill|${s}|${col}`, 110, 28, (q) => { q.font = '800 15px sans-serif'; const w = q.measureText(s).width + (drop ? 36 : 22); K.box(q, 2, 3, w, 23, 11.5, '#ffffff', col, 2.4); if (drop) K.item(q, 'drop', 15, 14, 18); K.label(q, s, drop ? 26 : 13, 15.5, 15, '#3a2350', { align: 'left' }); }).draw(c, x, y);
 
 /** A ruler with the three lengths of hair, an arrow at the one that is there now. */
 const ruler = (c, x, y, z, len) => { for (const l of [1, 2, 3]) K.line(c, [[x, y + END[l] * z], [x + 4 + z * 2, y + END[l] * z]], l === len ? '#d8640c' : 'rgba(90,50,110,.6)', 1.4 + z * 0.5); const q = 3.4 + z * 1.7, e = y + END[len] * z, v = x + 5 + z * 2; K.poly(c, [[v, e], [v + q * 1.4, e - q], [v + q * 1.4, e + q]], K.C.orange, INK, 0.8 + z * 0.4); };
@@ -160,25 +165,28 @@ const ruler = (c, x, y, z, len) => { for (const l of [1, 2, 3]) K.line(c, [[x, y
 // ---------------------------------------------------------------- the painter of the game
 export function painter(g) {
   const back = K.layer(560, 560, (c) => { room(c); COMBS(c); }), front = K.layer(300, 60, (c) => { c.translate(0, -378); c.beginPath(); c.rect(0, 378, 300, 53); c.clip(); table(c); }), crown = slot(260, 260, 1.1), palms = slot(210, 116), wallPic = slot(262, 142), menuPic = slot(262, 184), toolPic = slot(560, 76), card = slot(560, 112), strip = slot(334, 58), fx = new K.Fx();
+  const back2 = g.level > 3 ? K.layer(560, 560, (c) => { theatreRoom(c); }) : null, front2 = g.level > 3 ? K.layer(300, 60, (c) => { c.translate(0, -378); c.beginPath(); c.rect(0, 378, 300, 53); c.clip(); theatreTable(c); }) : null, TOTAL = S.customersOf(g.level), dress = (i, role) => (role ? dressed(LADIES[i], role) : LADIES[i]);
   const A = { last: 0, sh: null, shT: 0, anim: null, task: null, age: 0, hit: 0, no: 0 };
   // one customer in a frame
-  const photo = (c, x, y, w, h, z, i, hair, mood) => { K.box(c, x + 2, y + 4, w, h, 5, 'rgba(70,30,60,.25)', null); K.box(c, x, y, w, h, 5, '#fffdf6', '#8a5a2c', 2.6); K.box(c, x + 4, y + 4, w - 8, h - 8, 3, K.lighter(LADIES[i].top, 0.66), '#d8b48a', 1.4); K.inside(c, () => c.rect(x + 5, y + 5, w - 10, h - 10), () => bust(c, LADIES[i], hair, x + w / 2, y + 7 + 28 * z, z, mood)); };
+  const photo = (c, x, y, w, h, z, i, hair, mood, role = '') => { K.box(c, x + 2, y + 4, w, h, 5, 'rgba(70,30,60,.25)', null); K.box(c, x, y, w, h, 5, '#fffdf6', '#8a5a2c', 2.6); K.box(c, x + 4, y + 4, w - 8, h - 8, 3, K.lighter(LADIES[i].top, 0.66), '#d8b48a', 1.4); K.inside(c, () => c.rect(x + 5, y + 5, w - 10, h - 10), () => bust(c, dress(i, role), hair, x + w / 2, y + 7 + 28 * z, z, mood)); };
   const wallOf = (c) => {
+    if (g.cast) { actorsWall(c, g, photo); return; }
     if (g.wall) {
       g.wall.all.forEach((p, i) => { const x = 3 + i * 64.5; photo(c, x, 2, 60, 92, 0.92, (p.who * 2 + 1) % 8, { ...S.newHair({ len: p.len, col: p.col }), style: p.style }, 'happy'); ruler(c, x + 5, 9 + 28 * 0.92, 0.92, p.len); K.box(c, x + 1, 94, 58, 20, 5, '#ffe9a8', '#8a5a2c', 1.8); K.label(c, p.name, x + 30, 105, 15, K.TEXT, { max: 54 }); });
       K.box(c, 62, 117, 136, 22, 11, '#fffaff', '#a886c4', 2); K.steps(c, 82, 128, Array.from({ length: S.CUSTOMERS }, (_, i) => (g.photos[i] ? (g.photos[i].ok ? 'right' : 'wrong') : i === g.photos.length ? 'now' : '')), 24, 6); return;
     }
     K.box(c, 40, 0, 178, 24, 12, '#fffaff', '#a886c4', 2.2); K.label(c, 'Photos of today', 129, 12.5, 15, '#5a2a7a');
-    for (let i = 0; i < S.CUSTOMERS; i++) { const p = g.photos[i], x = 2 + i * 51.6; if (p) { photo(c, x, 32, 48, 90, 0.86, p.who, p.h, p.ok ? 'glad' : 'think'); (p.ok ? K.tick : K.cross)(c, x + 40, 122, 9); } else { const now = i === g.photos.length; K.box(c, x, 32, 48, 90, 5, now ? '#fff3c4' : 'rgba(255,255,255,.6)', now ? '#e08a1c' : '#c0a4d8', now ? 3 : 2); K.label(c, String(i + 1), x + 24, 78, 24, now ? '#c46a10' : '#b79ad0'); } }
+    if (TOTAL > 5) { for (let i = 0; i < TOTAL; i++) { const p = g.photos[i], x = 2 + (i % 4) * 64.6, y = 31 + (i >> 2) * 53; if (p) { photo(c, x, y, 61, 50, 0.62, p.who, p.h, p.ok ? 'glad' : 'think', p.dress); (p.ok ? K.tick : K.cross)(c, x + 53, y + 42, 8); } else { const now = i === g.photos.length; K.box(c, x, y, 61, 50, 6, now ? '#fff3c4' : 'rgba(255,255,255,.55)', now ? K.C.orange : 'rgba(134,96,170,.4)', now ? 3 : 2); K.label(c, String(i + 1), x + 30, y + 26, 21, now ? '#c0702a' : 'rgba(110,70,150,.5)'); } } return; }
+    for (let i = 0; i < TOTAL; i++) { const p = g.photos[i], pw = 48, x = 2 + i * 51.6; if (p) { photo(c, x, 32, pw, 90, 0.86, p.who, p.h, p.ok ? 'glad' : 'think'); (p.ok ? K.tick : K.cross)(c, x + pw - 8, 122, 9); } else { const now = i === g.photos.length; K.box(c, x, 32, pw, 90, 5, now ? '#fff3c4' : 'rgba(255,255,255,.6)', now ? '#e08a1c' : '#c0a4d8', now ? 3 : 2); K.label(c, String(i + 1), x + pw / 2, 78, 24, now ? '#c46a10' : '#b79ad0'); } }
   };
   const bubble = (c, y, h, s, tone, col) => { const [fill, edge] = tone === 'good' ? ['#e6f8de', '#2a8a3e'] : tone === 'bad' ? ['#fff0e2', '#c0501e'] : [K.PAPER, '#6a4420']; K.box(c, 304, y + 3, 246, h, 13, 'rgba(60,30,10,.22)', null); K.box(c, 304, y, 246, h, 13, fill, edge, 2.8); K.poly(c, [[306, y + 14], [274, y + 24], [306, y + 34]], fill, null); K.line(c, [[304.5, y + 14], [274, y + 24], [304.5, y + 34]], edge, 2.8); K.para(c, s, 314, y + 3, 226, h - 6, { max: 20, min: 15, col }); };
-  const LABELS = { cut: 'How short?', style: 'Which style?', face: 'What do you need?', col: 'Mix one or two pots' };
+  const LABELS = { cut: 'How short?', style: 'Which style?', face: 'What do you need?', col: 'Mix one or two pots', paint: 'Which face?', prop: 'What is missing?' };
   const menuOf = (c) => {
     c.translate(-298, -248); const t = g.tools.find((x) => x.id === g.open); K.card(c, 299, 250, 254, 178, { tone: ['#fffaff', '#9a58c0'], r: 14 }); K.label(c, LABELS[g.open], 314, 275, 18, '#5a2a7a', { align: 'left', max: 188 }); K.box(c, 514, 258, 32, 32, 9, '#fff0f4', '#97385f', 2.2); K.cross(c, 530, 274, 12, false);
     if (g.open === 'col') {
       S.POTS.forEach((p, i) => { const b = AT.pot(i), on = g.pots.includes(p); choice(c, b.x, b.y, b.w, b.h, on); K.box(c, b.x + 10, b.y + 9, 26, 25, 5, HUE[p], INK, 2.2); K.box(c, b.x + 8, b.y + 5, 30, 8, 3, '#efe6d6', INK, 2); K.label(c, p, b.x + b.w / 2, b.y + 42.5, 14.9, K.TEXT, { max: b.w - 2 }); K.keycap(c, String(i + 1), b.x + b.w / 2, b.y + 57.5, 7.4); });
       const m = S.mixOf(g.pots); if (m) { sign(c, 'col:' + m, 330, 394, 1.08); K.para(c, m, 352, 376, 76, 40, { max: 18, min: 15 }); } else K.label(c, 'nothing yet', 362, 397, 15, K.SOFT); K.button(c, AT.paint, 'Colour it', { key: 'Space', tone: 'purple', px: 19, state: m ? 'normal' : 'off' });
-    } else t.items.forEach(([id, s], i) => { const b = AT.item(i, t.items.length), two = t.items.length === 2; choice(c, b.x, b.y, b.w, b.h - 3, false); if (two) { bust2(c, b, id); K.label(c, s, b.x + b.w / 2, b.y + 106, 18); K.keycap(c, String(i + 1), b.x + 15, b.y + 15, 9.5); } else { sign(c, id, b.x + 29, b.y + 29, 0.96); K.para(c, s, b.x + 50, b.y + 4, 66, 50, { max: 17, min: 15 }); K.keycap(c, String(i + 1), b.x + 11, b.y + 9, 8.4); } });
+    } else t.items.forEach(([id, s], i) => { const b = AT.item(i, t.items.length), two = t.items.length === 2; choice(c, b.x, b.y, b.w, b.h - 3, false); if (two) { bust2(c, b, id); K.label(c, s, b.x + b.w / 2, b.y + 106, 18); K.keycap(c, String(i + 1), b.x + 15, b.y + 15, 9.5); } else if (t.items.length > 4) { sign(c, id, b.x + 28, b.y + 22, 0.74); K.label(c, s, b.x + 43, b.y + 21, 15.6, K.TEXT, { align: 'left', max: 76 }); K.keycap(c, String(i + 1), b.x + 10, b.y + 9, 7.6); } else { sign(c, id, b.x + 29, b.y + 29, 0.96); K.para(c, s, b.x + 50, b.y + 4, 66, 50, { max: 17, min: 15 }); K.keycap(c, String(i + 1), b.x + 11, b.y + 9, 8.4); } });
     if (g.moved) { const b = g.open === 'col' ? AT.pot(g.item) : AT.item(g.item, t.items.length); K.box(c, b.x - 2, b.y - 2, b.w + 4, b.h + 2, 13, null, K.C.orange, 3.6); }
   };
   const bust2 = (c, b, id) => K.inside(c, () => c.rect(b.x + 3, b.y + 3, b.w - 6, 90), () => { const h = S.apply({ ...g.h, style: 'plain', wet: false, limp: '' }, id); bust(c, LADIES[g.who], h.h || g.h, b.x + b.w / 2 + 6, b.y + 34, 1.02); });
@@ -188,6 +196,8 @@ export function painter(g) {
   const stripOf = (c) => {
     K.card(c, 3, 3, 324, 46, { tone: ['#fffaff', '#a886c4'], r: 12, lift: 3 }); const list = A.log, gap = Math.min(36, 252 / Math.max(1, list.length)); K.label(c, 'Steps', 34, 27, 15, '#5a2a7a'); if (!list.length) K.label(c, 'Con làm bước nào trước?', 188, 27, 15, K.SOFT, { weight: 700 }); list.forEach((s, i) => { const x = 82 + i * gap; if (i) K.arrow(c, x - gap / 2, 27, 4.6, 'right', '#a886c4', null); sign(c, s, x, 26, 0.68); });
   };
+  /** What the actor wears now: a cape while the child works, the costume when all is right. */
+  const dressNow = () => (g.task && g.task.stage ? (g.shown && g.shown.ok ? g.task.role : 'cape') : '');
   /** What the tool does in front of the mirror. */
   function working(c, t) {
     const a = g.anim; if (!a) return; const k = a.t / a.dur, yb = HY + END[a.from.len] * ZOOM, on = Math.sin(Math.PI * K.clamp(k)), tint = shades(HUE[a.from.col] || '#888888');
@@ -198,37 +208,49 @@ export function painter(g) {
     else if (a.kind === 'col') { const col = HUE[a.step.slice(4)], q = Math.floor(k * 4) % 2 ? 1 : -1, y = HY - 50 + (k * 4 % 1) * (yb - HY + 40); K.at(c, HX + q * 58, y, { r: q * 0.6 }, () => { K.limb(c, [[0, 0], [q * 22, -34]], 7, '#c98a4a'); K.box(c, -8, -4, 16, 18, 4, col); }); if (a.t > A.hit) { A.hit = a.t + 0.12; fx.splash(HX + q * 56, y + 10, 2, col, 0.35); } }
     else if (a.kind === 'wait') { const s = K.pop(K.clamp(k * 4)); K.at(c, 228, 190, { s: s * 0.94 + 0.01 }, () => { K.oval(c, 0, 0, 33, 33, '#fffdf4', INK, 3.4); for (let i = 0; i < 12; i++) K.line(c, [[Math.sin(i / 12 * TAU) * 25, -Math.cos(i / 12 * TAU) * 25], [Math.sin(i / 12 * TAU) * 29, -Math.cos(i / 12 * TAU) * 29]], INK, 2); K.line(c, [[0, 0], [Math.sin(k * 14) * 21, -Math.cos(k * 14) * 21]], INK, 3); K.line(c, [[0, 0], [Math.sin(k * 1.2) * 13, -Math.cos(k * 1.2) * 13]], K.C.red, 4); K.oval(c, 0, 0, 3, 3, INK, null); }); }
     else if (a.kind === 'lips') sign(c, 'face', HX + 34 + Math.sin(a.t * 10) * 9, HY + 34, 1.15, { r: -0.7 }); else if (a.kind === 'nails') { const x = HX - 74 + k * 150; K.limb(c, [[x, 414], [x + 14, 388]], 5, '#4a4458'); K.oval(c, x - 1, 417, 4, 5, NAIL[a.step.split(':')[1]]); }
+    else if (a.kind === 'paint') { const x = HX + Math.sin(a.t * 9) * 26, y = HY - 14 + k * 34; K.at(c, x, y, { r: 0.7 }, () => { K.limb(c, [[0, 0], [0, 44]], 7, '#c98a4a'); K.box(c, -5, -12, 10, 13, 3, a.step === 'paint:pirate' ? '#33303c' : a.step === 'paint:cat' ? '#ff9a4a' : a.step === 'paint:robot' ? '#9fb0c4' : a.step === 'paint:queen' ? '#e0303c' : a.step === 'paint:ghost' ? '#f0f2fa' : '#ff5a4a'); }); }
+    else if (a.kind === 'prop' && a.say !== 'off') sign(c, a.step, HX + 80 - K.ease(k) * 70, HY - 90 + K.ease(k) * 40, 1.5 * (1 - k * 0.5), { r: 0.4 - k * 0.4 });
   }
+  // a card that covers the board (the page, the accident, the door): the board under it is painted once and only copied while the card is open
+  const under = K.layer(560, 560, (d) => board(d, A.last)), coverOf = () => (g.page && (g.pageT > 0 || g.reads > 1) ? `page${g.reads}` : g.news ? 'news' : g.door ? `door${g.door.part}` : '');
   return (c, t) => {
-    const dt = K.clamp(t - A.last, 0, 0.1); A.last = t; back.draw(c); if (!g.h) return; if (g.over) { ending(c, t); return; }
-    if (g.task !== A.task) { A.task = g.task; A.age = 0; A.log = []; A.logN = 0; } A.age += dt; if (g.shown !== A.sh) { A.sh = g.shown; A.shT = 0; if (A.sh && A.sh.ok) for (const x of [70, 176]) { fx.confetti(x, 330, 12, 0.42); fx.love(x < 100 ? 54 : 244, 300, 2); } } A.shT += dt;
+    const id = coverOf(); if (!id) { A.cover = ''; board(c, t); return; } if (id !== A.cover) { A.cover = id; under.redraw(); } A.last = t; under.draw(c); if (g.page) pageSheet(c, g, t, bust); else if (g.news) newsCard(c, g, t, bust); else doorCard(c, g, t);
+  };
+  function board(c, t) {
+    const dt = K.clamp(t - A.last, 0, 0.1); A.last = t; if (g.play || (g.over && g.cast)) { fx.update(dt); stagePlay(c, g, t, dt, A, fx, S); return; } (g.theatre ? back2 : back).draw(c); if (!g.h) return; if (g.over) { ending(c, t); return; }
+    const round = g.added ? g.added.round * 10 + g.added.tries : 0; if (g.task !== A.task || round !== A.round) { A.round = round; A.task = g.task; A.age = 0; A.log = g.cast && g.steps ? g.h.log.slice(-g.steps) : []; A.logN = 0; } A.age += dt; if (g.shown !== A.sh) { A.sh = g.shown; A.shT = 0; if (A.sh && A.sh.ok) for (const x of [70, 176]) { fx.confetti(x, 330, 12, 0.42); fx.love(x < 100 ? 54 : 244, 300, 2); } } A.shT += dt;
     if (g.anim !== A.anim) { A.anim = g.anim; A.hit = 0; if (g.anim) { A.log = [...A.log, g.anim.step]; if (/^(lips|nails)/.test(g.anim.step)) fx.sparkle(HX, g.anim.kind === 'lips' ? HY + 28 : 410, 8, 34); } } fx.update(dt);
-    const who = LADIES[g.who], a = g.anim, k = a ? a.t / a.dur : 1, h = a && k < 0.5 ? a.from : g.h, sh = g.shown, ok = sh && sh.ok, shock = a && ['mush', 'spots', 'early', 'flop', 'fell', 'gone'].includes(a.say) && k > 0.5, inK = 1 - K.clamp(A.age / 0.45), out = sh && sh.last ? 1 - K.clamp(Math.max(sh.t, 0) / 0.4) : 0, dx = -260 * inK * inK - 260 * out * out + (sh && !ok ? K.shake(A.shT / 0.5, 5) : shock ? K.shake((k - 0.5) * 2, 4) : 0), hop = ok ? Math.abs(Math.sin(A.shT * 7)) * 6 : 0;
+    const role = dressNow(), who = dress(g.who, role), a = g.anim, k = a ? a.t / a.dur : 1, h = a && k < 0.5 ? a.from : g.h, sh = g.shown, ok = sh && sh.ok, shock = a && ['mush', 'spots', 'early', 'flop', 'fell', 'gone'].includes(a.say) && k > 0.5, inK = 1 - K.clamp(A.age / 0.45), out = sh && sh.last ? 1 - K.clamp(Math.max(sh.t, 0) / 0.4) : 0, dx = -260 * inK * inK - 260 * out * out + (sh && !ok ? K.shake(A.shT / 0.5, 5) : shock ? K.shake((k - 0.5) * 2, 4) : 0), hop = ok ? Math.abs(Math.sin(A.shT * 7)) * 6 : 0;
     // the hair swings in small steps: the head is painted a few times in a second and only copied in the other frames
     const wind = a && a.kind === 'dry', sw = wind ? Math.round(Math.sin(t * 16) * 3) * 1.3 : Math.round(Math.sin(t * 1.7) * 3) * 0.3, bad2 = !sh && g.talkT > 0 && g.nope, mood = ok ? 'glad' : sh ? 'sad' : shock ? 'oh' : a && (a.kind === 'wash' || wind || a.kind === 'col') ? 'shut' : g.bad && !a ? 'think' : 'happy', blink = !a && !sh && t % 3.7 < 0.13; if (g.talkT <= 0) g.nope = '';
-    c.save(); c.beginPath(); c.rect(31, 135, 236, 252); c.clip(); crown(c, `${g.who}|${keyOf(h)}|${sw}|${mood}|${blink}`, onDot(c, HX - 130 + dx), onDot(c, HY - 96 + Math.sin(t * 1.9) * 1.1 - hop), (d) => K.at(d, 130, 96, { s: ZOOM }, () => head(d, who, h, { sw, mood, blink, body: () => torso(d, who) }))); c.restore();
-    if (h.wet && !a && !sh) for (let i = 0; i < 4; i++) { const u = (t * 0.7 + i * 0.27) % 1, x = HX + [-52, 50, -46, 46][i]; K.item(c, 'drop', x, HY + END[h.len] * ZOOM + u * u * 46, 13, { a: 1 - u * 0.8 }); }
-    ruler(c, 32, HY, ZOOM, h.len); front.draw(c, 0, onDot(c, 378)); palms(c, `${g.who}|${h.nails}`, onDot(c, HX - 105 + dx), onDot(c, 342) - (ok ? Math.abs(Math.sin(A.shT * 14)) * 3 : 0), (d) => { for (const q of [-1, 1]) K.at(d, 105 + q * 44, 52, { s: 0.98, r: q * -0.06 }, () => hand(d, q, who, h.nails ? NAIL[h.nails] : null)); });
-    pill(c, S.LEN[h.len], 34, 138, '#9a58c0'); pill(c, h.wet ? 'wet' : 'dry', h.wet ? 200 : 214, 138, h.wet ? '#3a86d8' : '#d08a2a', h.wet); if (h.working) pill(c, 'not ready', 176, 164, '#dd6f9f');
+    c.save(); c.beginPath(); c.rect(31, 135, 236, 252); c.clip(); const day = sh && g.level === 4 && g.task.scene ? K.clamp(A.shT / 0.35) : 0; if (day) mirrorScene(c, g.task, g.who, day, t); crown(c, `${role}|${g.who}|${keyOf(h)}|${sw}|${mood}|${blink}`, onDot(c, HX - 130 + dx), onDot(c, HY - 96 + Math.sin(t * 1.9) * 1.1 - hop), (d) => K.at(d, 130, 96, { s: ZOOM }, () => head(d, who, h, { sw, mood, blink, body: () => torso(d, who) }))); if (day) mirrorOver(c, g.task, h, sh.ok, day, t, HX + dx, HY, ZOOM); c.restore();
+    if (h.wet && !a && !sh && !g.page) for (let i = 0; i < 4; i++) { const u = (t * 0.7 + i * 0.27) % 1, x = HX + [-52, 50, -46, 46][i]; K.item(c, 'drop', x, HY + END[h.len] * ZOOM + u * u * 46, 13, { a: 1 - u * 0.8 }); }
+    if (!day) ruler(c, 32, HY, ZOOM, h.len); (g.theatre ? front2 : front).draw(c, 0, onDot(c, 378)); palms(c, `${role}|${g.who}|${h.nails}`, onDot(c, HX - 105 + dx), onDot(c, 342) - (ok ? Math.abs(Math.sin(A.shT * 14)) * 3 : 0), (d) => { for (const q of [-1, 1]) K.at(d, 105 + q * 44, 52, { s: 0.98, r: q * -0.06 }, () => hand(d, q, who, h.nails ? NAIL[h.nails] : null)); });
+    if (day) pill(c, sh.ok ? 'Later…' : 'And then…', 34, 138, sh.ok ? '#2a8a3e' : '#c0501e'); else { pill(c, S.LEN[h.len], 34, 138, '#9a58c0'); pill(c, h.wet ? 'wet' : 'dry', h.wet ? 200 : 214, 138, h.wet ? '#3a86d8' : '#d08a2a', h.wet); if (h.working) pill(c, 'not ready', 176, 164, '#dd6f9f'); }
     working(c, t); fx.draw(c);
     // the right half: the photos, and below them what is open
-    wallPic(c, `${g.photos.length}|${g.wall ? g.wall.all[0].name : ''}`, onDot(c, 296), onDot(c, 110), wallOf); const next = g.step && g.step.kind;
+    wallPic(c, g.cast ? g.cast.map((q, i) => (i === g.cur ? `*${keyOf(h)}|${role}` : keyOf(q.h)) + q.state + q.role).join('/') : `${g.photos.length}|${g.wall ? g.wall.all[0].name : ''}`, onDot(c, 296), onDot(c, 110), wallOf); const next = g.step && g.step.kind;
     if (g.open) menuPic(c, `${g.open}|${g.pots}|${g.item}|${g.moved}|${keyOf(g.h)}|${g.who}`, onDot(c, 298), onDot(c, 248), menuOf);
     else {
       K.stampPerson(c, 'hairdresser', sh && sh.way ? 0 - 400 : 512, 426, 92, { mood: ok ? 'glad' : sh ? 'sorry' : 'happy', arm: ok ? 'up' : sh ? 'think' : 'hips', hop: ok ? Math.abs(Math.sin(t * 8)) * 0.14 : 0, lean: Math.sin(t * 1.1) * 0.012 });
-      if (sh) { bubble(c, 256, 70, sh.line, ok ? 'good' : 'bad', ok ? '#145a28' : '#7a2410'); if (sh.way) { K.card(c, 302, 338, 250, 90, { tone: ['#fffaff', '#9a58c0'] }); K.label(c, "Ruby's way:", 314, 353, 15, '#5a2a7a', { align: 'left' }); K.para(c, wayOf(g.task.plan), 312, 362, 232, 62, { max: 18, min: 15, align: 'left' }); } else if (ok) { K.para(c, note(), 304, 338, 156, 48, { max: 16, min: 14, col: '#4a2a6a' }); if (g.gain) K.label(c, `+${g.gain}`, 382, 402, 30, K.C.good, { halo: '#fffbea' }); } else K.para(c, 'Con sửa được một lần: làm tiếp rồi giơ gương lại nhé!', 304, 340, 156, 74, { max: 16, min: 14, col: '#4a2a6a' }); }
+      if (sh) { bubble(c, 256, 70, sh.line, ok ? 'good' : 'bad', ok ? '#145a28' : '#7a2410'); if (sh.way) { K.card(c, 302, 338, 250, 90, { tone: ['#fffaff', '#9a58c0'] }); K.label(c, "Ruby's way:", 314, 353, 15, '#5a2a7a', { align: 'left' }); K.para(c, wayOf(g.task.plan), 312, 362, 232, 62, { max: 18, min: 15, align: 'left' }); } else if (ok) { K.para(c, note(), 304, 338, 156, 48, { max: 16, min: 14, col: '#4a2a6a' }); if (g.gain) K.label(c, `+${g.gain}`, 382, 402, 30, K.C.good, { halo: '#fffbea' }); } else K.para(c, (sh.last ? 'Không sao! Màn sắp kéo lên rồi.' : 'Con sửa được một lần: làm tiếp rồi giơ gương lại nhé!'), 304, 340, 156, 74, { max: 16, min: 14, col: '#4a2a6a' }); }
       else if (g.talkT > 0 && g.talk) bubble(c, 262, 58, g.talk, '', K.TEXT); else if (g.bad) bubble(c, 256, 70, g.bad.line, 'bad', '#7a2410');
-      else K.para(c, next === 'trial' ? 'Con thử trước một khách, chưa tính điểm. Chọn dụng cụ bên dưới!' : A.log.length ? 'Đủ việc rồi thì giơ gương!' : 'Đọc hết câu rồi hãy chọn dụng cụ.', 304, 286, 156, 84, { max: 17, min: 14, col: '#4a2a6a' });
+      else K.para(c, g.cast ? nightTip() : next === 'trial' && g.level === 4 ? 'Con thử trước, chưa tính điểm. Khách cần gì nhất lúc này?' : next === 'trial' ? 'Con thử trước một khách, chưa tính điểm. Chọn dụng cụ bên dưới!' : A.log.length ? 'Đủ việc rồi thì giơ gương!' : 'Đọc hết câu rồi hãy chọn dụng cụ.', 304, 286, 156, 84, { max: 17, min: 14, col: '#4a2a6a' });
     }
+    if (g.cast) { nightCard(c, g, sh, face); toolBar(c); return; }
     // the wish at the top
-    const name = next === 'trial' ? 'Just a try, no points' : next === 'extra' ? 'Once more, for extra points' : `Customer ${Math.min(S.CUSTOMERS, g.n + (sh && sh.counts ? 0 : 1))}`, mark = g.bad ? [g.bad.mark] : g.helper ? S.helpMarks(g.task) : [];
-    card(c, `${g.task.text}|${name}|${mark}|${g.bad ? 1 : 0}`, 0, 0, (d) => { K.card(d, 8, 4, 544, 100, { tone: ['#fcf8ff', '#7a4a9e'] }); K.label(d, name, 88, 20, 15, '#7a4a9e', { align: 'left' }); richText(d, g.task.text, 88, 28, 384, 72, { max: 22, min: 16, marks: mark, style: g.bad ? 'glow' : 'line' }); }); face(c, g.who, S.hairOf(g.task), 48, 54, 32, 'happy'); hearAt(c);
-    toolPic(c, `${g.open}|${g.sel}|${g.h.working}`, 0, onDot(c, TOP - 4), toolsOf); strip(c, `${A.log}|${g.n}`, onDot(c, 4), onDot(c, 503), stripOf); K.button(c, AT.mirror, 'Show the mirror', { key: 'Space', tone: 'green', px: 18, state: g.open || sh ? 'off' : 'normal', iconW: 30, icon: (d, x, y) => { K.limb(d, [[x + 1, y + 6], [x + 1, y + 20]], 5, '#8a5cc0'); K.oval(d, x + 1, y - 2, 11, 12, '#8a5cc0'); K.oval(d, x + 1, y - 2, 7.6, 8.6, '#dcf0ff', null); K.line(d, [[x - 3, y], [x + 2, y - 7]], '#ffffff', 2.4); } });
-  };
+    const name = next === 'trial' ? 'Just a try, no points' : next === 'extra' ? 'Once more, for extra points' : `${g.task.stage ? 'Actor' : 'Customer'} ${Math.min(TOTAL, g.n + (g.door || (sh && sh.counts) ? 0 : 1))}`, mark = g.bad ? [g.bad.mark] : g.helper ? S.helpMarks(g.task) : [];
+    card(c, `${g.task.text}|${name}|${mark}|${g.bad ? 1 : 0}`, 0, 0, (d) => { K.card(d, 8, 4, 544, 100, { tone: ['#fcf8ff', '#7a4a9e'] }); K.label(d, name, 88, 20, 15, '#7a4a9e', { align: 'left' }); richText(d, g.task.text, 88, 28, 384, 72, { max: 22, min: 16, marks: mark, style: g.bad ? 'glow' : 'line' }); }); face(c, g.who, S.hairOf(g.task), 48, 54, 32, 'happy'); hearAt(c); toolBar(c);
+  }
+  function nightTip() { return g.added ? 'Dòng mới nói về ai? Chọn bằng ↑ ↓ (hay bấm vào hình) rồi giúp nhé!' : g.trial ? 'Con thử trước một diễn viên, chưa tính điểm. Quên thì bấm R đọc lại!' : g.cast[g.cur].mended ? 'Xem trang giấy: bây giờ thiếu những gì?' : A.log.length ? 'Đủ việc rồi thì giơ gương! ↑ ↓: đổi diễn viên.' : 'Trang giấy nói gì về vai này? Và ai cũng phải vẽ mặt!'; }
+  /** The tools, the steps, the button with the mirror. */
+  function toolBar(c) {
+    const sh = g.shown; toolPic(c, `${g.tools.length}|${g.open}|${g.sel}|${g.h.working}`, 0, onDot(c, TOP - 4), toolsOf); strip(c, `${A.log}|${g.n}`, onDot(c, 4), onDot(c, 503), stripOf); K.button(c, AT.mirror, 'Show the mirror', { key: 'Space', tone: 'green', px: 18, state: g.open || sh ? 'off' : 'normal', iconW: 30, icon: (d, x, y) => { K.limb(d, [[x + 1, y + 6], [x + 1, y + 20]], 5, '#8a5cc0'); K.oval(d, x + 1, y - 2, 11, 12, '#8a5cc0'); K.oval(d, x + 1, y - 2, 7.6, 8.6, '#dcf0ff', null); K.line(d, [[x - 3, y], [x + 2, y - 7]], '#ffffff', 2.4); } });
+  }
   function note() { const n = g.steps, m = g.task.plan.length; return n <= m ? `${n} bước, không thừa bước nào!` : `${n} bước. Ít nhất chỉ cần ${m} bước.`; }
   function ending(c, t) {
-    K.veil(c, 560, 560, 0.18); g.photos.forEach((p, i) => pic(`big|${p.who}|${keyOf(p.h)}|${p.ok}`, 112, 190, (d) => { photo(d, 3, 3, 100, 176, 1.72, p.who, p.h, p.ok ? 'glad' : 'happy'); (p.ok ? K.star(d, 88, 164, 14) : null); }).draw(c, 8 + i * 109, 362 + Math.sin(t * 1.6 + i) * 2));
-    const r = g.result, m = levelMask(r); levelEnd(c, g.levelRow, { title: m & 1 ? 'The salon is a success!' : 'Closing time!', line: `${g.right} of ${S.CUSTOMERS} customers went home happy, ${g.firsts} at the first look.`, mask: m, pts: g.pts, k: g.endT / 0.35, t, y: 72, h: 262 }); fx.update(0.016); fx.draw(c);
+    K.veil(c, 560, 560, 0.18); g.photos.forEach((p, i) => pic(`big|${p.who}|${keyOf(p.h)}|${p.ok}|${p.dress}`, 112, 190, (d) => { const w = TOTAL > 5 ? 64 : 100, tall = TOTAL > 5 ? 128 : 176; photo(d, 3, 3, w, tall, TOTAL > 5 ? 1.12 : 1.72, p.who, p.h, p.ok ? 'glad' : 'happy', p.dress); (p.ok ? K.star(d, w - 12, tall - 12, 14) : null); }).draw(c, TOTAL > 5 ? 3 + i * 69 : 8 + i * 109, (TOTAL > 5 ? 396 : 362) + Math.sin(t * 1.6 + i) * 2));
+    const r = g.result, m = levelMask(r); levelEnd(c, g.levelRow, { title: m & 1 ? 'The salon is a success!' : 'Closing time!', line: g.level === 4 ? `${g.right} of ${TOTAL} customers are happy, ${g.firsts} of them the first time.` : `${g.right} of ${S.CUSTOMERS} customers went home happy, ${g.firsts} at the first look.`, mask: m, pts: g.pts, k: g.endT / 0.35, t, y: 72, h: 262 }); fx.update(0.016); fx.draw(c);
   }
 }
 

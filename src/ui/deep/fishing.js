@@ -1,4 +1,4 @@
-// (22/12, turn 143) Catch of the Day, the deeper game: the board (docs/KE_HOACH_MINI_GAME_SAU.md, 2.20). The rules and the sentences are in
+// (22/12, turn 143) Catch of the Day, the deeper game: the board (docs/KE_HOACH_MINI_GAME_SAU.md, 2.20). Levels 1-3: orderGame, level 4: whiskersGame. The rules and the sentences are in
 // core/deep/fishing.js, the pictures in ui/deep/fishing_art.js. Here: what the hands do, who comes to the hook, the line, what counts.
 //
 // One order: read it, (level 2: choose the food), lower the hook to a depth, let the wrong animals swim on, pull when the right one is there, wind it in
@@ -11,6 +11,7 @@ import { HEAR_HIT } from '../levels.js';
 import { readTime } from '../speech.js';
 import { pickIndex } from '../../core/keys.js';
 import { painter, mapScene, ideaPic, X0, DEPTH, UP_Y, BOX, pullBox } from './fishing_art.js';
+import { huntPainter, DEEP, BUBBLES, BIG, KEEP, boxesOf } from './fishing_art2.js';
 
 /** Seconds: an order (it waits until the text can have been read), a visit to the hook, a shake of the head, landing a catch. */
 export const TIME = 110, STAY = 2.7, NO = 1.3, LAND = 0.95;
@@ -18,7 +19,9 @@ const STEP = 0.1, readIn = (s) => Math.max(readTime(s), s.split(' ').length * 0.
 /** How hard an animal pulls (0-1). */
 const FORCE = { tuna: 1, swordfish: 1, salmon: 0.8, turtle: 0.7, sea_bass: 0.7, octopus: 0.7, lobster: 0.6, mackerel: 0.6, squid: 0.5, crab: 0.5, pufferfish: 0.4 };
 
-export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, helper = false, first = false } = {}) {
+/** Levels 1-3 are orders from the harbour, level 4 is the hunt for Old Whiskers. */
+export function deepGame(rnd = Math.random, o = {}) { return o.level === 4 ? whiskersGame(rnd, o) : orderGame(rnd, o); }
+function orderGame(rnd = Math.random, { grade = 6, level = 1, st = null, helper = false, first = false } = {}) {
   const row = F.LEVELS[level - 1], fresh = (ids, k) => pickFresh(ids.map((id) => ({ id })), k, st || {}, rnd).map((x) => x.id), own = (list) => list.filter((x) => x.g === F.bandOf(grade)).map((x) => x.id);
   const pairs = F.poolOf('pair', grade), ids = level === 1 ? [...fresh(F.poolOf('name', grade), 1), ...fresh(F.poolOf('single', grade), 1), ...fresh(pairs, 5)] : level === 2 ? fresh(pairs, 7) : F.rulesFor(grade, fresh, rnd);
   const seconds = fresh(own([null, F.PLACES, F.FOODS, F.SIZES][level]), 12), spread = level === 1 ? evenly(seconds.map(F.lineOf), (x) => x.z) : level === 2 ? evenly(seconds.map(F.lineOf), (x) => x.bait) : seconds, acts = level < 3 ? [true, false].map((k) => fresh(own(F.ACTS.filter((a) => a.keep === k)), 4)) : [[], []], plan = F.keepPlan(ids, rnd);
@@ -124,4 +127,94 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
 }
 /** The same things far apart: a a a b b c → a b c a b a. */
 function evenly(list, key) { const out = [], rest = [...list]; while (rest.length) { const last = out.slice(-2).map(key), i = Math.max(0, rest.findIndex((x) => !last.includes(key(x)))); out.push(rest.splice(i, 1)[0]); } return out.map((x) => x.id); }
+// ---------------------------------------------------------------- level 4: Old Whiskers (23/12, turn 146)
+/** Seconds: a question (after the time to read it), one move of the old fish (a little longer on the first try, longer with help), the part of a move that does not
+ *  count (she looks what he does), the little scene after an answer. Nothing here needs quick hands: she may be two seconds late with every move. */
+export const HUNT_TIME = 110, BEAT = 3, SLOW = 4, GRACE = 1.3, SCENE = 1.3, LONG = 180;
+const BITES = { place: { u: 'sardine', r: 'octopus', s: 'crab' }, food: { w: 'turtle', h: 'seahorse', f: 'mackerel', m: 'lobster' } }, MASKS = ['salmon', 'sea_bass', 'mackerel', 'tuna', 'squid'], NEXT = { x: 390, y: 500, w: 156, h: 50 };
+export const HUNT_ASK = { line: 'Four fish, and all of them have whiskers! Which one is Old Whiskers?', deed: 'He is here! The letter is dry now. What do we do with him?', wet: 'The rest is still wet. We must wait!', bottle: 'Something is on your hook! Hold on and pull it up.' };
+export const HUNT_SAY = {
+  look: "That's him! The other three are only wearing false whiskers.", trial: 'Well done! Now it counts.', near: ['Well done! He is coming closer.', 'Well done! He is getting tired.', 'Well done! He is nearly here.', 'Well done! He is next to the pier now.'], one: 'Good! Only one move was wrong.', bye: ['He is swimming away. He does not trust us yet.', "Never mind! He will be back soon. Then we'll listen more carefully."],
+  give: 'Look! He is giving you something back!', last: 'Goodbye, Old Whiskers! See you soon!', deed: { hook: 'Well done! The hook is out. He feels much better now.', food: 'Well done! He enjoyed that.', song: 'Well done! He is dancing to your song.', photo: 'Well done! What a beautiful picture!', once: 'Well done! He can go home now.' },
+};
+export const tellClue = (q) => { const l = q.people.filter((p) => !p.bad).map((p) => p.name); return `${l[0]} and ${l[1]} are right, and ${q.people[q.bad].name} is wrong. ${F.TOPICS[q.topic].what[q.right][1]}`; };
+export const tellFish = (f) => `This is him: ${f.long ? 'long' : 'short'} whiskers, a white spot on his ${f.tail ? 'tail' : 'head'}, and a ${f.whole ? 'perfect' : 'broken'} back fin.`;
+export const tellDeed = (q) => `The letter asks for this: ${F.DEEDS[q.right].charAt(0).toLowerCase()}${F.DEEDS[q.right].slice(1)}.`;
+
+function whiskersGame(rnd, { grade = 6, st = null, helper = false, first = false } = {}) {
+  const row = F.LEVELS[3], fresh = (ids, k) => pickFresh(ids.map((id) => ({ id })), k, st || {}, rnd).map((x) => x.id), had = [...new Set((st && Array.isArray(st.gifts) && st.gifts) || [])].filter((x) => F.GIFTS.some((y) => y.id === x)), H = F.makeHunt({ grade, fresh, rnd });
+  const swap = [...MASKS]; for (let i = swap.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [swap[i], swap[j]] = [swap[j], swap[i]]; } H.look.masks = swap.slice(0, 4);
+  const steps = [...(first ? [F.TRIAL_CLUE()] : []), H.clues[0], H.clues[1], { kind: 'bottle' }, H.clues[2], H.clues[3], H.look, ...(first ? [F.TRIAL_FIGHT()] : []), ...H.fights, H.deed, { kind: 'pages' }];
+  const g = { title: '🎣 Catch of the Day', help: `Ba người kể về cá già, đúng MỘT người nói sai. Phím 1–3 (hoặc chạm vào lời nói): gạch người nói sai; ← → rồi Enter (hoặc chạm vào ô): chọn câu trả lời. Khi kéo cá: GIỮ Space (hoặc giữ tay) để kéo, thả ra để nới dây, theo đúng lời bác Barney; không cần nhanh tay. R nghe lại. Đúng ${F.TRUST}/${F.HUNT} là Old Whiskers tin con.`,
+    music: 'fish', learn: 'reading', tap: true, directTouch: true, look: 'fisher', hostName: 'Barney', level: 4, levelRow: row, helper, first, phase: 'start', q: null, at: 0, n: 0, right: 0, pts: 0, gain: 0, skillN: 0, marks: [], sel: -1, cross: -1, closed: [], show: null, known: {}, away: [], hy: DEEP[0] - 8, f: null, near: 0, haul: 0, pulling: false, press: false, downAct: false, page: 0, trusted: false, gift: null, have: had, letter: [...H.letter, HUNT_ASK.wet], shown: null, calm: 0, quiet: 0, left: 0, streak: 0, over: false, endT: 0, t: 0, phaseT: 0 };
+  g.face = H.look.f; g.crowd = H.clues.flatMap((q) => q.people.map((p) => p.look)).filter((_, i) => i % 2 === 0); const seen = [], miss = new Set(), found = new Set(), turn = (p) => { g.phase = p; g.phaseT = 0; }, pullKey = (code) => ['Space', 'Enter', 'NumpadEnter'].includes(code), note = (...ids) => { for (const id of ids) if (id && !seen.includes(id)) seen.push(id); };
+  const words = (q) => (q.kind === 'clue' ? `${q.people.map((p) => p.en).join(' ')}` : q.kind === 'fight' ? q.en : q.kind === 'pages' ? pageText() : HUNT_ASK[q.kind] + (q.kind === 'bottle' ? '' : ` ${q.en}`));
+  const pageText = () => { const p = g.page; if (!g.trusted) return HUNT_SAY.bye[p]; return [HUNT_SAY.give, g.gift.say, F.TRUE_STORY[F.bandOf(grade)], `This is really true: ${g.gift.fact.charAt(0).toLowerCase()}${g.gift.fact.slice(1)}`, HUNT_SAY.last][p]; };
+  g.topText = () => { const q = g.q; return q.kind === 'clue' ? q.ask : q.kind === 'fight' ? q.en : q.kind === 'pages' ? pageText() : HUNT_ASK[q.kind]; };
+  g.sky = () => (g.q && g.q.topic === 'time' && !g.known.time && g.sel >= 0 ? g.q.opts[g.sel] : g.known.time || 'a');
+
+  // ---- the steps of a visit
+  const ask = () => { g.sel = -1; g.quiet = readIn(words(g.q)) + 4; g.left = HUNT_TIME + (helper ? 30 : 0); };
+  const next = () => {
+    g.shown = null; g.show = null; g.gain = 0; g.calm = Math.max(g.calm, 0.4); const q = steps[g.at++]; if (!q) { turn('over'); g.over = true; return; } g.q = q; g.cross = -1; g.closed = []; g.tries = 0; g.told = false; ask();
+    if (q.kind === 'clue') { note(...q.people.map((p) => p.id)); turn('clue'); } else if (q.kind === 'line' || q.kind === 'deed') { note(q.id); turn(q.kind); } else if (q.kind === 'bottle') turn('haul'); else if (q.kind === 'fight') { note(q.id); turn('ready'); } else { g.result = outcome(); g.trusted = g.result.goal; if (g.trusted) { g.gift = F.giftFor(had, rnd); g.have = [...new Set([...had, g.gift.id])]; } turn('pages'); }
+    say(g, words(q));
+  };
+  const outcome = () => ({ goal: g.right >= F.TRUST, clean: g.right === F.HUNT, skill: g.skillN >= F.SPOTS && !helper, helper });
+  const count = (ok) => { if (g.q.trial) return; g.told = true; g.n += 1; g.marks.push(ok ? 'right' : 'wrong'); if (ok) { g.right += 1; g.streak += 1; } else { g.streak = 0; const q = g.q; if (q.kind === 'clue') q.people.forEach((p) => { if (p.id) miss.add(p.id); }); else miss.add(q.id); } }, earn = (p) => { if (g.q.trial) return; g.pts += p; g.gain = p; };
+  const card = (o, more = '') => { const need = readIn(`${o.line} ${more}`); g.shown = { min: o.ok ? 1.2 : 1.6, t: Math.max(4.5, need + 4), gain: g.gain, trial: !!g.q.trial, ...o }; say(g, o.line, 0.9); };
+  /** She has chosen: first a little scene, then the words. */
+  const commit = (i) => {
+    const q = g.q; if (g.shown || g.phaseT < 0.25 || !['clue', 'line', 'deed'].includes(g.phase) || i < 0 || g.closed.includes(i)) return; const n = q.kind === 'line' ? 4 : q.opts.length; if (i >= n) return; g.sel = i;
+    const ok = q.kind === 'line' ? i === q.right : q.opts[i] === q.right, sp = !ok && BITES[q.topic] ? BITES[q.topic][q.opts[i]] : ''; if (!g.tries) g.star = q.kind === 'clue' && g.cross === q.bad; g.show = { i, ok, sp }; if (sp) found.add(sp); turn('show');
+  };
+  const learned = () => { const q = g.q; if (q.kind === 'line') { q.masks.forEach((m, i) => { if (i !== q.right) found.add(m); }); return; } if (q.kind !== 'clue' || q.trial) return; g.known[q.topic] = q.right; if (q.topic === 'fear') g.away = [q.right]; };
+  const after = () => {
+    const q = g.q, s = g.show, again2 = g.tries > 0; g.tries += 1; g.gain = 0;
+    if (s.ok) { if (!again2) { count(true); if (g.star && !q.trial) g.skillN += 1; } earn(again2 ? 3 : 10 + (g.star ? 5 : 0)); learned(); if (q.trial) card({ ok: true, line: HUNT_SAY.trial }); else if (q.kind === 'clue') { const w = F.TOPICS[q.topic].what[q.right]; card({ ok: true, line: `Right! ${q.people[q.bad].name} was wrong. ${w[1]}`, vi: w[2], spot: g.star && !again2 }); } else card({ ok: true, line: q.kind === 'line' ? HUNT_SAY.look : HUNT_SAY.deed[q.right] }); return; }
+    if (!again2) count(false); g.closed = [...g.closed, s.i]; if (again2) { reveal(); return; }
+    if (q.kind === 'clue') { const y = F.whyClue(q, q.opts[s.i], grade); card({ ok: false, line: y.line, who: y.who }); } else if (q.kind === 'line') { found.add(q.masks[s.i]); card({ ok: false, line: F.whyFish(q.fish[s.i], q.f) }); } else card({ ok: false, line: F.DEED_WHY[F.bandOf(grade)] });
+  };
+  const reveal = () => { const q = g.q; learned(); card({ ok: false, reveal: true, who: q.kind === 'clue' ? [q.bad] : [], line: q.kind === 'clue' ? tellClue(q) : q.kind === 'line' ? tellFish(q.f) : tellDeed(q), vi: q.kind === 'clue' ? F.TOPICS[q.topic].what[q.right][2] : '' }); };
+  const cross = (i) => { if (g.phase !== 'clue' || g.shown || i < 0 || i > 2) return; g.cross = g.cross === i ? -1 : i; g.quiet = Math.min(g.quiet, 9); };
+  // ---- the fight
+  const begin = () => { if (g.phase !== 'ready' || g.phaseT < 0.9) return; g.f = { i: -1, k: 0, T: 0, beat: helper ? SLOW : g.q.trial ? 3.5 : BEAT, held: 0, all: 0, did: [] }; turn('fight'); };
+  const fight = (dt, on) => {
+    const f = g.f, q = g.q; f.k += dt; f.T += ((on ? 1 : 0.12) - f.T) * Math.min(1, dt * 7); if (f.i < 0) { if (f.k >= 0.9) { f.i = 0; f.k = 0; } return; } if (f.k > GRACE) { f.all += dt; if (on) f.held += dt; } if (f.k < f.beat) return;
+    f.did.push(f.held > f.all * 0.5); f.k = f.held = f.all = 0; f.i += 1; if (f.i < q.moves.length) return; const bad = F.slips(q.f, q.moves, f.did), ok = bad.length < (q.trial ? 1 : 2); if (q.trial && !ok && !g.twice) { g.twice = true; g.at -= 1; } f.i = q.moves.length - 1; g.press = false; g.pulling = false; count(ok); g.gain = 0; if (ok) { earn(bad.length ? 10 : 15); if (!q.trial) g.near += 1; }
+    const k = Math.min(3, H.fights.indexOf(q)); turn('done'); card({ ok, moves: q.moves, did: f.did, bad, mark: q.mark, line: !ok ? F.whyFight(q, f.did).line : q.trial ? HUNT_SAY.trial : bad.length ? HUNT_SAY.one : HUNT_SAY.near[k] });
+  };
+  const leaf = () => { if (g.phaseT < 1.2) return; g.page += 1; if (g.page >= (g.trusted ? 5 : 2)) { g.page -= 1; g.over = true; turn('over'); return; } turn('pages'); g.quiet = 0; say(g, pageText()); };
+  const keep = () => { if (g.phase === 'letter' && g.phaseT > 1.2) next(); };
+
+  // ---- hands
+  g.hear = () => { again(g); if (g.shown) g.shown.t = Math.max(g.shown.t, readIn(g.line) + 1); };
+  g.info = () => `${Math.min(F.HUNT, g.n + (g.over || g.told ? 0 : 1))}/${F.HUNT} · ✔ ${g.right} · ${g.pts}đ`;
+  g.key = (code) => {
+    if (g.over) { if (g.endT > 1.8 && pullKey(code)) g.endT = 99; return; } if (!g.q) return; if (g.phase === 'fight' || g.phase === 'haul') return; if (skip(g)) return; const go = pullKey(code), d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[code] || 0;
+    if (g.phase === 'ready') { if (go) begin(); return; } if (g.phase === 'letter') { if (go) keep(); return; } if (g.phase === 'pages') { if (go) leaf(); return; } if (!['clue', 'line', 'deed'].includes(g.phase)) return;
+    const n = g.phase === 'line' ? 4 : g.q.opts.length; if (d) { const two = g.phase !== 'clue' && code !== 'ArrowLeft' && code !== 'ArrowRight'; if (two && g.sel >= 0) { const to = (g.sel + 2) % 4; if (!g.closed.includes(to)) g.sel = to; return; } let k = g.sel < 0 && d < 0 ? 0 : g.sel; do k = (k + d + n) % n; while (g.closed.includes(k)); g.sel = k; g.quiet = Math.min(g.quiet, 9); return; }
+    if (go) { commit(g.sel); return; } const i = pickIndex(code, g.phase === 'clue' ? 3 : 4); if (i >= 0) { if (g.phase === 'clue') cross(i); else commit(i); }
+  };
+  g.down = () => { g.downAct = false; if (g.over || g.shown || (g.phase !== 'fight' && g.phase !== 'haul')) return; g.press = true; g.downAct = true; };
+  g.up = () => { g.press = false; };
+  g.click = (x, y) => {
+    if (g.downAct) { g.downAct = false; g.press = false; return; } if (g.over) { if (g.endT > 1.8) g.endT = 99; return; } if (!g.q) return; if (inBox(x, y, HEAR_HIT) && g.phase !== 'fight') { g.hear(); return; } if (skip(g)) return;
+    if (g.phase === 'ready') { if (inBox(x, y, BIG)) begin(); return; } if (g.phase === 'letter') { if (inBox(x, y, KEEP)) keep(); return; } if (g.phase === 'pages') { leaf(); return; } if (!['clue', 'line', 'deed'].includes(g.phase)) return;
+    const i = boxesOf(g.q.kind, g.q.opts ? g.q.opts.length : 4).findIndex((b) => inBox(x, y, b)); if (i >= 0) { commit(i); return; } if (g.phase !== 'clue') return; cross(BUBBLES.findIndex((b) => inBox(x, y, b))); if (g.q.topic === 'place' && y > 296 && y < 480) { const k = y < 353 ? 0 : y < 416 ? 1 : 2; if (!g.closed.includes(k)) { g.sel = k; g.quiet = Math.min(g.quiet, 9); } }
+  };
+  // ---- the clock
+  const tick = (dt, on) => {
+    g.t += dt; g.phaseT += dt; rest(g, dt); if (g.phase === 'start') { next(); return; } if (g.over) { g.endT += dt; return; } const q = g.q, bed = q.topic === 'place' && !g.known.place ? (g.show ? q.opts[g.show.i] : g.sel >= 0 ? q.opts[g.sel] : '') : g.known.place, to = bed ? DEEP['urs'.indexOf(bed)] - 10 : DEEP[0] - 8; g.hy += Math.sign(to - g.hy) * Math.min(Math.abs(to - g.hy), dt * 240);
+    if (g.shown) { if (wane(g, dt)) { const s = g.shown; if (s.ok || s.reveal || s.moves) next(); else { g.shown = null; g.show = null; turn(q.kind); ask(); g.quiet = readIn(words(q)); g.line = words(q); } } return; }
+    if (g.phase === 'show') { if (g.phaseT >= SCENE) after(); return; } g.pulling = (g.phase === 'fight' || g.phase === 'haul') && on; if (g.phase === 'fight') { fight(dt, on); return; }
+    if (g.phase === 'haul') { g.haul = Math.max(0, Math.min(1, g.haul + dt * (on || g.phaseT > LONG / 2 ? 0.42 : -0.1))); if (g.haul >= 1) { g.press = false; turn('letter'); say(g, g.letter.join(' ')); } return; }
+    if (g.phase === 'ready') { if (g.phaseT > LONG) begin(); return; } if (g.phase === 'letter') { if (g.phaseT > LONG) keep(); return; } if (g.phase === 'pages') { const alone = g.trusted && (!g.page || g.page === 4); if (g.phaseT > (alone ? Math.max(g.page ? 5 : 3.2, readTime(pageText()) + 0.8) : LONG)) leaf(); return; }
+    if (g.quiet > 0) { g.quiet -= dt; return; } g.left -= dt; if (g.left > 0) return; if (!g.tries) count(false); g.gain = 0; reveal();
+  };
+  g.update = (dt, held = new Set()) => { const key = held.has('Space') || held.has('Enter') || held.has('NumpadEnter'); let left = dt; do { const d = Math.min(STEP, left); tick(d, key || g.press); left -= d; } while (left > 1e-6); };
+  g.done = () => (g.over && g.endT > 9 ? { id: 'fishing', score: g.right, right: g.right, asked: F.HUNT, ...g.result, pts: g.pts, seen: [...seen], miss: [...miss], found: [...found], keep: { gifts: [...g.have] }, text: g.trusted ? `Old Whiskers trusts you! You got ${g.right} of ${F.HUNT} things right. He gave back ${g.gift.en}.` : `You got ${g.right} of ${F.HUNT} things right. Old Whiskers will be back!` } : null);
+  g.nextBox = NEXT; const art = huntPainter(g); g.draw = (c, w, h, t) => art(c, t); g.ideaPic = (c, t) => ideaPic(c, 4, t);
+  return g;
+}
 export const MAP = { title: '🎣 Catch of the Day', look: 'fisher', music: 'fish', scene: mapScene };

@@ -3,7 +3,7 @@
 import { openBoard } from './board_look.mjs'; import fs from 'node:fs';
 const out=process.argv[2]; fs.mkdirSync(out,{recursive:true}); const only=(process.argv[3]||'').split(',').filter(Boolean);
 const V=JSON.parse(fs.readFileSync(new URL('../data/learning/g6_u04.json', import.meta.url),'utf8')).vocabulary.slice(0,14).map((v,i)=>({id:'g6_u04_'+i,word:v.word,vi:v.vi})); const C=JSON.stringify(V);
-const MANY={candy:6,blocks:6,sling:5,cafe:6,style:5};      // (turn 144) games with more than three levels
+const MANY={candy:6,blocks:6,sling:5,cafe:6,style:5,salon:5,fishing:4,slide:6,robot:5,rune:6,bazaar:6,balloon:5,mine:5};      // (turn 144) games with more than three levels
 const L=[['candy','arcade','M.candyGame(rnd,2)'],['blocks','arcade',`M.blocksGame(rnd,${C},2)`],['sling','arcade','M.slingGame(rnd,2)'],['spell','arcade',`M.spellGame(${JSON.stringify(V[1])},rnd)`],['race2d','arcade',`M.raceGame(rnd,${C},2)`],
 ['bazaar','landgames','M.bazaarGame(rnd,6)'],['slide','landgames','M.slideGame(rnd)'],['mine','landgames',`M.mineGame(${C},rnd)`],['rune','landgames','M.runeGame(rnd)'],['balloon','landgames',`M.balloonGame(${C},rnd)`],['robot','landgames','M.robotGame(rnd)'],['rescue','landgames','M.rescueGame(rnd,6)'],['dream','landgames','M.dreamGame(rnd,6)'],['shroom','landgames','M.shroomGame(rnd,6)'],['fairy','landgames','M.fairyGame(rnd,6)'],
 ['style','style','M.styleGame(rnd,2)'],['cafe','cafe','M.cafeGame(rnd,2)'],['salon','salon','M.salonGame(rnd,2)'],['fish','fish','M.fishGame(rnd,2)'],

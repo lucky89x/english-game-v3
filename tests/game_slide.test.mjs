@@ -4,15 +4,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../src/core/deep/slide.js';
-import { deepGame, LX, UP, DOWN, JUMP, MAP, SLOW, FAST } from '../src/ui/deep/slide.js';
+import { deepGame, askBoxes, LX, UP, DOWN, JUMP, MAP, SLOW, FAST } from '../src/ui/deep/slide.js';
 import { withLevel } from '../src/ui/levels.js';
 import { bots, botFaults, lvOf, finish } from '../src/core/levels.js';
 import { PRIZES } from '../src/core/landgames.js';
 import { Arcade } from '../src/ui/arcade.js';
 import { lastSaid, clean } from '../src/ui/speech.js';
+import { readTime } from '../src/ui/speech.js';
 import { prng, fakeCanvas, frame, run, goodLine, goodLevels } from './deep_help.mjs';
 
-const BAND = [6, 8], LV = [1, 2, 3], ALL = [0, 1, 2];
+const BAND = [6, 8], LV = [1, 2, 3], NEW = [4, 5, 6], ALL = [0, 1, 2];
 // ---------------------------------------------------------------- a second reader: the sentence and the three gates, nothing else
 const WORD = { tall: ['h', 1], wide: ['w', 1], old: ['age', 1], short: ['h', -1], narrow: ['w', -1], new: ['age', -1], big: ['h', 1] };
 const base = (w) => { const b = w.replace(/(er|est)$/, ''); return WORD[b] ? b : b + 'e' in WORD ? b + 'e' : WORD[b.replace(/i$/, 'y')] ? b.replace(/i$/, 'y') : assert.fail('word ' + w); };
@@ -36,7 +37,7 @@ function reads(gs, text) {
   return ALL.filter((i) => first(i) && second(i));
 }
 
-test('slide: the rows of the levels, the prize, the names', () => { goodLevels(S.LEVELS); assert.equal(S.LEVELS.length, 3); assert.equal(PRIZES.slide.score, S.NEED); assert.equal(PRIZES.slide.of, S.GATES); assert.ok(S.HELPER.en && S.HELPER.vi && !/—/.test(S.HELPER.vi)); goodLine(S.HELPER.en); assert.equal(MAP.title, '🛷 Snow Slide'); });
+test('slide: the rows of the levels, the prize, the names', () => { goodLevels(S.LEVELS); assert.equal(S.LEVELS.length, 6); assert.equal(PRIZES.slide.score, S.NEED); assert.equal(PRIZES.slide.of, S.GATES); assert.ok(S.HELPER.en && S.HELPER.vi && !/—/.test(S.HELPER.vi)); goodLine(S.HELPER.en); assert.equal(MAP.title, '🛷 Snow Slide'); });
 test('slide: every gate with words has good English, three different signs and a reason that quotes the sentence', () => {
   const rnd = prng(1), ids = new Set(['s0', ...S.formIds(), ...LV.flatMap((l) => BAND.flatMap((g) => S.senseIds(l, g)))]), texts = new Set(); assert.ok(ids.size > 80, String(ids.size));
   for (const id of ids) for (const a of ALL) {
@@ -158,3 +159,99 @@ test('slide: leaving in the middle, a sleepy tab, a picture before the first ste
   for (const at of [0, 1, 4, 9, 20]) { const g = deepGame(prng(at + 1), lvl(3)); frame(g, 0); run(g, at); frame(g, at); assert.equal(g.done(), null); } const g = deepGame(prng(2), lvl(2)); g.update(3000); assert.ok(g.over, 'left alone it ends'); assert.ok(!g.result.goal); assert.ok(g.done()); frame(g, 3000);
 });
 test('slide: the idea pictures and the map draw', () => { const f = fakeCanvas(); for (const level of LV) { const g = deepGame(prng(1), lvl(level)); for (const t of [0, 0.7, 1.6, 2.9, 3.7]) g.ideaPic(f.ctx, t); } MAP.scene(f.ctx, 1, null); assert.ok(f.said.some((x) => x.s.includes('as tall as'))); for (const { px, s } of f.said) assert.ok(px >= 14.9 || s === 'Space', `${px} ${s}`); });
+
+// ---------------------------------------------------------------- the levels 4-6 (turn 145): passengers, the load, the Yeti
+test('slide 4-6: a passenger: one path fits, the other two each break a wish that stands in the sentence', () => {
+  const rnd = prng(21); for (const grade of BAND) for (const id of [...S.rideIds(grade), ...S.rideIds(grade, { yeti: true })]) for (const part of [0, 1]) for (let k = 0; k < 40; k++) {
+    const q = S.rideGate(id, part, { a: k % 3, rnd }); assert.equal(q.a, k % 3); goodLine(q.text, 116); assert.ok(S.WHO[q.who]); assert.equal(new Set(q.facts).size, 3); for (const m of q.marks) assert.ok(q.text.includes(m), `${id}: ${m}`);
+    assert.deepEqual(ALL.filter((i) => q.ok(i)), [q.a], id); for (const i of ALL) if (i !== q.a) { const w = q.why(i); goodLine(w.line.replace(/^"([a-z])/, (_, c) => '"' + c.toUpperCase()), 110); assert.ok(q.text.includes(w.mark), `${id} ${w.mark}`); } for (const p of q.paths) for (const f of q.facts) assert.ok(ALL.includes(p[f]));
+  }
+  const ch = (p, k) => [...p].sort(() => rnd() - 0.5).slice(0, k); for (let i = 0; i < 200; i++) { const p = S.passengers(BAND[i % 2], ch, rnd), who = p.map((x) => S.rideGate(x.id, 0, { rnd }).who); assert.equal(new Set(who).size, 6, 'six different passengers'); assert.equal(who[3], 'yeti'); assert.equal(p.filter((x) => x.want === '0').length, 2); assert.equal(p.filter((x) => x.want === '+').length, 2); for (const x of p) goodLine(x.line, 70); }
+});
+test('slide 4-6: the load: a second reader does the sum of the boxes and finds one gate; the gates before the change would lead elsewhere', () => {
+  const rnd = prng(22), fits = (g, l) => l.h <= g.h && l.w <= g.w && l.kg <= g.kg; let trap = 0, all = 0; for (const grade of BAND) for (const what of ['one', 'none', 'two']) for (const id of S.loadIds(grade, what)) for (let k = 0; k < 60; k++) {
+    const was = { h: 1 + (k % 5), w: 1 + (k % 4), kg: 40 + 10 * (k % 9) }; if (!S.canChange(id, was)) continue; const q = S.loadGate(id, was, { a: k % 3, rnd }); assert.ok(q, `${id} ${JSON.stringify(was)}`); goodLine(q.text, 116); assert.deepEqual(ALL.filter((i) => fits(q.gates[i], q.load)), [q.a], `${id} ${JSON.stringify(q.gates)} ${JSON.stringify(q.load)}`);
+    const n = ['h', 'w', 'kg'].filter((x) => q.load[x] !== was[x]).length; assert.equal(n, { one: 1, none: 0, two: 2 }[what], id); all += 1; if (what !== 'none' && ALL.some((i) => i !== q.a && fits(q.gates[i], was))) trap += 1; for (const i of ALL) if (i !== q.a) { const w = q.why(i); goodLine(w.line, 110); assert.ok(q.text.includes(w.mark), w.mark); }
+  }
+  assert.ok(trap / all > 0.4, String(trap / all)); for (const grade of BAND) for (const id of S.packIds(grade)) { const q = S.packTask(id); goodLine(q.text, 116); for (const m of q.marks) assert.ok(q.text.includes(m), m); for (const i of ALL) if (i !== q.a) goodLine(q.why(i).line, 110); }
+});
+test('slide 4-6: the Yeti: who takes him at his word is always wrong; one gate is right', () => {
+  const rnd = prng(23), swap = { tallest: 'shortest', shortest: 'tallest', widest: 'narrowest', narrowest: 'widest', oldest: 'newest', newest: 'oldest' }; let read = 0;
+  for (const grade of BAND) for (const who of ['yeti', 'both']) for (const id of S.yetiIds(grade, who)) for (let k = 0; k < 90; k++) {
+    const q = S.yetiGate(id, { a: k % 3, rnd }); assert.ok(q, id); assert.equal(q.a, k % 3); assert.ok(!q.lit.includes(q.a), q.text); goodLine(q.text, 116); for (const i of ALL) if (i !== q.a) { const w = q.why(i); goodLine(w.line, 100); assert.ok(q.text.includes(w.mark), `${q.text}: ${w.mark}`); } if (who === 'both') assert.ok(q.text.includes(q.olaf) && q.text.includes(q.yeti));
+    const m = /^Take the (\w+est) gate!$/.exec(q.text); if (m && swap[m[1]]) { read += 1; assert.deepEqual(reads(q.gates, `Take the ${swap[m[1]]} gate.`), [q.a], q.text); }
+  }
+  assert.ok(read > 20, String(read)); for (const id of [6, 8].flatMap((g) => S.talkIds(g))) { const q = S.talkTask(id, rnd); goodLine(q.text, 116); assert.equal(new Set(q.options).size, 3); for (const o of q.options) goodLine(o, 45); goodLine(q.said, 90); for (const i of ALL) if (i !== q.a) goodLine(q.why(i).line, 100); } for (const s of S.GRUMBLES) goodLine(s, 80);
+});
+/** What a player of the new levels does. gate(g, rnd): the lane; ask: the share of right answers; wish: whether she minds the speed. */
+const min = (f) => { const v = ALL.map(f), m = Math.min(...v); return ALL.filter((i) => v[i] === m); };
+const guess = (q) => (q.paths ? min((i) => Object.values(q.paths[i]).reduce((a, b) => a + b, 0)) : q.load ? (() => { const f = ALL.filter((i) => S.passes(q.gates[i], q.was)), l = f.length ? f : ALL, z = (i) => q.gates[i].h * 30 + q.gates[i].w * 30 + q.gates[i].kg, m = Math.max(...l.map(z)); return l.filter((i) => z(i) === m); })() : [lone(q)]);
+const LATE = {
+  random: { gate: (g, r) => pick(ALL, r), ask: 0.33 }, still: { still: true }, blind: { gate: (g, r) => pick(guess(g.gate), r), ask: 0.33 }, half: { gate: (g, r) => pick(g.gate.half, r), ask: 0.33 }, reader: { gate: (g) => g.gate.a, ask: 1, wish: true },
+  believer: { gate: (g, r) => pick(g.gate.lit && g.gate.lit.length ? g.gate.lit : [g.gate.a], r), ask: 0.33 }, child: { gate: (g, r) => (r() < 0.9 ? g.gate.a : pick(ALL.filter((i) => i !== g.gate.a), r)), ask: 0.85, wish: true, slow: true },
+};
+function late(hand, rnd, o, each = null) {
+  const g = deepGame(rnd, o); let guard = 0, asked = null, think = 0; while (!g.over && guard++ < 30000) {
+    if (each) each(g); if (g.shown) { g.update(hand.slow ? 0.1 : g.shown.wait > 0 ? 0.3 : 2); if (!hand.still && (!hand.slow || !g.shown || g.shown.min <= -1.5)) g.key('Enter'); continue; }
+    if (g.phase === 'ask' && !hand.still) { const a = g.ask; if (a.wait <= 0 && a.t > (hand.slow ? readTime(a.q.text) + 4 : 0.6)) g.key('Digit' + (1 + (rnd() < hand.ask ? a.q.a : (a.q.a + 1 + Math.floor(rnd() * 2)) % 3))); }
+    if (g.phase === 'gate' && !hand.still && asked !== g.gate) { if (!think) think = hand.slow ? Math.max(readTime(g.gate.text), g.gate.text.split(' ').length * 0.42) + 2 + rnd() * 4 : 0.6; if (g.age > think && g.calm <= 0) { asked = g.gate; think = 0; to(g, hand.gate(g, rnd)); if (!hand.slow || rnd() < 0.8) g.key('Space'); } }
+    if (g.phase === 'ski' && !hand.still) { think = 0; if (g.wish && hand.wish && g.wish.t > (hand.slow ? 1.5 : 0.3)) { const w = g.wish.want === '+' ? 1 : 0; if (g.pace !== w && g.crash <= 0) g.key(w ? 'ArrowUp' : 'ArrowDown'); } if (!hand.slow || rnd() > 0.25) ride(g); } g.update(0.1);
+  }
+  assert.ok(g.over, 'the visit ends'); const time = g.t / 60; g.update(6.5); const r = g.done(); return { ...r, time };
+}
+for (const level of NEW) test(`slide level ${level}: guessing, the easiest gate, half reading and taking the Yeti at his word do not win; a child who thinks and errs a little does (${VISITS} visits each)`, () => {
+  const times = [], rates = bots((name, rnd) => { const r = late(LATE[name], rnd, { grade: rnd() < 0.5 ? 6 : 8, level }); if (name === 'child') times.push(r.time); return r; }, VISITS, Object.keys(LATE)); times.sort((a, b) => a - b); const mid = times[times.length >> 1]; if (process.env.VISITS) console.log(level, JSON.stringify(rates), 'minutes', times[0].toFixed(1), mid.toFixed(1), times[times.length - 1].toFixed(1));
+  const { child, believer, ...five } = rates; assert.deepEqual(botFaults(five, VISITS < 1000 ? { random: [0, 0.03], blind: [0, 0.05] } : {}), []); assert.ok(rates.reader.clean === 1 && rates.reader.skill === 1); assert.ok(rates.random.skill < 0.1); assert.ok(child.goal >= (VISITS < 1000 ? 0.8 : 0.85), String(child.goal)); assert.ok(child.skill > 0.5); if (level === 6) assert.equal(believer.goal, 0); assert.ok(mid > 3.8 && mid < 6 && times[times.length - 1] < 8, String(mid));
+});
+test('slide 4-6: the skill stars: the wishes about the speed, the packing, the talking; never with the helper', () => {
+  for (const level of NEW) { const no = late({ ...LATE.reader, wish: false, ask: 0 }, prng(31), { level, grade: 6 }), yes = late(LATE.reader, prng(31), { level, grade: 6 }), help = late(LATE.reader, prng(31), { level, grade: 6, helper: true }); assert.ok(no.goal && no.clean && !no.skill, String(level)); assert.ok(yes.skill && !help.skill && help.goal); assert.ok(yes.pts > no.pts); }
+  for (const s of [1, 2, 3, 4]) { let fast = 0; const r = late({ ...LATE.reader, wish: false }, prng(40 + s), { level: 4, grade: 8 }, (g) => { if (g.phase === 'ski' && g.crash <= 0 && g.pace !== 1) { g.key('ArrowUp'); fast += 1; } }); assert.ok(fast && !r.skill, 'always fast is not what they want'); }
+});
+test('slide 4-6: every gate waits: reading and six seconds more, also for somebody who comes fast', () => {
+  for (const level of NEW) for (const fast of [false, true]) { let n = 0; late(LATE.reader, prng(50 + level), { level, grade: 8 }, (g) => { if (g.phase === 'gate' && g.age === 0) { n += 1; assert.ok(!g.brave); assert.ok(g.quiet >= readTime(g.gate.text) + 4.5, `${level} ${g.quiet}`); assert.ok(g.left >= 5); } if (fast && g.phase === 'ski' && g.crash <= 0) g.key('ArrowUp'); }); assert.ok(n >= 12); }
+});
+test('slide 5: a gate for the load always comes, also when chance is of no help; no gate is so high that its numbers hide', () => {
+  const fits = (g, l) => l.h <= g.h && l.w <= g.w && l.kg <= g.kg; let n = 0; for (const grade of BAND) for (const what of ['one', 'none', 'two']) for (const id of S.loadIds(grade, what)) for (const stuck of [0, 0.5, 0.999]) for (const was of [{ h: 6, w: 2, kg: 40 }, { h: 1, w: 4, kg: 80 }, { h: 5, w: 1, kg: 280 }, { h: 2, w: 2, kg: 60 }]) {
+    if (!S.canChange(id, was)) continue; n += 1; const q = S.loadGate(id, was, { a: n % 3, rnd: () => stuck }); assert.ok(q, id); assert.equal(q.a, n % 3); assert.deepEqual(ALL.filter((i) => fits(q.gates[i], q.load)), [q.a], id); assert.ok(q.gates.every((g) => g.h <= 6), id); for (const i of ALL) if (i !== q.a) assert.ok(q.why(i).line, id);
+  }
+  assert.ok(n > 100, String(n));
+});
+test('slide 4: a wrong path says which of its three facts was wrong', () => { const rnd = prng(33); for (const grade of BAND) for (const id of S.rideIds(grade)) for (const part of [0, 1]) { const q = S.rideGate(id, part, { rnd }); for (const i of ALL) if (i !== q.a) { const w = q.why(i); assert.ok(q.facts.includes(w.fact), id); assert.notEqual(q.paths[i][w.fact], q.paths[q.a][w.fact], id); } } });
+test('slide: two mistakes just before the card between two runs: both come back, the counter waits and never goes down', () => {
+  for (const level of [...LV, ...NEW]) for (const grade of BAND) { let last = 0; const see = (g) => { const n = +/^(\d+)\/12/.exec(g.info())[1]; assert.ok(n >= last && n <= 12, `level ${level}: ${last} then ${g.info()}`); last = n; };
+    if (level < 4) visit({ ...HANDS.reader, gate: (g) => { if ((g.n === 2 || g.n === 3) && !g.step.extra) to(g, (g.gate.a + 1) % 3); else HANDS.reader.gate(g); } }, prng(70 + level), { level, grade }, see);
+    else late({ ...LATE.reader, gate: (g) => ((g.n === 2 || g.n === 3) && !g.step.extra ? (g.gate.a + 1) % 3 : g.gate.a) }, prng(70 + level), { level, grade }, see);
+    assert.equal(last, 12); }
+});
+test('slide 4-6: the counter never goes back, the load on the sledge is the one the sentences say, the mistakes come back', () => {
+  for (const level of NEW) for (const grade of BAND) { let last = 0, extra = 0, load = null, seen = new Set(); const hand = { ...LATE.reader, gate: (g) => ((g.n === 1 || g.n === 4) && !g.step.extra ? (g.gate.a + 1) % 3 : g.gate.a) }; const r = late(hand, prng(60 + level), { level, grade }, (g) => {
+    const n = +/^(\d+)\/12/.exec(g.info())[1]; assert.ok(n >= last && n <= 12, g.info()); last = n; if (g.phase === 'gate' && !seen.has(g.gate)) { seen.add(g.gate); if (g.step.extra) extra += 1; if (level === 5) { if (load) assert.deepEqual(g.gate.was, load); load = g.gate.load; } } if (g.phase === 'ask' && g.ask.q.kind === 'pack') load = null; });
+    assert.equal(last, 12); assert.equal(extra, 2, `level ${level}`); assert.equal(r.right, 10); assert.deepEqual(r.miss, [], 'put right on the way'); assert.ok(r.goal && !r.clean); }
+});
+test('slide 6: the shadow of the best visit is kept with a better one and rides with her the next time', () => {
+  const st = lvOf({}, 'slide', 6), a = late(LATE.reader, prng(70), { level: 6, grade: 6, st }); assert.equal(a.keep.ghost.length, S.GATES); assert.ok(a.keep.ghost.every((x, i) => !i || x >= a.keep.ghost[i - 1]) || a.keep.ghost.length === 12); const p = {}; finish(p, 'slide', 6, 6, a); const next = lvOf(p, 'slide', 6); assert.deepEqual(next.ghost, a.keep.ghost);
+  const g = deepGame(prng(71), { level: 6, grade: 6, st: next }); assert.deepEqual(g.shadow, a.keep.ghost); assert.equal(deepGame(prng(71), { level: 6, st: { ...next, ghost: [1, 'x'] } }).shadow, null, 'a broken one is left out'); assert.equal(deepGame(prng(71), { level: 5, st: next }).shadow, null);
+  const poor = late({ ...LATE.reader, wish: false, ask: 0, gate: (g) => (g.n < 2 ? (g.gate.a + 1) % 3 : g.gate.a) }, prng(70), { level: 6, grade: 6, st: next }); assert.ok(!poor.keep, 'a worse visit does not take its place');
+});
+test('slide 4-6: a save with the three old levels opens the fourth; its stars and records stay', () => {
+  const p = {}; for (const level of LV) finish(p, 'slide', 3, level, { goal: true, clean: level < 3, skill: false, pts: 100 + level, seen: ['ka1'], miss: [] }); const old = JSON.parse(JSON.stringify(p)), was = lvOf(old, 'slide', 3), now = lvOf(old, 'slide', 6); assert.equal(now.top, 4); assert.deepEqual(now.stars.slice(0, 3), was.stars); assert.deepEqual(now.pts.slice(0, 3), was.pts); assert.deepEqual(now.stars.slice(3), [0, 0, 0]);
+  const lv = { level: 4, rows: S.LEVELS, st: now, first: true }, r = late(LATE.reader, prng(80), { ...lv, grade: 6 }), f = finish(old, 'slide', 6, 4, r); assert.equal(f.newStar, 3); assert.equal(lvOf(old, 'slide', 6).top, 5);
+});
+for (const how of ['keys', 'finger']) test(`slide 4-6: a whole first visit with ${how} only, the pictures drawn, a wrong gate and a wrong answer in it`, () => {
+  for (const level of NEW) for (const grade of BAND) {
+    const lv = { level, grade, rows: S.LEVELS, st: { ...lvOf({}, 'slide', 6), ghost: Array.from({ length: 12 }, (_, i) => i * 13 + 10) }, first: true }, g = withLevel(deepGame(prng(level * 100 + grade), lv), 'slide', lv), words = new Set(), look = () => { for (const s of frame(g, g.t)) words.add(s); }; let guard = 0, asked = null, trial = 0, asks = 0, wrong = 0; frame(g, 0); run(g, 0.7); if (how === 'keys') g.key('Enter'); else g.click(280, 473); assert.ok(!g.card.open);
+    while (!g.over && guard++ < 12000) {
+      if (guard % 5 === 0) look(); if (g.shown) { const was = g.shown; for (let i = 0; i < 4; i++) { run(g, 0.08); look(); } if (g.shown === was && g.shown.min <= 0) { if (how === 'keys') g.key('Enter'); else g.click(280, 404); } continue; }
+      if (g.phase === 'ask' && g.ask.wait <= 0 && g.ask.t > 0.6 && g.ask.pick < 0) { const a = asks++ ? g.ask.q.a : (g.ask.q.a + 1) % 3; look(); if (how === 'keys') { for (let i = 0; i <= a; i++) g.key('ArrowRight'); assert.equal(g.ask.sel, a); g.key('Enter'); } else { assert.equal(g.askBoxes.length, 3); g.click(...mid(askBoxes(g.ask.q.kind)[a])); } assert.ok(g.shown && g.shown.ask); assert.equal(g.shown.ok, asks > 1); }
+      if (g.phase === 'gate' && g.age > 0.6 && g.calm <= 0) { if (asked !== g.gate) { asked = g.gate; if (g.step.trial) trial += 1; const bad = g.n === 5 && !g.step.extra; if (bad) wrong += 1; const l = bad ? (g.gate.a + 1) % 3 : g.gate.a; if (how === 'keys') to(g, l); else if (g.lane !== l) g.click(LX[l], 300); } if (how === 'keys') g.key('Space'); else g.click(...mid(UP)); }
+      if (g.phase === 'ski') { if (g.wish && g.wish.t > 0.5) { const w = g.wish.want === '+' ? 1 : 0; if (g.pace !== w && g.crash <= 0) { if (how === 'keys') g.key(w ? 'ArrowUp' : 'ArrowDown'); else g.click(...mid(w ? UP : DOWN)); } } } run(g, 0.05);
+    }
+    assert.ok(g.over); assert.equal(trial, 1); assert.equal(wrong, 1); assert.equal(g.right, 11); assert.equal(asks, level === 4 ? 0 : 3); run(g, 1); for (let i = 0; i < 6; i++) { run(g, 0.45); look(); } if (how === 'keys') g.key('Enter'); else g.click(280, 300); const r = g.done(); assert.ok(r && r.goal && !r.clean); assert.equal(r.skill, level === 4, 'one wrong answer costs the skill star'); const s = [...words].join(' '); assert.ok(!/undefined|NaN|null|\[object/.test(s), s.match(/.{0,30}(undefined|NaN|null|\[object).{0,30}/)); assert.ok(s.includes('11 / 12'));
+  }
+});
+test('slide 4-6: a press of Enter that closes a message answers nothing; a finger beside the answers does nothing; left alone the question ends', () => {
+  for (const level of [5, 6]) { const g = deepGame(prng(90), { level, grade: 6 }); let n = 0; while (!(g.phase === 'ask' && g.ask.wait <= 0) && n++ < 4000) { if (g.shown) { g.update(0.2); g.key('Enter'); } else if (g.phase === 'gate' && g.age > 0.6) { to(g, g.gate.a); g.key('Space'); } g.update(0.05); } g.key('Enter'); run(g, 0.7); g.key('Enter'); g.key('Space'); g.click(5, 300); assert.equal(g.ask.pick, -1); g.key('Digit' + (g.ask.q.a + 1)); assert.equal(g.ask.pick, g.ask.q.a); g.key('Enter'); assert.ok(g.shown, 'not closed by a double press'); g.click(280, 420); const at = g.ask; run(g, 1.6); g.key('Enter'); run(g, 0.2); assert.notEqual(g.ask, at.pick === -1 ? null : undefined); assert.notEqual(g.phase, 'ask'); }
+  for (const level of NEW) { const g = deepGame(prng(91), { level, grade: 8 }); for (let i = 0; i < 9000 && !g.over; i++) g.update(0.2); assert.ok(g.over); assert.ok(!g.result.goal); run(g, 7); assert.ok(g.done()); frame(g, 1); }
+  for (const level of NEW) for (const at of [0, 2, 7, 15, 40]) { const g = deepGame(prng(at + 1), { level, grade: 6 }); run(g, at); frame(g, at); assert.equal(g.done(), null, 'leaving in the middle brings nothing'); }
+});
+test('slide 4-6: the cards of the new ideas draw, the letters are big enough', () => { for (const level of NEW) { const f = fakeCanvas(), g = deepGame(prng(1), { level, rows: S.LEVELS, st: lvOf({}, 'slide', 6) }); for (const t of [0, 0.7, 1.6, 2.9, 3.7, 4.2]) g.ideaPic(f.ctx, t); for (const x of f.said) assert.ok(x.px >= 13, x.s); } });

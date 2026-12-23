@@ -1,4 +1,4 @@
-// (22/12, turn 142) Snow Slide, the deeper game (docs/KE_HOACH_MINI_GAME_SAU.md, 2.12), levels 1-3. Pure rules and sentences; the board is
+// (22/12, turn 142) Snow Slide, the deeper game (docs/KE_HOACH_MINI_GAME_SAU.md, 2.12), levels 1-6. Pure rules and sentences; the board is
 // ui/deep/slide.js, its pictures ui/deep/slide_art.js.
 //
 // A visit has 3 runs of 4 gates. Between two gates the child skis freely (crystals, rocks, penguins, ramps, ice), at a gate only the sentence
@@ -19,9 +19,15 @@ export const LEVELS = [
     idea: { en: 'No words on these gates! Compare them and read the sentence to its end.', vi: 'Con so các cổng: cao, rộng, cũ, số cờ. Cổng đúng phải hợp với CẢ câu.' } },
   { en: 'Ice, ramps, as tall as', vi: 'Băng, dốc nhảy, "as … as"', goal: 'Đúng 9 trên 12 cổng, chưa hết tim', clean: 'Đúng cả 12 cổng', skill: 'Đúng 5 cổng khi đang lướt nhanh',
     idea: { en: 'You slide far on ice, and you can jump from a ramp. "As tall as" means the same height!', vi: 'Trên băng: trượt thẳng sang mép. Tới dốc: bấm Space để bay. "As tall as" là cao bằng nhau.' } },
+  { en: 'Sledge taxi', vi: 'Chở khách, tự tìm đường', goal: 'Đúng 9 trên 12 cổng, chưa hết tim', clean: 'Đúng cả 12 cổng', skill: 'Đi đúng tốc độ khách muốn 5 lần',
+    idea: { en: 'Every passenger has a problem. Listen to all of it, then find the best path!', vi: 'Khách kể chuyện của mình, con tìm đường hợp với CẢ câu.' } },
+  { en: 'Big enough?', vi: 'Hàng có lọt qua cổng không?', goal: 'Đúng 9 trên 12 cổng, chưa hết tim', clean: 'Đúng cả 12 cổng', skill: 'Xếp hàng đúng cả 3 chuyến',
+    idea: { en: 'Your load changes behind your back! Is the gate high, wide and strong enough?', vi: 'Hàng cứ thay đổi: tính lại rồi chọn cổng cho vừa.' } },
+  { en: "The Yeti's race", vi: 'Đêm đèn lồng: Yeti nói ngược', goal: 'Đúng 9 trên 12 cổng, chưa hết tim', clean: 'Đúng cả 12 cổng', skill: 'Nói khéo với Yeti cả 3 lần',
+    idea: { en: 'Olaf tells the truth. The Yeti says the opposite: his tallest is the shortest!', vi: 'Olaf nói thật, Yeti nói NGƯỢC. Nhìn xem ai nói!' } },
 ];
 export const HELPER = { en: 'I will underline the important words and hold the gates for you.', vi: 'Anh Olaf gạch chân những chữ quan trọng và cho thêm thời gian ở mỗi cổng. Con có muốn giúp không? (Sao kỹ năng để lần sau.)' };
-export const WORDS = 'slide:trượt|penguin:chim cánh cụt|penguins:chim cánh cụt|crystal:pha lê|crystals:các viên pha lê|ramp:dốc nhảy|slope:sườn dốc|slopes:các sườn dốc|beginners:người mới tập|feather:lông chim|rocket:tên lửa|snail:con ốc sên|dollars:đô la|fewer:ít hơn (đếm được)|fewest:ít nhất (đếm được)|noisy:ồn ào|route:tuyến đường|narrow:hẹp|wide:rộng|steep:dốc|yeti:người tuyết khổng lồ|metres:mét|neither:không cái nào (neither … nor …: không … cũng không …)|nor:cũng không|height:chiều cao|midnight:nửa đêm|gloves:găng tay|plain:đơn giản, không thêm đuôi|accidents:các vụ tai nạn|twice:gấp đôi, hai lần|farther:xa hơn|boring:chán|friendliest:thân thiện nhất|view:quang cảnh|distance:khoảng cách|skiers:những người trượt tuyết|narrowest:hẹp nhất|scary:đáng sợ|pizzas:các bánh pizza|hearts:những trái tim';
+export const WORDS = 'slide:trượt|sense:nghĩa (make sense: hợp lý)|penguin:chim cánh cụt|penguins:chim cánh cụt|crystal:pha lê|crystals:các viên pha lê|ramp:dốc nhảy|slope:sườn dốc|slopes:các sườn dốc|beginners:người mới tập|feather:lông chim|rocket:tên lửa|snail:con ốc sên|dollars:đô la|fewer:ít hơn (đếm được)|fewest:ít nhất (đếm được)|noisy:ồn ào|route:tuyến đường|narrow:hẹp|wide:rộng|steep:dốc|yeti:người tuyết khổng lồ|metres:mét|neither:không cái nào (neither … nor …: không … cũng không …)|nor:cũng không|height:chiều cao|midnight:nửa đêm|gloves:găng tay|plain:đơn giản, không thêm đuôi|accidents:các vụ tai nạn|twice:gấp đôi, hai lần|farther:xa hơn|boring:chán|friendliest:thân thiện nhất|view:quang cảnh|distance:khoảng cách|skiers:những người trượt tuyết|narrowest:hẹp nhất|scary:đáng sợ|pizzas:các bánh pizza|hearts:những trái tim|sick:ốm, buồn nôn|daytime:ban ngày|steepest:dốc nhất|fur:bộ lông|weighs:nặng (bao nhiêu)|meant:có ý nói (quá khứ của mean)|peace:sự yên tĩnh|truth:sự thật';
 export const NAMES = ['Olaf', 'Nam', 'Mai', 'Tom', 'Ben', 'Anna', 'Lily', 'Rose', 'Snow Peak'];
 
 const pick = (a, rnd) => a[Math.floor(rnd() * a.length) % a.length];
@@ -195,7 +201,8 @@ export function pictureGate(ids, { a = -1, rnd = Math.random } = {}) {
     // the same three gates in another order: the sentence is found again by its text
     const was = fits(s)[0], order = [0, 1, 2].filter((i) => i !== was); order.splice(at, 0, was); const gates = order.map((i) => gs[i]), t = f.all(gates).find((x) => x.text === s.text && fairGate(x)); if (!t || fits(t)[0] !== at) continue;
     const half = t.half || t.parts.map((p) => fits({ parts: [p] })).find((l) => l.length > 1) || [];
-    return { id: f.id, kind: 'picture', idea: f.id, text: t.text, full: t.text, gates, a: at, easy: !!t.easy, half: half.length > 1 ? half : [at, (at + 1) % 3], marks: t.parts.map((p) => p.s), why: (i) => { const p = t.parts.find((x) => !x.ok(i)) || t.parts[0]; return { mark: p.s, line: `The ${gates[i].colour} gate ${p.bad(i)}` }; } };
+    return { id: f.id, kind: 'picture', idea: f.id, text: t.text, full: t.text, gates, a: at, easy: !!t.easy, half: half.length > 1 ? half : [at, (at + 1) % 3], marks: t.parts.map((p) => p.s), ...(t.lit ? { lit: t.lit, olaf: t.olaf || '', yeti: t.yeti || '', first: t.first || '' } : {}),
+      why: (i) => { const p = t.parts.find((x) => !x.ok(i)) || t.parts[0], b = p.bad(i); return { mark: p.s, line: /^[A-Z]/.test(b) ? b : `The ${gates[i].colour} gate ${b}` }; } };
   }
   return null;
 }
@@ -245,8 +252,263 @@ export const steer = (lane, dir, ice) => (ice ? (dir < 0 ? 0 : 2) : Math.max(0, 
 
 /** Tasks for a second reader: node tests/deep_print.mjs slide <level> <grade> <seed>. */
 export function sample(level, grade, rnd = Math.random) {
-  const out = [], word = (id) => { const q = wordGate(id, { rnd }); out.push({ id, ask: `${q.text}   [ ${q.signs.join(' | ')} ]`, answer: q.right }); };
+  if (level > 3) return lateSample(level, grade, rnd); const out = [], word = (id) => { const q = wordGate(id, { rnd }); out.push({ id, ask: `${q.text}   [ ${q.signs.join(' | ')} ]`, answer: q.right }); };
   if (level !== 2) for (const id of senseIds(level, grade)) word(id); if (level === 1) for (const id of formIds()) word(id);
   if (level > 1) for (const id of pictureIds(level, grade)) for (let k = 0; k < 3; k++) { const q = pictureGate([id], { rnd }); out.push({ id, ask: `${q.text}\n     ${q.gates.map((g) => `${g.colour}: ${['low', 'middle', 'high'][g.h]}, ${['narrow', 'middle', 'wide'][g.w]}, ${g.age} years, ${g.flags} flags`).join('\n     ')}`, answer: q.gates[q.a].colour }); }
   return out;
 }
+
+// ================================================================ level 4: the sledge taxi
+// A passenger tells her PROBLEM, never the path; the child works out what kind of path she needs. A fork shows three trail signs with three facts each
+// (never a word). Every wish is an attribute with a direction: '-' little of it, '+' much of it, '=' the middle one. With two wishes one sign fits both,
+// one only the first and one only the second, so half of the text always leaves two paths.
+/** The facts on a trail sign. show: what stands for the ranks 0, 1, 2; no / yes: why a path is wrong for somebody who wants little / much of it;
+ *  less / more: the path she wants is the … one; vi: the line under the first signs. */
+export const FACTS = {
+  bump: { vi: 'độ xóc', no: 'this path is full of bumps.', yes: 'this path has no bumps at all.', less: 'smoother', more: 'bumpier' },
+  km: { vi: 'số km', no: 'this path is much too long.', yes: 'this path is much too short.', less: 'shorter', more: 'longer' },
+  slope: { vi: 'độ dốc', no: 'this path is very steep.', yes: "this path isn't steep at all.", less: 'flatter', more: 'steeper' },
+  crowd: { vi: 'số người', no: 'there is a crowd on this path.', yes: 'there is nobody on this path.', less: 'quieter', more: 'busier' },
+  temp: { vi: 'nhiệt độ', no: 'it is too warm on this path.', yes: 'it is freezing on this path.', less: 'colder', more: 'warmer' },
+  bend: { vi: 'khúc cua', no: 'this path has a lot of bends.', yes: 'this path has no bends.', less: 'straighter', more: 'more exciting' },
+};
+const KM = [[2, 5, 9], [1, 4, 8], [3, 6, 12]], TEMPS = [[-19, -9, 4], [-22, -8, 6], [-17, -7, 3]], CROWDS = [[0, 5, 30], [0, 4, 25], [0, 6, 40]];
+// [id, band, who, pace, [text, wish: words, …], [text, wish: words, …], what she says about the speed, goodbye]. pace: + wants to go faster, - slower.
+const RIDES = [
+  ['v1', 'AB', 'bird', '-', ["I'm carrying my three eggs, and I must be home in five minutes!", 'bump-:three eggs', 'km-:in five minutes'], ['Look, my first baby is out! He has no feathers yet, and loud people scare him.', 'temp+:no feathers yet', 'crowd-:loud people scare him'], 'Slower, please! My eggs are jumping up and down.', 'What a quiet, warm ride. Thank you!'],
+  ['v2', 'AB', 'frog', '+', ['Flat paths make me sleepy. And I love jumping over bumps!', 'slope+:Flat paths make me sleepy', 'bump+:love jumping over bumps'], ['Now I want to turn left and right all the time. And I want everybody to see me!', 'bend+:turn left and right', 'crowd+:everybody to see me'], 'Is that all? Faster, faster!', 'Everybody saw me! Did you see that?'],
+  ['v3', 'AB', 'snail', '-', ["I'm so small that people often step on me. And I always feel sick on bends.", 'crowd-:people often step on me', 'bend-:feel sick on bends'], ["This is my holiday, so I'm not in a hurry. But I'll fall off if the path is too steep!", "km+:not in a hurry", 'slope-:too steep'], 'Slow down, please. Snails are never this fast!', 'That was the best day of my holiday.'],
+  ['v4', 'AB', 'rabbit', '+', ["I'm late! School starts in five minutes, and I've forgotten my coat.", 'km-:in five minutes', "temp+:forgotten my coat"], ["There is no school today! So let's take a long way home. And I love steep hills!", 'km+:a long way home', 'slope+:love steep hills'], "Can't you go any faster? I'm late!", 'No school and a long ride. What a day!'],
+  ['v5', 'AB', 'cat', '-', ["I'd like to sleep for an hour. Please don't shake me.", 'km+:sleep for an hour', "bump-:don't shake me"], ["I want to lie in the sun now. And I don't like it when people take photos of me.", 'temp+:lie in the sun', "crowd-:don't like it when people"], "Drive more slowly, please. I'm trying to sleep.", 'I had a lovely dream. Goodbye!'],
+  ['v6', 'AB', 'dog', '+', ["I want to meet lots of people! But I've eaten too much, so please don't shake me.", 'crowd+:meet lots of people', "bump-:don't shake me"], ["I'm too hot in my thick coat. And flat paths are boring!", 'temp-:too hot', 'slope+:flat paths are boring'], "Let's go faster than the wind!", 'I have twenty new friends now!'],
+  ['v7', 'AB', 'owl', '-', ["I sleep in the daytime, so I can't stand noise. And my glasses fall off on every bump.", "crowd-:can't stand noise", 'bump-:on every bump'], ["I'm telling you a long story, so there is no hurry. But I forget it when we turn!", 'km+:there is no hurry', 'bend-:forget it when we turn'], 'Not so fast, my friend. We have a lot of time.', 'And that was the end of my story.'],
+  ['v8', 'AB', 'sheep', '+', ["I'm selling ice cream. It mustn't melt, and I need lots of customers.", "temp-:mustn't melt", 'crowd+:lots of customers'], ["I've sold everything! Take me home quickly, please. And I hate turning!", 'km-:home quickly', 'bend-:hate turning'], 'Hurry up, please! My ice cream is melting.', 'You are the best driver in the mountains!'],
+  ['w1', 'A', 'penguin', '+', ["It's too warm for me here! And I don't want to meet anybody.", 'temp-:too warm for me', "crowd-:don't want to meet anybody"], ["My mum can't wait long with the fish! But straight paths are boring.", "km-:can't wait long", 'bend+:straight paths are boring'], 'Please go faster! I can smell the fish.', 'Mum, look! I came by taxi!'],
+  ['w2', 'A', 'sheep', '-', ['This is my first time on a sledge. Nothing steep and no bends, please!', 'slope-:Nothing steep', 'bend-:no bends'], ['That was easy! Now I want a path that is steeper, but not the steepest one.', 'slope=:steeper, but not the steepest'], "Not so fast! It's my first time.", 'I want to do that again tomorrow!'],
+  ['w3', 'A', 'rabbit', '+', ["This is an ice cream cake. Keep it cold, and don't shake it!", 'temp-:Keep it cold', "bump-:don't shake it"], ["The party starts in three minutes! And don't go through a crowd. Everybody wants my cake!", 'km-:in three minutes', "crowd-:don't go through a crowd"], 'Can you go faster? I can hear the music!', 'The cake is still beautiful. Come in!'],
+  ['w4', 'A', 'cat', '-', ['I take photos of faces, so I need a lot of people. But steep hills scare me.', 'crowd+:a lot of people', 'slope-:steep hills scare me'], ["Now I want a photo of a road that looks like a snake. And I've got all day.", 'bend+:looks like a snake', "km+:got all day"], "Slow down! I can't take photos at this speed.", 'You are in my best photo!'],
+  ['w5', 'A', 'frog', '+', ["I'm a summer animal, so I need some sun. And I want to fly over bumps!", 'temp+:need some sun', 'bump+:fly over bumps'], ["The café closes in five minutes! And I've got soup in my bag, so don't turn too much.", 'km-:in five minutes', "bend-:don't turn too much"], "Faster, please! I'm getting cold.", 'Would you like some soup?'],
+  ['w6', 'A', 'bird', '-', ["I can't fly today. My wing hurts on every bump, and I'm afraid of steep hills.", 'bump-:hurts on every bump', 'slope-:afraid of steep hills'], ["I'm much better now! I want lots of bends, and I'm not in a hurry.", 'bend+:lots of bends', 'km+:not in a hurry'], 'Ouch! Can you go more slowly, please?', 'Look, I can fly again!'],
+  ['x1', 'B', 'owl', '-', ["I haven't slept all night, so I need peace and quiet. The longer the ride, the better!", 'crowd-:peace and quiet', 'km+:The longer the ride'], ["I feel ten years younger! Give me a steep path, as long as we don't have to turn.", 'slope+:a steep path', "bend-:as long as we don't have to turn"], 'Nobody can sleep at this speed. Slow down!', "I haven't had so much fun for years."],
+  ['x2', 'B', 'dog', '+', ["I can't stand hot weather. And the more often we turn, the happier I am!", "temp-:can't stand hot weather", 'bend+:the more often we turn'], ["I've lost my family. The more people we meet, the sooner we'll find them. But no more bumps, I feel sick!", 'crowd+:The more people we meet', 'bump-:no more bumps'], "I'd be even happier if you went faster.", "There they are! I'll never forget you."],
+  ['x3', 'B', 'rabbit', '-', ['This vase is two hundred years old, and one bump can break it. The museum closes in six minutes!', 'bump-:one bump can break it', 'km-:in six minutes'], ["It was already closed. Now we've got plenty of time, but steep hills are too dangerous for the vase.", 'km+:plenty of time', 'slope-:too dangerous'], "If you don't slow down, the vase will break!", 'Two hundred years old, and not one crack!'],
+  ['x4', 'B', 'sheep', '-', ["Somebody has just cut my wool, so I'm freezing! And I don't want anybody to see me like this.", "temp+:I'm freezing", "crowd-:don't want anybody to see me"], ["Actually, I look great! Everybody should see me. But I'd fall off on a steep path.", 'crowd+:Everybody should see me', "slope-:I'd fall off"], 'Slow down, or the wind will take my hat!', 'They liked my new look!'],
+  ['x5', 'B', 'frog', '+', ["They say that frogs can't ski. The steeper and the bumpier, the better!", 'slope+:The steeper', 'bump+:the bumpier'], ['My legs are so tired that I need a rest. Nothing steep, and no turning, please.', 'slope-:Nothing steep', 'bend-:no turning'], 'A snail would be faster than you!', 'Frogs CAN ski. Tell everybody!'],
+  ['x6', 'B', 'penguin', '+', ["I'm shy, so I'd rather not meet anybody. And this sun is making me ill.", "crowd-:rather not meet anybody", 'temp-:this sun is making me ill'], ['My boat leaves in four minutes! But I feel sick if we keep turning.', 'km-:in four minutes', 'bend-:sick if we keep turning'], "If we don't go faster, I'll miss my boat.", 'I can see the boat. Thank you so much!'],
+  ['z1', 'A', 'yeti', '-', ["I'm the Yeti! It's too warm for me here. And nobody visits me, so I want to meet people.", 'temp-:too warm for me', 'crowd+:want to meet people'], ['They all waved at me! Now I want to jump over bumps. But steep hills scare me.', 'bump+:jump over bumps', 'slope-:steep hills scare me'], "Slow down, please! I'm a little scared.", 'Nobody ran away from me today!'],
+  ['z2', 'A', 'yeti', '+', ["I'm the Yeti, and this is my first ride. I've got all day, but steep hills scare me.", "km+:got all day", 'slope-:steep hills scare me'], ["I'm hungry! My soup is ready in two minutes. And my fur is too warm for the sun.", 'km-:in two minutes', 'temp-:too warm for the sun'], 'I like this! Can you go faster?', 'Come and see me at night!'],
+  ['z3', 'B', 'yeti', '-', ["I'm the Yeti. I'd love to make some friends, but I can't stand warm weather.", 'crowd+:make some friends', "temp-:can't stand warm weather"], ["They weren't afraid of me at all! Give me some bumps, as long as it isn't steep.", 'bump+:Give me some bumps', "slope-:as long as it isn't steep"], "Slow down, please! I'm braver than I look, but not much.", 'It was the first time that nobody ran away!'],
+  ['z4', 'B', 'yeti', '+', ["I'm the Yeti. I've waited a hundred years for this, so don't hurry. But I'm afraid of steep hills.", "km+:don't hurry", 'slope-:afraid of steep hills'], ["My soup will be cold if we aren't there in two minutes. And find a path as cold as my home!", 'km-:in two minutes', 'temp-:as cold as my home'], 'I love this! Could you go a bit faster?', 'Come and see me one night!'],
+];
+const KEEP_LINES = ["This speed is just right. Please don't change it!", 'Not too fast and not too slow. Perfect!'];
+/** Facts that would make somebody think twice (soup in a bag and a bumpy path) never stand on the signs of that fork. */
+const NOT = { v0: 'slope bend', v1: 'slope bend|bump', v3: 'bump|', v5: 'crowd|', v6: 'bend|', w3: 'slope bend|bump', w5: '|bump', w6: '|bump', x1: 'bump|', x2: '|bend', x3: 'slope bend|bump', x5: '|bump', x6: '|bump', z4: 'bump|' };
+const TRIAL_RIDE = ['v0', '', 'bird', '-', ["I'm carrying my eggs. I need the smoothest path!", 'bump-:the smoothest path'], null, '', ''];
+export const PLEASED = 5;
+export const WHO = { bird: 'The bird', frog: 'The frog', snail: 'The snail', rabbit: 'The rabbit', cat: 'The cat', dog: 'The dog', owl: 'The owl', sheep: 'The sheep', penguin: 'The penguin', yeti: 'The Yeti', olaf: 'Olaf' };
+const rideOf = (id) => (id === 'v0' ? TRIAL_RIDE : RIDES.find((r) => r[0] === id)), wishOf = (s) => { const i = s.indexOf(':'), key = s.slice(0, i); return { k: key.slice(0, -1), dir: key.slice(-1), s: s.slice(i + 1) }; };
+export const rideIds = (grade, { yeti = false, pace = '' } = {}) => RIDES.filter((r) => r[1].includes(bandOf(grade)) && (r[2] === 'yeti') === yeti && (!pace || r[3] === pace)).map((r) => r[0]);
+export const paceOf = (id) => rideOf(id)[3];
+/** Does a path with rank v please this wish? alone: it is the only wish, then it must be the best of the three. */
+const pleases = (w, v, alone, all) => (w.dir === '=' ? v === 1 : alone ? v === (w.dir === '-' ? Math.min(...all) : Math.max(...all)) : w.dir === '-' ? v === 0 : v === 2);
+/** One fork: the text of a passenger and three trail signs. part 0 or 1. Returns the same fields as the other gates, and paths: [{ k: rank }], facts: the three
+ *  rows of the signs, nums: the numbers behind the ranks of km, crowd and temp. */
+export function rideGate(id, part = 0, { a = -1, rnd = Math.random } = {}) {
+  const r = rideOf(id), [text, ...list] = r[4 + part], wishes = list.map(wishOf), at = a < 0 ? Math.floor(rnd() * 3) % 3 : a, order = mixed([0, 1, 2].filter((i) => i !== at), rnd), paths = [{}, {}, {}], good = (w) => (w.dir === '-' ? 0 : 2);
+  if (wishes.length === 2) { paths[at] = { [wishes[0].k]: good(wishes[0]), [wishes[1].k]: good(wishes[1]) }; paths[order[0]] = { [wishes[0].k]: good(wishes[0]), [wishes[1].k]: 2 - good(wishes[1]) }; paths[order[1]] = { [wishes[0].k]: 2 - good(wishes[0]), [wishes[1].k]: good(wishes[1]) }; }
+  else { const w = wishes[0], v = w.dir === '=' ? 1 : good(w), rest = mixed([0, 1, 2].filter((x) => x !== v), rnd); paths[at][w.k] = v; paths[order[0]][w.k] = rest[0]; paths[order[1]][w.k] = rest[1]; }
+  const facts = wishes.map((w) => w.k), more = mixed(Object.keys(FACTS).filter((k) => !facts.includes(k) && !((NOT[id] || '|').split('|')[part] || '').includes(k)), rnd).slice(0, 3 - facts.length); for (const k of more) { const v = mixed([0, 1, 2], rnd); paths.forEach((p, i) => { p[k] = v[i]; }); }
+  const row = Object.keys(FACTS).filter((k) => facts.includes(k) || more.includes(k)), ok = (i) => wishes.every((w) => pleases(w, paths[i][w.k], wishes.length < 2, paths.map((p) => p[w.k])));
+  return { id, part, base: id, who: r[2], kind: 'fork', idea: `${id}:${part}`, text, full: text, paths, facts: row, nums: { km: pick(KM, rnd), temp: pick(TEMPS, rnd), crowd: pick(CROWDS, rnd) }, wishes, a: at, ok, half: [at, order[0]], marks: wishes.map((w) => w.s), speed: r[6], bye: r[7],
+    why: (i) => { const w = wishes.find((x) => !pleases(x, paths[i][x.k], wishes.length < 2, paths.map((p) => p[x.k]))) || wishes[0], v = paths[i][w.k], f = FACTS[w.k]; return { mark: w.s, fact: w.k, line: `"${w.s}": ${w.dir === '=' ? (v === 2 ? 'this is the steepest path of all.' : f.yes) : v === 1 ? `there is a ${w.dir === '-' ? f.less : f.more} path.` : w.dir === '-' ? f.no : f.yes}` }; } };
+}
+/** Six passengers for a visit: the Yeti is always the fourth. want: '+' faster, '-' slower, '0' this speed is right, what each of them says on the way.
+ *  choose(ids, k): the choice of new ones (pickFresh). */
+export function passengers(grade, choose, rnd = Math.random) {
+  const yeti = choose(rideIds(grade, { yeti: true }), 1)[0], p = paceOf(yeti), met = new Set(), six = (pace, n) => { const ids = rideIds(grade, { pace }), out = []; for (const id of choose(ids, ids.length)) if (out.length < n && !met.has(rideOf(id)[2])) { met.add(rideOf(id)[2]); out.push(id); } return out; };
+  const up = six('+', p === '+' ? 2 : 3), down = six('-', p === '-' ? 2 : 3);
+  const calm = [pick(up, rnd), pick(down, rnd)], list = mixed([...up, ...down], rnd), lines = mixed(KEEP_LINES, rnd); list.splice(3, 0, yeti);
+  return list.map((id) => (calm.includes(id) ? { id, want: '0', line: lines.pop() } : { id, want: paceOf(id), line: rideOf(id)[6] }));
+}
+/** Another passenger with one of the same wishes, after a mistake. */
+export function samePassenger(idea, grade, used, rnd = Math.random) {
+  const [id, part] = idea.split(':'), keys = rideOf(id)[4 + +part].slice(1).map((s) => wishOf(s).k), all = rideIds(grade).filter((x) => x !== id), near = all.filter((x) => !used.includes(x) && rideOf(x)[4].slice(1).some((s) => keys.includes(wishOf(s).k)));
+  return pick(near.length ? near : all.filter((x) => !used.includes(x)).length ? all.filter((x) => !used.includes(x)) : all, rnd);
+}
+
+// ================================================================ level 5: the load behind the child changes
+// The load has a height and a width in metres and a weight in kilos. Before every gate something happens to it; the sentence says what. The three gates are
+// made so that the numbers of BEFORE never tell the answer: after a change upwards all three would have been big enough before, after a change downwards none.
+// [id, band, sentence, change, the deciding words]. change: 'h+1', 'kg*2', … ('' = nothing has changed: the trap).
+const LOADS = [
+  ['c1', 'AB', 'There is enough room on top, so here is one more empty box!', 'h+1', 'one more empty box'],
+  ['c2', 'AB', "The empty box on top wasn't heavy enough. The wind has taken it!", 'h-1', 'The wind has taken it'],
+  ['c3', 'AB', "It's snowing hard! The snow on our boxes weighs twenty kilos.", 'kg+20', 'weighs twenty kilos'],
+  ['c4', 'AB', 'A paper snowman is standing on top of the boxes. He is two metres tall!', 'h+2', 'two metres tall'],
+  ['c5', 'AB', "I've put flags on both sides, so now we are a metre wider.", 'w+1', 'a metre wider'],
+  ['c6', 'AB', "The stones were too heavy, so I've taken out forty kilos.", 'kg-40', 'taken out forty kilos'],
+  ['c8', 'AB', "The load was too wide for the trees, so I've made it a metre narrower.", 'w-1', 'a metre narrower'],
+  ['c11', 'AB', "The load isn't as high as before. Two empty boxes have fallen off!", 'h-2', 'Two empty boxes have fallen off'],
+  ['c12', 'AB', "I've found two more empty boxes. They are on top of the others now.", 'h+2', 'two more empty boxes'],
+  ['c14', 'AB', 'My brother is strong! He has put a statue of fifty kilos in the middle box.', 'kg+50', 'a statue of fifty kilos'],
+  ['d1', 'A', 'There is a big balloon on the top box now. It is one metre high.', 'h+1', 'one metre high'],
+  ['d2', 'A', "The sledge was too slow, so I've thrown out thirty kilos of potatoes.", 'kg-30', 'thrown out thirty kilos'],
+  ['d3', 'A', 'The boxes were too close together. Now the load is two metres wider.', 'w+2', 'two metres wider'],
+  ['d5', 'A', "The load was too high for me, so I've taken one empty box off the top.", 'h-1', 'taken one empty box off'],
+  ['d6', 'A', 'The ice in the boxes is melting. We are twenty kilos lighter than before.', 'kg-20', 'twenty kilos lighter'],
+  ['e1', 'B', 'The load is twice as heavy as it was. Who has put an iron door in it?', 'kg*2', 'twice as heavy'],
+  ['e3', 'B', 'The empty box on top was so light that the wind has carried it away.', 'h-1', 'the wind has carried it away'],
+  ['e4', 'B', "I've pushed the boxes so close together that we are a metre narrower.", 'w-1', 'a metre narrower'],
+  ['e5', 'B', "The ropes weren't strong enough. The boxes have moved, and we are two metres wider!", 'w+2', 'two metres wider'],
+  ['e7', 'B', 'Somebody has eaten half of the apples! The load is only half as heavy as before.', 'kg/2', 'half as heavy'],
+  // nothing has changed
+  ['t1', 'AB', 'I wanted to put a piano on top, but it was too heavy to lift.', '', 'too heavy to lift'],
+  ['t2', 'AB', "A bear wanted to jump on the sledge, but he wasn't fast enough.", '', "wasn't fast enough"],
+  ['t3', 'A', 'Ben wanted to sit on top of the boxes, but he was too scared.', '', 'too scared'],
+  ['t4', 'A', "I tried to push one more box between the others. There wasn't enough room.", '', "wasn't enough room"],
+  ['t5', 'B', "The wind tried to carry the top box away, but it wasn't strong enough.", '', "wasn't strong enough"],
+  ['t6', 'B', "There wasn't enough snow to build a snowman on top of the boxes.", '', "wasn't enough snow"],
+];
+const DOUBLES = [
+  ['f1', 'AB', 'I took an empty box from the side and put it on top.', 'w-1 h+1', 'from the side|on top'],
+  ['f2', 'AB', "The load was too high, so I've moved the empty top box to the left side.", 'h-1 w+1', 'empty top box|to the left side'],
+  ['f3', 'AB', "It's snowing, so we are twenty kilos heavier. And the wind has taken the empty box from the top!", 'kg+20 h-1', 'twenty kilos heavier|taken the empty box from the top'],
+  ['f4', 'AB', "I've taken out forty kilos of stones. But a paper snowman is standing on top. He is one metre tall.", 'kg-40 h+1', 'taken out forty kilos|one metre tall'],
+  ['f5', 'AB', 'There are flags on both sides now: one metre wider! And I put one empty box on top.', 'w+1 h+1', 'one metre wider|one empty box on top'],
+  ['g1', 'A', 'We are a metre wider than before, and thirty kilos heavier too.', 'w+1 kg+30', 'a metre wider|thirty kilos heavier'],
+  ['g2', 'A', "There is one more box on top now. I've put twenty kilos of apples in it.", 'h+1 kg+20', 'one more box on top|twenty kilos of apples'],
+  ['g3', 'A', "The load isn't as wide as before: one metre less. But it's thirty kilos heavier.", 'w-1 kg+30', 'one metre less|thirty kilos heavier'],
+  ['h1', 'B', "Although I've made the load a metre narrower, it is twice as heavy as before.", 'w-1 kg*2', 'a metre narrower|twice as heavy'],
+  ['h2', 'B', "I've not only put an empty box on top, but also put thirty kilos of books in the others.", 'h+1 kg+30', 'an empty box on top|thirty kilos of books'],
+  ['h3', 'B', 'The load is only half as heavy now, but the wind has pushed it a metre wider.', 'kg/2 w+1', 'half as heavy|a metre wider'],
+];
+// The story in the middle of a visit: somebody is in the box. Three sentences, one after the other.
+const STOWAWAYS = [
+  ['penguin', ['A penguin is hiding in the middle box! He weighs thirty kilos.', 'kg+30', 'thirty kilos'], ['The penguin wants to see more! He has put two empty boxes on top.', 'h+2', 'two empty boxes on top'], ['The penguin was too hungry to stay. We are thirty kilos lighter again.', 'kg-30', 'thirty kilos lighter']],
+  ['dog', ['There is a big dog in one of the boxes! It weighs forty kilos.', 'kg+40', 'forty kilos'], ['The dog needs more room, so it has pushed the boxes. We are a metre wider.', 'w+1', 'a metre wider'], ['The dog has seen a cat and jumped off! We are forty kilos lighter.', 'kg-40', 'forty kilos lighter']],
+];
+const loadRow = (id) => { if (id[0] === 'u') { const r = STOWAWAYS[+id[1]], x = r[1 + +id[2]]; return [id, 'AB', x[0], x[1], x[2]]; } return LOADS.find((r) => r[0] === id) || DOUBLES.find((r) => r[0] === id); };
+export const loadIds = (grade, kind = 'one') => (kind === 'two' ? DOUBLES : LOADS.filter((r) => !r[3] === (kind === 'none'))).filter((r) => r[1].includes(bandOf(grade))).map((r) => r[0]);
+export const stowaway = (n) => STOWAWAYS[n][0], STOWS = STOWAWAYS.length, LOAD0 = { h: 2, w: 2, kg: 60 };
+/** No gate is higher than this: its numbers must stay under the sentence. */
+const TOP = 6;
+const LIMIT = { h: [1, TOP], w: [1, 5], kg: [30, 320] }, DIM = { h: 'high', w: 'wide', kg: 'heavy' }, changes = (s) => s.split(' ').filter(Boolean).map((x) => { const m = /^(h|w|kg)([-+*/])(\d+)$/.exec(x); return { k: m[1], op: m[2], n: +m[3], up: m[2] === '+' || m[2] === '*' }; });
+const change = (load, list) => { const o = { ...load }; for (const c of list) o[c.k] = c.op === '+' ? o[c.k] + c.n : c.op === '-' ? o[c.k] - c.n : c.op === '*' ? o[c.k] * c.n : o[c.k] / c.n; return o; };
+export const passes = (g, load) => g.h >= load.h && g.w >= load.w && g.kg >= load.kg;
+/** Can this happen to this load? */
+export const canChange = (id, load) => { const o = change(load, changes(loadRow(id)[3])); return Object.keys(LIMIT).every((k) => o[k] >= LIMIT[k][0] && o[k] <= LIMIT[k][1] && o[k] % (k === 'kg' ? 10 : 1) === 0); };
+/** Why a gate is too small for this load, with the words of the sentence that decided it. */
+function reasonOf(gates, load, list, marks, i) {
+  const f = ['h', 'w', 'kg'].filter((k) => gates[i][k] < load[k]), c = list.findIndex((x) => x.up && f.includes(x.k)), k = c >= 0 ? list[c].k : f[0] || 'h'; if (c >= 0) return { mark: marks[c], line: `"${marks[c]}": the load is too ${DIM[k]} for this gate.` };
+  return !list.length ? { mark: marks[0], line: `"${marks[0]}": nothing has changed. The load is still too ${DIM[k]}.` } : { mark: '', line: `This gate isn't ${k === 'kg' ? 'strong' : DIM[k]} enough. The load is too ${DIM[k]}.` };
+}
+/** A gate for a load that has just changed. gates: [{ h, w, kg }] the biggest load that fits; was, load: the load before and now. */
+export function loadGate(id, was, { a = -1, rnd = Math.random } = {}) {
+  const r = loadRow(id), list = changes(r[3]), load = change(was, list), marks = r[4].split('|'), at = a < 0 ? Math.floor(rnd() * 3) % 3 : a, up = list.length > 0 && list.every((c) => c.up), down = list.length > 0 && list.every((c) => !c.up), touched = list.map((c) => c.k), step = (k) => (k === 'kg' ? 10 : 1), rand = (lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1)) % (hi - lo + 1);
+  const halves = list.length > 1 ? list.map((c) => change(was, [c])) : [];
+  for (let n = 0; n < 6000; n++) {
+    const right = { h: Math.min(TOP, load.h + (touched.includes('h') ? 0 : rand(0, 1))), w: load.w + (touched.includes('w') ? 0 : rand(0, 1)), kg: load.kg + (touched.includes('kg') ? 0 : rand(0, 2) * 10) }, near = () => ({ h: rand(Math.max(1, Math.min(was.h, load.h) - 1), Math.min(TOP, Math.max(was.h, load.h) + 1)), w: rand(Math.max(1, Math.min(was.w, load.w) - 1), Math.max(was.w, load.w) + 1), kg: Math.max(10, rand(Math.min(was.kg, load.kg) / 10 - 3, Math.max(was.kg, load.kg) / 10 + 4) * 10) }), lures = [near(), near()];
+    if (lures.some((g) => passes(g, load) || (n < 4000 && !['h', 'w', 'kg'].some((k) => g[k] > right[k])))) continue;
+    if (lures.some((g) => ['h', 'w', 'kg'].filter((k) => g[k] < load[k]).length > 1)) continue; if (['h', 'w', 'kg'].every((k) => lures[0][k] === lures[1][k])) continue; if (lures.some((g) => g.h > TOP || g.w > 6)) continue;
+    if (up && !lures.every((g) => passes(g, was))) continue; if (down && (passes(right, was) || lures.some((g) => passes(g, was)))) continue; if (list.length > 1 && !up && n < 3000 && !lures.some((g) => halves.some((h) => passes(g, h)) || passes(g, was))) continue;
+    if (n < 2000 && lures.filter((g) => ['h', 'w', 'kg'].some((k) => touched.includes(k) && g[k] !== right[k])).length < 1) continue;
+    const gates = [...lures]; gates.splice(at, 0, right); const other = [0, 1, 2].filter((i) => i !== at);
+    return { id, base: id, kind: 'load', who: 'olaf', idea: list.length > 1 ? 'two' : list.length ? 'one' : 'none', text: r[2], full: r[2], gates, was: { ...was }, load, touched, a: at, half: [at, other[0]], marks,
+      why: (i) => reasonOf(gates, load, list, marks, i) };
+  }
+  // nothing found (never seen in 90,000 loads, but a gate that does not come would stop the game): the plain gates, each lure a little too small in one thing
+  const low = load.h > 1 ? 'h' : load.w > 1 ? 'w' : 'kg', big = { ...load }, gates = [{ ...big, kg: load.kg - 10 }, { ...big, [low]: load[low] - (low === 'kg' ? 20 : 1) }]; gates.splice(at, 0, big); const other = [0, 1, 2].filter((i) => i !== at);
+  return { id, base: id, kind: 'load', who: 'olaf', idea: list.length > 1 ? 'two' : list.length ? 'one' : 'none', text: r[2], full: r[2], gates, was: { ...was }, load, touched, a: at, half: [at, other[0]], marks, why: (i) => reasonOf(gates, load, list, marks, i) };
+}
+/** The sentences of a visit, four for each run: one change, somebody in the box, two changes at once. choose as in passengers(). */
+export function loadPlan(grade, choose, rnd = Math.random) {
+  const one = choose(loadIds(grade), 14), none = choose(loadIds(grade, 'none'), 2), two = choose(loadIds(grade, 'two'), loadIds(grade, 'two').length), stow = choose(Array.from({ length: STOWS }, (_, i) => `u${i}0`), 1)[0][1];
+  return { one, two, stow: +stow, plan: ['one', 'one', none[0], 'one', 'one', `u${stow}0`, `u${stow}1`, `u${stow}2`, 'two', ...mixed(['two', none[1]], rnd), 'two'] };
+}
+/** The next sentence of a kind that can happen to this load; it is taken out of the list. */
+export function nextLoad(what, box, load, grade, rnd = Math.random) {
+  if (what !== 'one' && what !== 'two') return canChange(what, load) ? what : nextLoad('one', box, load, grade, rnd);
+  const list = box[what], i = list.findIndex((id) => canChange(id, load)); if (i >= 0) return list.splice(i, 1)[0]; const all = loadIds(grade, what).filter((id) => canChange(id, load)); return all.length ? pick(all, rnd) : 'c3';
+}
+/** Four boxes can be packed in three ways. At the start of a run Olaf says what the gates are like. */
+export const PACKS = [{ h: 4, w: 1 }, { h: 2, w: 2 }, { h: 1, w: 4 }];
+// [id, band, what Olaf says, the right way, the deciding words, why]
+const PACKING = [
+  ['k01', 'AB', 'The first gate is high enough for a giant, but it is too narrow for two boxes side by side.', 0, 'too narrow for two boxes', 'This load is too wide for the narrow gate.'],
+  ['k02', 'AB', "There is a low bridge at the start. It isn't high enough for two boxes, one on top of the other.", 2, "isn't high enough for two boxes", 'This load is too high for the low bridge.'],
+  ['k03', 'AB', 'Three boxes on top of each other are too high here. Three side by side are too wide.', 1, 'too high|too wide', 'Three or more boxes in one row are too many here.'],
+  ['k04', 'A', 'The trees are very close together here, so the load must be narrow. High is fine!', 0, 'must be narrow', 'This load is too wide for the trees.'],
+  ['k05', 'A', 'The branches are very low here, so the load must be low too. Wide is fine!', 2, 'must be low', 'This load is too high for the branches.'],
+  ['k06', 'A', "The first gate is high enough for two boxes, and wide enough for two boxes. That's all!", 1, 'for two boxes', 'The load must be two boxes high and two boxes wide.'],
+  ['k07', 'B', 'The path is so narrow here that two boxes side by side would get stuck. There is nothing above us but the sky.', 0, 'so narrow', 'This load is too wide for the narrow path.'],
+  ['k08', 'B', 'The first tunnel is as wide as a road, but it is only as high as one box.', 2, 'only as high as one box', 'This load is too high for the tunnel.'],
+  ['k09', 'B', 'The first gate is neither high enough for three boxes nor wide enough for three.', 1, 'neither high enough|nor wide enough', 'Three or more boxes in one row are too many here.'],
+];
+export const packIds = (grade) => PACKING.filter((r) => r[1].includes(bandOf(grade))).map((r) => r[0]);
+/** Three pack questions for a visit, one for each way, in any order. */
+export function packPlan(grade, choose, rnd = Math.random) { const ids = packIds(grade); return mixed([0, 1, 2].map((n) => choose(ids.filter((id) => PACKING.find((r) => r[0] === id)[3] === n), 1)[0]), rnd); }
+export function packTask(id) { const r = PACKING.find((x) => x[0] === id); return { id, kind: 'pack', who: 'olaf', text: r[2], a: r[3], marks: r[4].split('|'), said: 'Good packing! That fits perfectly.', why: () => ({ mark: r[4].split('|')[0], line: r[5] + ' I will pack it again.' }) }; }
+
+// ================================================================ level 6: the Yeti says the opposite
+// Olaf tells the truth. The Yeti swaps one word: the tallest means the shortest, older means newer, don't means do. A frame is a frame of level 2 with who
+// ('olaf', 'yeti', 'both') and lit(gs): the gates of somebody who believes the Yeti; the answer is never one of them.
+const swapSup = (n) => (n === 2 ? 5 : 2), swapCmp = (n) => (n === 1 ? 4 : 1), meant = (a, b) => `He said "${a}", so he meant "${b}".`;
+const best = (gs, k, n) => { const v = n === 2 || n === 1 ? most(gs, k) : least(gs, k); return [0, 1, 2].filter((i) => gs[i][k] === v); };
+const YETI = [
+  { id: 'y1', who: 'yeti', band: 'AB', all: (gs) => ATTRS.flatMap((k) => [2, 5].map((n) => ({ text: `Take the ${SAY[k][n]} gate!`, lit: best(gs, k, n), parts: [{ s: SAY[k][n], ok: (i) => best(gs, k, swapSup(n)).includes(i), bad: () => meant(SAY[k][n], SAY[k][swapSup(n)]) }] }))) },
+  { id: 'y2', who: 'yeti', band: 'AB', all: (gs) => [0, 1, 2].flatMap((r) => [["Don't take the # gate!", "Don't take", 'take'], ['Stay away from the # gate!', 'Stay away', 'come here']].map(([s, w, o]) => ({ text: s.replace('#', gs[r].colour), lit: [0, 1, 2].filter((i) => i !== r), parts: [{ s: w, ok: (i) => i === r, bad: () => meant(w.toLowerCase(), o) }] }))) },
+  { id: 'y3', who: 'yeti', band: 'AB', all: (gs) => ATTRS.flatMap((k) => [2, 5].map((n) => ({ text: `Don't take the ${SAY[k][n]} gate!`, lit: [0, 1, 2].filter((i) => !best(gs, k, n).includes(i)), parts: [{ s: "Don't take", ok: (i) => best(gs, k, n).includes(i), bad: () => meant("don't take", 'take') }] }))) },
+  { id: 'y4', who: 'yeti', band: 'AB', all: (gs) => ATTRS.flatMap((k) => [1, 4].flatMap((n) => [0, 1, 2].map((r) => { const a = cmp(gs, k, n === 1, r), b = cmp(gs, k, n !== 1, r); return { text: `Take a gate that is ${a.s}!`, lit: [0, 1, 2].filter((i) => a.ok(i)), parts: [{ s: a.w, ok: b.ok, bad: (i) => (i === r ? `The ${gs[r].colour} one ${just}` : meant(a.w, b.w)) }] }; }))) },
+  { id: 'y5', who: 'yeti', band: 'A', all: (gs) => ATTRS.flatMap((k) => [2, 5].map((n) => ({ text: `The ${SAY[k][n]} gate is the worst gate for you!`, lit: [0, 1, 2].filter((i) => !best(gs, k, n).includes(i)), parts: [{ s: 'the worst', ok: (i) => best(gs, k, n).includes(i), bad: () => meant('the worst', 'the best') }] }))) },
+  { id: 'y6', who: 'yeti', band: 'B', all: (gs) => ATTRS.flatMap((k) => [2, 5].flatMap((n) => [['Whatever you do, never take the # gate!', 'never take', 'always take'], ["I wouldn't take the # gate if I were you.", "wouldn't", 'would']].map(([s, w, o]) => ({ text: s.replace('#', SAY[k][n]), lit: [0, 1, 2].filter((i) => !best(gs, k, n).includes(i)), parts: [{ s: w, ok: (i) => best(gs, k, n).includes(i), bad: () => meant(w, o) }] })))) },
+  { id: 'y7', who: 'yeti', band: 'AB', all: (gs) => [['most', 'fewest', 1], ['fewest', 'most', -1]].map(([w, o, d]) => { const top = (q) => { const v = q > 0 ? most(gs, 'flags') : least(gs, 'flags'); return [0, 1, 2].filter((i) => gs[i].flags === v); }; return { text: `Take the gate with the ${w} flags!`, lit: top(d), parts: [{ s: `the ${w} flags`, ok: (i) => top(-d).includes(i), bad: () => meant(w, o) }] }; }) },
+  { id: 'y8', who: 'both', band: 'AB', all: (gs) => ATTRS.flatMap((m) => [1, 4].flatMap((n) => [0, 1, 2].map((r) => { const rest = [0, 1, 2].filter((i) => i !== r), v = (q) => (q === 1 ? Math.max : Math.min)(...rest.map((x) => gs[x][m])), olaf = `The ${gs[r].colour} gate is closed tonight.`, yeti = `Take the ${SAY[m][n]} of the other two!`; return { text: `${olaf} ${yeti}`, olaf, yeti, lit: rest.filter((i) => gs[i][m] === v(n)), parts: [{ s: `The ${gs[r].colour} gate is closed`, ok: (i) => i !== r, bad: () => `I told you: the ${gs[r].colour} gate is closed.` }, { s: SAY[m][n], ok: (i) => gs[i][m] === v(swapCmp(n)) || i === r, bad: () => meant(SAY[m][n], SAY[m][swapCmp(n)]) }] }; }))) },
+  { id: 'y9', who: 'both', band: 'AB', all: (gs) => ATTRS.flatMap((k) => ATTRS.filter((m) => m !== k).flatMap((m) => [1, 4].flatMap((q) => [1, 4].flatMap((n) => [0, 1, 2].map((r) => { const a = cmp(gs, k, q === 1, r), two = [0, 1, 2].filter((i) => a.ok(i)), v = (z) => (z === 1 ? Math.max : Math.min)(...two.map((x) => gs[x][m])), olaf = `Take a gate that is ${a.s}.`, yeti = `Take the ${SAY[m][n]} of those two!`; return { text: `${olaf} ${yeti}`, olaf, yeti, pair: two.length === 2, no: two.length !== 2, lit: two.filter((i) => gs[i][m] === v(n)), parts: [{ s: a.w, ok: a.ok, bad: (i) => `I told you: ${a.s}.` }, { s: SAY[m][n], ok: (i) => gs[i][m] === v(swapCmp(n)), bad: () => meant(SAY[m][n], SAY[m][swapCmp(n)]) }] }; }))))) },
+  { id: 'y10', who: 'both', band: 'AB', all: (gs) => [0, 1, 2].map((r) => { const olaf = 'Only one gate is open tonight.', yeti = `The ${gs[r].colour} gate is closed!`; return { text: `${olaf} ${yeti}`, olaf, yeti, pair: true, lit: [0, 1, 2].filter((i) => i !== r), parts: [{ s: 'is closed', ok: (i) => i === r, bad: () => meant('closed', 'open') }] }; }) },
+  { id: 'y11', who: 'both', band: 'B', all: (gs) => ATTRS.flatMap((m) => [1, 4].flatMap((n) => [0, 1, 2].map((r) => { const rest = [0, 1, 2].filter((i) => i !== r), v = (n === 1 ? Math.max : Math.min)(...rest.map((x) => gs[x][m])), yeti = `The ${gs[r].colour} gate is open!`, olaf = `So take the ${SAY[m][n]} of the other two.`; return { text: `${yeti} ${olaf}`, olaf, yeti, first: 'yeti', lit: [r], parts: [{ s: 'is open', ok: (i) => i !== r, bad: () => meant('open', 'closed') }, { s: SAY[m][n], ok: (i) => gs[i][m] === v || i === r, bad: () => `isn't the ${SAY[m][n]} of the two.` }] }; }))) },
+].map((f) => ({ ...f, level: 6, all: (gs) => f.all(gs).filter((s) => !s.no) }));
+FRAMES.push(...YETI);
+export const yetiIds = (grade, who) => YETI.filter((f) => f.band.includes(bandOf(grade)) && f.who === who).map((f) => f.id);
+/** What the Yeti says first, now and then: also the opposite of what everybody can see. */
+const OPENERS = ['What a warm night!', 'I hate visitors!', "I'm not hungry at all.", 'What a boring race!', "I don't like you!"];
+/** What he says after a gate: he is glad when the child is right, so he says that he is not. */
+export const GRUMBLES = ["Oh no, that's wrong! I'm so sad.", 'Terrible! You never listen to me.', "That was the wrong gate. I'm so angry!", 'Bad, very bad! Please go home.', "How boring! I don't like this race."];
+/** A gate at night. */
+export function yetiGate(id, { a = -1, rnd = Math.random, plain = false } = {}) {
+  const f = FRAMES.find((x) => x.id === id); let q = null; for (let n = 0; n < 60; n++) { q = pictureGate([id], { a, rnd }); if (q && (!q.lit || !q.lit.includes(q.a))) break; } if (!q) return null; q.who = f.who || 'olaf'; q.base = id;
+  if (q.lit && q.lit.length) q.half = [q.a, pick(q.lit, rnd)];
+  if (q.who === 'yeti' && !plain && rnd() < 0.35) { q.text = `${pick(OPENERS, rnd)} ${q.text}`; q.full = q.text; } return q;
+}
+/** Twelve gates: six by the Yeti alone, three by Olaf alone, three by both. */
+export function yetiPlan(grade, choose, rnd = Math.random) {
+  const y = choose(yetiIds(grade, 'yeti'), 6), o = choose(['p1', 'p3', 'p5', 'p7'], 3), b = choose(yetiIds(grade, 'both'), 3), first = y.findIndex((x) => ['y1', 'y3', 'y2'].includes(x)); if (first > 0) y.unshift(...y.splice(first, 1));
+  while (y.length < 6) y.push(pick(['y1', 'y3', 'y4'], rnd)); return [y[0], ...mixed([o[0], y[1]], rnd), y[2], ...mixed([o[1], y[3], y[4]], rnd), y[5], b[0], ...mixed([o[2], b[1]], rnd), b[2]];
+}
+// Three times in a visit the Yeti stands in the way and the child speaks to HIM: he does the opposite of what she says.
+// [id, band, what he is doing, what she wants, three lines: the right one first, then [line, what he did]].
+const TALKS = [
+  ['n1', 'AB', 'sit', 'The Yeti is sitting in your way. You want him to go away.', 'Please stay here!', ['Please go away!', 'You said "go away", so he stayed.'], ["Please don't stay here!", 'You said "don\'t stay", so he stayed.']],
+  ['n2', 'AB', 'sing', 'The Yeti is singing very loudly. You want him to be quiet.', 'Please sing louder!', ['Please be quiet!', 'You said "be quiet", so he got louder.'], ["Please don't sing!", 'You said "don\'t sing", so he went on.']],
+  ['n3', 'AB', 'hat', 'The Yeti has got your hat. You want it back.', 'Please keep my hat!', ['Please give me my hat!', 'You said "give me", so he kept it.'], ["Please don't keep my hat!", 'You said "don\'t keep", so he kept it.']],
+  ['n4', 'AB', 'dark', "The Yeti is holding a lantern, but it's off. You want light.", 'Please leave it off!', ['Please turn it on!', 'You said "turn it on", so he left it off.'], ["Please don't leave it off!", 'You said "don\'t", so he left it off.']],
+  ['n5', 'AB', 'throw', 'The Yeti is throwing snowballs at you. You want him to stop.', 'More snowballs, please!', ['Please stop!', 'You said "stop", so he threw more.'], ["Please don't throw any more!", 'You said "don\'t throw", so he threw more.']],
+  ['n6', 'AB', 'gate', 'The Yeti is standing at a closed gate. You want him to open it.', "Please don't open it!", ['Please open it!', 'You said "open it", so he kept it closed.'], ["Please don't keep it closed!", 'You said "don\'t keep it closed", so he kept it closed.']],
+  ['n8', 'AB', 'cup', 'The Yeti has made hot chocolate. You would like some.', "I'm not thirsty at all!", ["I'd love some, please!", 'You said "I\'d love some", so he drank it.'], ["Please don't drink it all!", 'You said "don\'t drink it all", so he drank it all.']],
+  ['n9', 'AB', 'fast', 'You have to follow the Yeti in the dark. You want him to go slowly.', 'Go as fast as you can!', ['Please go slowly!', 'You said "slowly", so he ran away from you.'], ["Please don't run!", 'You said "don\'t run", so he ran away from you.']],
+  ['n7', 'AB', 'far', "You can't push your sledge alone. You want the Yeti to help you.", "Please don't help me!", ['Please help me!', 'You said "help me", so he just watched.'], ["Please don't just stand there!", 'You said "don\'t stand there", so he stood there.']],
+];
+const DONE = { n1: 'He got up and ran away!', n2: 'He is as quiet as a mouse now.', n3: 'He gave you your hat back!', n4: 'He turned the lantern on. How nice!', n5: 'He stopped, and he hid his snowballs.', n6: 'He opened the gate for you!', n7: 'He pushed you like a rocket!', n8: 'He gave you the biggest cup!', n9: 'He is walking as slowly as a snail.' };
+export const talkIds = (grade) => TALKS.filter((r) => r[1].includes(bandOf(grade))).map((r) => r[0]);
+export function talkTask(id, rnd = Math.random) { const r = TALKS.find((x) => x[0] === id), list = mixed([[r[4], ''], r[5], r[6]], rnd), a = list.findIndex((x) => !x[1]); return { id, kind: 'talk', who: 'yeti', scene: r[2], text: r[3], options: list.map((x) => x[0]), a, marks: [], said: DONE[id], why: (i) => ({ mark: '', line: list[i][1] }) }; }
+
+/** Tasks of the levels 4-6 for a second reader. */
+function lateSample(level, grade, rnd) {
+  const out = [], km = (q, i, k) => (k === 'km' ? `${q.nums.km[q.paths[i].km]} km` : k === 'temp' ? `${q.nums.temp[q.paths[i].temp]} degrees` : k === 'crowd' ? `${q.nums.crowd[q.paths[i].crowd]} people` : k === 'bump' ? ['no bumps', 'a few bumps', 'many bumps'][q.paths[i].bump] : k === 'slope' ? ['flat', 'a little steep', 'very steep'][q.paths[i].slope] : ['straight', 'one bend', 'many bends'][q.paths[i].bend]);
+  if (level === 4) for (const id of ['v0', ...rideIds(grade), ...rideIds(grade, { yeti: true })]) for (const part of id === 'v0' ? [0] : [0, 1]) { const q = rideGate(id, part, { rnd }); out.push({ id: `${id}.${part + 1}`, ask: `${WHO[q.who]}: ${q.text}\n     ${[0, 1, 2].map((i) => `${i + 1}: ${q.facts.map((k) => km(q, i, k)).join(', ')}`).join('\n     ')}`, answer: String(q.a + 1) }); }
+  if (level === 5) { for (const id of packIds(grade)) { const q = packTask(id); out.push({ id, ask: `Olaf: ${q.text}\n     Four boxes. 1: four on top of each other   2: two high and two wide   3: four side by side`, answer: String(q.a + 1) }); }
+    for (const id of [...loadIds(grade), ...loadIds(grade, 'none'), ...loadIds(grade, 'two'), ...Array.from({ length: STOWS }, (_, i) => [`u${i}0`, `u${i}1`, `u${i}2`]).flat()]) { let was = null; for (let n = 0; n < 200 && !was; n++) { const l = { h: 1 + Math.floor(rnd() * 4), w: 1 + Math.floor(rnd() * 4), kg: 40 + 10 * Math.floor(rnd() * 12) }; if (canChange(id, l)) was = l; } const q = loadGate(id, was, { rnd }), say = (g) => `${g.h} m high, ${g.w} m wide, ${g.kg} kg`; out.push({ id, ask: `Before: ${say(was)}. ${q.text}\n     ${q.gates.map((g, i) => `gate ${i + 1}: up to ${say(g)}`).join('\n     ')}`, answer: String(q.a + 1) }); } }
+  if (level === 6) { for (const id of [...yetiIds(grade, 'yeti'), ...yetiIds(grade, 'both'), 'p1', 'p3', 'p5', 'p7']) for (let k = 0; k < 3; k++) { const q = yetiGate(id, { rnd }), who = q.who === 'both' ? (q.first === 'yeti' ? `Yeti: ${q.yeti} Olaf: ${q.olaf}` : `Olaf: ${q.olaf} Yeti: ${q.yeti}`) : `${q.who === 'yeti' ? 'Yeti' : 'Olaf'}: ${q.text}`; out.push({ id, ask: `${who}\n     ${lookOf(q)}`, answer: q.gates[q.a].colour }); }
+    for (const id of talkIds(grade)) { const q = talkTask(id, rnd); out.push({ id, ask: `${q.text} What do you say to him?\n     ${q.options.map((s, i) => `${i + 1}: ${s}`).join('   ')}`, answer: String(q.a + 1) }); } }
+  return out;
+}
+const lookOf = (q) => q.gates.map((g) => `${g.colour}: ${['low', 'middle', 'high'][g.h]}, ${['narrow', 'middle', 'wide'][g.w]}, ${g.age} years, ${g.flags} flags`).join('\n     ');

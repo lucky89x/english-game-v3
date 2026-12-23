@@ -10,7 +10,12 @@
 // THE SENTENCES: every way of asking is a FRAME: make(r, wall) gives the text, the parts to check (each with the words that decide and the line the
 // customer says when it is wrong) and a shortest way to do it. The jobs alone are not enough: before / after / until / while, "but don't", "a little",
 // "not as curly as" decide. Later levels: more rows in LEVELS, more FRAMES, a new tool in TOOLS.
+// (23/12, turn 145) LEVEL 4: the customer tells her PROBLEM and never the treatment; `parts` then say what must be true at the end, so there may be
+// several right ways (`plan` is one of the shortest). scene: what the magic mirror shows of her day. After five customers the theatre opens: three actors
+// say who they are in the play (role), with two new tools, Face and Props. LEVEL 5: NIGHTS, one page about four actors, the play and its last line.
 export const TITLE = 'Beauty Salon', CUSTOMERS = 5, NEED = 4, NEED_FIRST = 3, NEED_NEAT = 4;
+/** Customers of a visit: eight in level 4 (five in the salon, three in the theatre), four actors in level 5. */
+export const customersOf = (level) => (level === 4 ? 8 : level === 5 ? 4 : CUSTOMERS), NEED4 = 5, NEAT4 = 5, NEED5 = 3, NEAT5 = 3;
 const GOAL = '4 khách vui, 3 khách vui ngay lần soi đầu', CLEAN = 'Cả 5 khách vui ngay lần soi đầu', NEAT = '4 khách vui mà không thừa bước nào';
 export const LEVELS = [
   { en: 'First, then', vi: 'Việc nào làm trước?', goal: GOAL, clean: CLEAN, skill: NEAT,
@@ -19,9 +24,13 @@ export const LEVELS = [
     idea: { en: 'Red and white make pink! Colour wet hair, then wait until the colour is ready.', vi: 'Đỏ pha trắng ra hồng! Nhuộm khi tóc ướt, rồi chờ (Wait) cho màu ngấm xong mới sấy.' } },
   { en: 'The photo wall', vi: 'Bức tường ảnh', goal: GOAL, clean: CLEAN, skill: NEAT,
     idea: { en: "As short as Kim's, but not as curly? Look at the photos and compare!", vi: 'Khách so tóc mình với người trong ảnh: "as short as" là ngắn bằng, "shorter than" là ngắn hơn.' } },
+  { en: 'What should I do?', vi: 'Con nên làm gì cho khách?', goal: '5 trên 8 khách vui ngay lần soi đầu', clean: 'Cả 8 khách vui ngay lần soi đầu', skill: '5 khách vui mà không thừa bước nào',
+    idea: { en: 'She tells you her problem, and YOU decide what helps. The magic mirror shows her day!', vi: 'Khách chỉ kể chuyện khó, con tự nghĩ cách giúp!' } },
+  { en: 'Opening night', vi: 'Đêm diễn đầu tiên', goal: '3 trên 4 diễn viên đúng ngay lần soi đầu', clean: 'Cả 4 diễn viên và câu nhắc đúng ngay', skill: '3 diễn viên đúng, không thừa bước nào',
+    idea: { en: 'One page tells you about four actors. Get them ready, and then the curtain opens!', vi: 'Một trang tả bốn diễn viên. Con hoá trang cho họ!' } },
 ];
 export const HELPER = { en: 'I will underline the important words for you.', vi: 'Chị Ruby gạch chân những chữ quan trọng trong lời khách. Con có muốn giúp không? (Sao kỹ năng để lần sau.)' };
-export const WORDS = 'beauty:vẻ đẹp, làm đẹp|wavy:gợn sóng|curls:lọn tóc xoăn|waves:tóc gợn sóng|ponytail:tóc buộc đuôi ngựa|braids:bím tóc|lipstick:son môi|nails:móng tay|nail:móng tay|polish:sơn móng; đánh bóng|gum:kẹo cao su|curlier:xoăn hơn|curliest:xoăn nhất|tickles:làm nhột|foam:bọt|spots:đốm, vệt loang|patchy:loang lổ|gorgeous:đẹp lộng lẫy|fantastic:tuyệt vời|scissors:cái kéo|dryer:máy sấy tóc|haircut:việc cắt tóc|hairdresser:thợ làm tóc|elephant:con voi|carrot:củ cà rốt|grass:cỏ|pots:những lọ, hũ|ends:phần đuôi, phần ngọn|leaves:lá cây; rời đi|mirror:cái gương|make-up:đồ trang điểm|short:ngắn; thấp|shorter:ngắn hơn|shortest:ngắn nhất|longest:dài nhất|snip:tiếng kéo cắt|mix:pha, trộn';
+export const WORDS = 'beauty:vẻ đẹp, làm đẹp|wavy:gợn sóng|curls:lọn tóc xoăn|waves:tóc gợn sóng|ponytail:tóc buộc đuôi ngựa|braids:bím tóc|lipstick:son môi|nails:móng tay|nail:móng tay|polish:sơn móng; đánh bóng|gum:kẹo cao su|curlier:xoăn hơn|curliest:xoăn nhất|tickles:làm nhột|foam:bọt|spots:đốm, vệt loang|patchy:loang lổ|gorgeous:đẹp lộng lẫy|fantastic:tuyệt vời|scissors:cái kéo|dryer:máy sấy tóc|haircut:việc cắt tóc|hairdresser:thợ làm tóc|elephant:con voi|carrot:củ cà rốt|grass:cỏ|pots:những lọ, hũ|ends:phần đuôi, phần ngọn|leaves:lá cây; rời đi|mirror:cái gương|make-up:đồ trang điểm|short:ngắn; thấp|shorter:ngắn hơn|shortest:ngắn nhất|longest:dài nhất|snip:tiếng kéo cắt|mix:pha, trộn|helmet:mũ bảo hiểm|hangs:treo, rủ xuống|grabs:túm lấy|twin:sinh đôi|twins:cặp sinh đôi|mixes:trộn; mixes up: nhầm lẫn|passport:hộ chiếu|chewing:nhai|hide-and-seek:trốn tìm|seek:tìm|dare:dám|centimetre:xăng-ti-mét|ghost:con ma|clown:chú hề|queen:nữ hoàng|robot:người máy|pirate:cướp biển|actor:diễn viên|actors:các diễn viên|actress:nữ diễn viên|theatre:nhà hát|stage:sân khấu|curtain:tấm màn|whiskers:ria mép (mèo)|crown:vương miện|patch:miếng che mắt|props:đạo cụ|paint:sơn; vẽ|scared:sợ|scare:làm sợ|scares:làm sợ|sheep:con cừu|metal:kim loại|hunt:săn|bush:bụi cây|swum:đã bơi|miaow:meo|beep:bíp|castle:lâu đài|lonely:cô đơn|chases:đuổi theo|thief:kẻ trộm|midnight:nửa đêm|wings:cánh gà sân khấu; cánh|whisper:thì thầm|applause:tiếng vỗ tay|bravo:hoan hô|magic:phép thuật|degrees:độ|allowed:được phép|grandpa:ông|mystery:điều bí ẩn|picked:hái (hoa)|majesty:bệ hạ|sails:chèo buồm|laugh:cười|laughs:cười|neither:cũng không|dressing:hoá trang';
 export const NAMES = ['Kim', 'Kate', 'Emma', 'Lucy', 'Sophie', 'Daisy'];
 
 // ---------------------------------------------------------------- tools, colours
@@ -30,15 +39,20 @@ export const TOOLS = [
   { id: 'style', en: 'Style', items: [['style:curly', 'Curly'], ['style:wavy', 'Wavy'], ['style:ponytail', 'Ponytail'], ['style:braids', 'Braids']] },
   { id: 'face', en: 'Make-up', items: [['lips:red', 'Red lipstick'], ['lips:pink', 'Pink lipstick'], ['nails:red', 'Red nails'], ['nails:blue', 'Blue nails']] },
   { id: 'col', en: 'Colour' },
+  { id: 'paint', en: 'Face', items: [['paint:pirate', 'Pirate'], ['paint:cat', 'Cat'], ['paint:robot', 'Robot'], ['paint:queen', 'Queen'], ['paint:ghost', 'Ghost'], ['paint:clown', 'Clown']] },
+  { id: 'prop', en: 'Props', items: [['prop:crown', 'Crown'], ['prop:patch', 'Eye patch'], ['prop:ears', 'Cat ears'], ['prop:glasses', 'Glasses'], ['prop:flower', 'Flower'], ['prop:hat', 'Hat']] },
 ];
-/** The tools of a level: colour comes in level 2. */
-export const toolsOf = (level) => TOOLS.filter((t) => level > 1 || t.id !== 'col');
+const PROP = { crown: 'a crown', patch: 'an eye patch', ears: 'cat ears', glasses: 'glasses', flower: 'a flower', hat: 'a hat' };
+const BY = (id) => TOOLS.find((t) => t.id === id), SALON = ['wash', 'cut', 'dry', 'style', 'face', 'col'], THEATRE = ['wash', 'cut', 'dry', 'style', 'paint', 'col', 'prop'];
+/** The tools of a level: colour comes in level 2. stage: the make-up room of the theatre (faces and props, no nails). */
+export const toolsOf = (level, stage = level === 5) => (stage ? THEATRE : SALON).filter((id) => level > 1 || id !== 'col').map(BY);
 export const POTS = ['red', 'yellow', 'blue', 'white', 'black'];
 const MIXES = { 'red+yellow': 'orange', 'blue+red': 'purple', 'red+white': 'pink', 'black+red': 'dark red', 'blue+yellow': 'green', 'white+yellow': 'light yellow', 'black+yellow': 'dark yellow', 'blue+white': 'light blue', 'black+blue': 'dark blue', 'black+white': 'grey' };
 /** What one or two pots give: mixOf(['red', 'white']) = 'pink'; '' for no pot. */
 export const mixOf = (pots) => (pots.length < 2 ? pots[0] || '' : MIXES[[...pots].sort().join('+')] || '');
 /** The pots a colour needs. */
 export const potsFor = (col) => (POTS.includes(col) ? [col] : (Object.entries(MIXES).find(([, v]) => v === col) || [''])[0].split('+'));
+const EVERY = [...new Set([...POTS, ...Object.values(MIXES)])], BLUES = ['blue', 'light blue', 'dark blue', 'green'], SUNNY = ['yellow', 'light yellow', 'dark yellow', 'orange', 'red'], NIGHTLY = ['black', 'dark blue', 'dark red', 'dark yellow', 'purple', 'blue', 'green', 'grey'];
 export const NATURAL = ['brown', 'chestnut', 'black', 'blonde'], ASKED = ['orange', 'purple', 'pink', 'green', 'light blue', 'grey', 'dark blue', 'red', 'yellow'];
 export const LEN = { 1: 'short', 2: 'medium', 3: 'long' }, CURL = { plain: 0, wavy: 1, curly: 2, ponytail: 0, braids: 0 };
 /** Things that have a colour everybody knows. */
@@ -46,16 +60,18 @@ export const LIKE = { green: 'grass', orange: 'a carrot', grey: 'an elephant', r
 
 // ---------------------------------------------------------------- the hair
 const kind = (s) => s.split(':')[0], arg = (s) => s.split(':')[1];
-export const newHair = ({ len = 3, col = 'brown', mess = '' } = {}) => ({ len, col, old: col, wet: false, working: false, patch: '', style: 'plain', limp: '', limpBy: '', gone: '', lips: null, nails: null, mess, log: [] });
+export const newHair = ({ len = 3, col = 'brown', mess = '', wet = false, style = 'plain' } = {}) => ({ len, col, old: col, wet, working: false, patch: '', style, limp: '', limpBy: '', gone: '', lips: null, nails: null, paint: null, prop: null, smear: '', mess, log: [] });
 /** One step. Returns { h, say } or { no } when nothing would happen (the step is not counted). say: what the customer feels (a key of REACT). */
 export function apply(h, step) {
   const k = kind(step), v = arg(step), n = { ...h, log: [...h.log, step] }, falls = (by) => { if (n.style !== 'plain') { n.limp = n.style; n.limpBy = by; } n.style = 'plain'; };
-  if (k === 'wash') { n.wet = true; if (h.style !== 'plain') n.gone = h.style; n.style = 'plain'; n.limp = ''; if (h.working) { n.col = h.old; n.working = false; } if (h.mess === 'gum') { n.mess = 'mush'; return { h: n, say: 'mush' }; } if (h.mess === 'leaves' || h.mess === 'bits') n.mess = ''; return { h: n, say: h.working ? 'gone' : 'wash' }; }
+  if (k === 'wash') { if (h.paint) { n.smear = h.paint; n.paint = null; } n.wet = true; if (h.style !== 'plain') n.gone = h.style; n.style = 'plain'; n.limp = ''; if (h.working) { n.col = h.old; n.working = false; } if (h.mess === 'gum') { n.mess = 'mush'; return { h: n, say: 'mush' }; } if (h.mess === 'leaves' || h.mess === 'bits') n.mess = ''; return { h: n, say: h.working ? 'gone' : h.paint ? 'smeared' : 'wash' }; }
   if (k === 'cut') { if (h.len === 1) return { no: 'short' }; n.len = v === '1' ? h.len - 1 : 1; const fell = h.style !== 'plain'; falls('cut'); if (/gum|mush/.test(h.mess)) n.mess = h.mess === 'mush' ? 'bits' : ''; return { h: n, say: fell ? 'fell' : v === '1' ? 'cut' : 'chop' }; }
   if (k === 'dry') { if (!h.wet) return { no: 'dry' }; n.wet = false; if (h.working) { n.working = false; n.patch = 'early'; return { h: n, say: 'early' }; } return { h: n, say: 'dry' }; }
   if (k === 'style') { if (h.len === 1 && (v === 'ponytail' || v === 'braids')) return { no: 'tooshort' }; if (h.wet) { n.style = 'plain'; n.limp = v; n.limpBy = 'wet'; return { h: n, say: 'flop' }; } if (h.style === v && kind(h.log[h.log.length - 1] || ':') === 'style') return { no: 'same' }; n.style = v; n.limp = ''; n.gone = ''; return { h: n, say: v }; }
   if (k === 'col') { if (h.working) return { no: 'working' }; n.old = h.col; n.col = v; if (!h.wet) { n.patch = 'dry'; return { h: n, say: 'spots' }; } n.patch = ''; n.working = true; return { h: n, say: 'col' }; }
   if (k === 'wait') { if (!h.working) return { no: 'nowait' }; n.working = false; return { h: n, say: 'ready' }; }
+  // the theatre: one face and one prop; the same one pressed again is taken away
+  if (k === 'paint' || k === 'prop') { n[k] = h[k] === v ? null : v; if (k === 'paint') n.smear = ''; return { h: n, say: !n[k] ? 'off' : k === 'paint' ? 'face' : v }; }
   // the same colour once more is painted afresh (needed for "after my hair"); pressed again at once it comes off
   if (k === 'lips' || k === 'nails') { const now = h.log[h.log.length - 1] === step; n[k] = h[k] === v && now ? null : v; return { h: n, say: !n[k] ? 'off' : h[k] === v ? 'redo' : k }; }
   return { no: 'what' };
@@ -69,11 +85,11 @@ const mixed = (a, rnd) => { const o = [...a]; for (let i = o.length - 1; i > 0; 
 const STYLES = ['curly', 'wavy', 'ponytail', 'braids'];
 const MAKE = { curly: 'make it curly', wavy: 'make it wavy', ponytail: 'put it in a ponytail', braids: 'put it in two braids' }, HAVE = { curly: 'curly hair', wavy: 'wavy hair', ponytail: 'a ponytail', braids: 'two braids' }, FALL = { curly: 'The curls', wavy: 'The waves', ponytail: 'The ponytail', braids: 'The braids' };
 const part = (id, mark, line, ok) => ({ id, mark, line: typeof line === 'function' ? line : () => line, ok });
-const washed = (mark = 'wash') => part('wash', mark, 'You forgot to wash my hair!', (h) => h.log.includes('wash'));
+const washed = (mark = 'wash', line = 'You forgot to wash my hair!') => part('wash', mark, line, (h) => h.log.includes('wash'));
 const little = (mark = 'a little') => part('len', mark, (h) => (h.len > 2 ? 'Please cut my hair a little.' : '"A little", I said. Now it is very short!'), (h) => h.len === 2);
 const shorty = (mark = 'short') => part('len', mark, 'Please cut it short, not just a little.', (h) => h.len === 1);
 const lenTo = (test, mark, line) => part('len', mark, line, (h) => test(h.len));
-const styled = (s, mark = MAKE[s]) => part('style', mark, `I asked you to ${MAKE[s]}.`, (h) => h.style === s);
+const styled = (s, mark = MAKE[s], line = `I asked you to ${MAKE[s]}.`) => part('style', mark, line, (h) => h.style === s);
 const curl = (test, mark, line) => part('style', mark, line, (h) => test(CURL[h.style]) && !['ponytail', 'braids'].includes(h.style));
 const tinted = (col, mark = col, line = `I asked for ${col} hair.`) => part('col', mark, line, (h) => h.col === col);
 const lips = (col, mark = `${col} lipstick`) => part('lips', mark, `I asked for ${col} lipstick.`, (h) => h.lips === col);
@@ -82,12 +98,28 @@ const nails = (col, mark = `nails ${col}`) => part('nails', mark, `I asked for $
 const order = (a, b, mark, line) => ({ a, late: b === 'cut', ...part('order', mark, line, (h) => { const i = last(h.log, a), j = last(h.log, b); return i < 0 || j < 0 || i < j; }) });
 /** Job a before everything that is done to the hair. */
 const HAIR_JOBS = ['wash', 'cut', 'col', 'dry', 'style'];
-const firstOf = (a, mark, line) => ({ a, late: true, ...part('order', mark, line, (h) => { const i = last(h.log, a); return i < 0 || HAIR_JOBS.every((k) => { const j = last(h.log, k); return j < 0 || i < j; }); }) });
+const firstOf = (a, mark, line) => ({ a, late: true, ...part('order', mark, line, (h) => { const i = last(h.log, a); return i < 0 || HAIR_JOBS.every((k) => { if (k === a) return true; const j = last(h.log, k); return j < 0 || i < j; }); }) });
 /** The nails while the colour is working. */
-const during = (mark) => part('order', mark, `"${up(mark)}": paint my nails before the colour is ready!`, (h) => { const n = last(h.log, 'nails'), c = last(h.log, 'col'), w = last(h.log, 'wait'); return n < 0 || c < 0 || w < 0 || (n > c && n < w); });
+const during = (mark, line = `"${up(mark)}": paint my nails before the colour is ready!`) => part('order', mark, line, (h) => { const n = last(h.log, 'nails'), c = last(h.log, 'col'), w = last(h.log, 'wait'); return n < 0 || c < 0 || w < 0 || (n > c && n < w); });
 const readyFirst = (b, mark, line) => part('order', mark, line, (h) => { const w = last(h.log, 'wait'), j = last(h.log, b); return w < 0 || j > w; });
-const leaveWet = (mark = "don't dry it") => part('wet', mark, `"${up(mark)}", I said. I want it wet!`, (h) => h.wet);
+const leaveWet = (mark = "don't dry it", line = `"${up(mark)}", I said. I want it wet!`) => part('wet', mark, line, (h) => h.wet);
 const hold = (id, mark, line, ok) => part(id, mark, line, ok);
+
+// ---- parts of a problem (level 4) and of the page (level 5)
+/** This may be changed, but it need not. */
+const free = (id, mark) => part(id, mark, '', () => true);
+/** The hair is out of the eyes: tied, or really short. */
+export const clear = (h) => h.style === 'ponytail' || h.style === 'braids' || h.len === 1;
+const eyes = (mark, line = 'My hair is still in my eyes!') => [part('style', mark, line, clear), free('len', mark)];
+const oneOf = (list, mark, line) => part('col', mark, line, (h) => list.includes(h.col));
+const kept = (mark, line) => part('len', mark, line, (h) => h.len === 3);
+/** A cool head: wet hair, or really short hair; and no dryer after the water. */
+const cool = (mark, air) => [part('air', air, `"${up(air)}", I said! My head is even hotter now.`, (h) => last(h.log, 'dry') < 0 || last(h.log, 'wash') > last(h.log, 'dry')), part('cool', mark, 'My head is still so hot!', (h) => h.wet || h.len === 1), free('len', mark)];
+/** Never near the water: nobody can take that back. */
+const noWater = (mark, line) => ({ never: true, ...part('nowash', mark, line, (h) => !h.log.includes('wash')) });
+const faced = (v, mark, line) => part('paint', mark, line, (h) => h.paint === v), holds = (v, mark, line) => part('prop', mark, line, (h) => h.prop === v), 
+  /** Nothing on her head or face: about = the things the page speaks of; for the others she only says that the page does not know them. */
+  bare = (mark, line, about) => part('prop', mark, (h) => (about.includes(h.prop) ? line : `The page says nothing about ${PROP[h.prop]}!`), (h) => !h.prop);
 
 /** What a frame may use. */
 const chanceOf = (rnd) => { const pick = (a) => pickOf(a, rnd), s = mixed(STYLES, rnd), c = mixed(['orange', 'purple', 'pink', 'green'], rnd), n = mixed(['red', 'blue'], rnd), l = mixed(['red', 'pink'], rnd), yes = rnd() < 0.5; return { pick, s, c, n, l, loose: yes ? ['curly', 'wavy'] : ['wavy', 'curly'], more: pick([...c, 'light blue', 'grey', 'dark blue']) }; };
@@ -169,12 +201,156 @@ export const FRAMES = [
   { id: 'l4', level: 3, part: 'final', bands: 'B', make: (r, w) => { const p = r.pick(w.all.filter((x) => x.len < 3)), q = w.by((x) => x.style === 'wavy'); return { text: `Don't wash my hair until you have cut it as short as ${p.name}'s. After that, make it curlier than ${q.name}'s.`, parts: [sameLen(p), washed('wash my hair'), order('cut', 'wash', 'until you have cut it', '"Not until you have cut it": the scissors come first!'), curl((n) => n > 1, `curlier than ${q.name}'s`, `Mine should be curlier than ${q.name}'s.`)], plan: [cutTo(p.len), 'wash', 'dry', 'style:curly'] }; } },
   { id: 'l5', level: 3, part: 'final', bands: 'B', make: (r, w) => { const n = r.n[0]; return { text: `I'd like the colour of the person with the shortest hair. Paint my nails ${n} while you wait for it.`, parts: [sameCol(w.min, 'the person with the shortest hair', 'Look again: whose hair is the shortest?'), nails(n), during('while you wait')], plan: ['wash', `col:${w.min.col}`, `nails:${n}`, 'wait', 'dry'] }; } },
   { id: 'l6', level: 3, part: 'final', bands: 'B', make: (r, w) => { const p = w.by((q) => q.len === 2 && CURL[q.style] > 0), l = r.l[0]; return p && { text: `I'd like hair like ${p.name}'s, only shorter. And do the ${l} lipstick before you wash my hair.`, parts: [lenTo((n) => n < p.len, 'only shorter', `My hair should be shorter than ${p.name}'s.`), sameCol(p, `like ${p.name}'s`), sameStyle(p, `like ${p.name}'s`), lips(l), order('lips', 'wash', 'before you wash my hair', '"Before you wash my hair": the lipstick comes first!')], plan: [`lips:${l}`, 'cut:2', 'wash', ...colour(p.col), 'dry', `style:${p.style}`] }; } },
+  // ---- level 4: the problem. scene: the picture in the magic mirror. from: how she comes in. Several ways may be right; plan is a shortest one.
+  { id: 'm1', level: 4, part: 'warm', scene: 'pool', make: () => ({ text: "I'm going to swim every day this month, and my hair gets into my eyes!", parts: eyes('my hair gets into my eyes'), plan: ['style:ponytail'], wet: true }) },
+  { id: 'm2', level: 4, part: 'warm', scene: 'storm', make: () => ({ text: "What a storm! My long hair flies all over my face, and I can't see the road.", parts: eyes('flies all over my face'), plan: ['style:ponytail'] }) },
+  { id: 'm3', level: 4, part: 'warm', scene: 'street', mess: 'leaves', make: () => ({ text: 'I climbed a tree to help a cat. The cat is fine, but now half the tree is in my hair!', parts: [washed('half the tree is in my hair', 'Half the tree is still in my hair!')], plan: ['wash', 'dry'] }) },
+  { id: 'm4', level: 4, part: 'warm', scene: 'home', mess: 'gum', make: () => ({ text: "I fell asleep with chewing gum in my mouth. This morning it wasn't there. Can you find it?", parts: [free('len', 'chewing gum')], plan: ['cut:1'] }) },
+  { id: 'm5', level: 4, part: 'warm', scene: 'kitchen', make: () => ({ text: 'I work in a kitchen. Yesterday a guest found a long hair in his soup, and it was mine!', parts: eyes('a long hair in his soup', 'It still falls into the soup!'), plan: ['style:braids'] }) },
+  { id: 'n1', level: 4, part: 'twist', bands: 'A', scene: 'road', make: () => ({ text: "I want to see the road, but my bike helmet doesn't fit over a ponytail. And I love my long hair!", parts: [kept('I love my long hair', '"I love my long hair", I said. Where is it now?'), part('style', "doesn't fit over a ponytail", (h) => (h.style === 'ponytail' ? "Ouch! My helmet doesn't fit over this ponytail." : "Now I can't see the road!"), (h) => h.style === 'braids')], plan: ['style:braids'] }) },
+  { id: 'n2', level: 4, part: 'twist', bands: 'A', scene: 'baby', make: () => ({ text: 'My baby brother pulls everything that hangs down. Ponytails and braids are his favourite toys!', parts: [part('len', 'everything that hangs down', 'Ouch! It still hangs down, and he pulls it.', (h) => h.len === 1)], plan: ['cut:2'] }) },
+  { id: 'n3', level: 4, part: 'twist', bands: 'A', scene: 'paint', from: { style: 'curly' }, make: () => ({ text: 'These curls were for a party. Today Grandpa wants to paint me, and he only knows my straight hair!', parts: [part('style', 'he only knows my straight hair', 'Grandpa says: "Who is this? My girl has straight hair!"', (h) => h.style === 'plain')], plan: ['wash', 'dry'] }) },
+  { id: 'n4', level: 4, part: 'twist', bands: 'A', scene: 'match', make: () => ({ text: "Everybody in our team is wearing red today, but I've got no red clothes. And I mustn't colour my hair!", parts: [part('lips', 'Everybody in our team is wearing red', 'There is still nothing red on me!', (h) => h.lips === 'red' || h.nails === 'red'), free('nails', 'is wearing red'), hold('col', "I mustn't colour my hair", '"I mustn\'t colour my hair", I said. Mum will be so angry!', (h) => h.col === h.first)], plan: ['nails:red'] }) },
+  { id: 'n5', level: 4, part: 'twist', bands: 'A', scene: 'twins', make: ({ c: [c] }) => ({ text: `My twin sister has short ${c} hair. Tomorrow our teacher must not know who is who!`, sister: { len: 1, col: c }, parts: [part('len', 'short', "My sister's hair is short. Our teacher knows who is who!", (h) => h.len === 1), tinted(c, `${c} hair`, `My sister's hair is ${c}. Our teacher knows who is who!`)], plan: ['cut:2', 'wash', ...colour(c), 'dry'] }) },
+  { id: 'n6', level: 4, part: 'twist', bands: 'A', scene: 'play', make: () => ({ text: "I'm a tree in our school play. It's summer, and my hair is the leaves!", parts: [tinted('green', "It's summer", 'What colour are the leaves of a tree in summer?')], plan: ['wash', ...colour('green'), 'dry'] }) },
+  { id: 'n7', level: 4, part: 'twist', bands: 'A', scene: 'street', mess: 'leaves', make: () => ({ text: "There are leaves in my hair, and it's too long. I'm afraid of scissors, so let's do that first!", parts: [part('len', "it's too long", 'My hair is still too long.', (h) => h.len < 3), firstOf('cut', "let's do that first", "I'm afraid of scissors! I wanted to do that first."), washed('leaves in my hair', 'There are still leaves in my hair!')], plan: ['cut:1', 'wash', 'dry'] }) },
+  { id: 'n8', level: 4, part: 'twist', bands: 'A', scene: 'match', make: ({ c: [c], n: [n] }) => ({ text: `My hair must be ${c} for the match. Waiting is so boring! Can you paint my nails ${n} then?`, parts: [tinted(c), nails(n), during('Waiting is so boring', `"Then" was the time to wait. That was so boring!`)], plan: ['wash', `col:${c}`, `nails:${n}`, 'wait', 'dry'] }) },
+  { id: 'n9', level: 4, part: 'twist', bands: 'A', scene: 'street', mess: 'leaves', make: ({ n: [n] }) => ({ text: `I'd love ${n} nails, but water takes fresh polish off. And look, my hair is full of leaves!`, parts: [washed('full of leaves', 'My hair is still full of leaves!'), nails(n, `${n} nails`), order('wash', 'nails', 'water takes fresh polish off', 'Water takes fresh polish off! Do my nails after the washing.')], plan: ['wash', 'dry', `nails:${n}`] }) },
+  { id: 'n10', level: 4, part: 'twist', bands: 'A', scene: 'sun', make: () => ({ text: "It's so hot today! Make my head nice and cool, please, and no hot air!", parts: cool('nice and cool', 'no hot air'), plan: ['wash'], wet: true }) },
+  { id: 'n11', level: 4, part: 'twist', bands: 'A', scene: 'night', start: () => 'yellow', make: () => ({ text: "We're playing hide-and-seek tonight, and my friends always see my yellow hair in the dark!", parts: [oneOf(NIGHTLY, 'in the dark', 'They can still see my hair in the dark!')], plan: ['wash', ...colour('black'), 'dry'] }) },
+  { id: 'o1', level: 4, part: 'twist', bands: 'B', scene: 'road', make: () => ({ text: "My bike helmet won't go over a ponytail, and nobody may cut my hair. How can I keep it out of my eyes?", parts: [kept('nobody may cut my hair', '"Nobody may cut my hair", I said!'), part('style', "won't go over a ponytail", (h) => (h.style === 'ponytail' ? "Ouch! My helmet won't go over this ponytail." : "It's in my eyes, and I can't see the road!"), (h) => h.style === 'braids')], plan: ['style:braids'] }) },
+  { id: 'o2', level: 4, part: 'twist', bands: 'B', scene: 'baby', make: () => ({ text: "My baby brother grabs everything that hangs down, even braids. I'd like to spoil his little game!", parts: [part('len', 'everything that hangs down', 'Ouch! It still hangs down, so he still grabs it.', (h) => h.len === 1)], plan: ['cut:2'] }) },
+  { id: 'o3', level: 4, part: 'twist', bands: 'B', scene: 'passport', from: { style: 'curly' }, make: () => ({ text: "These curls were fine for last night's party, but today I'm flying, and my passport shows me with straight hair!", parts: [part('style', 'my passport shows me with straight hair', '"This isn\'t you", says the man with my passport!', (h) => h.style === 'plain')], plan: ['wash', 'dry'] }) },
+  { id: 'o4', level: 4, part: 'twist', bands: 'B', scene: 'match', make: () => ({ text: "The whole team is wearing blue, but I've left my shirt at home. And I'm not allowed to change my hair!", parts: [part('nails', 'The whole team is wearing blue', 'There is still nothing blue on me!', (h) => h.nails === 'blue'), hold('col', "I'm not allowed to change my hair", "I'm not allowed to change my hair. Look at it now!", (h) => h.col === h.first)], plan: ['nails:blue'] }) },
+  { id: 'o5', level: 4, part: 'twist', bands: 'B', scene: 'twins', make: ({ c: [c] }) => ({ text: `My twin's hair is short and ${c}, so nobody ever mixes us up. Tomorrow I'd like everybody to!`, sister: { len: 1, col: c }, parts: [part('len', 'short', "My twin's hair is short. Nobody mixes us up!", (h) => h.len === 1), tinted(c, c, `My twin's hair is ${c}. Nobody mixes us up!`)], plan: ['cut:2', 'wash', ...colour(c), 'dry'] }) },
+  { id: 'o6', level: 4, part: 'twist', bands: 'B', scene: 'street', mess: 'leaves', make: () => ({ text: "My hair is full of leaves, and it's far too long. Scissors scare me, so let's get that over with first!", parts: [part('len', "it's far too long", 'My hair is still far too long.', (h) => h.len < 3), firstOf('cut', "let's get that over with first", 'Scissors scare me! I wanted to get that over with first.'), washed('full of leaves', 'My hair is still full of leaves!')], plan: ['cut:1', 'wash', 'dry'] }) },
+  { id: 'o7', level: 4, part: 'twist', bands: 'B', scene: 'party', make: ({ c: [c], n: [n] }) => ({ text: `I'd love ${c} hair, but waiting for the colour is so boring. Having my nails painted ${n} would help!`, parts: [tinted(c), nails(n, `my nails painted ${n}`), during('waiting for the colour is so boring', "I had nothing to do while I waited. That's when I needed the nails!")], plan: ['wash', `col:${c}`, `nails:${n}`, 'wait', 'dry'] }) },
+  { id: 'o8', level: 4, part: 'twist', bands: 'B', scene: 'party', mess: 'leaves', make: ({ n: [n] }) => ({ text: `I'd love ${n} nails and hair without leaves. But think before you start: fresh nail polish hates water!`, parts: [washed('hair without leaves', 'My hair is still full of leaves!'), nails(n, `${n} nails`), order('wash', 'nails', 'fresh nail polish hates water', 'Fresh polish hates water, so the washing had to come first!')], plan: ['wash', 'dry', `nails:${n}`] }) },
+  { id: 'o9', level: 4, part: 'twist', bands: 'B', scene: 'night', start: () => 'yellow', make: () => ({ text: "We're playing hide-and-seek in the park tonight. Because of my yellow hair, I'm always found first!", parts: [oneOf(NIGHTLY, 'tonight', 'My hair still shines in the dark, so they found me first!')], plan: ['wash', ...colour('black'), 'dry'] }) },
+  { id: 'o10', level: 4, part: 'twist', bands: 'B', scene: 'sun', make: () => ({ text: "It's almost forty degrees outside. What I need is a cool head, so don't you dare turn on that hot dryer!", parts: cool('a cool head', "don't you dare turn on that hot dryer"), plan: ['wash'], wet: true }) },
+  { id: 'o11', level: 4, part: 'twist', bands: 'B', scene: 'play', make: () => ({ text: "I'm playing a tree at school, and my hair has to be the leaves. The story takes place in summer, by the way.", parts: [tinted('green', 'takes place in summer', 'What colour are the leaves of a tree in summer?')], plan: ['wash', ...colour('green'), 'dry'] }) },
+  { id: 'p1', level: 4, part: 'final', bands: 'A', scene: 'play', mess: 'gum', start: () => 'brown', make: () => ({ text: "Tonight I'm the sun in our school play, but there's gum in my hair! Do you know what to do?", parts: [free('len', 'gum in my hair'), oneOf(SUNNY, "I'm the sun", 'Have you ever seen a sun with this colour?')], plan: ['cut:1', 'wash', ...colour('yellow'), 'dry'] }) },
+  { id: 'p2', level: 4, part: 'final', bands: 'A', scene: 'race', mess: 'leaves', make: () => ({ text: "I'm running a race at four! I've got leaves in my hair and hair in my eyes. But don't make it shorter!", parts: [kept("don't make it shorter", '"Don\'t make it shorter", I said!'), washed('leaves in my hair', 'There are still leaves in my hair!'), part('style', 'hair in my eyes', 'There is still hair in my eyes!', clear)], plan: ['wash', 'dry', 'style:ponytail'] }) },
+  { id: 'p3', level: 4, part: 'final', bands: 'A', scene: 'play', make: () => ({ text: "I'm the sea in our school play. I need the right colour, and don't forget the waves!", parts: [oneOf(BLUES, "I'm the sea", 'Have you ever seen a sea with this colour?'), part('style', "don't forget the waves", 'A sea without waves? Oh no!', (h) => h.style === 'wavy')], plan: ['wash', ...colour('blue'), 'dry', 'style:wavy'] }) },
+  { id: 'q1', level: 4, part: 'final', bands: 'B', scene: 'play', mess: 'gum', start: () => 'brown', make: () => ({ text: "Somebody's gum has landed in my hair, and tonight I'm the sun in the school play. Who has ever seen a brown sun?", parts: [free('len', 'gum has landed in my hair'), oneOf(SUNNY, "I'm the sun", 'Who has ever seen a sun with this colour?')], plan: ['cut:1', 'wash', ...colour('yellow'), 'dry'] }) },
+  { id: 'q2', level: 4, part: 'final', bands: 'B', scene: 'race', mess: 'leaves', make: () => ({ text: "At four o'clock I'll be running a race, with leaves in my hair and hair in my eyes! But it has to stay long.", parts: [kept('it has to stay long', '"It has to stay long", I said!'), washed('leaves in my hair', 'There are still leaves in my hair!'), part('style', 'hair in my eyes', 'There is still hair in my eyes!', clear)], plan: ['wash', 'dry', 'style:ponytail'] }) },
+  { id: 'q3', level: 4, part: 'final', bands: 'B', scene: 'play', make: () => ({ text: "I'm going to be the sea in the school play, so my hair needs the right colour and plenty of waves.", parts: [oneOf(BLUES, 'be the sea', 'Who has ever seen a sea with this colour?'), part('style', 'plenty of waves', 'A sea without any waves? Oh no!', (h) => h.style === 'wavy')], plan: ['wash', ...colour('blue'), 'dry', 'style:wavy'] }) },
+  // ---- level 4, in the theatre: who am I in the play?
+  { id: 'r1', level: 4, part: 'actor', bands: 'A', role: 'pirate', make: () => ({ text: "I sail the seas and look for gold. I've got only one good eye, so please cover the other one!", parts: [faced('pirate', 'I sail the seas and look for gold', "That's not me! I sail the seas."), holds('patch', 'cover the other one', 'I need something over my bad eye.')], plan: ['paint:pirate', 'prop:patch'] }) },
+  { id: 'r2', level: 4, part: 'actor', bands: 'A', role: 'cat', make: () => ({ text: "I catch mice and drink milk. I hate water, so don't wash me! And where are my ears?", parts: [noWater("don't wash me", '"Don\'t wash me", I said. I hate water!'), faced('cat', 'I catch mice and drink milk', "That's not me! I catch mice."), holds('ears', 'where are my ears', "I can't hear the mice without my ears!")], plan: ['paint:cat', 'prop:ears'] }) },
+  { id: 'r3', level: 4, part: 'actor', bands: 'A', role: 'ghost', make: () => ({ text: "I'm three hundred years old, and people can walk through me. My hair is as grey as a stone!", parts: [tinted('grey', 'as grey as a stone', 'My hair should be as grey as a stone.'), faced('ghost', 'people can walk through me', "That's not me! People can walk through me.")], plan: ['wash', ...colour('grey'), 'dry', 'paint:ghost'] }) },
+  { id: 'r4', level: 4, part: 'actor', bands: 'A', role: 'clown', make: () => ({ text: 'When I fall over, all the children laugh! My curly hair is as red as my nose.', parts: [tinted('red', 'as red as my nose', 'My hair should be as red as my nose.'), styled('curly', 'curly hair', 'My hair should be curly.'), faced('clown', 'all the children laugh', "That's not me! I make children laugh.")], plan: ['wash', ...colour('red'), 'dry', 'style:curly', 'paint:clown'] }) },
+  { id: 'r5', level: 4, part: 'actor', bands: 'A', role: 'robot', make: () => ({ text: "Beep! I'm made of metal, so water is bad for me. And I never have long hair. Beep!", parts: [noWater('water is bad for me', '"Water is bad for me", I said. Beep!'), part('len', 'I never have long hair', 'Beep! I never have long hair.', (h) => h.len < 3), faced('robot', "I'm made of metal", "That's not me! I'm made of metal.")], plan: ['cut:1', 'paint:robot'] }) },
+  { id: 'r6', level: 4, part: 'actor', bands: 'A', role: 'queen', make: () => ({ text: 'I live in a castle, and everybody does what I say. But why is there nothing on my head?', parts: [faced('queen', 'everybody does what I say', "That's not me! Everybody does what I say."), holds('crown', 'nothing on my head', 'What does somebody like me wear on her head?')], plan: ['paint:queen', 'prop:crown'] }) },
+  { id: 's1', level: 4, part: 'actor', bands: 'B', role: 'pirate', make: () => ({ text: "My ship is my home. I lost an eye in a fight, and when the play starts, I've just climbed out of the sea!", parts: [leaveWet("I've just climbed out of the sea", "I've just climbed out of the sea. My hair can't be dry!"), faced('pirate', 'My ship is my home', "That's not me! My ship is my home."), holds('patch', 'I lost an eye', "I lost an eye. Nobody should see that!")], plan: ['wash', 'paint:pirate', 'prop:patch'], wet: true }) },
+  { id: 's2', level: 4, part: 'actor', bands: 'B', role: 'cat', make: () => ({ text: "I sleep all day and hunt mice all night. I'd never go near water, so keep it away from me! Where are my ears?", parts: [noWater("I'd never go near water", '"I\'d never go near water", I said!'), faced('cat', 'hunt mice all night', "That's not me! I hunt mice."), holds('ears', 'Where are my ears', "I can't hear the mice without my ears!")], plan: ['paint:cat', 'prop:ears'] }) },
+  { id: 's3', level: 4, part: 'actor', bands: 'B', role: 'ghost', make: () => ({ text: "I've lived in this castle for three hundred years, and people walk right through me. My hair went grey long ago.", parts: [tinted('grey', 'My hair went grey', 'My hair went grey long ago.'), faced('ghost', 'people walk right through me', "That's not me! People walk right through me.")], plan: ['wash', ...colour('grey'), 'dry', 'paint:ghost'] }) },
+  { id: 's4', level: 4, part: 'actor', bands: 'B', role: 'clown', make: () => ({ text: 'Falling over is my job: the louder they laugh, the better! My hair should be as red as my nose, and full of curls.', parts: [tinted('red', 'as red as my nose', 'My hair should be as red as my nose.'), styled('curly', 'full of curls', 'My hair should be full of curls.'), faced('clown', 'the louder they laugh, the better', "That's not me! I want people to laugh.")], plan: ['wash', ...colour('red'), 'dry', 'style:curly', 'paint:clown'] }) },
+  { id: 's5', level: 4, part: 'actor', bands: 'B', role: 'robot', make: () => ({ text: "I neither eat nor sleep, and if I got wet, I'd stop working. Nobody has ever seen me with long hair.", parts: [noWater("if I got wet, I'd stop working", '"If I got wet, I\'d stop working." Beep!'), part('len', 'Nobody has ever seen me with long hair', 'Nobody has ever seen me with long hair. Beep!', (h) => h.len < 3), faced('robot', 'I neither eat nor sleep', "That's not me! I neither eat nor sleep.")], plan: ['cut:1', 'paint:robot'] }) },
+  { id: 's6', level: 4, part: 'actor', bands: 'B', role: 'queen', make: () => ({ text: "When I'm hungry at midnight, a hundred cooks get up! I wear two braids, and I feel strange without my crown.", parts: [styled('braids', 'I wear two braids', 'I always wear two braids.'), faced('queen', 'a hundred cooks get up', "That's not me! A hundred cooks work for me."), holds('crown', 'strange without my crown', 'I feel strange without my crown.')], plan: ['style:braids', 'paint:queen', 'prop:crown'] }) },
 ];
 function sameCol(p, mark = `the same colour as ${p.name}`, line = `My hair isn't the same colour as ${p.name}'s.`) { return part('col', mark, line, (h) => h.col === p.col); }
 function sameLen(p) { return part('len', `as short as ${p.name}'s`, (h) => (h.len > p.len ? `It isn't as short as ${p.name}'s.` : `Now it's shorter than ${p.name}'s!`), (h) => h.len === p.len); }
 function sameStyle(p, mark) { return part('style', mark, `Look at the photo of ${p.name}. I want that style!`, (h) => h.style === p.style); }
 function cutTo(n) { return n === 1 ? 'cut:2' : 'cut:1'; }
 export const frame = (id) => FRAMES.find((f) => f.id === id);
+
+// ---------------------------------------------------------------- level 5: opening night
+// One page tells about four actors; what it does not say stays as it is. Every actor: parts and plan as in a wish. play: the lines on the stage; in the
+// last one the actor has forgotten her words: `end` is right (the last sentence of the page says so), `lures` are not; after: the answer to it.
+const ROLE = ['pirate', 'cat', 'robot', 'queen', 'ghost', 'clown'];
+export const ROLES = ROLE;
+const hair = (col, mark, line) => tinted(col, mark, line), actor = (role, parts, plan, more = {}) => ({ role, parts: [...parts, ...(parts.some((p) => p.id === 'paint') ? [] : [faced(role, `The ${role}`, `I'm the ${role}! Look at my face.`)])], plan, ...more });
+const dye = (c, ...then) => ['wash', ...colour(c), 'dry', ...then];
+export const NIGHTS = [
+  { id: 'g1', bands: 'A', title: 'Where is the crown?', make: ({ c: [c] }) => ({
+    text: `The queen has two braids but no crown: somebody has stolen it! The cat is ${c} and needs ears. The pirate comes straight from the sea, so don't dry her hair. She has only one good eye. The robot has short hair, as grey as an elephant. In the end, the robot finds the crown under the cat.`,
+    cast: [
+      actor('queen', [styled('braids', 'two braids', 'The page says I have two braids.'), bare('no crown', '"No crown", says the page. Somebody has stolen it!', ['crown'])], ['style:braids', 'paint:queen']),
+      actor('cat', [hair(c, `The cat is ${c}`, `The page says I'm ${c}.`), holds('ears', 'needs ears', 'A cat without ears? Miaow!')], dye(c, 'paint:cat', 'prop:ears')),
+      actor('pirate', [leaveWet("don't dry her hair", "I come straight from the sea. My hair can't be dry!"), holds('patch', 'She has only one good eye', 'I have only one good eye. Cover the other one!')], ['wash', 'paint:pirate', 'prop:patch'], { wet: true }),
+      actor('robot', [part('len', 'short hair', 'Beep! The page says my hair is short.', (h) => h.len === 1), hair('grey', 'as grey as an elephant', 'Beep! Think again: what colour is an elephant?')], ['cut:2', ...dye('grey', 'paint:robot')])],
+    play: [['queen', 'Where is my crown? Nobody leaves this castle!'], ['cat', "I've been asleep all day. Ask the pirate!"], ['pirate', "Me? I've only just come out of the water!"], ['robot', 'Beep! I know where the crown is. It is…']], end: 'It is under the cat!', lures: ['It is in the sea!', 'It is on my head!'], after: ['cat', 'Oh! I thought it was a very hard little chair.'], add: ['robot', 'flower', 'The robot loves the queen, so it wears a flower for her.'], more: ['queen', 'glasses', 'The queen has to look for her crown, so she needs her glasses.'] }) },
+  { id: 'g2', bands: 'A', title: "The ghost's birthday", make: ({ pick }) => { const c = pick(['red', 'green', 'pink']); return {
+    text: `The ghost is three hundred years old today, and her hair is as grey as a stone. The clown has short ${c} hair with lots of curls. The cat hates water, so never wash it! It needs new ears. The queen wears a ponytail under her crown. In the end, the cat brings the ghost a cake.`,
+    cast: [
+      actor('ghost', [hair('grey', 'as grey as a stone', 'The page says my hair is as grey as a stone.')], dye('grey', 'paint:ghost')),
+      actor('clown', [part('len', 'short', 'The page says my hair is short.', (h) => h.len === 1), hair(c, `${c} hair`, `The page says I have ${c} hair.`), styled('curly', 'lots of curls', 'Where are my curls?')], ['cut:2', ...dye(c, 'style:curly', 'paint:clown')]),
+      actor('cat', [noWater('never wash it', '"Never wash it", says the page. I hate water!'), holds('ears', 'needs new ears', 'A cat without ears? Miaow!')], ['paint:cat', 'prop:ears']),
+      actor('queen', [styled('ponytail', 'a ponytail', 'The page says I wear a ponytail.'), holds('crown', 'under her crown', 'I wear a ponytail under my crown. But where is my crown?')], ['style:ponytail', 'paint:queen', 'prop:crown'])],
+    play: [['queen', 'Who is flying through my castle at night?'], ['clown', "Help! It's a ghost! But why is she so sad?"], ['ghost', "It's my birthday, and nobody has brought me anything."], ['cat', "Miaow! Wait, I've got something for you…"]], end: 'Happy birthday! Here is your cake!', lures: ['Look! I have found your crown!', 'Go away! I am afraid of you!'], after: ['ghost', "How lovely! But I'm a ghost, so I can't eat it. Who is hungry?"], add: ['clown', 'hat', 'The clown puts on her best hat for the party.'], more: ['ghost', 'flower', "The ghost has a flower in her hair, because it's her birthday."] }; } },
+  { id: 'g3', bands: 'A', title: 'The cat with a metal heart', make: ({ pick }) => { const c = pick(['green', 'red', 'purple']); return {
+    text: `The robot wants to be a cat, so paint a cat's face on it and give it ears. The pirate has a ponytail, and both her eyes are fine. The queen has lost her crown in the sea, and she is still wet. The clown has short ${c} hair. In the end, the robot catches a mouse.`,
+    cast: [
+      actor('robot', [faced('cat', "a cat's face", 'I want to be a cat! Beep… miaow!'), holds('ears', 'give it ears', 'I want to be a cat, so I need ears!')], ['paint:cat', 'prop:ears']),
+      actor('pirate', [styled('ponytail', 'has a ponytail', 'The page says I have a ponytail.'), bare('both her eyes are fine', '"Both her eyes are fine", says the page. I need nothing on them!', ['patch', 'glasses'])], ['style:ponytail', 'paint:pirate']),
+      actor('queen', [leaveWet('she is still wet', "I've been in the sea. My hair can't be dry!"), bare('has lost her crown', '"Lost her crown", says the page!', ['crown'])], ['wash', 'paint:queen'], { wet: true }),
+      actor('clown', [part('len', 'short', 'The page says my hair is short.', (h) => h.len === 1), hair(c, `${c} hair`, `The page says I have ${c} hair.`)], ['cut:2', ...dye(c, 'paint:clown')])],
+    play: [['queen', "There's a mouse in my castle! Who can catch it?"], ['clown', "Not me! I'm afraid of mice."], ['pirate', 'Not me! I only catch fish.'], ['robot', 'Beep! I mean… miaow! Let me try…']], end: 'I have got the mouse!', lures: ['The mouse has got me!', 'I have got the crown!'], after: ['queen', 'What a wonderful cat! And it never needs any milk.'], add: ['clown', 'glasses', "The clown can't see small animals without her glasses."], more: ['pirate', 'hat', 'The pirate never goes to sea without her big black hat.'] }; } },
+  { id: 'h1', bands: 'B', title: 'Four heads, one crown', make: ({ c: [c] }) => ({
+    text: `The queen wears two braids but no crown, because the ${c} cat has got it on its head. The pirate, who has just swum to the castle, is still wet, and one of her eyes must be covered. The robot used to have long hair; now it's short and grey. In the end, the cat gives the crown back.`,
+    cast: [
+      actor('queen', [styled('braids', 'two braids', 'The page says I wear two braids.'), bare('no crown', '"No crown", says the page. Somebody else has got it!', ['crown'])], ['style:braids', 'paint:queen']),
+      actor('cat', [hair(c, `the ${c} cat`, `The page says I'm ${c}.`), holds('crown', 'has got it on its head', 'Read once more: what have I got on my head?')], dye(c, 'paint:cat', 'prop:crown')),
+      actor('pirate', [leaveWet('is still wet', "I've just swum to the castle. My hair can't be dry!"), holds('patch', 'one of her eyes must be covered', 'One of my eyes must be covered.')], ['wash', 'paint:pirate', 'prop:patch'], { wet: true }),
+      actor('robot', [part('len', "now it's short", 'Beep! I used to have long hair. Not now!', (h) => h.len === 1), hair('grey', 'short and grey', 'Beep! The page says my hair is grey now.')], ['cut:2', ...dye('grey', 'paint:robot')])],
+    play: [['queen', "Somebody is wearing my crown, and it isn't me!"], ['robot', "Beep! One crown, but four heads. It's a mystery!"], ['pirate', "I've swum all night to meet a queen. Which of you is she?"], ['cat', "Well, I was only looking after it for you…"]], end: 'Here, you can have it back!', lures: ["I'll never give it back!", 'I dropped it into the sea!'], after: ['queen', 'Thank you! From today, you may sleep on my bed.'], add: ['robot', 'glasses', "The robot has read so many books that it can't see well any more."], more: ['queen', 'hat', "The queen's head feels cold without a crown, so she wears something else on it."] }) },
+  { id: 'h2', bands: 'B', title: 'The lonely ghost', make: ({ pick }) => { const c = pick(['green', 'purple', 'orange']); return {
+    text: `The ghost's hair turned grey long ago. The clown used to have red hair, but now it is short and ${c}. The cat would never go near water, and somebody must give it ears. The queen has had enough of ponytails: she wants braids, and even sleeps in her crown. In the end, the clown asks the ghost to dance.`,
+    cast: [
+      actor('ghost', [hair('grey', 'hair turned grey', 'My hair turned grey long ago.')], dye('grey', 'paint:ghost')),
+      actor('clown', [part('len', 'short', 'The page says my hair is short.', (h) => h.len === 1), hair(c, `short and ${c}`, `The page says my hair is ${c}.`)], ['cut:2', ...dye(c, 'paint:clown')]),
+      actor('cat', [noWater('would never go near water', 'I would never go near water. Now my head is wet!'), holds('ears', 'must give it ears', 'Somebody must give me ears!')], ['paint:cat', 'prop:ears']),
+      actor('queen', [styled('braids', 'she wants braids', 'The page says I want braids now.'), holds('crown', 'even sleeps in her crown', 'I even sleep in my crown, says the page.')], ['style:braids', 'paint:queen', 'prop:crown'])],
+    play: [['queen', 'Who is walking through my walls at midnight?'], ['cat', "It's only the ghost. She has been so lonely lately."], ['ghost', 'Everybody runs away from me, even the clown.'], ['clown', "I'm not running away this time…"]], end: 'Would you like to dance with me?', lures: ['Would you leave this castle, please?', 'Would you help me to wash the cat?'], after: ['ghost', "I'd love to! And I promise I won't step on your feet."], add: ['clown', 'flower', 'The clown has picked something in the garden and put it in her hair.'], more: ['ghost', 'glasses', 'The ghost loves old letters, but she needs something on her nose to read them.'] }; } },
+  { id: 'h3', bands: 'B', title: 'The cat with a metal heart', make: ({ pick }) => { const c = pick(['green', 'purple', 'red']); return {
+    text: `The robot has always wanted to be a cat, so it needs whiskers and ears. The pirate has two good eyes and wears her hair in a ponytail. The queen lost her crown when she fell into the sea, and her hair hasn't dried yet. The clown has short ${c} hair. In the end, the mouse runs after the robot.`,
+    cast: [
+      actor('robot', [faced('cat', 'it needs whiskers', "I've always wanted to be a cat. Where are my whiskers?"), holds('ears', 'and ears', "I've always wanted to be a cat, so I need ears!")], ['paint:cat', 'prop:ears']),
+      actor('pirate', [styled('ponytail', 'in a ponytail', 'The page says I wear my hair in a ponytail.'), bare('two good eyes', 'I have two good eyes, so I need nothing on them!', ['patch', 'glasses'])], ['style:ponytail', 'paint:pirate']),
+      actor('queen', [leaveWet("her hair hasn't dried yet", "I fell into the sea. My hair can't be dry yet!"), bare('lost her crown', 'I lost my crown in the sea. Read once more!', ['crown'])], ['wash', 'paint:queen'], { wet: true }),
+      actor('clown', [part('len', 'short', 'The page says my hair is short.', (h) => h.len === 1), hair(c, `${c} hair`, `The page says I have ${c} hair.`)], ['cut:2', ...dye(c, 'paint:clown')])],
+    play: [['queen', "There's a mouse in my castle, and I can't sleep! Who will catch it?"], ['clown', "I would, if I weren't so afraid of mice."], ['pirate', "I've caught a hundred fish, but never a mouse."], ['robot', 'Leave it to me. Beep! I mean, miaow! Oh no…']], end: 'Help! The mouse is behind me!', lures: ["I've caught it! Look at the mouse!", 'Help! The pirate is behind me!'], after: ['queen', 'What a brave mouse! It can stay.'], add: ['clown', 'hat', 'The clown is always cold in this castle, so she never takes her hat off.'], more: ['pirate', 'flower', 'The pirate has brought a rose from her island, and she wears it in her hair.'] }; } },
+];
+const NATURAL_FOR = (parts, rnd) => pickOf(NATURAL.filter((c) => !parts.some((p) => p.id === 'col' && (p.ok({ col: c }) || (c === 'black' && p.ok({ col: 'grey' }))))), rnd);
+/** One evening: { id, title, text, cast: [{ role, task }], play, end, lures, after, says (three last lines, mixed) }. */
+export function makeNight(id, rnd = Math.random) {
+  const f = NIGHTS.find((x) => x.id === id), q = f.make(chanceOf(rnd)), says = mixed([q.end, ...q.lures], rnd);
+  return { id, title: f.title, ...q, says, cast: mixed(q.cast, rnd).map((a) => ({ role: a.role, task: { id, level: 5, stage: true, role: a.role, wet: !!a.wet, text: q.text, parts: a.parts, plan: a.plan, start: { len: 3, col: NATURAL_FOR(a.parts, rnd), mess: '' } } })) };
+}
+/** Level 5, when all four are ready: the director has written one more line, and then another one (more). It gives one actor a prop; the page never says who else. h: how the actor
+ *  looked when the line came. '' when it is right, or what she says. */
+export function addedFault(night, role, h, was) {
+  const [who, prop] = night.add; if (role !== who) return "The new line isn't about me!"; if (h.prop !== prop) return h.prop && h.prop !== was.prop ? `Why have I got ${PROP[h.prop]}? Read the new line again!` : 'Read the new line again! What do I need?';
+  return ['len', 'col', 'wet', 'style', 'paint', 'mess', 'patch', 'working'].some((k) => h[k] !== was[k]) ? 'The new line says nothing about that! Leave the rest alone.' : '';
+}
+/** The way in: a page about one actor, really easy, without points. */
+export function trialNight() {
+  const text = 'The cat has a ponytail and needs ears. Paint a cat on its face!', parts = [styled('ponytail', 'a ponytail', 'The page says I have a ponytail.'), holds('ears', 'needs ears', 'A cat without ears? Miaow!'), faced('cat', 'Paint a cat on its face', 'Miaow! Look at my face.')];
+  return { id: 'try', title: 'A little page to try', text, cast: [{ role: 'cat', task: { id: 'try', level: 5, stage: true, role: 'cat', wet: false, text, parts, plan: ['style:ponytail', 'paint:cat', 'prop:ears'], start: { len: 3, col: 'chestnut', mess: '' } } }], play: [], end: '', lures: [], after: null, says: [] };
+}
+export const nightsFor = (grade) => NIGHTS.filter((f) => f.bands === (grade >= 8 ? 'B' : 'A')).map((f) => f.id);
+/** The sentence of a page that holds these words. */
+export const sentenceOf = (text, mark) => (text.match(/[^.!?]+[.!?]+/g) || [text]).map((x) => x.trim()).find((x) => x.toLowerCase().includes(String(mark).toLowerCase())) || '';
+// ---- the accident: an actor who was ready has been outside. rain: wet, the style and the face are gone; bush: leaves in the hair.
+const IT = { cat: 'it', robot: 'it' };
+export const ACCIDENTS = [
+  { id: 'rain', text: (r) => `Oh no, it's raining! The ${r} went out to buy some fish. Look at ${IT[r] || 'her'} now!` },
+  { id: 'bush', text: (r) => `Oh dear! The ${r} fell into a bush behind the theatre. Look at ${IT[r] || 'her'} now!` },
+];
+/** May this happen to her? Somebody who must stay wet or must never be washed cannot fall into every trouble. */
+export const canHappen = (kind, task) => !task.wet && (kind === 'rain' || !task.parts.some((p) => p.never));
+/** What she looks like after it, and the shortest way back. */
+export function accident(kind, task, h) {
+  const n = { ...h, log: [...h.log] }, style = h.style !== 'plain' ? ['style:' + h.style] : [];
+  if (kind === 'rain') { n.wet = true; n.limp = h.style === 'plain' ? '' : h.style; n.limpBy = 'wet'; n.style = 'plain'; n.smear = h.paint || ''; n.paint = null; return { h: n, plan: ['dry', ...style, 'paint:' + h.paint] }; }
+  n.mess = 'leaves'; return { h: n, plan: ['wash', 'dry', ...style, 'paint:' + h.paint] };
+}
+export const STAGE_SAYS = {
+  door: 'Ruby, please help us! Our play opens tomorrow, and our actors look like… people!', wear: 'Two new tools: Face and Props. Water takes a painted face off, so do the hair first!', open: 'Everybody is ready. Open the curtain!', forgot: 'Oh no, {she} has forgotten the last line! Can you whisper it?',
+  added: "Wait! I've just written a new line for the page:", added2: 'Sorry! This is really the very last one:', wrong: "That's not how the play ends. What does the last sentence of the page say?", joke: "Don't laugh! I really am the {role}!", bravo: 'Bravo! Bravo!',
+};
+export const forgotLine = (role) => STAGE_SAYS.forgot.replace('{she}', 'the ' + role);
 
 /** The four photos of level 3: one person with long hair, one with short hair, two in between; one curly, one wavy, one straight, and one of these
  *  again; four different colours. by(test): one person who fits. */
@@ -186,19 +362,21 @@ export function makeWall(rnd = Math.random) {
 /** One customer with her wish. Returns { id, text, start, parts, plan, wet }; null when the wall does not fit. */
 export function makeTask(id, wall = null, rnd = Math.random) {
   const f = frame(id), r = chanceOf(rnd), q = f.make(r, wall && { ...wall, by: (t) => { const l = wall.all.filter(t); return l.length ? pickOf(l, rnd) : undefined; } }); if (!q) return null;
-  const col = f.start ? f.start(r) : pickOf(NATURAL, rnd); return { id, level: f.level, wet: false, ...q, start: { len: 3, col, mess: f.mess || '' } };
+  const col = f.start ? f.start(r) : pickOf(NATURAL, rnd); return { id, level: f.level, wet: false, ...q, start: { len: 3, col, mess: f.mess || '', ...f.from }, scene: f.scene || '', role: f.role || '', stage: !!f.role };
 }
 /** The way in: a customer whose wish is really easy (the unscored first try). */
 export function trialTask(level, wall, rnd = Math.random) {
   const start = { len: 3, col: 'brown', mess: '' }, at = (o) => ({ id: 'try', level, start, wet: false, ...o });
   if (level === 1) return at({ text: 'Wash my hair, please. Then dry it.', parts: [washed('Wash my hair')], plan: ['wash', 'dry'], start: { ...start, mess: 'leaves' } });
   if (level === 2) return at({ text: 'Colour my hair pink, please.', parts: [tinted('pink')], plan: ['wash', ...colour('pink'), 'dry'] });
+  if (level === 4) return at({ text: "I've just washed my hair, and now I must go out. But it's snowing!", scene: 'snow', parts: [part('dry', "it's snowing", 'Brrr! My wet hair is turning into ice!', (h) => !h.wet), free('style', "it's snowing")], plan: ['dry'], start: { ...start, wet: true } });
   const p = wall.min; return at({ text: `Cut my hair as short as ${p.name}'s, please.`, parts: [sameLen(p)], plan: ['cut:2'] });
 }
 export const hairOf = (task) => ({ ...newHair(task.start), first: task.start.col });
 /** Which frames each of the five customers of a visit may use. */
 export function plan(level, grade) {
   const band = grade >= 8 ? 'B' : 'A', of = (p, easy) => FRAMES.filter((f) => f.level === level && f.part === p && (!f.bands || f.bands === band) && (easy || !f.easy)).map((f) => f.id);
+  if (level === 4) { const long = (id) => makeTask(id, null, () => 0.3).plan.length > 2, all = of('twist'); const short = all.filter((id) => !long(id)); return [of('warm'), short, short, all.filter(long), of('final'), of('actor'), of('actor'), of('actor')]; }
   return [of('warm', true), of('twist'), of('twist'), of('twist', true), of('final', true)];
 }
 
@@ -207,18 +385,22 @@ export function plan(level, grade) {
 export function check(task, h) {
   const bad = first(task, h); if (!bad) return null;
   const has = (id) => task.parts.find((p) => p.id === id), can = (id, list) => { const p = has(id); return !p || list.some((o) => p.ok({ ...h, ...o })); }, lens = [h.len, h.len - 1, 1].filter((n) => n > 0).map((len) => ({ len }));
-  const fix = can('len', lens) && (!!has('len') || h.len === task.start.len) && can('col', [{}, ...(h.working ? [{ col: h.old }] : []), ...ASKED.map((col) => ({ col }))]) && (!!has('col') || h.col === h.first || (h.working && h.old === h.first));
+  const fix = can('len', lens) && (!!has('len') || h.len === task.start.len) && can('col', [{}, ...(h.working ? [{ col: h.old }] : []), ...(task.level > 3 ? EVERY : ASKED).map((col) => ({ col }))]) && (!!has('col') || h.col === h.first || (h.working && h.old === h.first));
   // a job that had to be done before the cut: hair that is short already cannot be cut once more
   const cutAt = last(h.log, 'cut'), more = lens.some((o) => o.len < h.len && task.parts.some((p) => p.id === 'len' && p.ok({ ...h, ...o })));
   const lost = !more && cutAt >= 0 && task.parts.some((p) => { if (!p.late) return false; const i = last(h.log, p.a), own = has(p.a); return i < 0 || i > cutAt || (own && !own.ok(h)); });
-  return { ...bad, fix: fix && !lost };
+  return { ...bad, fix: fix && !lost && !task.parts.some((p) => p.never && !p.ok(h)) };
 }
 function first(task, h) {
   const say = (line, mark = '', id = 'rule') => ({ line, mark, id }), has = (id) => task.parts.some((p) => p.id === id);
   if (h.working) return say('Wait! The colour is not ready yet.', 'until the colour is ready');
   if (h.patch) return say(h.patch === 'dry' ? 'My hair has spots! It was dry when you coloured it.' : 'My hair has spots! You dried it before the colour was ready.', h.patch === 'dry' ? '' : 'until the colour is ready');
-  for (const p of task.parts) if (!p.ok(h)) { if (p.id === 'style' && h.limp && p.ok({ ...h, style: h.limp })) return say(h.limpBy === 'cut' ? `${FALL[h.limp]} fell out when you cut my hair.` : `${FALL[h.limp]} fell out: my hair was wet!`, '', 'style'); if (p.id === 'style' && h.gone && h.style === 'plain' && p.ok({ ...h, style: h.gone })) return say(`${FALL[h.gone]} came out when you washed my hair.`, (task.parts.find((x) => x.id === 'wash') || p).mark, 'style'); return say(p.line(h), p.mark, p.id); }
+  for (const p of task.parts) if (!p.ok(h)) { if (p.id === 'paint' && h.smear && !h.paint && p.ok({ ...h, paint: h.smear })) return say('The water has washed my face off!', '', 'paint'); if (p.id === 'style' && h.limp && p.ok({ ...h, style: h.limp })) return say(h.limpBy === 'cut' ? `${FALL[h.limp]} fell out when you cut my hair.` : `${FALL[h.limp]} fell out: my hair was wet!`, '', 'style'); if (p.id === 'style' && h.gone && h.style === 'plain' && p.ok({ ...h, style: h.gone })) return say(`${FALL[h.gone]} came out when you washed my hair.`, (task.parts.find((x) => x.id === 'wash') || p).mark, 'style'); return say(p.line(h), p.mark, p.id); }
   if (h.mess) return say(h.mess === 'gum' ? 'There is still gum in my hair!' : h.mess === 'leaves' ? 'There are still leaves in my hair!' : 'There are bits of gum everywhere. Wash it again!', h.mess === 'leaves' ? '' : 'gum in');
+  if (task.level > 3) {
+    if (!has('len') && h.len !== task.start.len) return say(task.level > 4 ? 'The page says nothing about a haircut!' : 'Why did you cut my hair? That was not the problem!'); if (!has('col') && h.col !== h.first) return say(task.level > 4 ? 'The page says nothing about a new colour!' : 'Why have I got a new colour? That was not the problem!');
+    if (!has('style') && h.style !== 'plain') return say(task.level > 4 ? `The page says nothing about ${HAVE[h.style]}!` : `I don't need ${HAVE[h.style]} for that.`); if (!has('prop') && h.prop) return say(task.level > 4 ? `The page says nothing about ${PROP[h.prop]}!` : `What do I need ${PROP[h.prop]} for?`); if (!has('lips') && h.lips) return say("I don't need lipstick for that."); if (!has('nails') && h.nails) return say("I don't need painted nails for that.");
+  }
   if (!has('len') && h.len !== task.start.len) return say("I didn't ask for a haircut!"); if (!has('col') && h.col !== h.first) return say("I didn't ask for a new colour!");
   if (!has('style') && h.style !== 'plain') return say(`I didn't ask for ${HAVE[h.style]}.`); if (!has('lips') && h.lips) return say("I didn't ask for lipstick."); if (!has('nails') && h.nails) return say("I didn't ask for painted nails.");
   if (!task.wet && h.wet) return say("Don't send me home with wet hair, please!", '', 'damp'); return null;
@@ -229,14 +411,22 @@ export const helpMarks = (task) => task.parts.map((p) => p.mark).filter((m) => m
 // ---------------------------------------------------------------- what customers say
 export const REACT = {
   wash: ['Mmm, the water is warm!', 'So many bubbles!', 'That smells like lemon!'], cut: ['Snip, snip!', 'Only a little, right?'], chop: ['Wow, my head feels light!', 'Goodbye, long hair!'], dry: ['What a strong wind!', 'I feel like a kite!'], col: ['It feels cold!', 'What a beautiful colour!'], ready: ['The colour is ready!'],
+  smeared: ['Oh! The water has washed my face off!'], face: ['Who is that in the mirror?', 'My own mum would not know me!'], crown: ['How heavy it is!'], patch: ['Now I can only see half of you!'], ears: ['Miaow!'], glasses: ['Now I can see every hair!'], flower: ['It smells lovely!'], hat: ['Good evening!'],
   curly: ['Hello, curls!'], wavy: ['Like the sea!'], ponytail: ['Now I can run!'], braids: ['One, two. Perfect!'], lips: ['Hold still. Done!'], nails: ['They look like sweets!'], off: ['All clean again.'], redo: ['Fresh colour! Press again to take it off.'],
   flop: ['Oh no, it falls out of wet hair!'], fell: ['Oh! Now my style is gone.'], spots: ['Help! I look like a cow!'], early: ['Too early! Look at these spots!'], gone: ['The new colour is gone again!'], mush: ['Help! Now the gum is everywhere!'],
 };
 /** Why nothing happens. */
 export const NOPE = { short: "It can't be shorter than this!", dry: "It's dry already.", tooshort: 'My hair is too short for that!', same: "It looks like that already.", working: 'Wait until the colour is ready.', nowait: 'Nothing to wait for.', what: 'Not now.' };
 export const HAPPY = ['Wow! I love it!', 'Perfect! Thank you so much!', 'It looks fantastic!', "That's exactly what I wanted!", 'My friends will love this!', "It's gorgeous, thank you!"], MENDED = ['Now it is perfect!', "That's better. Thank you!", 'Yes, now I like it!'];
-/** Record points: right at the first look, right at the second, no step too many. */
-export const PAY = { first: 60, mended: 30, neat: 20, extra: 15 };
+/** Level 4: happy, because the problem is gone. */
+export const SOLVED = { pool: 'Now I can swim and see the wall in time!', storm: 'Let the wind blow! Now I can see the road.', street: "I'm not a tree any more. Thank you!", home: 'There it was! No more gum in bed.', kitchen: 'From now on, there is only soup in my soup!',
+  road: 'My helmet fits, and I can see the road!', baby: "Now he can't find anything to pull!", paint: "Grandpa knows me again! Look at his picture.", passport: '"Have a good flight!" says the man with my passport.', match: 'Now everybody can see which team is mine!', twins: "Look! Everybody calls me by my sister's name!",
+  play: 'Everybody knew at once what I was!', night: 'I won! Nobody could find me.', sun: "That's much better! My head is cool now.", race: 'I could see the way, and I came first!', party: 'Everybody at the party loves my nails!', snow: 'Warm and dry! Now the snow can come.' }, READY = ["That's me! I'm ready for the stage.", 'Perfect! Now I feel like a real actor.', 'Yes! Just like in the play.'];
+/** Record points: right at the first look, right at the second, no step too many; level 5: an accident mended, the last line whispered. */
+export const PAY = { first: 60, mended: 30, neat: 20, extra: 15, rescue: 30, line: 40, line2: 20 };
 
 /** Tasks for a second reader (tests/deep_print.mjs). */
-export const sample = (level, grade, rnd) => plan(level, grade).map((p) => { let t = null, w = null; while (!t) { w = level === 3 ? makeWall(rnd) : null; t = makeTask(pickOf(p, rnd), w, rnd); } return { id: t.id, ask: (w ? `[Photos: ${w.all.map((x) => `${x.name} ${LEN[x.len]} ${x.style} ${x.col}`).join('; ')}] ` : '') + t.text, answer: t.plan.join(', ') }; });
+export function sample(level, grade, rnd) {
+  if (level === 5) { const n = makeNight(pickOf(nightsFor(grade), rnd), rnd); return [...n.cast.map((a) => ({ id: `${n.id} ${a.role}`, ask: `[Page: ${n.text}] Make the ${a.role} ready (hair now: long, dry, straight, ${a.task.start.col}).`, answer: a.task.plan.join(', ') })), { id: n.id + ' end', ask: `Play: ${n.play.map(([r, l]) => `${r}: ${l}`).join(' / ')} Last line? ${n.says.join(' | ')}`, answer: n.end }]; }
+  const used = []; return plan(level, grade).map((p) => { let t = null, w = null; const left = p.filter((id) => !used.includes(id)); while (!t) { w = level === 3 ? makeWall(rnd) : null; t = makeTask(pickOf(level === 4 ? left : p, rnd), w, rnd); } used.push(t.id); const s = t.start, now = level === 4 ? `[Hair now: long, ${s.wet ? 'wet' : 'dry'}, ${s.style || 'straight'}, ${s.col}${s.mess ? `, ${s.mess} in it` : ''}] ` : ''; return { id: t.id, ask: now + (w ? `[Photos: ${w.all.map((x) => `${x.name} ${LEN[x.len]} ${x.style} ${x.col}`).join('; ')}] ` : '') + t.text, answer: t.plan.join(', ') }; });
+}

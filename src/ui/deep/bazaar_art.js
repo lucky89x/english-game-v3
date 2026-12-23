@@ -12,7 +12,7 @@ export const AT = {
   undo: { x: 14, y: 494, w: 70, h: 56 }, sorry: { x: 94, y: 494, w: 176, h: 56 }, pencil: { x: 94, y: 494, w: 218, h: 56 }, go: { x: 324, y: 494, w: 222, h: 56 },
 };
 const midGood = (i) => AT.good(i).x + 45.5, round = (x, y, w, h, r) => (c) => { c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); };
-const picOf = (id) => (id === 'loaf of bread' ? 'bread' : id), nameOf = (g) => (g.en === 'loaf of bread' ? 'bread' : g.en);
+export const picOf = (id) => (id === 'loaf of bread' ? 'bread' : id), nameOf = (g) => (g.en === 'loaf of bread' ? 'bread' : g.en);
 
 // ---------------------------------------------------------------- the street and the stall
 /** A house of the desert town: flat or with a dome. */
@@ -24,7 +24,7 @@ function mudHouse(c, x, y, w, h, col, { dome = '', door = 0, seed = 0 } = {}) {
   if (door) K.shape(c, () => { const a = x + w * door; c.moveTo(a, y + 2); c.lineTo(a, y - 20); c.quadraticCurveTo(a, y - 30, a + 9, y - 33); c.quadraticCurveTo(a + 18, y - 30, a + 18, y - 20); c.lineTo(a + 18, y + 2); }, '#6e4630', e, 1.6);
 }
 /** The town and the street; foot: where the houses stand. */
-function street(c, foot = 176, deep = 60) {
+export function street(c, foot = 176, deep = 60) {
   K.sky(c, 560, foot + 20, '#79c6e8', '#cfeaf0', '#ffe9c0'); K.sun(c, 128, foot - 128, 15); K.cloud(c, 250, foot - 118, 0.7, '#ffffff', '#e4eef2', 0.95); K.cloud(c, 470, foot - 134, 0.6, '#ffffff', '#e4eef2', 0.95);
   K.hills(c, 560, foot - 34, 14, '#f2cf92', { seed: 2, deep: 60 });
   mudHouse(c, -14, foot, 62, 60, '#eec58e', { dome: '#5fb0b8', door: 0.55, seed: 3 }); mudHouse(c, 110, foot, 66, 50, '#f3d4a4', { door: 0.3, seed: 8 }); mudHouse(c, 172, foot, 76, 72, '#e8b884', { dome: '#e08a5a', seed: 12 });
@@ -33,7 +33,7 @@ function street(c, foot = 176, deep = 60) {
   K.palm(c, 16, foot + 14, 122, {}); K.palm(c, 540, foot + 14, 96, {});
 }
 /** The counter: its top for the baskets, a woven rug, the board under it. */
-function counter(c) {
+export function counter(c) {
   c.fillStyle = '#c58a4e'; c.fillRect(0, DESK, 560, 140); c.fillStyle = 'rgba(80,36,10,.28)'; c.fillRect(0, DESK, 560, 5); for (let i = 1; i < 5; i++) K.line(c, [[0, DESK + i * 22], [560, DESK + i * 22]], '#ac7440', 1.6); K.line(c, [[0, DESK], [560, DESK]], INK, 2.6);
   c.fillStyle = '#b5443a'; c.fillRect(0, 346, 560, 214); c.fillStyle = '#8f2f30'; c.fillRect(0, 346, 560, 7);
   for (const y of [548, 366]) for (let i = 0; i < 24; i++) { const x = i * 24.4; K.poly(c, [[x, y], [x + 12.2, y - 9], [x + 24.4, y], [x + 12.2, y + 9]], i % 2 ? '#f2b84a' : '#3f9a94', null); }
@@ -54,7 +54,7 @@ function basket(c, x, back) {
   K.bend(c, [x - 41, REST - 21], [x, REST - 8], [x + 41, REST - 21], INK, 7); K.bend(c, [x - 41, REST - 21], [x, REST - 8], [x + 41, REST - 21], '#eebd78', 3.4);
 }
 /** One place on the counter: the goods, the price tag with coin, name and number key. n: how many are left (null: plenty). */
-function place(c, gd, i, { n = null, on = '', best = false } = {}) {
+export function place(c, gd, i, { n = null, on = '', best = false } = {}) {
   const x = midGood(i), name = picOf(gd.en), heap = !!SHOW[gd.en]; K.shadow(c, x, REST + 1, 43, 6, 0.25);
   if (heap) { basket(c, x, true); if (n === null) for (const [dx, dy, z, r] of SHOW[gd.en]) K.item(c, name, x + dx, REST - 14 + dy - z * 0.4, z, { r }); else for (const [dx, dy] of [...(PILE[n] || PILE[6])].reverse()) K.item(c, name, x + dx, REST - 26 + dy, 34); basket(c, x, false); }
   else { const col = ['#3f9a94', '#e2873a', '#7a5ab0', '#4a86c0', '#c8506a'][(gd.price + gd.en.length) % 5]; K.box(c, x - 37, REST - 17, 74, 18, 3, '#c98f52'); K.shape(c, () => { c.moveTo(x - 41, REST - 19); c.lineTo(x + 41, REST - 19); c.lineTo(x + 38, REST - 9); for (let k = 0; k < 5; k++) c.quadraticCurveTo(x + 38 - (k + 0.5) * 15.2, REST - 1, x + 38 - (k + 1) * 15.2, REST - 9); }, col); K.line(c, [[x - 36, REST - 14.5], [x + 36, REST - 14.5]], K.lighter(col, 0.5), 1.8);
@@ -67,11 +67,12 @@ function place(c, gd, i, { n = null, on = '', best = false } = {}) {
 const METAL = { 0: ['#f0c85a', '#a87820'], 1: ['#d98c56', '#8a4a22'], 2: ['#d5dbe2', '#6f7a86'], 5: ['#f3cd5c', '#a87820'], 10: ['#8fd0c0', '#2f7f70'], 20: ['#c3a4e6', '#6a4a9a'] };
 export function money(c, v, x, y, r) { const [a, b] = METAL[v]; K.oval(c, x, y + r * 0.14, r, r, b, null); K.oval(c, x, y, r, r, a, INK, Math.max(1.6, r * 0.11)); K.oval(c, x, y, r * 0.76, r * 0.76, K.lighter(a, 0.3), b, Math.max(1, r * 0.07)); if (v) K.label(c, String(v), x, y + 0.5, r * (v > 9 ? 0.82 : 1), '#3a2010'); }
 /** The note a customer pays with. */
-function bill(c, n, x, y, r = 0, s = 1) { const col = { 5: '#e8c9a0', 10: '#9ed49a', 20: '#9cc4ea', 50: '#f0b07a' }[n], d = K.darker(col, 0.35); K.at(c, x, y, { r, s }, () => { K.box(c, -43, -23, 86, 46, 6, col); K.box(c, -38, -18, 76, 36, 4, null, d, 1.8); for (const k of [-1, 1]) K.star(c, k * 28, 0, 6, d, null); K.oval(c, 0, 0, 19, 16, '#fffdf0', d, 1.8); K.label(c, String(n), 0, 1, 23); }); }
+export function bill(c, n, x, y, r = 0, s = 1) { const col = { 5: '#e8c9a0', 10: '#9ed49a', 20: '#9cc4ea', 50: '#f0b07a' }[n], d = K.darker(col, 0.35); K.at(c, x, y, { r, s }, () => { K.box(c, -43, -23, 86, 46, 6, col); K.box(c, -38, -18, 76, 36, 4, null, d, 1.8); for (const k of [-1, 1]) K.star(c, k * 28, 0, 6, d, null); K.oval(c, 0, 0, 19, 16, '#fffdf0', d, 1.8); K.label(c, String(n), 0, 1, 23); }); }
 /** A small pencil. */
-const pencilPic = (c, x, y, s = 1) => K.at(c, x, y, { r: -0.7, s }, () => { K.box(c, -14, -4.5, 22, 9, 1.5, '#f2b434', INK, 2); K.box(c, -19, -4.5, 6, 9, 2, '#e88a9a', INK, 2); K.poly(c, [[8, -4.5], [17, 0], [8, 4.5]], '#ffe6c2', INK, 2); K.poly(c, [[14, -1.6], [17.4, 0], [14, 1.6]], INK, null); });
+export const pencilPic = (c, x, y, s = 1) => K.at(c, x, y, { r: -0.7, s }, () => { K.box(c, -14, -4.5, 22, 9, 1.5, '#f2b434', INK, 2); K.box(c, -19, -4.5, 6, 9, 2, '#e88a9a', INK, 2); K.poly(c, [[8, -4.5], [17, 0], [8, 4.5]], '#ffe6c2', INK, 2); K.poly(c, [[14, -1.6], [17.4, 0], [14, 1.6]], INK, null); });
 const boughtOf = (list) => { const m = new Map(); for (const id of list) m.set(id, (m.get(id) || 0) + 1); return [...m]; };
 
+/** The hooks of the feast (level 6, bazaar_art2.js): g.cardName over the card, g.streetArt(c, t) instead of the queue, g.paperArt(c) instead of the bill, g.paperKey. */
 export function painter(g) {
   const back = K.layer(560, 240, (c) => street(c)), desk = K.layer(560, 356, (c) => { c.translate(0, -204); counter(c); }), fx = new K.Fx(), A = { last: 0, sh: null, shT: 0, q: null, qT: 0, phase: '', phT: 0, wares: '', tray: '', paper: '', coins: '', waves: 0, over: false };
   const wares = K.layer(560, 142, (c) => { c.translate(0, -204); g.shelf.forEach((gd, i) => place(c, gd, i, { n: g.left && g.phase !== 'news' ? g.left[gd.en] : null, on: g.picks.includes(gd.en) && (g.phase === 'news' || g.phase === 'star' || g.phase === 'noon') ? 'on' : '', best: g.best === gd.en && g.phase !== 'news' && g.phase !== 'star' })); });
@@ -82,7 +83,7 @@ export function painter(g) {
     all.forEach(([id, n], k) => { const b = AT.tray(k), x = b.x + b.w / 2; K.oval(c, x, 452, 38, 8, 'rgba(120,70,10,.22)', null); things(c, id, n, x, 450); K.badge(c, n, x + 30, 380, 13, C.orange); });
   });
   /** The bill: what was bought and the note. */
-  const paper = K.layer(236, 188, (c) => { c.translate(-6, -210); const all = boughtOf(g.sold), rows = all.length, gap = rows > 3 ? 21 : 25; K.at(c, 0, 0, {}, () => { K.box(c, 13, 218, 222, 176, 4, 'rgba(60,30,10,.25)', null); K.box(c, 10, 214, 222, 176, 4, '#fffdf2', '#8a6a3a', 2); for (let i = 0; i < 12; i++) K.oval(c, 20 + i * 18.4, 214, 4, 4, '#c58a4e', null); });
+  const paper = K.layer(236, 188, (c) => { c.translate(-6, -210); if (g.paperArt) { g.paperArt(c); return; } const all = boughtOf(g.sold), rows = all.length, gap = rows > 3 ? 21 : 25; K.at(c, 0, 0, {}, () => { K.box(c, 13, 218, 222, 176, 4, 'rgba(60,30,10,.25)', null); K.box(c, 10, 214, 222, 176, 4, '#fffdf2', '#8a6a3a', 2); for (let i = 0; i < 12; i++) K.oval(c, 20 + i * 18.4, 214, 4, 4, '#c58a4e', null); });
     K.label(c, 'The bill', 121, 233, 17, '#8a5a24'); all.forEach(([id, n], i) => { const gd = S.good(id), y = 257 + i * gap; K.item(c, picOf(id), 34, y, 24); K.label(c, `${n} × ${gd.price}`, 58, y + 0.5, 19, TEXT, { align: 'left' }); K.label(c, n > 1 ? S.kind(gd) : nameOf(gd), 124, y + 0.5, 15.5, '#8a5a24', { align: 'left' }); });
     const y = 262 + rows * gap; K.line(c, [[24, y - 5], [218, y - 5]], '#8a6a3a', 2); if (g.pencil) { K.label(c, `Total: ${g.q.total}`, 121, y + 12, 21, '#2f5f9a'); } else K.label(c, 'Total: ?', 121, y + 12, 21, TEXT); K.label(c, `${g.pay.note} − ${g.pencil ? g.q.total : '?'} = ?`, 121, y + 36, 20, g.pencil ? '#2f5f9a' : TEXT); });
   const cart = K.layer(440, 104, (c) => { const n = g.phase === 'noon' ? S.KINDS : 3; for (const x of [70, 350]) { K.oval(c, x, 90, 13, 13, '#8a5426', INK, 2.6); K.oval(c, x, 90, 4, 4, '#f0bc52', INK, 1.6); } K.box(c, 4, 64, 420, 22, 5, '#b67c3c'); for (let k = 0; k < 3; k++) { if (k >= n) break; const x = AT.slot(k).x - 126; K.box(c, x, 4, 126, 74, 10, '#ffe9b8', '#8a5a2c', 2.4); const id = g.picks[k]; if (id) { K.item(c, picOf(id), x + 63, 34, 48); K.label(c, nameOf(S.good(id)), x + 63, 66, 16, '#5a3410'); } else K.label(c, '?', x + 63, 42, 34, '#c89a50'); } });
@@ -98,7 +99,7 @@ export function painter(g) {
   const front = (c, key, paint) => still(c, 'front', 560, 356, 0, 204, `${g.phase}|${A.wares}|${key}`, (d) => { desk.draw(d, 0, 204); paint(d); });
   /** Bubble with the words of a customer. */
   function order(c, t) {
-    const pay = g.phase === 'pay' || (g.shown && g.shown.phase === 'pay'), s = pay ? g.pay.text : g.q.text, sh = g.shown, name = g.step.trial ? 'Just a try, no points' : g.step.extra ? 'Once more, for extra points' : g.step.part === 'note' ? 'I wrote you a note!' : pay ? 'And here is the money' : `Customer ${g.n + 1 - (g.level === 2 ? (g.n > 4 ? 2 : 1) : 0)}`, bad = g.fault && g.fault.mark;
+    const pay = g.phase === 'pay' || (g.shown && g.shown.phase === 'pay'), s = pay ? g.pay.text : g.q.text, sh = g.shown, name = g.cardName ? g.cardName : g.step.trial ? 'Just a try, no points' : g.step.extra ? 'Once more, for extra points' : g.step.part === 'note' ? 'I wrote you a note!' : pay ? 'And here is the money' : `Customer ${g.n + 1 - (g.level === 2 ? (g.n > 4 ? 2 : 1) : 0)}`, bad = g.fault && g.fault.mark;
     const marks = bad ? [g.fault.mark] : g.helper && !(sh && sh.ok) ? (pay ? [g.pay.mark] : S.helpMarks(g.q)) : [];
     still(c, 'order', 440, 142, 120, 4, `${name}|${s}|${marks}|${bad}`, (c) => {
     K.card(c, 148, 10, 404, 132, { tone: 'paper' }); K.poly(c, [[151, 84], [122, 100], [151, 106]], '#fffbea', null); K.line(c, [[149, 84], [121, 100], [149, 107]], '#6a4420', 2.8); K.label(c, name, 164, 31, 16, '#8a5a24', { align: 'left', max: 300 }); richText(c, s, 164, 50, 376, 86, { max: 22, min: 15, marks, style: bad ? 'glow' : 'line' }); hearAt(c); });
@@ -108,7 +109,7 @@ export function painter(g) {
   function buyer(c, t) {
     const sh = g.shown, k = ease(clamp(A.qT / 0.5)), gone = sh && sh.last ? ease(clamp((A.shT - (sh.ok ? 1.15 : 3.6)) / 0.35)) : 0, over = sh && (sh.kind === 'more' || sh.kind === 'many' || sh.kind === 'extra');
     const mood = sh ? (sh.ok ? 'glad' : over ? 'oh' : 'sorry') : A.qT < 3 || (g.phase === 'pay' && A.phT < 2) ? 'talk' : 'happy', arm = sh ? (sh.ok ? 'up' : over ? 'stop' : 'think') : g.phase === 'pay' ? 'give' : A.qT < 2.2 ? 'wave' : 'down', x = BUY.x - (1 - k) * 150 - gone * 160;
-    K.person(c, g.face, x, BUY.y, BUY.h, { mood, arm, t, walk: k < 1 || gone > 0 ? 1 : 0, shade: false, hop: sh && sh.ok ? Math.abs(Math.sin(A.shT * 8)) * 0.12 : 0 });
+    K.person(c, g.face, x, BUY.y, g.level === 6 && g.face === 'chef' ? 176 : BUY.h, { mood, arm, t, walk: k < 1 || gone > 0 ? 1 : 0, shade: false, hop: sh && sh.ok ? Math.abs(Math.sin(A.shT * 8)) * 0.12 : 0 });
     // the ones fall through the hole in the pocket
     if (sh && !sh.ok && sh.kind === 'wish' && g.pay.rule && g.pay.rule.min) for (let i = 0; i < 3; i++) { const u = clamp((A.shT - 0.3 - i * 0.22) / 1.1); if (u > 0 && u < 1) money(c, 1, 88 + u * 60 + i * 6, 166 + Math.min(1, u * 2.4) * 40 - Math.abs(Math.sin(u * 9)) * 12 * (1 - u), 10); }
   }
@@ -133,7 +134,7 @@ export function painter(g) {
   const mat = (c) => { K.box(c, 244, 218, 304, 176, 14, 'rgba(60,20,20,.3)', null); K.box(c, 244, 214, 304, 176, 14, '#2f7f7a'); K.box(c, 251, 221, 290, 162, 9, null, '#f2d48a', 1.8); };
   const coinRow = (c) => S.COINS.forEach((v, i) => { const b = AT.coin(i); K.button(c, b, '', { tone: 'cream', r: 14 }); K.keycap(c, String(i + 1), b.x + 17, b.y + 16, 9.5); money(c, v, b.x + b.w / 2 + 6, b.y + 36, 14 + [6, 9, 11, 13, 15][i]); });
   function payBoard(c, t) {
-    const sh = g.shown, id = `${g.pencil}|${g.sold}|${g.pay.note}`; if (id !== A.paper) { A.paper = id; paper.redraw(); } front(c, `${id}|pay`, (d) => { paper.draw(d, 6, 210); mat(d); coinRow(d); });
+    const sh = g.shown, id = `${g.pencil}|${g.sold}|${g.pay.note}${g.paperArt ? `|${g.coins}` : ''}`; if (id !== A.paper) { A.paper = id; paper.redraw(); } front(c, `${id}|pay`, (d) => { paper.draw(d, 6, 210); mat(d); coinRow(d); });
     // the mat: the customer's note, the coins of the child
     bill(c, g.pay.note, 304, 254, -0.05 + Math.sin(t * 2) * 0.01);
     const model = sh && !sh.ok && sh.last && A.shT > 1.3 ? S.waysOf(g.pay.due, g.pay.rule).sort((a, b) => a.length - b.length)[0] || [] : null, list = model || g.coins, sum = list.reduce((a, b) => a + b, 0);
@@ -173,7 +174,7 @@ export function painter(g) {
     if (g.over) { ending(c, t); return; } if (g.phase === 'start' || !g.q) { desk.draw(c, 0, 204); return; }
     const w = `${g.shelf.map((x) => x.en)}|${g.phase}|${g.left ? Object.values(g.left) : ''}|${g.picks}|${g.best}`; if (w !== A.wares) { A.wares = w; wares.redraw(); }
     if (!buys()) { pickBoard(c, t); fx.draw(c); return; }
-    queue(c, t); buyer(c, t); if (g.phase === 'pay') payBoard(c, t); else saleBoard(c, t); if (g.phase === 'pay' && !g.shown && A.phT < 0.8) flying(c, A.phT);
+    if (g.streetArt) g.streetArt(c, t); else queue(c, t); buyer(c, t); if (g.phase === 'pay') payBoard(c, t); else saleBoard(c, t); if (g.phase === 'pay' && !g.shown && A.phT < 0.8) flying(c, A.phT);
     fx.draw(c); order(c, t); if (g.shown) line(c, g.shown.line, g.shown.ok ? 'good' : 'paper'); else if (g.tip) line(c, g.tip.line, 'sun'); K.steps(c, 14, 14, Array.from({ length: S.TASKS }, (_, i) => g.marks[i] || (i === g.n && !g.step.extra && !g.step.trial ? 'now' : '')), 16, 5); guide(c, t);
   };
   function ending(c, t) {
@@ -200,6 +201,6 @@ export function idea(level, c, t) {
 let GROUND = null;
 /** The ground of the level map: the square of the desert town. */
 export function scene(c, t = 0) {
-  if (!GROUND) GROUND = K.layer(560, 560, (d) => { street(d, 160, 400); for (const [x, y, z, id] of [[66, 318, 46, 'melon'], [34, 326, 42, 'orange'], [516, 316, 48, 'teapot'], [484, 326, 42, 'basket']]) { K.shadow(d, x, y + z * 0.42, z * 0.5, 5, 0.2); K.item(d, picOf(id), x, y, z); } });
-  GROUND.draw(c); K.stampPerson(c, 'omar', 528, 252, 62, { arm: 'wave' }); K.stampPerson(c, 'woman', 24, 262, 62, { flip: true, hop: Math.max(0, Math.sin(t * 2) - 0.9) });
+  if (!GROUND) GROUND = K.layer(560, 560, (d) => { street(d, 160, 400); for (const [x, y, z, id] of [[166, 314, 46, 'melon'], [134, 322, 42, 'orange'], [346, 318, 40, 'teapot'], [262, 320, 42, 'basket']]) { K.shadow(d, x, y + z * 0.42, z * 0.5, 5, 0.2); K.item(d, picOf(id), x, y, z); } });
+  GROUND.draw(c); K.stampPerson(c, 'omar', 304, 338, 60, { arm: 'wave' }); K.stampPerson(c, 'woman', 24, 262, 62, { flip: true, hop: Math.max(0, Math.sin(t * 2) - 0.9) });
 }
