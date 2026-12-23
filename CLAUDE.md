@@ -130,7 +130,7 @@ PY=<python có bpy 4.2> tools/chibi05/build_all.sh   # dựng lại model, ~1 ph
 ## Tiến độ (cập nhật cuối mỗi lượt làm việc, trước khi commit)
 Cập nhật mục này mỗi khi xong việc, để phiên/hội thoại mới đọc là nắm được ngay.
 
-**Lần cập nhật:** 2026-12-23 21:05 UTC (phiên đám mây, lượt 150 **hình Blender cho mini game** đủ mọi bàn; lượt 151 **trò Hội Đèn có màn** xong hai trong bốn) · unit và e2e trên bản `7952b8b`: ĐANG CHẠY (log `/workspace/eq-shotsM/unit_h1.log`, `e2e_h1.log`); lần đạt gần nhất: unit 955/955, e2e 123/123 (`47b5566`).
+**Lần cập nhật:** 2026-12-23 21:05 UTC (phiên đám mây, lượt 150 **hình Blender cho mini game** đủ mọi bàn; lượt 151 **trò Hội Đèn có màn** xong hai trong bốn) · unit 987/987, e2e 123/123 trên `7952b8b` (chưa gồm hình Dream, Fairy: `8369b30`, bài riêng 67/67); quick trên `8369b30`: `fair,three,orchard,locks` và `last,levels,eyes,arcade,harbor,forest` đang chạy (log `/workspace/eq-shotsM/quick_h2a.log`, `quick_h2b.log`).
 
 **BÀN GIAO CHO HỘI THOẠI MỚI (đọc trước; viết lại 14/12 sau khi gộp):**
 - **Hai phiên cùng làm**: Claude trên máy anh (PowerShell, `C:\Users\Admin\eq-moi`, có Blender và Tripo MCP) làm mô hình, chỗ đặt và (lượt 118) hiệu ứng chiêu, tự đẩy theo lời anh; phiên đám mây làm mã. Trước khi sửa và trước khi đẩy: `git fetch origin fable/web-rebuild` rồi gộp. **Số lượt và chữ cái luật dùng chung một dãy**: trước khi đặt số mới, đọc dòng cuối của Tiến độ và của `docs/LUAT_CHOI.md` TRÊN GitHub (14/12 hai bên cùng dùng "lượt 116" và "luật (be)": khi gộp, Gói 1 của phiên đám mây đổi thành lượt 119, luật (bf)–(bj)).
