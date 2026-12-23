@@ -92,14 +92,14 @@ export class SkillUI {
   draw() {
     const p = this.api.profile(); if (!p) return;
     const free = SK.free(p), mine = SK.elOf(p), E = SK.ELEMENTS, cost = SK.resetCost(p);
-    const TYPE = { melee: '⚔️ cận chiến', single: '🎯 đánh đơn', aoe: '💥 diện rộng' };
+    const TYPE = { melee: '⚔️ cận chiến', single: '🎯 đánh đơn', aoe: '💥 diện rộng', ultimate: '🌟 tuyệt kỹ' };
     const pick = (el, cur) => { const c = SK.changeCost(p); return `<div class="node" style="--c:${E[el].color};border-color:${E[el].color}"><b style="font-size:18px">${E[el].icon} ${E[el].en} · ${E[el].vi}</b>
       <div class="vi">Khắc ${E[SK.BEATS[el]].icon} ${E[SK.BEATS[el]].vi} · ${SK.BEAT_WHY[el]}</div>
       <div class="vi">${SK.spellsOf(el).map((n) => `${TYPE[n.type]}: <b>${n.en}</b>`).join(' · ')}</div>
       <div class="vi">Nội tại: ${SK.TREE[el].filter((n) => n.kind === 'inner').map((n) => n.en).join(', ')}</div>
       <div class="row">${cur ? '<b>✔ Hệ của con</b>' : `<button data-a="el" data-v="${el}">${mine ? `Đổi sang hệ này (${c ? c + ' vàng' : 'miễn phí'})` : 'Chọn hệ này'}</button>`}</div></div>`; };
     let body = '', tabs = '';
-    if (!mine) body = `<h3>Chọn hệ phép của con</h3><div class="note">Mỗi nhân vật học <b>một hệ</b>. Hệ nào cũng có nội tại (mạnh lên bản thân), một chiêu cận chiến, một chiêu đánh đơn bay theo mục tiêu và một chiêu diện rộng. Sau này đổi hệ được nhưng tốn vàng, điểm được trả lại hết.</div><div class="cols">${SK.EL_IDS.map((el) => pick(el, false)).join('')}</div>`;
+    if (!mine) body = `<h3>Chọn hệ phép của con</h3><div class="note">Mỗi nhân vật học <b>một hệ</b>. Hệ nào cũng có nội tại (mạnh lên bản thân), một chiêu cận chiến, một chiêu đánh đơn bay theo mục tiêu, một chiêu diện rộng và một tuyệt kỹ mạnh nhất. Sau này đổi hệ được nhưng tốn vàng, điểm được trả lại hết.</div><div class="cols">${SK.EL_IDS.map((el) => pick(el, false)).join('')}</div>`;
     else {
       tabs = [{ id: 'mine', t: `${E[mine].icon} Hệ ${E[mine].vi}` }, { id: 'change', t: '🔄 Đổi hệ' }, { id: 'ring', t: '☯ Tương sinh – tương khắc' }].map((t) => `<button class="${t.id === this.tab ? 'on' : ''}" data-a="tab" data-v="${t.id}">${t.t}</button>`).join('');
       if (!['mine', 'change', 'ring'].includes(this.tab)) this.tab = 'mine';
