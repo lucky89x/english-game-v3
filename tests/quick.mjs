@@ -244,6 +244,26 @@ await run('guest', async () => {        // (22/12, turn 138) the guest game of t
   check(seen.size === 4, 'Four weeks, four hosts: ' + [...seen].join(', ')); await ev(async (w) => { delete __eq.guestWeek; await __eq.mini.newGuest(w); }, week);
 });
 
+await run('last', async () => {        // (23/12, turn 144) the LAST levels in the real village: the map with all its stones, the highest level by the digit key, the card, the board, the stars; SHOTS=<dir> takes pictures
+  await closeDialogs(); await ev(() => { const p = __eq.profile; p.god = true; p.stats.level = Math.max(5, p.stats.level); p.stats.hp = 99999; p.stats.gold = 90000; p.mini = { ...(p.mini || {}), best: {}, lv: {} }; __eq.friendsStay = true; __eq.dayNight.force = 13; if (__eq.region !== 'village') return __eq.enterRegion('village'); });
+  await page.waitForFunction(() => __eq.region === 'village' && __eq.started, null, { timeout: 480000 }); await wait(800); await closeDialogs();
+  const shot = async (n) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/last_${n}.png` }); };
+  const rows = await ev(async () => { const D = (await import('./src/core/deep/index.js')).DEEP, S = (await import('./src/game/minigames.js')).STARTS; const id = (x) => (x.id.startsWith('race') ? 'race' : x.game || x.id); return S.filter((x) => (!x.region || x.region === 'village') && x.id !== 'guest' && x.id !== 'apple' && D[id(x)] && D[id(x)].LEVELS.length > 3).map((x) => ({ id: x.id, game: id(x), x: x.x, z: x.z, text: x.text, n: D[id(x)].LEVELS.length })); });
+  check(rows.length >= 4, 'Games of the village with more than three levels: ' + rows.map((r) => `${r.game} ${r.n}`).join(', '));
+  for (const s of rows) {
+    await ev(([id, n]) => { const z = () => Array(n - 1).fill(1); __eq.profile.mini.lv[id] = { top: n, stars: z(), got: z(), pts: z(), seen: [], miss: [] }; }, [s.game, s.n]);
+    await ev(([x, z]) => __eq.teleport(x + 0.9, z + 1.1), [s.x, s.z]); await page.waitForFunction((t) => { const e = document.getElementById('prompt'); return !e.classList.contains('hidden') && e.textContent === t; }, s.text, { timeout: 120000 }).catch(() => {}); await wait(500); await page.keyboard.press('KeyE'); await wait(600);
+    await page.waitForFunction(() => __eq.arcade.open && __eq.arcade.game.isMap, null, { timeout: 120000 }).catch(() => {}); await wait(500); await shot(s.game + '_map'); check(await ev(() => __eq.arcade.open && !!__eq.arcade.game.isMap), `${s.game}: the map with ${s.n} stones comes first`);
+    await page.keyboard.press('Digit' + s.n); await wait(400); await page.keyboard.press('Enter'); await wait(800); await answerGate(); await page.waitForFunction(() => __eq.arcade.open && !__eq.arcade.game.isMap, null, { timeout: 240000 }).catch(() => {}); await wait(900); await shot(s.game + '_card');
+    check(await ev((n) => __eq.arcade.open && __eq.arcade.game.title.includes('Màn ' + n), s.n), `${s.game}: level ${s.n} opens after the gate`);
+    for (let k = 0; k < 20 && await ev(() => __eq.arcade.open && __eq.arcade.game.card && __eq.arcade.game.card.open); k++) { await page.keyboard.press('Enter'); await wait(500); } await wait(1500); await shot(s.game + '_board');
+    for (const k of ['Digit1', 'Enter', 'ArrowRight', 'Space', 'KeyR']) { await page.keyboard.press(k); await wait(300); } await wait(900); await shot(s.game + '_keys'); check(await ev(() => __eq.arcade.open && __eq.errors.length === 0), `${s.game}: takes real keys without errors ` + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
+    await ev(([id, n]) => { const g = __eq.arcade.game; __eq.arcade.close({ id, level: n, score: 9, right: 9, asked: 9, goal: true, clean: true, skill: true, pts: 900, text: `${g.title}: 9 / 9` }); }, [s.game, s.n]); await wait(700); const said = await page.textContent('#dialog'); await shot(s.game + '_end');
+    check(await ev(([id, n]) => { const l = __eq.profile.mini.lv[id]; return l.stars.length === n && l.stars[n - 1] === 3 && l.top === n; }, [s.game, s.n]) && /[Mm]àn/.test(said), `${s.game}: three stars on the last level are saved and no level ${s.n + 1} is promised [${said.slice(0, 160)}]`); await closeDialogs();
+  }
+  await ev(() => { __eq.profile.mini.lv = {}; __eq.profile.mini.best = {}; }); check(await ev(() => __eq.errors.length === 0), 'Last levels: no script errors ' + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
+});
+
 await run('levels', async () => {        // (22/12, turn 142) the levels of a mini game in the real game: the card of the idea, the stars, the map before the gate; SHOTS=<dir> takes pictures
   await closeDialogs(); await ev(() => { const p = __eq.profile; p.god = true; p.flags.map2 = p.flags.forest_open = true; p.stats.level = 12; p.stats.hp = 99999; p.stats.gold = 9000; p.gates = { 5: true, 10: true }; p.mini = { ...(p.mini || {}), best: {}, lv: {} }; __eq.friendsStay = true; __eq.dayNight.force = 13; if (__eq.region !== 'forest') return __eq.enterRegion('forest'); });
   await page.waitForFunction(() => __eq.region === 'forest' && __eq.started, null, { timeout: 480000 }); await wait(800); await closeDialogs();
