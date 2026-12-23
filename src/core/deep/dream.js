@@ -271,7 +271,7 @@ export function makeMini(kind, rnd, not = [], band = 'A') {
   if (kind === 'next') { const options = mixed([{ t: m.r, ok: true }, ...m.w.map(wrong)], rnd); return { kind, idea: kind, id: m.id, page: [m.s], options, a: options.findIndex((o) => o.ok), right: m.r }; }
   if (kind === 'order') { let scraps; do scraps = mixed(m.l.map((t, i) => ({ t, i, need: i ? m.need[i - 1] : '' })), rnd); while (scraps.every((x, k) => x.i === k)); return { kind, idea: kind, id: m.id, page: [], scraps, n: 3, right: m.l }; }
   if (kind === 'who') return { ...makeWho({ who: m.w, odd: '' }, false, rnd), id: m.id, page: [m.s] };
-  if (kind === 'tell') return { ...makeTell({ ...T('', band === 'B' ? 'It said that' : 'It says that', ...m[band]), quote: between(m.s), by: m.by, via: '', to: 'Nell' }, rnd), id: m.id, page: [m.s] };
+  if (kind === 'tell') return { ...makeTell({ ...T('', band === 'B' ? 'It said that' : 'It says that', ...m[band]), quote: between(m.s), by: m.by, via: '', to: 'Nell' }, rnd), id: m.id, page: [band === 'B' ? m.s.replace('" says ', '" said ') : m.s] };
   if (kind === 'loose') return { kind, idea: kind, id: m.id, page: [], lines: [...m.l], a: m.a, mark: m.m, at: m.at, right: m.l[m.a] };
   return { ...makeLink(m, rnd), id: m.id, page: [] };
 }
@@ -352,7 +352,7 @@ export const DREAM = {
   A: {
     place: [
       { go: 'a town under the sea', l: 'That night, {N} dreamed of a town under the sea.', next: 'The buses were big green turtles, and they sang all day.', w: [['There was no water in the town, only sand.', 'under the sea'], ["{N} couldn't sleep, so {he} read a book.", 'dreamed'], ['The turtle was tired, so it stopped singing.', '?Which turtle?']],
-        lo: [['The town stood on top of a mountain.', 'under the sea'], ['The town was in the middle of a dry desert.', 'under the sea']], end: 'In the morning, {N} found a wet shell in {his} bed.' },
+        lo: [['The town stood high up in the mountains.', 'under the sea'], ['The town was in the middle of a dry desert.', 'under the sea']], end: 'In the morning, {N} found a wet shell in {his} bed.' },
       { go: 'a village on a cloud', l: 'That night, {N} dreamed of a village on a cloud.', next: 'The ground was very soft, so everybody jumped to work.', w: [['The village was deep under the ground.', 'on a cloud'], ['{N} was awake all night and had no dreams.', 'dreamed'], ['The driver gave the ticket back to {him}.', '?Which ticket?']],
         lo: [['The village was at the bottom of the sea.', 'on a cloud'], ['The village was in a deep, dark cave.', 'on a cloud']], end: 'In the morning, {N} found a little cloud in {his} bed.' },
       { go: 'a town made of cake', l: 'That night, {N} dreamed of a town made of cake.', next: 'The doors were biscuits, so {N} ate one.', w: [['All the houses there were made of stone.', 'made of cake'], ["{N} didn't sleep at all that night.", 'dreamed'], ['{N} gave the spoon back to the baker.', '?Which spoon?']],
@@ -373,7 +373,7 @@ export const DREAM = {
   B: {
     place: [
       { go: 'a town under the sea', l: 'That night, {N} dreamed of a town which lay deep under the sea.', next: 'Its buses were giant turtles that sang while they were swimming.', w: [['{N} noticed that there was no water anywhere.', 'deep under the sea'], ["{N} complained that {he} had not slept at all.", 'dreamed'], ['The turtle explained why it had stopped singing.', '?Which turtle?']],
-        lo: [['The town had been built on top of a mountain.', 'deep under the sea'], ['The town was hidden in the middle of a dry desert.', 'deep under the sea']], end: 'The next morning, {N} found a shell in {his} bed, and it was still wet.' },
+        lo: [['The town had been built high up in the mountains.', 'deep under the sea'], ['The town was hidden in the middle of a dry desert.', 'deep under the sea']], end: 'The next morning, {N} found a shell in {his} bed, and it was still wet.' },
       { go: 'a village on a cloud', l: 'That night, {N} dreamed of a village which had been built on a cloud.', next: 'The ground was so soft that people jumped to work instead of walking.', w: [['The village lay deep under the ground.', 'built on a cloud'], ['{N} was still awake when the sun came up.', 'dreamed'], ['The driver asked {him} where {he} had bought the ticket.', '?Which ticket?']],
         lo: [['The village lay at the bottom of the sea.', 'built on a cloud'], ['The village was hidden in a deep, dark cave.', 'built on a cloud']], end: 'The next morning, {N} found a little cloud in {his} bed, and it was snoring.' },
       { go: 'a town made of cake', l: 'That night, {N} dreamed of a town where every house was made of cake.', next: 'The doors were biscuits, and {he} had eaten three before anybody noticed.', w: [['The walls were built of stone, so they were very strong.', 'every house was made of cake'], ["{N} said that {he} had not closed {his} eyes all night.", 'dreamed'], ['The baker asked {him} to give the spoon back.', '?Which spoon?']],

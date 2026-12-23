@@ -237,3 +237,12 @@ test('dream levels 4 and 5: nothing is lost by thinking; a double press; leaving
 test('dream level 3: hearing again reads the page and the line with its gaps, not only the first line', () => {
   for (const grade of [6, 8]) for (let s = 0; s < 6; s++) { const g = deepGame(prng(s), { level: 3, grade }); while (g.phase === 'start') g.update(0.5); assert.equal(g.phase, 'link'); assert.equal(g.line, [...g.page, g.q.s.replace(/___/g, '…')].join(' ')); }
 });
+test('dream levels 4 and 5: small things a second tester found', () => {
+  for (const band of ['A', 'B']) { const used = []; for (let i = 0; i < 3; i++) { const q = D.makeMini('tell', prng(i), used, band); used.push(q.id); assert.ok(q.page[0].includes(band === 'B' ? '" said the ' : '" says the '), 'the page and the message are in the same time: ' + q.page[0]); assert.ok(q.s.includes(band === 'B' ? ' said ' : ' says ')); } }
+  for (const level of [4, 5]) { const g = deepGame(prng(1), { level, grade: 6 }); g.right = 8; g.pts = 115; assert.ok(g.info().length <= 28, 'the header has room for the record on a small screen: ' + g.info()); }
+  const g = deepGame(prng(5), { level: 4, grade: 8, st: { seen: ['ship.B', 'snow.B'], miss: [] } }); run(g, 1); assert.equal(g.s.plot, 'dino'); g.key('ArrowLeft'); assert.equal(g.cur, 2); assert.ok(SPOTS.dino[2].to, 'the mouse sits at the upper edge: a thread and an arrow from the side show her'); assert.ok(frame(g, 1).includes('the mouse'));
+});
+test('dream level 4: the first visit has a small try for each of the two new things, both without points', () => {
+  const kinds = []; const r = late({ ...NEW.reader, match: (g) => (g.step.trial ? rotate(goodWho(g)) : goodWho(g)), tell: (g) => (g.step.trial ? lureTell(g) : goodTell(g)) }, prng(4), { level: 4, grade: 6, first: true }, (g) => { if (g.step.trial && !g.tries) kinds.push(g.phase); }); assert.deepEqual(kinds, ['who', 'tell']); assert.equal(r.score, 8); assert.ok(r.clean && r.skill); assert.deepEqual(r.miss, []);
+  assert.ok(!late(NEW.reader, prng(4), { level: 4, grade: 6 }, (g) => assert.ok(!g.step.trial)).g.step?.trial);
+});

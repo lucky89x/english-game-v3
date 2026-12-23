@@ -1,7 +1,7 @@
 // (23/12, turn 148) The pictures of the last two levels of Dream Weaver (core/deep/dream.js): the three stories of "Who said that?" and the child's
 // own dream, which is a picture beside the page (230 x 270) while she weaves it and a film (any size) at the end.
 //   SCENES2[plot] = { back(c, n, b), live(c, n, b, t, k) } as in dream_art.js; k: seconds since this picture began
-//   SPOTS[plot]: where the three people of a story stand: { x, y } the mouth, { tx, ty } the name, in the order of `who`
+//   SPOTS[plot]: where the three people of a story stand: { x, y } the mouth, { tx, ty } the name (to: a thread runs from the name to here), in the order of `who`
 import * as K from '../art/kit.js';
 import { ELLA, NICO, MIA, fill, night, floor, eyes, tears, think, rays, glass, biscuit, football, photo, dino, robot, waving, mouse } from './dream_art.js';
 
@@ -90,8 +90,8 @@ const icecafe = {
   },
 };
 export const SPOTS = {
-  dino: [{ x: 38, y: 196, tx: 40, ty: 258 }, { x: 157, y: 72, tx: 108, ty: 178 }, { x: 186, y: 26, tx: 62, ty: 18 }],
-  ship: [{ x: 49, y: 146, tx: 40, ty: 240 }, { x: 180, y: 146, tx: 164, ty: 240 }, { x: 92, y: 122, tx: 66, ty: 44 }],
+  dino: [{ x: 38, y: 196, tx: 40, ty: 258 }, { x: 157, y: 72, tx: 108, ty: 178 }, { x: 186, y: 26, tx: 62, ty: 18, to: [168, 20] }],
+  ship: [{ x: 49, y: 146, tx: 40, ty: 240 }, { x: 180, y: 146, tx: 164, ty: 240 }, { x: 92, y: 122, tx: 158, ty: 78 }],
   snow: [{ x: 32, y: 196, tx: 26, ty: 256 }, { x: 172, y: 152, tx: 172, ty: 34 }, { x: 90, y: 224, tx: 118, ty: 256 }],
 };
 /** A single WHO: two animals side by side. */

@@ -27,7 +27,7 @@ export function puppy(c, x, y, size, t, { flip = false, happy = false } = {}) { 
 
 // ---------------------------------------------------------------- the helpers of level 5
 export const CREW = {
-  guard: { ...K.LOOKS.man, top: '#34507e', kind: 'coat', legs: '#28324a', hat: 'cap', hatCol: '#28426e', tash: true, hair: '#2c2220' }, firefighter: { ...K.LOOKS.builder, top: '#d8432c', kind: 'coat', legs: '#3a3440', hat: 'hard' },
+  guard: { ...K.LOOKS.man, top: '#34507e', kind: 'coat', legs: '#28324a', hat: 'cap', hatCol: '#28426e', tash: true, hair: '#2c2220' }, firefighter: { ...K.LOOKS.builder, top: '#d8432c', kind: 'coat', legs: '#3a3440', hat: 'racer', hatCol: '#d8301f' },
   mechanic: { ...K.LOOKS.miner, top: '#3f7fc0', kind: 'overall', legs: '#2f5f98', hat: 'cap', hatCol: '#e8742a' }, nurse: { ...K.LOOKS.woman, top: '#ffffff', kind: 'dress', legs: '#cfe2ea', hat: 'cap', hatCol: '#ffffff', gold: false },
 };
 const THING = {

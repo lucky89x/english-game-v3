@@ -410,6 +410,8 @@ export function makeSheet(ids, { by = 'Bluebell', broken = [true, false], who = 
 /** The sheets of a visit: two of Bluebell, then the one of Flora with the child as the second runner. */
 export function makeSheets(grade, rnd = Math.random, prefer = (ids) => ids) {
   const ids = prefer(mixed(ruleIds(grade), rnd)), used = [], who = mixed(RUNNERS, rnd), luck = mixed([true, true, true, false, false, rnd() < 0.5], rnd), out = [];
+  // in the sheet of Flora at least one run breaks a rule: else both her questions are the same kind
+  if (!luck[4] && !luck[5]) { const i = luck.lastIndexOf(true), j = 4 + Math.floor(rnd() * 2) % 2; [luck[i], luck[j]] = [luck[j], luck[i]]; }
   for (let i = 0; i < 3; i++) { const fresh = ids.filter((x) => !used.includes(x)), s = makeSheet([...fresh, ...ids.filter((x) => used.includes(x))], { by: i < 2 ? 'Bluebell' : 'Flora', broken: luck.slice(i * 2, i * 2 + 2), who: i < 2 ? who.slice(i * 2, i * 2 + 2) : [who[4], 'you'], rnd }); used.push(...s.rules.map((r) => r.id)); out.push(s); }
   return out;
 }
@@ -429,15 +431,16 @@ export function callReason(sheet, run, call) {
   return { k, at: r.at, line: run.broken < 0 ? (call < 0 ? 'Time is up! This run was fair.' : `Rule ${k + 1} was not broken. Watch ${place} again!`) : `Rule ${k + 1} was broken. Watch ${place} again!` };
 }
 /** What Flora asks after a call in her sheet, and the three answers: { text, options, a, why: a line, half }. After a run with a mistake: the one thing that
- *  was against the rules (a lie about the same place, and a true thing that is allowed). After a fair run: the only true sentence. */
-export function makeWhy(sheet, run, grade, rnd = Math.random) {
+ *  was against the rules (a lie about the same place, and a true thing that is allowed). After a fair run: the only true sentence.
+ *  before: the place of her last question, so that she does not ask the same thing twice. */
+export function makeWhy(sheet, run, grade, rnd = Math.random, before = '') {
   const who = run.who === 'you' ? 'I' : run.who, name = run.who === 'you' ? 'you' : run.who, of = (at) => claims(at, thingAt(sheet, at), who, grade), tru = (at) => of(at).filter((x) => x.vals.includes(run.v[at])), lies = (at) => of(at).filter((x) => !x.vals.includes(run.v[at]));
   if (run.broken >= 0) {
     const at = sheet.rules[run.broken].at, r = sheet.rules[run.broken], right = tru(at).filter((x) => !x.vals.some((v) => r.good.includes(v))), others = sheet.rules.filter((x) => x.at !== at).flatMap((x) => tru(x.at)), a = pick(right, rnd).s, list = [a, pick(lies(at), rnd).s, pick(others, rnd).s];
-    const options = mixed(list, rnd); return { kind: 'broken', text: run.who === 'you' ? 'Be honest! What did you do wrong in this run?' : `Why isn't it fair? What did ${name} do wrong?`, options, a: options.indexOf(a), lie: options.indexOf(list[1]), why: (i) => (i === options.indexOf(list[2]) ? 'That is true, but it didn\'t break a rule!' : `That isn't true! The answer: "${a}"`) };
+    const options = mixed(list, rnd); return { kind: 'broken', text: run.who === 'you' ? 'Be honest! What did you do wrong in this run?' : `Why isn't it fair? What did ${name} do wrong?`, options, at, a: options.indexOf(a), lie: options.indexOf(list[1]), why: (i) => (i === options.indexOf(list[2]) ? 'That is true, but it didn\'t break a rule!' : `That isn't true! The answer: "${a}"`) };
   }
-  const ruleAt = (p) => sheet.rules.find((r) => r.at === p), ats = mixed(sheet.rules.map((r) => r.at), rnd).filter((p) => ruleAt(p).bad.length).sort((p, q) => Number(ruleAt(q).bait.includes(run.v[q])) - Number(ruleAt(p).bait.includes(run.v[p]))), at = ats[0], claim = pick(lies(at).filter((x) => !x.vals.some((v) => ruleAt(at).good.includes(v))), rnd).s, about = (x) => (/touch/.test(x) ? 1 : /clap/.test(x) ? 2 : /stop/.test(x) ? 3 : 0), near = tru(at).filter((x) => about(x.s) === about(claim)), a = pick(near.length ? near : tru(at), rnd).s, other = pick(lies(pick(sheet.rules.map((r) => r.at).filter((p) => p !== at), rnd)), rnd).s, options = mixed([a, claim, other], rnd), her = run.who === 'you' ? claim.replace(/^I /, 'You ') : claim;
-  return { kind: 'fair', text: `Stop! It wasn't fair! ${her.replace(/\.$/, '!')}`, options, a: options.indexOf(a), lie: options.indexOf(claim), why: () => `That didn't happen! The truth: "${a}"` };
+  const ruleAt = (p) => sheet.rules.find((r) => r.at === p), ats = mixed(sheet.rules.map((r) => r.at), rnd).filter((p) => ruleAt(p).bad.length).sort((p, q) => Number(ruleAt(q).bait.includes(run.v[q])) - Number(ruleAt(p).bait.includes(run.v[p]))), at = ats.find((p) => p !== before) || ats[0], claim = pick(lies(at).filter((x) => !x.vals.some((v) => ruleAt(at).good.includes(v))), rnd).s, about = (x) => (/touch/.test(x) ? 1 : /clap/.test(x) ? 2 : /stop/.test(x) ? 3 : 0), near = tru(at).filter((x) => about(x.s) === about(claim)), a = pick(near.length ? near : tru(at), rnd).s, other = pick(lies(pick(sheet.rules.map((r) => r.at).filter((p) => p !== at), rnd)), rnd).s, options = mixed([a, claim, other], rnd), her = run.who === 'you' ? claim.replace(/^I /, 'You ') : claim;
+  return { kind: 'fair', text: `Stop! It wasn't fair! ${her.replace(/\.$/, '!')}`, options, at, a: options.indexOf(a), lie: options.indexOf(claim), why: () => `That didn't happen! The truth: "${a}"` };
 }
 
 // ---------------------------------------------------------------- level 5: the captain's list
@@ -483,25 +486,35 @@ export const ILL = [
   { id: 'ia1', bands: 'A', make: (a, b) => said(`I have eaten too much cake. I can't ${VERB[a]} now, but I can ${VERB[b]}.`, [b], `I can't ${VERB[a]} now`, [a]) },
   { id: 'ia2', bands: 'A', make: (a, b) => said(`Oh no, my foot hurts! Now I can only ${VERB[b]}.`, [b], `I can only ${VERB[b]}`, [a]) },
   { id: 'ia3', bands: 'A', still: true, make: (a) => said(`I have eaten four cakes, but I can still ${VERB[a]}!`, [a], `I can still ${VERB[a]}`, []) },
-  { id: 'ia4', bands: 'A', make: () => said('I feel terrible. I have to stay in bed today.', [], 'I have to stay in bed', []) },
-  { id: 'ib1', bands: 'B', make: () => said('I have eaten so much cake that I can\'t move at all!', [], 'I can\'t move at all', []) },
+  { id: 'ia4', bands: 'A', bed: true, make: () => said('I feel terrible. I have to stay in bed today.', [], 'I have to stay in bed', []) },
+  { id: 'ia5', bands: 'A', bed: true, make: () => said('I\'m so sorry! I have to go home now.', [], 'I have to go home', []) },
+  { id: 'ib1', bands: 'B', bed: true, make: () => said('I have eaten so much cake that I can\'t move at all!', [], 'I can\'t move at all', []) },
   { id: 'ib2', bands: 'B', make: (a, b) => said(`I can't ${VERB[a]} any more, but I don't mind ${GERUND[b]} instead.`, [b], `I can't ${VERB[a]} any more`, [a]) },
   { id: 'ib3', bands: 'B', still: true, make: (a) => said(`I'm a little tired, but I will ${VERB[a]}, as I promised.`, [a], `I will ${VERB[a]}`, []) },
   { id: 'ib4', bands: 'B', make: (a, b) => said(`My foot hurts, so somebody else must ${VERB[a]}. I'll ${VERB[b]}.`, [b], `somebody else must ${VERB[a]}`, [a]) },
+  { id: 'ib5', bands: 'B', bed: true, make: () => said('I\'d love to help, but I\'ve got a headache and must go home.', [], 'must go home', []) },
 ];
+/** Good news: only when her own list was so wrong that the two events could not be done at all. */
+export const LATE = { A: (a) => said(`I have practised hard. Now I can ${VERB[a]}, too!`, [a], `Now I can ${VERB[a]}`, []), B: (a) => said(`I've been practising all day, so now I can even ${VERB[a]}!`, [a], `now I can even ${VERB[a]}`, []) };
+/** Has this friend said that she cannot do it? ("I only want the Hat Game" is a wish: she may still help.) */
+const denies = (q, e) => !q.can.includes(e) && !['fa3', 'fa4', 'fb5'].includes(q.id);
 export const PIPS = [
   { id: 'pa1', bands: 'A', make: (a) => said(`I can ${VERB[a]}, but I can't do anything else.`, [a], `I can't do anything else`, [a]) }, { id: 'pa2', make: (a, b) => said(`I can ${VERB[a]} or ${VERB[b]}. You choose!`, [a, b], `${VERB[a]} or ${VERB[b]}`, [a, b]) }, { id: 'pb1', bands: 'B', make: (a, b) => said(`I'd be glad to ${VERB[a]}, but please don't ask me to ${VERB[b]}!`, [a], `don't ask me to ${VERB[b]}`, [a, b]) },
 ];
 /** rest: the two friends who are left [the one of evs[0], the one of evs[1]], evs: the two events. Gives { evs, friends: the two and Pip, ill: who has news, list: [0, 1] as it was planned, ways: every list that works (one, when it can be done), still }. */
 export function makeSwap(rest, evs, grade, rnd = Math.random) {
-  const calm = rnd() < 0.3, ills = mine(ILL, grade).filter((f) => !!f.still === calm);
+  const fits = (i) => rest[i].can.includes(evs[i]), calm = rnd() < 0.3 && (fits(0) || fits(1)), beds = rnd() < 0.25, ills = mine(ILL, grade).filter((f) => !!f.still === calm);
   for (let k = 0; k < 400; k++) {
     const x = Math.floor(rnd() * 2), f = pick(ills, rnd), p = pick(mine(PIPS, grade), rnd), pe = mixed(evs, rnd); if (/foot/.test(f.make(evs[x], evs[1 - x]).text) && (!LEGS.includes(evs[x]) || LEGS.includes(evs[1 - x]))) continue;
+    // somebody in bed is the easiest news: it only comes when the two others do not fit, and now and then by itself
+    if (f.bed && k < 120 && !beds) continue;
+    // the news never says the opposite of what this friend has said before
+    if (!f.bed && (!fits(x) || (!f.still && denies(rest[x], evs[1 - x])))) continue;
     const friends = [...rest.map((q, i) => (i === x ? { animal: q.animal, id: f.id, ...f.make(evs[x], evs[1 - x]), news: true } : q)), { animal: 'pip', id: p.id, ...p.make(pe[0], pe[1]) }], ways = lineups(friends, evs), q = { evs, friends, ill: x, list: [0, 1], ways, still: ways.some((w) => w[0] === 0 && w[1] === 1) };
     if (ways.length && ways.length <= (k < 200 ? 2 : 4) && q.still === calm) return q;
   }
-  const f = mine(ILL, grade).find((x) => x.still), friends = [{ animal: rest[0].animal, id: f.id, ...f.make(evs[0], evs[1]), news: true }, rest[1], { animal: 'pip', id: 'pa2', ...PIPS[1].make(evs[0], evs[1]) }], ways = lineups(friends, evs);
-  return { evs, friends, ill: 0, list: [0, 1], ways, still: ways.some((w) => w[1] === 1) };
+  const x = fits(0) && !fits(1) ? 1 : 0, friends = [...rest.map((q, i) => (i === x ? { animal: q.animal, id: 'late', ...LATE[bandOf(grade)](evs[x]), news: true } : q)), { animal: 'pip', id: 'pa2', ...PIPS[1].make(evs[0], evs[1]) }], ways = lineups(friends, evs);
+  return { evs, friends, ill: x, list: [0, 1], ways, still: ways.some((w) => w[0] === 0 && w[1] === 1) };
 }
 /** How a friend's event went: one line. */
 const CHEER = { toss: (n) => `${n}'s ring landed on the peg!`, hop: (n) => `${n} hopped over the pond!`, dance: (n) => `Everybody loved ${n.replace('The', 'the')}'s dance!`, hats: (n) => `${n} found the ring!` };
