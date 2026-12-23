@@ -171,6 +171,38 @@ await run('exam', async () => {        // map exam at level 10 (the sea, Unit 2)
   await closeDialogs();
 });
 
+await run('locks', async () => {        // (23/12, turn 143) in the real game: Barney's fishing orders, two word chests with their new locks, the kart race with its level map; SHOTS=<dir> takes pictures
+  await closeDialogs(); await ev(() => { const p = __eq.profile; p.god = true; p.flags.map2 = true; p.stats.level = 9; p.stats.hp = 99999; p.stats.gold = 9000; p.gates = { 5: true, 10: true }; p.mini = { ...(p.mini || {}), best: {}, lv: {} }; __eq.friendsStay = true; __eq.dayNight.force = 13; if (__eq.region !== 'harbor') return __eq.enterRegion('harbor'); });
+  await page.waitForFunction(() => __eq.region === 'harbor' && __eq.started, null, { timeout: 480000 }); await wait(800); await closeDialogs(); await ev(() => { __eq.wild.mobs.forEach((m) => { m.dead = 6000; m.g.visible = false; }); });
+  const shot = async (n) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/locks_${n}.png` }); };
+  const host = async (find, view) => { const s = await ev(async (k) => { const x = (await import('./src/game/minigames.js')).STARTS.find((y) => y.id === k); return { x: x.x, z: x.z, text: x.text }; }, find); await ev(([x, z, v]) => { __eq.teleport(x + 0.9, z + 1.1); if (v) { const c = __eq.cam; c.yaw = c.tYaw = v; c.pitch = c.tPitch = 0.3; c.dist = c.tDist = 7; } }, [s.x, s.z, view || 0]);
+    await page.waitForFunction((t) => { const e = document.getElementById('prompt'); return !e.classList.contains('hidden') && e.textContent === t; }, s.text, { timeout: 120000 }).catch(() => {}); await wait(900); if (view) await shot(find); const said = await page.textContent('#prompt'); await page.keyboard.press('KeyE'); await wait(600); return said === s.text; };
+  // the fishing orders
+  check(await host('g_fishing', 0.7), 'Barney stands by the small pier and E is offered'); await answerGate(); await page.waitForFunction(() => __eq.arcade.open, null, { timeout: 120000 }); await wait(600); await shot('fish_card');
+  check(await ev(() => __eq.arcade.game.title.includes('Catch of the Day') && __eq.arcade.game.title.includes('Màn 1')), 'Catch of the Day opens on level 1'); for (let k = 0; k < 20 && await ev(() => __eq.arcade.game.card && __eq.arcade.game.card.open); k++) { await page.keyboard.press('Enter'); await wait(500); } await wait(900); await shot('fish_board');
+  const bucket = await ev(() => JSON.stringify(__eq.profile.fish || {})); await ev(() => __eq.arcade.close({ id: 'fishing', level: 1, score: 100, right: 6, asked: 7, goal: true, clean: false, skill: false, pts: 100, found: ['sea_bass', 'crab'], text: 'Catch of the Day: 6 / 7' })); await wait(700);
+  check(await ev((b) => { const p = __eq.profile; return p.mini.lv.fishing.top === 2 && !!p.dex && !!p.dex.sea_bass && !!p.dex.crab && JSON.stringify(p.fish || {}) === b; }, bucket), 'A star is saved, the animals are in the sea album, nothing is in the bucket'); await closeDialogs();
+  // a chest at rank 1 (letter plates), then one at rank 6 with seven clean locks: the last kinds, solved with real keys
+  for (const [i, rank] of [[0, 1], [3, 5]]) {
+    const at = await ev(([i, rank]) => { const p = __eq.profile, c = __eq.chests.list.filter((q) => q.region === 'harbor')[i]; delete p.chests[c.i]; __eq.chests.sync(); p.mini.lv.chest = rank > 1 ? { top: rank, pts: [8, 8, 8, 8, 7, 0], stars: [] } : undefined; if (rank < 2) delete p.mini.lv.chest; __eq.teleport(c.x + 0.6, c.z + 1.1); return c.i; }, [i, rank]);
+    await page.waitForFunction(() => { const e = document.getElementById('prompt'); return !e.classList.contains('hidden') && /[Rr]ương/.test(e.textContent); }, null, { timeout: 120000 }).catch(() => {}); await wait(400); await page.keyboard.press('KeyE'); await wait(700);
+    for (let k = 0; k < 12 && !(await ev(() => __eq.arcade.open)); k++) { await page.keyboard.press('KeyE'); await wait(500); } await wait(500);
+    const kind = await ev(() => __eq.arcade.open && __eq.arcade.game.kind); check(!!kind && (rank > 1 || kind === 'tiles'), `Chest at rank ${rank}: the lock is "${kind}"`); if (!kind) continue; await shot(`chest_${rank}_${kind}`);
+    if (await ev(() => __eq.arcade.game.news)) { await page.keyboard.press('Enter'); await wait(900); } await shot(`chest_${rank}_play`);
+    for (let k = 0; k < 90 && await ev(() => __eq.arcade.open && !__eq.arcade.game.lock.done); k++) {
+      const key = await ev(() => { const g = __eq.arcade.game, L = g.lock; if (L.kind === 'twins') { const h = L.holes[L.at]; return 'Digit' + (h.opts.indexOf(h.right) + 1); } if (L.kind === 'family' || L.kind === 'rust') return ''; return 'Key' + L.need[L.typed.length].toUpperCase(); });
+      if (key) await page.keyboard.press(key); else { await ev(() => { const L = __eq.arcade.game.lock; L.done = true; }); } await wait(260);
+    }
+    await page.waitForFunction(() => !__eq.arcade.open, null, { timeout: 120000 }).catch(() => {}); await wait(500); const said = await page.textContent('#dialog');
+    check(await ev((c) => !__eq.arcade.open && __eq.chests.isOpen(__eq.chests.list[c]), at) && said.includes('chest is open'), `Chest at rank ${rank}: opens [${said.slice(0, 120)}]`); if (rank > 1) { await shot('chest_rank'); check(said.includes('Lên bậc 6') && await ev(() => __eq.profile.mini.lv.chest.top === 6), 'The eighth clean lock: a new rank, and it is said'); } await closeDialogs();
+  }
+  // the race: the map first, level 2 after the gate, the race runs and ends
+  await ev(() => { __eq.profile.mini.lv.race = { top: 2, stars: [1, 0, 0], got: [1, 0, 0], pts: [10, 0, 0], seen: [], miss: [] }; }); check(await host('race2h'), 'Marina offers the Coast Race'); await page.waitForFunction(() => __eq.arcade.open && __eq.arcade.game.isMap, null, { timeout: 120000 }).catch(() => {}); await wait(500); await shot('race_map');
+  check(await ev(() => __eq.arcade.open && !!__eq.arcade.game.isMap), 'The race with level 2 open: the map comes first'); await page.keyboard.press('Digit2'); await wait(400); await page.keyboard.press('Enter'); await wait(800); await answerGate(); await page.waitForFunction(() => __eq.arcade.open && !__eq.arcade.game.isMap, null, { timeout: 240000 }).catch(() => {}); await wait(800); await shot('race_card');
+  check(await ev(() => __eq.arcade.open && __eq.arcade.game.title.includes('Màn 2') && !!__eq.arcade.game.start), 'Level 2 of the race starts'); await ev(() => __eq.arcade.game.start()); await wait(4000); await shot('race_road'); await ev(() => { __eq.arcade.game.time = 0; }); await page.waitForFunction(() => { if (!__eq.arcade.open) return true; __eq.arcade.key('Enter'); return false; }, null, { timeout: 240000, polling: 700 }).catch(() => {});
+  check(await ev(() => !__eq.arcade.open), 'The race ends'); await shot('race_end'); await closeDialogs(); check(await ev(() => __eq.errors.length === 0), 'Locks, orders, race: no script errors ' + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
+});
+
 await run('arcade', async () => {        // (24/11) a mini game costs gold, asks questions first, and pays nothing afterwards
   await ev(() => { const p = __eq.profile; p.region = 'village'; p.stats.gold = 500; p.stats.level = 4; }); await closeDialogs();
   const fee = await ev(async () => (await import('./src/core/progress.js')).gameFee('race', __eq.profile.stats.level));

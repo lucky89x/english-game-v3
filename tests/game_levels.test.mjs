@@ -47,7 +47,7 @@ test('levels: the choice of tasks: two missed ones, then new ones, then the olde
 });
 
 test('levels: every deeper game is in both lists and speaks with known words; a stub runs the game of today', () => {
-  assert.equal(DEEP_IDS.length, 20); assert.deepEqual(Object.keys(BOARDS), DEEP_IDS); for (const d of ['src/core/deep/', 'src/ui/deep/']) assert.deepEqual(readdirSync(new URL('../' + d, import.meta.url)).filter((f) => !f.endsWith('_art.js')).map((f) => f.replace('.js', '')).filter((f) => f !== 'index').sort(), [...DEEP_IDS].sort());
+  assert.equal(DEEP_IDS.length, 20); assert.deepEqual(Object.keys(BOARDS), DEEP_IDS); for (const d of ['src/core/deep/', 'src/ui/deep/']) assert.deepEqual(readdirSync(new URL('../' + d, import.meta.url)).filter((f) => !/_(art|pit)\.js$/.test(f)).map((f) => f.replace('.js', '')).filter((f) => f !== 'index').sort(), [...DEEP_IDS].sort());
   for (const id of DEEP_IDS) { const m = DEEP[id], b = BOARDS[id]; assert.ok(Array.isArray(m.LEVELS) && typeof m.WORDS === 'string' && Array.isArray(m.NAMES), id); assert.ok(b.MAP && typeof b.MAP === 'object'); if (m.LEVELS.length) goodLevels(m.LEVELS); assert.ok(!/from '\.\.\/(explain|tasks)\.js'/.test(file(`src/core/deep/${id}.js`)), id + ' would go round in a circle');
     for (const w of m.WORDS.split('|').filter(Boolean)) { const i = w.indexOf(':'); assert.ok(i > 0 && w.slice(i + 1).trim().length > 1, `${id}: ${w}`); assert.ok(DICT.has(w.slice(0, i).trim().toLowerCase()), w); } for (const n of m.NAMES) assert.ok(NAMES.has(n)); }
   assert.deepEqual(explain('The mushroom closes next to the closed one.', new Map()).unknown, []);
@@ -81,7 +81,7 @@ test('levels: main.js chooseLevel and playLevels, run by themselves with a made-
   const { playLevels } = new Function('DEEP', 'BOARDS', 'Levels', 'levelMap', 'withLevel', 'gameGate', 'ui', 'arcade', 'profile', 'unitCards', 'console', m.slice(a, b) + '; return { chooseLevel, playLevels };')(D, B, LV, UI.levelMap, UI.withLevel, gameGate, ui, arcade, profile, [], { error() {} });
   const old = (title) => ({ title, info: () => '', update() {}, draw() {}, done: () => null }), last = () => started[started.length - 1];
   // no levels: the gate, then today's game, at once; a promise (the 3D race) waits
-  playLevels('plain', 'Mimi', 'candy', (lv) => { assert.equal(lv, null); return old('candy'); }, { theme: 'sky' }); assert.equal(last().title, 'candy'); assert.equal(last().theme, 'sky'); assert.equal(last().level, undefined); playLevels('race', 'Rowan', 'race', async () => old('race')); await new Promise((k) => setTimeout(k, 5)); assert.equal(last().title, 'race'); assert.deepEqual(log, ['Mimi/candy', 'Rowan/race']);
+  playLevels('plain', 'Mimi', 'candy', (lv) => { assert.equal(lv, null); return old('candy'); }, { theme: 'sky' }); assert.equal(last().title, 'candy'); assert.equal(last().theme, 'sky'); assert.equal(last().level, undefined); playLevels('plain', 'Rowan', 'race', async () => old('race')); await new Promise((k) => setTimeout(k, 5)); assert.equal(last().title, 'race'); assert.deepEqual(log, ['Mimi/candy', 'Rowan/race']);
   // the first visit: no map, the card of the idea; the guest reaches the board
   playLevels('shroom', 'Clover', 'shroom', () => old('old'), { guest: { name: 'x' } }); let g = last(); assert.equal(g.level, 1); assert.ok(g.card.open && g.guest.name === 'x' && g.help.includes('Trò khách')); assert.equal(g.title, '🍄 Mushroom Says · Màn 1');
   // the second level is open: the map first, the gate only after a stone was chosen

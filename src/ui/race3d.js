@@ -1,13 +1,20 @@
+// (23/12, turn 143) The race itself (the kart, the rivals, what lies on the road) is core/deep/race.js raceSim: the same rules for today's race and for the
+// levels (opts.lv), also played by the bots of tests/game_race.test.mjs. This file builds the world, draws it and keeps the order of a visit: garage, a try
+// without points (first visit of levels 2 and 3), countdown, race, the pit after lap 2 (ui/deep/race_pit.js), last lap, look back, stars.
+// Pictures without the whole game: node tests/race_look.mjs <folder>.
 // Kart Race 3D (23/11): the user's own race prototype (Village_Arcade/Race/Play.html, models in assets/models/race) made into the
 // game's race. A closed track of three laps, six karts to choose from, three rivals, letters of the unit's words to collect and
 // spell, coins, cones, and (new) item boxes: a boost, or a shot that spins the kart ahead. A speed pad now and then, a mini map,
 // a countdown and a garage. It is drawn with its own WebGL renderer onto the arcade's 2D canvas (so the arcade's window, input,
 // results and word rewards work as for every other board game).
 import * as THREE from 'three';
-import * as SP from '../core/spell.js';
-import { speak } from './speech.js';
 import { startEngine, engineSpeed, stopEngine, raceSfx } from '../audio.js';
 import { rule } from '../core/tiers.js';
+import * as K from './art/kit.js';
+import * as G from '../core/deep/race.js';
+import * as U from './deep/race.js';
+import { withLevel } from './levels.js';
+import { inBox } from './landgames.js';
 
 export const KART_NAMES = ['scarlet', 'azure', 'dune', 'violet', 'ranger', 'blossom'];
 export const KART_LABEL = ['Đỏ san hô', 'Xanh biển', 'Buggy vàng', 'Tím', 'Buggy xanh lá', 'Hồng'];
@@ -21,9 +28,8 @@ export async function loadRaceAssets(gltf) {
 
 // (24/11) "the lane is too narrow, the speed too fast for the lap, and the circuit always a circle": a road half as wide again, a circuit of about 610 m
 // with a long straight, a hairpin, an S-bend and a back straight (it was a 270 m oval), and a slower kart.
-const HALF = 6.3, SC = HALF / 4.15, LANES = [-3.75, 0, 3.75], LAPS = 3, TAU = Math.PI * 2;
+const HALF = G.HALF, SC = HALF / 4.15, LAPS = G.LAPS, TAU = Math.PI * 2;
 const CURVE_PTS = [[-90, -70], [-30, -74], [40, -74], [92, -66], [116, -36], [108, 0], [84, 22], [56, 16], [34, 34], [8, 58], [-30, 60], [-70, 46], [-104, 20], [-116, -18], [-110, -52]];
-const SPEED = { cruise: 16, boost: 26, brake: 6, off: 8, hurt: 10 };
 /** (24/11) The race on each map: the village oval-with-bends, a long coastal loop in the harbour, a twisting rally through the forest. Higher maps are faster and the rivals keener. */
 export const VARIANTS = {
   village: { title: 'Kart Race', pts: CURVE_PTS, ground: 0x91ba68, sky: 0x9fd9ee, fogc: 0xb9e0e7, fogd: 0.0042, cruise: 16, rival: 0, trees: 110, houses: true, id: 'race2' },
@@ -52,21 +58,21 @@ function token(text, fill = '#ffcf57', ink = '#533a22', rim = '#8e5425') {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-/** opts: { assets (from loadRaceAssets), cards (the unit's words), tier, rnd } */
-export function raceGame3d({ assets, cards = [], tier = 1, rnd = Math.random, variant = 'village' }) {
-  const VR = VARIANTS[variant] || VARIANTS.village, R = { ...rule('race', tier) }, own = []; R.rival = Math.min(RIVAL_MAX, (R.rival || 0) + VR.rival); const SPEEDS = { ...SPEED, cruise: VR.cruise, boost: VR.cruise + 10 };      // own: geometries and materials made here, disposed at the end
+/** opts: { assets (from loadRaceAssets), tier, rnd, variant (the track), lv: null (today's race) or { level, rows, st, helper, first, grade } of main.js } */
+export function raceGame3d({ assets, tier = 1, rnd = Math.random, variant = 'village', lv = null }) {
+  const VR = VARIANTS[variant] || VARIANTS.village, track = VARIANTS[variant] ? variant : 'village', R = { ...rule('race', tier) }, own = []; R.rival = Math.min(RIVAL_MAX, (R.rival || 0) + VR.rival);      // own: geometries and materials made here, disposed at the end
+  const level = lv ? lv.level : 0, PACE = level ? G.PACE[level] : { cruise: VR.cruise, rival: R.rival };      // in a level the level sets the numbers, on every track; the land keeps its circuit and its colours
   const mk = (x) => { own.push(x); return x; };
-  const words = [];      // (24/11) no letters on the road: the child answers questions BEFORE the race (gate), and only drives in it, nothing to distract
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(55, 1.5, 0.12, 700);
   const curve = new THREE.CatmullRomCurve3(VR.pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal'); curve.arcLengthDivisions = 4000;
-  const length = curve.getLength(), finish = LAPS * length;
+  const length = curve.getLength(), shape = G.trackOf(VR.pts), bend = (d) => shape.bend(d / length * shape.length);
   const at = (d, x = 0) => { const t = (((d % length) + length) % length) / length, p = curve.getPointAt(t), f = curve.getTangentAt(t); p.x -= f.z * x; p.z += f.x * x; return [p, Math.atan2(f.x, f.z)]; };
   const model = (n) => { const m = assets[n].clone(true); return m; };
   const put = (n, d, x, scale = 1, turn = 0) => { const o = model(n), [p, yaw] = at(d, x); o.position.copy(p); o.rotation.y = yaw + turn; o.scale.setScalar(scale); scene.add(o); return o; };
 
   // ---- the world (as in the prototype)
   scene.background = new THREE.Color(VR.sky); scene.fog = new THREE.FogExp2(VR.fogc, VR.fogd);
-  scene.add(new THREE.HemisphereLight(0xfff2d7, 0xabbf9d, 2.0)); const sun = new THREE.DirectionalLight(0xfff1d7, 2.05); sun.position.set(-35, 55, -25); scene.add(sun);
+  const day = new THREE.HemisphereLight(0xfff2d7, 0xabbf9d, 2.0); scene.add(day); const sun = new THREE.DirectionalLight(0xfff1d7, 2.05); sun.position.set(-35, 55, -25); scene.add(sun);
   const ground = new THREE.Mesh(mk(new THREE.BoxGeometry(900, 0.3, 900)), mk(new THREE.MeshStandardMaterial({ color: VR.ground, roughness: 1 }))); ground.position.y = -0.22; scene.add(ground);
   const roadP = [], roadC = [];
   const quad = (p, c) => { const col = new THREE.Color(c); for (const i of [0, 1, 2, 0, 2, 3]) { roadP.push(...p[i].toArray()); roadC.push(col.r, col.g, col.b); } };
@@ -78,10 +84,10 @@ export function raceGame3d({ assets, cards = [], tier = 1, rnd = Math.random, va
     if (j % 9 < 4) strip(a, b, -0.042, 0.042, 0.018, 0xffeac1);
   }
   for (let j = 0; j < Math.round(HALF * 4); j++) for (let k = 0; k < 2; k++) strip(k * 0.43, k * 0.43 + 0.43, -HALF + j * 0.5, -HALF + 0.5 + j * 0.5, 0.04, (j + k) % 2 ? 0xfff3e1 : 0x36353b);      // the start line
-  const padSpots = [0.07, 0.17, 0.27, 0.38, 0.5, 0.62, 0.73, 0.85, 0.94].map((k, i) => [k * length, LANES[(i * 2 + 1) % 3]]);
-  for (const [d, l] of padSpots) { strip(d, d + 4.2, l - 1.5, l + 1.5, 0.05, 0x2fd2ff); strip(d + 0.7, d + 1.5, l - 0.7, l + 0.7, 0.06, 0xdffbff); strip(d + 2.3, d + 3.1, l - 0.7, l + 0.7, 0.06, 0xdffbff); }      // speed pads
+  const padSpots = G.padsOf(length);
+  for (const [d, l] of padSpots) { strip(d, d + 4.2, l - 1.5, l + 1.5, 0.05, 0x2fd2ff); for (const k of [0.25, 2.05]) for (const q of [-1, 1]) quad([[k, q * 1.1], [k + 1.2, 0], [k + 2, 0], [k + 0.8, q * 1.1]].map(([a, x]) => { const p = at(d + a, l + x)[0]; p.y = 0.06; return p; }), 0xdffbff); }      // speed pads with two arrows on each (they were two bars, but the card speaks of arrows)
   const roadGeo = mk(new THREE.BufferGeometry()); roadGeo.setAttribute('position', new THREE.Float32BufferAttribute(roadP, 3)); roadGeo.setAttribute('color', new THREE.Float32BufferAttribute(roadC, 3)); roadGeo.computeVertexNormals();
-  scene.add(new THREE.Mesh(roadGeo, mk(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, vertexColors: true }))));
+  const tar = mk(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, vertexColors: true })); scene.add(new THREE.Mesh(roadGeo, tar));
   put('race_start_gate', 1, 0, 1.57 * SC, Math.PI); put('race_grandstand', 10, -8 * SC, 2.2, -Math.PI / 2); put('race_pit_tent', -9, 8 * SC, 1.9, Math.PI / 2); put('race_scoreboard', 13, 7 * SC, 1.65, Math.PI * 0.71); put('race_podium', 20, -7 * SC, 1.3, -Math.PI * 0.71);
   for (let j = 0; j < VR.trees; j++) { const o = put(j % 4 ? 'tree_pine_v02' : 'tree_birch_v02', j * length / VR.trees, (j % 2 ? 1 : -1) * (9 + (j * 7) % 11) * SC, 1.0 + (j % 3) * 0.22, j); o.scale.multiplyScalar(0.48); }      // (06/12) Tripo L3, L4 (6-6.5 m in the file)
   for (let j = 0; j < 46; j++) { const d = length * j / 46; if (j % 3 === 1) put('race_chevron', d, (HALF + 1.15), 1.25, Math.PI); if (j % 3 === 0) put('race_flag', d, -(HALF + 0.95), 1.4, Math.PI); if (j % 4 === 2) put('race_tire_stack', d, (HALF + 1.25), 1.3); if (j % 6 === 5) put('race_hay_bales', d, -(HALF + 1.45), 1.3); if (j % 6 === 0) put('race_lamp', d, (HALF + 1.45), 1.5); }
@@ -127,137 +133,151 @@ export function raceGame3d({ assets, cards = [], tier = 1, rnd = Math.random, va
   const choose = (i) => { pick = (i + 6) % 6; if (player) scene.remove(player); player = makeKart(pick); };
   choose(0);
   const others = () => [0, 1, 2, 3, 4, 5].filter((k) => k !== pick);
-  const buildRivals = () => { for (const r of rivals) scene.remove(r.car); rivals.length = 0; others().slice(0, 3).forEach((k, j) => rivals.push({ car: makeKart(k), d: 0, lane: 0, rate: [14.0, 15.1, 16.0][j] * VR.cruise / 16, stun: 0, spin: 0, num: j + 2 })); };
+  const buildRivals = () => { for (const r of rivals) scene.remove(r.car); rivals.length = 0; others().slice(0, 3).forEach((k) => rivals.push({ car: makeKart(k), col: U.COLS[k] })); };
   buildRivals();
 
-  // ---- things on the track: cones, coins, letters, item boxes, speed pads
-  const items = [], tokens = new Map(), tok = (text, fill, ink, rim) => { const k = [text, fill, ink, rim].join('|'); if (!tokens.has(k)) tokens.set(k, token(text, fill, ink, rim)); return tokens.get(k); };
-  const sprite = (map, size = 1.12) => { const s = new THREE.Sprite(mk(new THREE.SpriteMaterial({ map, depthWrite: false }))); s.scale.set(size, size, 1); scene.add(s); return s; };
-  const wantWords = words.length > 0;
-  for (let i = 0; i < 56; i++) {
-    const d = (i + 0.85) * length / 56, l = LANES[i % 3];
-    if (!wantWords && i % 2) continue;      // (29/11) "too many things on the road": fewer stars when there are no letters to spell
-    let kind = i % 5 === 2 ? 'cone' : i % 10 === 4 ? 'coin' : wantWords ? 'letter' : i % 5 === 4 ? null : 'coin', o; if (!kind) continue;
-    if (kind === 'cone') o = put('race_cone', d, l, 1.65);
-    else { o = sprite(tok(kind === 'coin' ? '★' : 'F')); o.position.copy(at(d, l)[0]); o.position.y = 0.96; }
-    items.push({ d, l, kind, o, round: -1 });
-  }
-  for (let i = 0; i < 6; i++) { const d = (i + 0.42) * length / 6, l = LANES[(i * 2 + 2) % 3], o = sprite(tok('?', '#c78bff', '#ffffff', '#6a2ea8'), 1.25); o.position.copy(at(d, l)[0]); o.position.y = 1.05; items.push({ d, l, kind: 'box', o, round: -1 }); }
-  if (tier === 1) for (const k of MID_CONES[variant] || []) items.push({ d: k * length, l: 0, kind: 'cone', o: put('race_cone', k * length, 0, 1.65), round: -1 });
-  for (const [d, l] of padSpots) items.push({ d: d + 1.5, l, kind: 'pad', o: null, round: -1 });
+  // ---- things on the track: cones, stars, item boxes (the blue strips are painted on the road)
+  const tokens = new Map(), tok = (text, fill, ink, rim) => { const k = [text, fill, ink, rim].join('|'); if (!tokens.has(k)) tokens.set(k, token(text, fill, ink, rim)); return tokens.get(k); };
+  const sprite = (map, size = 1.12) => { const s = new THREE.Sprite(mk(new THREE.SpriteMaterial({ map, depthWrite: false }))); s.scale.set(size, size, 1); s.renderOrder = 5; scene.add(s); return s; };
+  const MID = Object.values(MID_CONES)[0], things = G.thingsOf(length, level ? MID : tier === 1 ? MID_CONES[variant] || [] : []);
+  const shown = new Map(); for (const it of things) { let o = null; if (it.kind === 'cone') o = put('race_cone', it.d, it.l, 1.65); else if (it.kind !== 'pad') { o = sprite(it.kind === 'coin' ? tok('★') : tok('?', '#c78bff', '#ffffff', '#6a2ea8'), it.kind === 'coin' ? 1.12 : 1.25); o.position.copy(at(it.d, it.l)[0]); } if (o) shown.set(it, o); }
 
   // ---- state
-  const g = { big: true, aspect: 1.5, title: '🏎 ' + VR.title, coins: 0 };
-  g.help = 'Đua 3 vòng với 3 đối thủ. ← → (A D) lái, ↓ (S) phanh. Chỉ cần lái thật tốt: nhặt xu ★, né cọc. Ô ? cho tăng tốc hoặc đạn: bấm Space để dùng. Ván xanh = tăng tốc, tránh cọc.';
-  let state = 'garage', elapsed = 0, countdown = 3, speed = 0, distance = 0, lane = 0, hurt = 0, boostT = 0, steer = 0, spinT = 0, letters = 0, wi = 0, flashText = '', pop = 0, endT = 0, item = null, t0 = 0, paused = false;
-  const wordsDone = [], shots = [], dust = [];
-  const place = () => 1 + rivals.filter((r) => r.d > distance).length;
-  const flash = (text, s = 0.7) => { flashText = text; pop = s; };
-  const cur = () => words[wi % Math.max(1, words.length)];
-  const need = () => (wantWords ? SP.letters(cur().word)[letters] : '');
-  const reset = () => { elapsed = distance = lane = speed = hurt = boostT = spinT = letters = wi = 0; item = null; g.coins = 0; wordsDone.length = 0; for (const s of shots) scene.remove(s.m); shots.length = 0; items.forEach((t) => { t.round = -1; if (t.o) t.o.visible = true; }); rivals.forEach((r, i) => { r.d = [2.7, 5.6, 8.5][i]; r.lane = (i - 1) * 2.1; r.stun = r.spin = 0; }); };
-  const begin = () => { if (state !== 'garage') return; buildRivals(); reset(); state = 'count'; countdown = 3; flash('3', 1); };
-  g.start = () => { buildRivals(); reset(); state = 'running'; };      // test hook: skip the garage and the countdown
-  g.laneNow = () => lane;      // test hook: where the cart is across the road
-  const finishRace = () => { if (state === 'finished') return; state = 'finished'; endT = 0; stopEngine(); flash(place() === 1 ? 'Hạng nhất!' : `Về đích · hạng ${place()}`, 1.6); };
-  Object.defineProperty(g, 'time', { get: () => Math.max(0, 300 - elapsed), set: (v) => { if (v <= 0 && state !== 'finished') finishRace(); } });
-  Object.defineProperty(g, 'x', { get: () => 280 + lane * 60 });
-  g.info = () => `🏁 Vòng ${Math.min(LAPS, Math.floor(distance / length) + 1)}/${LAPS} · hạng ${place()}/4 · ★ ${g.coins}`;
-  const score = () => Math.round(distance / 9) + g.coins * 6 + wordsDone.length * 40 + (5 - place()) * 30;
-  g.done = () => (state === 'finished' && endT > 1.4 ? { id: VR.id, score: score(), gold: Math.min(44, wordsDone.length * 6 + g.coins * 2 + (4 - place()) * 5 + 4), exp: Math.min(60, 10 + Math.floor(score() / 8)), words: wordsDone.slice(),
-    text: `Race over: place ${place()} of 4, ${g.coins} stars!` } : null);
-  const useItem = () => {
-    if (state !== 'running' || !item) return;
-    if (item === 'boost') { boostT = 2.4; raceSfx('boost'); flash('Tăng tốc!', 0.6); }
-    else { const m = new THREE.Mesh(mk(new THREE.SphereGeometry(0.28, 12, 8)), mk(new THREE.MeshBasicMaterial({ color: 0xff8a2a }))); scene.add(m); shots.push({ m, d: distance + 2, lane, t: 0 }); raceSfx('boost'); }
-    item = null;
+  const race = G.raceSim({ length, bend, things, rnd, level, ...PACE, slow: lv && lv.helper ? 0.04 : 0 }), name = G.HOST[track], look = U.FACE[track], fx = new K.Fx(), stop = level >= 2 ? G.pitStop(lv.grade || 6, lv.st, rnd) : null, picks = {}, right = {};
+  let S = race;      // the race that is drawn: the real one, or the try before it
+  const TOUCH = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0;      // touched: she plays with a finger or the mouse now, so the signs name the things to press
+  const g = { big: true, aspect: 1.5, directTouch: true, touched: TOUCH, title: '🏎 ' + VR.title, sim: race, things, length, bend, track, look, hostName: name, endT: 0, over: false, fov: 55 };
+  g.help = level >= 3 ? 'Đua 3 vòng. ← → (A D) lái; trong khúc cua giữ thêm ↓ (S) để trượt, thả ra là tăng tốc. Space dùng món trong ô. Hết vòng 2 vào trạm: đọc rồi chọn đồ (R nghe lại).' : level === 2 ? 'Đua 3 vòng. ← → (A D) lái, ↓ (S) phanh, Space dùng món trong ô. Hết vòng 2 vào trạm: đọc rồi chọn đồ (R nghe lại).' : 'Đua 3 vòng với 3 đối thủ. ← → (A D) lái, ↓ (S) phanh. Chỉ cần lái thật tốt: nhặt xu ★, né cọc. Ô ? cho tăng tốc hoặc đạn: bấm Space để dùng. Vạch xanh = tăng tốc, tránh cọc.';
+  g.help += ' Màn hình chạm: giữ nửa trái hoặc nửa phải để lái, chạm ô món đồ để dùng.';
+  // the race under its old names, read by tests/game_fixes142.test.mjs; read() keeps them up to date
+  const items = things; let distance = 0, lane = 0, item = null; const read = () => { ({ distance, lane, item } = race); };
+  let state = 'garage', countdown = 3, flashText = '', pop = 0, popFor = 1, paused = false, pit = null, part = 0, finger = '', skip = false, clock = 0, tries = 0, tryLeft = 0, verdict = null, hop = 0;
+  const flash = (text, s = 0.7) => { flashText = text; pop = popFor = s; };
+  Object.defineProperty(g, 'coins', { get: () => race.coins, set: (v) => { race.coins = v; } });
+  Object.defineProperty(g, 'state', { get: () => state }); Object.defineProperty(g, 'pit', { get: () => pit }); Object.defineProperty(g, 'now', { get: () => S });      // now: the race that is driven, the real one or the try
+  const place = () => race.place(), score = () => G.scoreOf(race), card = lv && lv.first ? U.wideCard(lv.rows[level - 1], level, { look, name }) : null; g.card = card;
+  const count = (n) => { state = 'count'; countdown = n; flash(String(Math.ceil(n)), 1); };
+  const grid = () => { S = race; buildRivals(); race.reset(); weather(stop ? stop.tyre.now : 'sun', true); count(3); };
+  const begin = () => { if (state !== 'garage') return; if (lv && lv.first && level === 2) { state = 'pit'; pit = U.pitBoard({ stop: { tyre: G.tryStop(rnd) }, trial: true, look, name, col: U.COLS[pick] }); } else if (lv && lv.first && level === 3) { S = tryRace(); state = 'try'; tries = 2; } else grid(); };
+  g.start = () => { if (card) card.open = false; pit = null; grid(); state = 'running'; pop = 0; };      // test hook: skip the card, the garage, the try and the countdown
+  g.laneNow = () => S.lane;      // test hook: where the cart is across the road
+  const finishRace = () => {
+    if (state === 'finished') return; if (card) card.open = false; S = race; pit = null; state = 'finished'; race.end(); g.over = true; g.endT = 0; stopEngine(); const p = place(); flash(p === 1 ? 'Hạng nhất!' : `Về đích · hạng ${p}`, 1.6); if (p <= 2) raceSfx('boost');
+    const v = G.verdict(level || 1, race, right), both = right.tyre && right.part; verdict = { ...v, pts: score() + (stop ? (right.tyre ? 40 : 0) + (right.part ? 40 : 0) : 0) + race.drifts * 5 + race.blocked * 15, line: !stop || !picks.part ? ['You came first!', 'You came second!', 'You came third.', 'You came fourth.'][p - 1] : both ? 'You read both messages very well!' : right.tyre || right.part ? 'You read one message well.' : 'Read the messages again next time!' };
   };
-  g.key = (code) => {
-    if (state === 'garage') { if (code === 'ArrowLeft' || code === 'KeyA') choose(pick - 1); else if (code === 'ArrowRight' || code === 'KeyD') choose(pick + 1); else if (code === 'Space' || code === 'Enter' || code === 'KeyE') begin(); }
-    else if (code === 'Space' || code === 'KeyE' || code === 'ArrowUp' || code === 'KeyW') useItem();
-    else if (code === 'KeyP') paused = !paused;
+  Object.defineProperty(g, 'time', { get: () => Math.max(0, 300 - race.elapsed), set: (v) => { if (v <= 0 && state !== 'finished') finishRace(); } });
+  Object.defineProperty(g, 'x', { get: () => 280 + S.lane * 60 });
+  g.info = () => (state === 'pit' && pit ? pit.info() : state === 'garage' ? 'Chọn xe' : state === 'try' ? 'Tập trượt · không tính điểm' : `🏁 Vòng ${race.lap()}/${LAPS} · hạng ${place()}/4 · ★ ${race.coins}`);
+  const records = () => { const o = lv && lv.st && lv.st.tracks; return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; };      // the best points on each track
+  g.done = () => {
+    if (state !== 'finished' || !(g.endT >= 99 || (lv ? part === 3 : g.endT > 1.4))) return null; const p = place(), base = { id: VR.id, score: score(), gold: Math.min(44, race.coins * 2 + (4 - p) * 5 + 4), exp: Math.min(60, 10 + Math.floor(score() / 8)), words: [], text: `Race over: place ${p} of 4, ${race.coins} stars!` };
+    if (!lv) return base; const old = records(), mine = [...(Array.isArray(old[track]) ? old[track] : [])]; for (let i = 0; i < level; i++) mine[i] = Math.max(+mine[i] || 0, i === level - 1 ? verdict.pts : 0);
+    const read = stop && picks.part ? [stop.tyre, stop.part] : []; return { ...base, goal: verdict.goal, clean: verdict.clean, skill: verdict.skill, pts: verdict.pts, seen: read.map((q) => q.id), miss: read.filter((q, i) => !right[i ? 'part' : 'tyre']).map((q) => q.id), keep: { tracks: { ...old, [track]: mine } }, ...(read.length ? { study: 'reading', right: (right.tyre ? 1 : 0) + (right.part ? 1 : 0), asked: 2 } : {}) };
   };
-  g.click = () => { if (state === 'garage') begin(); };
-  g.update = (dt, held) => { g.held = held; };
 
-  const logical = (dt, held) => {
+  // ---- the weather: the sky, the light and the road change slowly; puddles, mud or dust lie on the last lap
+  const MOOD = { sun: [0, 1, 0xffffff, 1], cloud: [0.45, 0.8, 0xe4e6ee, 1.15], rain: [0.72, 0.62, 0xb2bdd2, 1.8], damp: [0.5, 0.78, 0xb8c0d0, 1.3], washed: [0, 1, 0x9fb2d0, 1] }, base = { sky: new THREE.Color(VR.sky), fog: new THREE.Color(VR.fogc), day: day.intensity, sun: sun.intensity }, grey = new THREE.Color(0x76879a), lay = { grey: 0, light: 1, road: new THREE.Color(0xffffff), fog: 1 }; let want = MOOD.sun, sky = 'sun', soaked = 0;
+  function weather(k, now = false) { sky = k; want = MOOD[k] || MOOD.sun; if (now) change(99); }
+  function change(dt) { const f = 1 - Math.exp(-1.1 * dt), [a, b, c, d] = want; lay.grey += (a - lay.grey) * f; lay.light += (b - lay.light) * f; lay.fog += (d - lay.fog) * f; lay.road.lerp(new THREE.Color(c), f); soaked += ((sky === 'rain' ? 1 : 0) - soaked) * f; tar.color.copy(lay.road); scene.background.copy(base.sky).lerp(grey, lay.grey); scene.fog.color.copy(base.fog).lerp(grey, lay.grey * 0.8); scene.fog.density = VR.fogd * lay.fog; day.intensity = base.day * lay.light; sun.intensity = base.sun * (1 - lay.grey) * lay.light; }
+  const blob = (() => { const sh = new THREE.Shape(); for (let i = 0; i <= 26; i++) { const a = i / 26 * TAU, q = 0.84 + 0.12 * Math.sin(a * 3 + 1) + 0.08 * Math.sin(a * 5); if (i) sh.lineTo(Math.cos(a) * q, Math.sin(a) * q); else sh.moveTo(Math.cos(a) * q, Math.sin(a) * q); } const geo = mk(new THREE.ShapeGeometry(sh)); geo.rotateX(-Math.PI / 2); return geo; })(), spots = new THREE.Group(); scene.add(spots);
+  const TINT = { wet: [[0x55749c, 0.85], [0xbfe0f4, 0.8]], mud: [[0x65401f, 0.97], [0x8d5f34, 0.95]], dry: [[0xcdb684, 0.5], [0xe2d2a6, 0.45]] };
+  const spill = (cond, list) => { spots.clear(); const mats = TINT[cond].map(([color, opacity]) => mk(new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false }))); list.forEach((p, i) => { const [q, yaw] = at(p.d, p.l); [[1, 0, 0.062], [0.55, -0.25, 0.07]].forEach(([k, dx, y], j) => { const m = new THREE.Mesh(blob, mats[j]); m.position.copy(q); m.position.y = y; m.rotation.y = yaw + (i % 2) * Math.PI; m.scale.set(p.w * k, 1, p.h * k); m.translateX(dx * p.w); m.renderOrder = j + 1; spots.add(m); }); }); };
+  const leavePit = (got) => {
+    pit = null; Object.assign(picks, got); right.tyre = got.tyre === stop.tyre.a; right.part = got.part === stop.part.a; const list = G.patchesOf(length, things, rnd, stop.tyre.cond === 'mud' ? 14 : 11); spill(stop.tyre.cond, list);
+    race.leave({ cond: stop.tyre.cond, tyre: got.tyre, trouble: stop.part.cond, part: got.part, patches: list }); weather(G.thenOf(stop.tyre)); count(2);
+  };
+
+  // ---- the try of level 3: one bend, no rivals, nothing on the road, until a slide has worked (or two bends are over)
+  const bendStart = (() => { let best = 0, most = 0; for (let d = 0; d < length; d += 4) { let sum = 0; const side = Math.sign(bend(d)); for (let q = 0; q < 60; q += 4) sum += side * bend(d + q) > 0.3 ? 1 : 0; if (sum > most) { most = sum; best = d; } } return best; })();
+  const tryRace = () => { const q = G.raceSim({ length, bend, things: [], rnd, level: 3, ...PACE }); q.next = 1e9; q.distance = (bendStart - 34 + length) % length; q.rivals.forEach((r) => { r.d = -1e5; }); q.trial = true; tryLeft = 1; return q; };
+  const side = () => (bend(bendStart + 16) > 0 ? '→' : '←');
+
+  // ---- shield, shots, warning ring
+  const dome = new THREE.Mesh(mk(new THREE.SphereGeometry(1.75, 22, 14)), mk(new THREE.MeshBasicMaterial({ color: 0x74dcff, transparent: true, opacity: 0.17, depthWrite: false }))), hoop = new THREE.Mesh(mk(new THREE.TorusGeometry(1.75, 0.06, 6, 36)), mk(new THREE.MeshBasicMaterial({ color: 0xeafcff }))), aim = new THREE.Mesh(mk(new THREE.RingGeometry(1.05, 1.45, 28)), mk(new THREE.MeshBasicMaterial({ color: 0xff3a28, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })));
+  aim.geometry.rotateX(-Math.PI / 2); aim.renderOrder = 4; for (const o of [dome, hoop, aim]) { o.visible = false; scene.add(o); }
+  const ballGeo = mk(new THREE.SphereGeometry(0.42, 14, 10)), balls = Array.from({ length: 5 }, (_, i) => { const m = new THREE.Mesh(ballGeo, mk(new THREE.MeshBasicMaterial({ color: i ? 0xff8a2a : 0xff4a30 }))); m.visible = false; scene.add(m); return m; });
+
+  const HEARD = { cone: ['Chạm cọc', 0.55, 'bump'], coin: ['+1 ★', 0.42, 'coin'], pad: ['Tăng tốc!', 0.45, 'boost'], full: ['Đã có đồ', 0.4, 'coin'], bump: ['', 0, 'bump'], hit: ['Trúng!', 0.5, 'bump'], 'use-boost': ['Tăng tốc!', 0.6, 'boost'], 'use-shot': ['', 0, 'boost'], 'use-shield': ['Khiên!', 0.6, 'coin'], spark: ['', 0, 'coin'], drift1: ['Vọt!', 0.5, 'boost'], drift2: ['Siêu vọt!', 0.7, 'boost'], block: ['Khiên đỡ rồi!', 0.7, 'bump'], 'block-shot': ['Bật ngược lại!', 0.9, 'boost'], 'shot-me': ['Trúng đạn!', 0.7, 'skid'], dodge: ['Né rồi!', 0.6, 'coin'], warn: ['', 0, 'skid'], splash: ['', 0, 'coin'], slide: ['Trượt bánh!', 0.6, 'skid'] };
+  const ITEM = { boost: 'Tia chớp!', shot: 'Đạn!', shield: 'Khiên! Giữ nhé' }; let told = false;
+  const hear = () => { for (const k of S.ev) { if (k === 'item') { flash(S.item === 'shield' ? ITEM.shield : `${ITEM[S.item]} (${g.touched ? 'chạm ô' : 'Space'})`, 0.8); raceSfx('coin'); continue; } if (k === 'surge') { if (!told) flash('Có xe vượt!', 0.8); told = true; continue; } if (k === 'pit') { state = 'pitin'; countdown = 1.1; flash('Vào trạm!', 1.1); raceSfx('skid'); continue; } if (k === 'finish') { finishRace(); continue; } const q = HEARD[k]; if (!q) continue; if (q[0]) flash(q[0], q[1]); raceSfx(q[2]); if (k === 'cone' || k === 'shot-me' || k === 'slide') hop = 0.4; } S.ev.length = 0; };
+  const useItem = () => { if (state === 'running') { S.use(); hear(); read(); } };
+  const yes = (code) => ['Space', 'Enter', 'NumpadEnter', 'KeyE'].includes(code);
+  g.key = (code) => {
+    g.touched = TOUCH;
+    if (card && card.open) { card.key(code); return; } if (state === 'pit' && pit) { pit.key(code); return; }
+    if (state === 'garage') { if (code === 'ArrowLeft' || code === 'KeyA') choose(pick - 1); else if (code === 'ArrowRight' || code === 'KeyD') choose(pick + 1); else if (yes(code)) begin(); }
+    else if (state === 'finished') { if (yes(code)) turn(); } else if (state === 'try') { if (yes(code) && clock > 1) grid(); }
+    else if (code === 'KeyP') { paused = !paused; if (paused && g.engineOn) engineSpeed(0.05); } else if (code === 'Space' || code === 'KeyE' || code === 'ArrowUp' || code === 'KeyW') useItem();
+  };
+  g.click = (x, y) => {
+    g.touched = true;
+    if (card && card.open) { card.click(x, y); return; } if (state === 'pit' && pit) { pit.click(x, y); return; }
+    if (state === 'garage') { if (inBox(x, y, U.SIDE.left)) choose(pick - 1); else if (inBox(x, y, U.SIDE.right)) choose(pick + 1); else if (inBox(x, y, U.GO)) begin(); } else if (state === 'finished') turn(); else if (paused) paused = false; else if (state === 'try' && skip && clock > 1 && inBox(x, y, U.GO)) grid();
+  };
+  g.hear = () => { if (card && card.open) card.hear(); else if (pit) pit.hear(); };
+  // a finger (or the mouse) on the picture: the left and the right half steer, the lower corners slide, the box uses the thing
+  const zone = (x, y) => { if (level >= 3) for (const [k, q] of Object.entries(U.CORNER)) if (Math.hypot(x - q.x, y - q.y) < q.r + 8) return 'drift-' + k; return x < 250 ? 'left' : x > 310 ? 'right' : 'none'; };
+  g.down = (x, y) => { g.touched = true; if (!['running', 'try', 'count'].includes(state) || (card && card.open)) return; skip = state === 'try' && inBox(x, y, U.GO); if (skip) return; if (inBox(x, y, U.BAG)) { useItem(); return; } finger = zone(x, y); }; g.drag = (x, y) => { if (finger) finger = zone(x, y); }; g.up = () => { finger = ''; };
+  // the end: 1 what the message said (levels 2 and 3), 2 the stars, 3 over
+  const turn = () => { if (!lv || g.endT < 1.2 || (part && clock < 0.5)) return; part = part === 0 ? (stop && picks.part ? 1 : 2) : part + 1; clock = 0; };
+  const steps = (dt) => {
     if (state === 'garage') { player.rotation.y += dt * 0.9; return; }
-    if (state === 'count') { countdown -= dt; flash(String(Math.max(1, Math.ceil(countdown))), 0.1); if (countdown <= 0) { state = 'running'; flash('Xuất phát!', 0.8); } return; }
-    if (state === 'finished') { endT += dt; speed = damp(speed, 0, 1.2, dt); distance += dt * speed * 0.3; return; }
-    if (state !== 'running') return;
-    elapsed += dt; hurt = Math.max(0, hurt - dt); boostT = Math.max(0, boostT - dt); spinT = Math.max(0, spinT - dt);
-    steer = Number(held.has('ArrowRight') || held.has('KeyD')) - Number(held.has('ArrowLeft') || held.has('KeyA'));
-    lane = THREE.MathUtils.clamp(lane + dt * steer * (5.6 + speed * 0.2), -(HALF + 0.9), HALF + 0.9);
-    const braking = held.has('ArrowDown') || held.has('KeyS'), off = Math.abs(lane) > HALF - 0.15, target = braking ? SPEEDS.brake : off ? SPEEDS.off : hurt > 0 ? SPEEDS.hurt : boostT > 0 ? SPEEDS.boost : SPEEDS.cruise;
-    speed = damp(speed, target, braking ? 4 : boostT > 0 ? 3 : 1.25, dt); const old = distance; distance += dt * speed;
-    rivals.forEach((r, i) => {
-      let k = 1; if (r.stun > 0) { r.stun -= dt; k = 0.3; r.spin = 10; } else r.spin = 0;
-      const gap = r.d - distance; if (gap > 40) k *= 0.93; else if (gap < -25) k *= 1.07;      // the pack stays close
-      r.d += dt * (r.rate * (1 + R.rival) + 1.1 * Math.sin(elapsed * 0.7 + i)) * k; r.lane = (i - 1) * 1.82 * SC + 0.48 * SC * Math.sin(r.d * 0.12 + i);
-      if (Math.abs(r.d - distance) < 1.5 && Math.abs(r.lane - lane) < 1.3 && hurt <= 0) { speed *= 0.76; hurt = 0.6; lane = THREE.MathUtils.clamp(lane + (lane >= r.lane ? 0.7 : -0.7), -(HALF + 0.8), HALF + 0.8); raceSfx('bump'); }
-    });
-    for (let s = shots.length - 1; s >= 0; s--) {      // a shot flies down the track and bends towards the nearest kart ahead
-      const sh = shots[s]; sh.t += dt; sh.d += dt * 42;
-      const tgt = rivals.filter((r) => r.d > sh.d - 1 && r.d - sh.d < 140).sort((a, b) => a.d - b.d)[0];
-      if (tgt) sh.lane += (tgt.lane - sh.lane) * Math.min(1, dt * 6);
-      const hit = tgt && Math.abs(tgt.d - sh.d) < 1.8 && Math.abs(tgt.lane - sh.lane) < 1.3;
-      if (hit) { tgt.stun = 1.8; flash('Trúng!', 0.5); raceSfx('bump'); }
-      if (hit || sh.t > 3.2) { scene.remove(sh.m); shots.splice(s, 1); }
-    }
-    for (const it of items) {
-      const round = Math.floor((distance - it.d) / length), passed = round * length + it.d;
-      if (passed <= old || passed > distance || it.round === round || Math.abs(lane - it.l) > (it.kind === 'pad' ? 2.1 : 1.5)) continue;
-      it.round = round; if (it.o) it.o.visible = false;
-      if (it.kind === 'cone') { speed *= 0.56; hurt = 0.85; flash('Chạm cọc', 0.55); raceSfx('bump'); }
-      else if (it.kind === 'coin') { g.coins++; flash('+1 ★', 0.42); raceSfx('coin'); }
-      else if (it.kind === 'pad') { boostT = Math.max(boostT, 1.1); flash('Tăng tốc!', 0.45); raceSfx('boost'); }
-      else if (it.kind === 'box') { if (!item) { item = rnd() < 0.5 ? 'boost' : 'shot'; flash(item === 'boost' ? 'Tăng tốc! (Space)' : 'Đạn! (Space)', 0.8); } else flash('Đã có đồ', 0.4); raceSfx('coin'); }
-      else if (wantWords) {
-        letters++; if (letters >= SP.letters(cur().word).length) { wordsDone.push(cur()); speak(cur().word, false, 0.85); flash(`${cur().word}  +40`, 0.9); wi++; letters = 0; raceSfx('boost'); } else flash('+ ' + need(), 0.4);
-      }
-    }
-    if (distance >= finish) { distance = finish; finishRace(); }
+    if (state === 'count') { countdown -= dt; flash(String(Math.max(1, Math.ceil(countdown))), 0.4); if (countdown <= 0) { state = 'running'; if (race.fit) flash(right.tyre ? 'Lốp bám tốt!' : 'Trơn quá!', 1.2); else flash('Xuất phát!', 0.8); } return; }
+    if (state === 'pitin') { countdown -= dt; S.speed *= Math.exp(-3 * dt); S.distance += dt * S.speed; if (countdown <= 0) { state = 'pit'; pit = U.pitBoard({ stop, look, name, helper: !!lv.helper, col: U.COLS[pick] }); } return; }
+    if (state === 'finished') { S.speed *= Math.exp(-1.2 * dt); S.distance += dt * S.speed * 0.3; for (const r of race.rivals) r.d += dt * 15 * Math.exp(-0.9 * g.endT); return; }
+    if (state !== 'running' && state !== 'try') return; const held = g.held || NONE, key = (a, b) => held.has(a) || held.has(b), down = key('ArrowDown', 'KeyS') || finger.startsWith('drift');
+    const steer = Number(key('ArrowRight', 'KeyD') || finger.endsWith('right')) - Number(key('ArrowLeft', 'KeyA') || finger.endsWith('left')); S.step(dt, { steer, brake: down && !(level >= 3 && steer), drift: down && level >= 3 }); hear();
+    if (state === 'try') { const far = S.distance - (bendStart - 34 + length) % length; if (S.drifts && !S.drift && tryLeft > 0) { tryLeft -= dt; if (tryLeft <= 0) grid(); } else if (!S.drifts && far > 125) { tries -= 1; if (tries > 0) { S = tryRace(); flash('Thử lại nhé!', 1); } else grid(); } }
+  };
+  g.update = (dt, held) => {
+    g.held = held; if (card && card.open) { card.update(dt); return; } if (paused) return; clock += dt; fx.update(dt);
+    if (state === 'pit' && pit) { pit.update(dt); if (pit.result) { if (pit.trial) { pit = null; grid(); } else leavePit(pit.result); } return; }
+    if (state === 'finished') { g.endT += dt; if (lv && ((part === 0 && g.endT > 1.7) || (part === 1 && clock > 30) || (part === 2 && clock > 7))) { turn(); } }
+    for (let left = Math.min(0.12, Math.max(0, dt)); left > 1e-6; left -= 0.04) steps(Math.min(0.04, left)); change(Math.min(0.12, dt)); if (pop > 0) pop = Math.max(0, pop - dt); hop = Math.max(0, hop - dt);
+    if (state === 'running' && !g.engineOn) { g.engineOn = true; startEngine(); } if (g.engineOn) engineSpeed(state === 'pit' ? 0.05 : Math.min(1.2, S.speed / 28)); read();
+    g.fov += ((S.boostT > 0 ? 60 : 55) - g.fov) * Math.min(1, dt * 4);      // (29/11) the boost no longer jumps the view (it felt like a stutter)
+    trail(dt);
   };
 
   // ---- drawing
-  const poseOf = (o, d, l, turn = 0) => { const [p, r] = at(d, l); o.position.copy(p); o.position.y = 0.04; o.rotation.y = r + turn; };
-  const track2d = (() => { const pts = Array.from({ length: 96 }, (_, i) => curve.getPointAt(i / 96)); const xs = pts.map((p) => p.x), zs = pts.map((p) => p.z), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs); return { pts, x0, z0, sc: Math.min(1 / (x1 - x0), 1 / (z1 - z0)) }; })();
-  const chip = (c, x, y, text, font = 700) => { c.font = `${font} 13px system-ui, sans-serif`; const w = c.measureText(text).width + 16; c.fillStyle = 'rgba(38,55,66,.9)'; c.beginPath(); c.roundRect(x, y, w, 24, 8); c.fill(); c.fillStyle = '#fff1cd'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(text, x + 8, y + 12.5); return w; };
+  const NONE = new Set(), poseOf = (o, d, l, turn_ = 0) => { const [p, r] = at(d, l); o.position.copy(p); o.position.y = 0.04; o.rotation.y = r + turn_; }, v3 = new THREE.Vector3();
+  const spot = (d, l, y) => { v3.copy(at(d, l)[0]); v3.y = y; v3.project(cam); return [(v3.x + 1) * U.W / 2, (1 - v3.y) * U.H / 2]; };
+  let puffT = 0;
+  const trail = (dt) => {      // small things behind the kart: water, mud, dust, smoke, the sparks of a slide
+    if (state !== 'running' && state !== 'try') return; puffT -= dt; if (puffT > 0) return; puffT = 0.07; const f = S.fit, x = 280 + (S.drift ? S.drift * 10 : 0), y = 292;
+    if (S.surge && S.surge.r.d - S.distance > 1) { const q = S.surge.r, [a, b] = spot(q.d - 1.4, q.lane, 0.4); fx.sparkle(a, b, 2, 24, '#8ae4ff'); }
+    if (S.drift) { const k = G.sparks(S.charge); fx.puff(x - S.drift * 26, y, 1, '#e8e2ee', 16); if (k) for (const q of [-24, 24]) fx.sparkle(x + q, y, 2, 40, k > 1 ? '#ffa030' : '#5ad0ff'); }
+    if (S.burn && S.boostT > 0) for (const q of [-16, 16]) fx.sparkle(280 + q, y - 6, 2, 26, S.burn > 1 ? '#ffb040' : '#8ae4ff'); if (['rain', 'damp', 'washed'].includes(sky) && S.speed > 6) for (const q of [-24, 24]) fx.splash(280 + q, y, 1, '#cfe8f8', 0.45); if (f && f.cond === 'mud' && S.speed > 6) fx.splash(280 + (puffT * 1e5 % 2 > 1 ? 24 : -24), y, 1, '#7a4f2a', 0.55);
+    if (f && !f.well && f.trouble === 'hot' && S.last > 2) fx.puff(284, 236, 2, '#8b8894', 22); if (Math.abs(S.lane) > HALF - 0.15) fx.puff(280, y, 1, '#cdb68a', 24); if (S.slip > 0) fx.puff(280, y, 2, f && f.cond === 'mud' ? '#8a5c34' : '#dff0fb', 30);
+  };
+  const track2d = (() => { const pts = Array.from({ length: 96 }, (_, i) => curve.getPointAt(i / 96)); const xs = pts.map((p) => p.x), zs = pts.map((p) => p.z), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), sc = Math.min(1 / (x1 - x0), 1 / (z1 - z0)); return { pts, sc, dx: (1 - (x1 - x0) * sc) / 2 - x0 * sc, dz: (1 - (z1 - z0) * sc) / 2 - z0 * sc }; })();
+  const onMap = (p, x, y, n) => [x + 6 + (p.x * track2d.sc + track2d.dx) * (n - 12), y + 6 + (p.z * track2d.sc + track2d.dz) * (n - 12)], maps = K.layer(92, 78, (c) => { K.box(c, 1, 1, 90, 76, 12, 'rgba(46,34,58,.72)', '#ffffff', 1.6); c.lineJoin = 'round'; for (const [q, w] of [['#3a2c48', 7], ['#e6dfd2', 4.6]]) { c.strokeStyle = q; c.lineWidth = w; c.beginPath(); track2d.pts.forEach((p, i) => { const [a, b] = onMap(p, 0, -7, 92); if (i) c.lineTo(a, b); else c.moveTo(a, b); }); c.closePath(); c.stroke(); } });
+  const drawMap = (c, x, y, n) => { maps.draw(c, x, y); const dot = (d, col, r) => { const [a, b] = onMap(at(d)[0], x, y - 7, n); K.oval(c, a, b, r, r, col, '#ffffff', 1.6); }; if (S.trial) { dot(S.distance, '#ff4a3a', 4.8); return; } race.rivals.forEach((r, i) => dot(r.d, rivals[i].col, 3.6)); dot(race.distance, U.COLS[pick], 5.2); };
+  const pose = (t) => {
+    const gar = state === 'garage', lap = Math.floor(S.distance / length), s = S, limp = s.fit && !s.fit.well && state === 'running' && s.last > 1.4 ? s.fit.trouble : ''; if (!gar) poseOf(player, s.distance, s.lane, state === 'running' || state === 'try' ? (s.drift ? -s.drift * 0.42 : -s.steer * 0.075) + (s.spinT > 0 ? s.spinT * 14 : 0) + (s.slip > 0 ? Math.sin(s.elapsed * 13) * 0.3 : 0) : 0);
+    player.position.y = 0.04 + (limp === 'bumpy' ? Math.abs(Math.sin(s.last * 6.4)) * 0.3 : 0) + Math.sin(hop / 0.4 * Math.PI) * 0.28; if (gar) player.position.copy(at(0, 0)[0]);
+    race.rivals.forEach((r, i) => { const car = rivals[i] && rivals[i].car; if (!car) return; car.visible = !gar && !s.trial; if (car.visible) poseOf(car, r.d, r.lane, r.spin ? race.elapsed * 12 : r.slips && race.fit ? Math.sin(race.elapsed * 5) * 0.28 : 0); });
+    for (const [it, o] of shown) { o.visible = !s.trial && (it.round !== lap || it.d - s.distance % length < -length * 0.55); if (it.kind !== 'cone') o.position.y = (it.kind === 'box' ? 1.05 : 0.94) + 0.12 * Math.sin(s.elapsed * 3 + it.d); } spots.visible = !!race.fit && !s.trial;
+    balls.forEach((m, i) => { const sh = s.shots[i - 1]; m.visible = i ? !!sh : !!s.danger; if (i && sh) { m.position.copy(at(sh.d, sh.lane)[0]); m.position.y = 0.6; } }); aim.visible = !!s.danger; if (s.danger) { const q = s.danger, k = 1 - q.t / G.WARN; aim.position.copy(at(s.distance, q.lane)[0]); aim.position.y = 0.09; aim.scale.setScalar(1.35 - 0.35 * k + 0.06 * Math.sin(t * 20)); const [p] = at(s.distance + q.gap * (1 - k), q.lane); balls[0].position.copy(p); balls[0].position.y = 0.6 + Math.sin(k * Math.PI) * (q.gap > 0 ? 2.6 : 0.4); }
+    dome.visible = hoop.visible = s.shieldT > 0 && (s.shieldT > 1.2 || Math.sin(t * 22) > -0.2); if (dome.visible) { dome.position.copy(player.position); dome.position.y = 0.75; hoop.position.copy(dome.position); hoop.rotation.set(1.2, t * 2.4, 0); dome.scale.setScalar(1 + 0.03 * Math.sin(t * 7)); }
+    const eye = at(s.distance * +!gar + (gar ? 4.8 : -6.8), s.lane * +!gar + (gar ? -3 : 0))[0]; eye.y = gar ? 2.45 : 3.0; cam.position.copy(eye); const to = at(s.distance * +!gar + (gar ? -0.45 : 6.4), s.lane * +!gar)[0]; to.y = gar ? 0.43 : 0.75; cam.lookAt(to);
+  };
   g.draw = (c, w, h, t) => {
-    const dt = Math.min(0.05, Math.max(0, t - t0)); t0 = t;
-    if (!paused) logical(dt, g.held || new Set());
-    if (state === 'running' && !g.engineOn) { g.engineOn = true; startEngine(); }
-    if (g.engineOn) engineSpeed(Math.min(1.2, speed / 28));
-    poseOf(player, distance, lane, steer * 0.075 * (state === 'running') + (spinT > 0 ? spinT * 6 : 0));
-    rivals.forEach((r) => { poseOf(r.car, r.d, r.lane, r.spin ? elapsed * 12 : 0); r.car.visible = state !== 'garage'; });      // the garage shows your kart alone
-    for (const s of shots) { const [p] = at(s.d, s.lane); s.m.position.copy(p); s.m.position.y = 0.55; }
-    for (const it of items) if (it.o && it.kind !== 'cone') { const lap = Math.floor(distance / length), delta = it.d - distance % length; it.o.visible = it.round !== lap || delta < -length * 0.55; it.o.position.y = (it.kind === 'box' ? 1.05 : 0.94) + 0.12 * Math.sin(elapsed * 3 + it.d); if (it.kind === 'letter') it.o.material.map = tok((need() || 'F').toUpperCase()); }
-    const gar = state === 'garage';
-    const eye = at(distance + (gar ? 4.8 : -6.8), lane + (gar ? -3 : 0))[0]; eye.y = gar ? 2.45 : 3.0; cam.position.copy(eye);
-    const look = at(distance + (gar ? -0.45 : 6.4), lane)[0]; look.y = gar ? 0.43 : 0.75; cam.lookAt(look);
-    g.fov = g.fov || 55; g.fov += ((boostT > 0 ? 60 : 55) - g.fov) * Math.min(1, dt * 4); cam.fov = g.fov; cam.aspect = w / h; cam.updateProjectionMatrix();      // (29/11) the boost no longer jumps the view (it felt like a stutter)
+    if (state === 'pit' && pit) { pit.draw(c, t); return; }
+    pose(t); cam.fov = g.fov; cam.aspect = w / h; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     const r3 = renderer(), pw = Math.min(1100, c.canvas.width), ph = Math.round(pw * h / w); if (r3.domElement.width !== pw || r3.domElement.height !== ph) r3.setSize(pw, ph, false);
     r3.render(scene, cam); c.drawImage(r3.domElement, 0, 0, w, h);
-    // ---- overlay
-    c.textBaseline = 'middle';
-    if (!gar) {
-      let x = 10; x += chip(c, x, 8, `Vòng ${Math.min(LAPS, Math.floor(distance / length) + 1)}/${LAPS}`) + 6; x += chip(c, x, 8, `Hạng ${place()}/4`) + 6; x += chip(c, x, 8, `★ ${g.coins}`) + 6; chip(c, x, 8, fmtT(elapsed));
-      c.fillStyle = 'rgba(38,55,66,.9)'; c.beginPath(); c.roundRect(10, 40, 62, 62, 12); c.fill(); c.strokeStyle = item ? '#ffd23c' : '#6a7a86'; c.lineWidth = 2; c.stroke(); c.textAlign = 'center'; c.font = '900 30px system-ui'; c.fillStyle = '#fff1cd'; c.fillText(item === 'boost' ? '⚡' : item === 'shot' ? '🚀' : '·', 41, 68); c.font = '700 10px system-ui'; c.fillText(item ? 'Space' : 'ô ?', 41, 94);
-      c.fillStyle = 'rgba(38,55,66,.9)'; c.beginPath(); c.roundRect(w - 110, 8, 100, 24, 8); c.fill(); c.fillStyle = boostT > 0 ? '#2fd2ff' : '#ffd23c'; c.beginPath(); c.roundRect(w - 106, 14, 92 * Math.min(1, speed / SPEEDS.boost), 12, 5); c.fill();
-      const mx = w - 118, my = h - 124, ms = 104; c.fillStyle = 'rgba(38,55,66,.78)'; c.beginPath(); c.roundRect(mx - 6, my - 6, ms + 12, ms + 12, 12); c.fill();
-      const P = (p) => [mx + 6 + (p.x - track2d.x0) * track2d.sc * (ms - 12), my + 6 + (p.z - track2d.z0) * track2d.sc * (ms - 12)];
-      c.strokeStyle = '#d9d2c4'; c.lineWidth = 5; c.lineJoin = 'round'; c.beginPath(); track2d.pts.forEach((p, i) => { const [a, b] = P(p); i ? c.lineTo(a, b) : c.moveTo(a, b); }); c.closePath(); c.stroke();
-      const dot = (d, col, rr) => { const [a, b] = P(at(d)[0]); c.fillStyle = col; c.beginPath(); c.arc(a, b, rr, 0, TAU); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); };
-      rivals.forEach((r, i) => dot(r.d, ['#4184c6', '#e6a331', '#9659ba'][i], 3.5)); dot(distance, '#ff4a3a', 4.8);
-      if (wantWords) { const wd = cur(), ls = SP.letters(wd.word); c.fillStyle = 'rgba(39,56,65,.92)'; c.beginPath(); c.roundRect(w / 2 - 150, h - 56, 300, 46, 12); c.fill(); c.fillStyle = '#fff2cc'; c.textAlign = 'center'; c.font = '700 14px system-ui'; c.fillText(wd.vi, w / 2, h - 41); c.font = '900 20px system-ui'; c.fillText(ls.map((ch, i) => (i < letters ? ch.toUpperCase() : i === letters ? `[${ch.toUpperCase()}]` : '_')).join(' '), w / 2, h - 20); }
-    }
-    if (pop > 0 || gar || state === 'count') { const txt = gar ? '' : flashText; if (txt) { c.textAlign = 'center'; c.font = '900 54px system-ui'; c.lineWidth = 8; c.strokeStyle = '#353238'; c.strokeText(txt, w / 2, h * 0.3); c.fillStyle = '#fff'; c.fillText(txt, w / 2, h * 0.3); } }
-    if (pop > 0 && !paused) pop = Math.max(0, pop - dt);
-    if (gar) { c.fillStyle = 'rgba(255,248,233,.94)'; c.beginPath(); c.roundRect(w / 2 - 190, 14, 380, 76, 14); c.fill(); c.strokeStyle = '#453d43'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#42343d'; c.textAlign = 'center'; c.font = '800 22px system-ui'; c.fillText(`Chọn xe: ${KART_LABEL[pick]}`, w / 2, 40); c.font = '600 13px system-ui'; c.fillStyle = '#665c50'; c.fillText('← → chọn xe · Space hoặc bấm chuột để bắt đầu đua', w / 2, 68); }
-    if (paused) { c.textAlign = 'center'; c.font = '900 40px system-ui'; c.fillStyle = '#fff'; c.strokeStyle = '#353238'; c.lineWidth = 7; c.strokeText('Tạm dừng (P)', w / 2, h / 2); c.fillText('Tạm dừng (P)', w / 2, h / 2); }
-    c.textBaseline = 'alphabetic';
+    // ---- on the picture
+    const gar = state === 'garage'; if (soaked > 0.05 && !gar) { c.globalAlpha = soaked; K.rain(c, w, h, t, 34); c.globalAlpha = 1; } if (!gar) fx.draw(c);
+    if (!gar && part === 0) { const f = race.fit, limp = f && !f.well && state === 'running' && race.last > 2; U.hud(c, S, { t, level, trial: !!S.trial, clock: fmtT(race.elapsed), finger: finger || (g.touched ? 'none' : ''), map: drawMap, flash: flashText, pop: state === 'try' && !S.drifts ? 0 : pop, popFor, trouble: limp ? { hot: ['Máy quá nóng', 'fan'], low: ['Sắp hết xăng', 'can'], bumpy: ['Xe xóc quá', 'springs'] }[f.trouble] : null }); }
+    if (state === 'try' && !S.drifts) { const k = S.drift && G.sparks(S.charge); K.box(c, 90, 116, 380, 44, 14, 'rgba(255,251,234,.94)', '#6a4420', 2.6); K.label(c, S.drift ? (k ? 'Thả ra nào!' : 'Giữ nguyên, chờ tia lửa…') : g.touched ? `Vào cua: giữ nút Trượt ${side()}` : `Vào cua: giữ ↓ và ${side()} cùng lúc`, 280, 138.5, 20, k ? '#c2501a' : K.TEXT, { max: 360 }); K.button(c, U.GO, 'Bỏ qua, vào đua', { key: 'Enter', tone: 'cream', px: 17 }); }
+    if (state === 'count' && level && !race.fit) U.steerHint(c, g.touched, t);
+    if (gar) U.garage(c, { name: KART_LABEL[pick], t, best: lv && Array.isArray(records()[track]) ? Math.round(+records()[track][level - 1]) || 0 : 0, note: level >= 2 && lv.first ? 'Tập thử' : '' });
+    if (part === 1) U.pitReview(c, { stop, picks, k: clock / 0.3, t }); if (part >= 2 && lv) U.finale(c, lv.rows[level - 1], { ...verdict, helper: lv.helper }, clock / 0.35, t);
+    if (paused) { K.veil(c, w, h, 0.4); K.label(c, 'Tạm dừng (P)', w / 2, h / 2, 38, '#ffffff', { halo: '#353238' }); }
+    if (card && card.open) card.draw(c, t); c.textBaseline = 'alphabetic';
   };
   g.dispose = () => { stopEngine(); g.engineOn = false; for (const o of own) { try { o.dispose(); } catch { /* shared */ } } for (const t of tokens.values()) t.dispose(); scene.clear(); };
-  return g;
+  weather('sun', true); return lv ? withLevel(g, 'race', { ...lv, first: false }) : g;      // the card of the idea is this game's own: the board is wide
 }
 const fmtT = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
