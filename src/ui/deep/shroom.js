@@ -4,7 +4,7 @@
 import * as K from '../art/kit.js';
 import { topOf, spring, goOn, glow, stepOf } from '../art/shroom.js';
 import { N, HOME, HOST, ROW, LOW, STAY, CHOICE, STRIP, BACK, SAY, STRIP2, BACK2, SAY2, sizeOf, spot, draw1, pip, ground, choosing, IDEA } from './shroom_art.js';
-import { bigPainter } from './shroom_art2.js';
+import { bigPainter, cloudOf } from './shroom_art2.js';
 import * as S from '../../core/deep/shroom.js';
 import { Again, pickFresh } from '../../core/levels.js';
 import { sayCard, hearAt, levelEnd, levelMask, flowTiles, stepTile, drawTiles, HEAR_HIT } from '../levels.js';
@@ -205,7 +205,7 @@ function painter(g) {
       if (star) K.star(c, p.x, p.y + 15, 14 + Math.sin(t * 4) * 1.2, K.C.yellow, K.INK, 2.6);
     });
   }
-  const says = (c, x, y, w, h, tip, line, good, o = {}) => K.at(c, tip[0], tip[1], { s: Math.max(0.05, K.pop(A.shT / 0.25)) }, () => K.at(c, -tip[0], -tip[1], {}, () => { K.bubble(c, x, y, w, h, tip[0], tip[1], { tone: good ? 'good' : 'paper' }); K.para(c, line, x + 10, y + 3, w - 20, h - 6, { max: 20, min: 15, col: good ? '#145a28' : K.TEXT, ...o }); }));
+  const says = (c, x, y, w, h, tip, line, good, o = {}) => K.at(c, tip[0], tip[1], { s: Math.max(0.05, K.pop(A.shT / 0.25)) }, () => K.at(c, -tip[0], -tip[1], {}, () => { cloudOf(c, x, y, w, h, tip, good); K.para(c, line, x + 10, y + 3, w - 20, h - 6, { max: 20, min: 15, col: good ? '#145a28' : K.TEXT, ...o }); }));
   function hearing(c, t) {
     const q = g.q, sh = g.shown, h = A.hero, note = g.step.trial ? 'Just a try, no points. Listen…' : g.step.extra ? 'Once more! Listen…' : 'Listen…', talk = !sh && A.qT < Math.max(1.6, readTime(q.text));
     K.person(c, 'elf', HOST.x, HOST.y, 84, { t, flip: true, mood: !sh ? (talk ? 'talk' : 'happy') : sh.ok ? 'glad' : 'calm', arm: !sh ? 'hold' : sh.ok ? 'up' : 'hips' }); if (!h.air) K.shadow(c, h.x, h.y, 18, 4, 0.2); const home = Math.abs(h.x - HOME.x) < 4;

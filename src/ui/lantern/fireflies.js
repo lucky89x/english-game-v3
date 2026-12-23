@@ -1,3 +1,4 @@
+import * as P from '../art/pics.js';
 import {ink,paper,gold,mint,art,panel,oval,label,button,backdrop,deck,neighbours,shuffle,session} from './board.js';
 const colors=['#ffaf70','#83e0c4','#afafff'];
 const pos=i=>[94+(i%5)*93,147+Math.floor(i/5)*69];
@@ -71,13 +72,17 @@ export function fireflies(cards,rnd=Math.random){
       if(s.path.length){c.beginPath();s.path.forEach((i,k)=>{const [x,y]=pos(i);if(k)c.lineTo(x,y);else c.moveTo(x,y);});c.strokeStyle=gold;c.lineWidth=7;c.lineJoin='round';c.stroke();}
       for(let i=0;i<25;i++){
         const [x,y]=pos(i),tile=s.tiles[i],lit=s.path.includes(i),blink=2*Math.sin(t*3+i);
+        if(P.has('ln_fly')){
+          c.save();c.translate(x,y+blink*.5);if(lit){oval(c,0,2,34,30,'#ffe88a55');}P.pic(c,lit?'ln_fly~lit':'ln_fly',0,0,1,lit?{}:{col:colors[tile.family]});c.restore();
+        }else{
         oval(c,x,y+14,26,10,'#0f2935');
         for(const side of [-1,1]){
           oval(c,x+side*23,y-13+blink*side,16,7,'#c3ece9ae',side*.72);
           oval(c,x+side*24,y-2-blink*side,10,4,'#93c8c6a6',side*.12);
         }
         oval(c,x,y+20,8,5,lit?'#ffeb95':'#b8cfa0');
-        oval(c,x,y,26,22,lit?gold:colors[tile.family]);label(c,tile.glyph,x,y+2,21,ink);
+        oval(c,x,y,26,22,lit?gold:colors[tile.family]);}
+        label(c,tile.glyph,x,y+2+(P.has('ln_fly')?blink*.5:0),21,ink);
         if(tile.star)label(c,'★',x,y-24,18,gold);
         if(i===s.focus||s.hint&&s.route[s.path.length]===i){c.beginPath();c.arc(x,y,32,0,Math.PI*2);c.strokeStyle=paper;c.lineWidth=2;c.stroke();}
       }

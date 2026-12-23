@@ -1,11 +1,13 @@
-import {ink,paper,gold,mint,art,panel,oval,label,button,deck,shuffle,session} from './board.js';
+import {ink,paper,gold,mint,art,rolls,panel,oval,label,button,deck,shuffle,session} from './board.js';
 const track=[123,280,437],carY=416,leg=1150;
 const pictures=new Map();
 function vehicle(c,x,y,color,player=false){
   if(typeof Image!=='undefined'&&!pictures.has(color)){
     const image=new Image();image.src='./assets/ui/race_kart_'+color+'.png';pictures.set(color,image);
   }
-  const im=pictures.get(color);oval(c,x+3,y+5,23,32,'#0f142c');
+  const im=pictures.get(color);
+  for(const [q,k] of [[1.16,.16],[1.02,.22],[.86,.3]])oval(c,x+2,y+4,23*q,34*q,'rgba(6,10,28,'+k+')');
+  if(player){const beam=c.createLinearGradient(0,y-30,0,y-150);beam.addColorStop(0,'rgba(255,226,150,.42)');beam.addColorStop(1,'rgba(255,226,150,0)');c.fillStyle=beam;c.beginPath();c.moveTo(x-13,y-30);c.lineTo(x-46,y-150);c.lineTo(x+46,y-150);c.lineTo(x+13,y-30);c.fill();}
   if(im?.naturalWidth)c.drawImage(im,x-24,y-35,48,70);
   else panel(c,x-19,y-30,38,60,player?gold:'#7cc9d5',9);
   if(player){oval(c,x,y+30,3,6,gold);oval(c,x+9,y+30,2,4,'#fa8458');}
@@ -56,7 +58,7 @@ export function courier(cards,rnd=Math.random){
       const offset=s.dist%560,section=Math.floor(s.dist/560);
       for(let j=-1;j<=0;j++){
         c.save();c.translate(0,offset+j*560);
-        if((section-j)%2){c.translate(0,560);c.scale(1,-1);}
+        if((section-j)%2&&!rolls(c)){c.translate(0,560);c.scale(1,-1);}
         art(c,'road');c.restore();
       }
       for(let j=-1;j<9;j++){const y=(s.dist%82)+j*82;

@@ -1,4 +1,6 @@
 import { sharesMeaning } from '../../core/meaning.js';
+import { layer } from '../art/kit.js';
+import * as P from '../art/pics.js';
 export const ink = '#172a3a', paper = '#ffeecb', gold = '#ffd075', mint = '#8de3bd';
 // Source rectangles are in fractions of the illustrated sheet (two scenes above,
 // a road below left and four card emblems below right). Load on the first play.
@@ -8,7 +10,16 @@ const frames = {
   shield: [.5, .75, .25, .25], bat: [.75, .75, .25, .25]
 };
 let sheet;
+// The modelled places (assets/ui/boards/scenes) come first; the illustrated sheet is only used while they are not there.
+const made = {}, places = { forest: 'glow_pond', vault: 'vault_door', road: 'road_night' };
+function place(c,frame,x,y) {
+  if(!places[frame] || !P.scene(c,places[frame],0,0,0,0)) return false;
+  (made[frame] ||= layer(560,560,d=>P.scene(d,places[frame],0,0,560,560))).draw(c,x,y); return true;
+}
+/** The road goes on without an end: its picture fits on itself, so it is not turned over. */
+export const rolls = c => P.scene(c,places.road,0,0,0,0);
 export function art(c,frame,x=0,y=0,w=560,h=560) {
+  P.want('b_lantern'); if(w===560 && place(c,frame,x,y)) return true;
   if(!sheet && typeof Image !== 'undefined') {
     sheet = new Image();
     sheet.src = new URL('../../../assets/ui/lantern_fair.webp',import.meta.url).href;

@@ -1,17 +1,24 @@
 // Mushroom Says, levels 4-6: the painter (the rules of play: bigGame in shroom.js; shared pictures: shroom_art.js). It keeps only the motion: g.clock,
 // g.hops, g.turn and g.shown.at say when something began, so a slow picture never falls behind the rules.
 import * as K from '../art/kit.js';
+import * as P from '../art/pics.js';
 import { topOf, spring, goOn, glow, stepOf, BIG, SMALL } from '../art/shroom.js';
 import { N, HOME, HOST, ROW, LOW, STAY, STRIP2 as STRIP, BACK2 as BACK, SAY2 as SAY, sizeOf, spot, draw1, pip, ground, choosing, halo, lights, bigCrown, slotAt, king } from './shroom_art.js';
 import * as S from '../../core/deep/shroom.js';
 import { sayCard, hearAt, levelEnd, levelMask, drawTiles } from '../levels.js';
 import { readTime } from '../speech.js';
 
-const FLY = 0.42, LOOKS = { Ben: 'ben', Lily: 'lily', Tom: 'tom', Zoe: 'zoe', Mia: 'mia', Clover: 'elf' }, CROWN = { x: 474, y: 496, s: 0.66 }, HERO = { ...K.LOOKS.nam, hat: 'crown', cut: 'short' };
+/** A speech bubble; when its speaker stands beside it, the tail leaves from that side (the bubble of the kit only knows up and down). */
+export function cloudOf(c, x, y, w, h, tip, good) {
+  if (tip[0] < x + w || tip[1] < y || tip[1] > y + h) { K.bubble(c, x, y, w, h, tip[0], tip[1], { tone: good ? 'good' : 'paper' }); return; }
+  const [fill, edge] = good ? ['#e6f8de', '#2a8a3e'] : [K.PAPER || '#fffbea', '#6a4420'], m = Math.max(y + 22, Math.min(y + h - 22, tip[1] + 6)), e = x + w; K.box(c, x, y, w, h, 12, fill, edge, 2.6); K.poly(c, [[e - 2.4, m - 9], [tip[0], tip[1]], [e - 2.4, m + 9]], fill, null); K.line(c, [[e, m - 9], [tip[0], tip[1]], [e, m + 9]], edge, 2.6);
+}
+const FLY = 0.42, LOOKS = { Ben: 'ben', Lily: 'lily', Tom: 'tom', Zoe: 'zoe', Mia: 'mia', Clover: 'elf' }, CROWN = { x: 474, y: 501, s: 0.66 }, HERO = { ...K.LOOKS.nam, hat: 'crown', cut: 'short' };
 const later = (t, from, len) => K.clamp((t - from) / len), arc = (a, b, k, high) => { const e = K.ease(k); return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e - (Math.hypot(b.x - a.x, b.y - a.y) > 4 || high > 40 ? Math.sin(Math.PI * k) * high : 0) }; };
 
 /** The king's party in the clearing: late afternoon, flags and lamps, a carpet. Stands still. */
 function party(c) {
+  if (P.scene(c, 'wood_eve', 0, 0, 560, 560)) return;
   const s = c.createLinearGradient(0, 0, 0, 560); s.addColorStop(0, 'rgba(86,44,132,.42)'); s.addColorStop(0.5, 'rgba(226,120,70,.16)'); s.addColorStop(1, 'rgba(70,30,90,.2)'); c.fillStyle = s; c.fillRect(0, 0, 560, 560);
   for (const [x, y] of [[8, 188], [552, 188]]) { K.line(c, [[x, y - 46], [x, 300]], K.INK, 9); K.line(c, [[x, y - 46], [x, 300]], '#a8703e', 5); K.oval(c, x, y - 48, 7, 7, '#f8c63a'); }
   K.oval(c, 474, 452, 82, 17, '#8a2038'); K.oval(c, 474, 450, 80, 15, '#c8384a', '#f8c63a', 3); K.oval(c, 474, 450, 66, 10, null, '#f2a03a', 2);
@@ -19,10 +26,12 @@ function party(c) {
 }
 /** The king's chair, 110 x 100; its foot is at (55, 94). */
 function chair(c) {
+  if (P.pic(c, 'sh_chair', 55, 94)) return;
   K.shape(c, () => { c.moveTo(13, 92); c.lineTo(9, 32); c.quadraticCurveTo(55, -6, 101, 32); c.lineTo(97, 92); }, '#7a4a9a'); K.shape(c, () => { c.moveTo(20, 90); c.lineTo(17, 36); c.quadraticCurveTo(55, 6, 93, 36); c.lineTo(90, 90); }, '#a874c8', null); for (const x of [9, 101]) { K.box(c, x - 6, 30, 12, 64, 4, '#f0b83a'); K.oval(c, x, 26, 7.4, 7.4, '#ffdf72'); }
 }
 /** The night of the crowning. */
 function night(c) {
+  if (P.scene(c, 'wood_night', 0, 0, 560, 560)) return;
   const s = c.createLinearGradient(0, 0, 0, 560); s.addColorStop(0, '#1d1f56'); s.addColorStop(0.45, '#4a3a86'); s.addColorStop(0.62, 'rgba(120,70,120,.6)'); s.addColorStop(1, 'rgba(40,24,80,.42)'); c.fillStyle = s; c.fillRect(0, 0, 560, 560); K.stars(c, 560, 260, 46, 1.3); K.moon(c, 494, 62, 24);
   K.puffs(c, Array.from({ length: 13 }, (_, i) => [i * 48 - 6, 292 + K.chance(i + 7) * 14, 30 + K.chance(i) * 16]), '#2c4a5e', null); K.oval(c, 280, 462, 236, 92, 'rgba(130,200,110,.42)', null); K.poly(c, [[250, 330], [310, 330], [400, 560], [160, 560]], 'rgba(255,240,170,.2)', null);
   K.oval(c, 280, 494, 150, 26, '#8a2038'); K.oval(c, 280, 488, 148, 24, '#c8384a', '#f8c63a', 3.4); K.oval(c, 280, 488, 126, 17, null, '#f2a03a', 2);
@@ -76,10 +85,10 @@ export function bigPainter(g) {
     const k = later(since, 0.1, 0.3); if (k <= 0) return; const good = rightOne(), order = q.kind === 'steps' && good.length > 1; if (sh.ok) { list.forEach((i, n) => { const x = spot(i, 0).x + (list.lastIndexOf(i) !== n ? 6 : 33); if (order) K.badge(c, n + 1, x, ROW - 16, 14, K.C.good); else K.tick(c, x, ROW - 17, 14, true, k); }); return; }
     if (sh.bad >= 0) K.cross(c, spot(sh.list[sh.bad], 0).x + 33, ROW - 46, 14, true, k); if (since > 0.5) good.forEach((i, n) => { const x = spot(i, 0).x + (good.lastIndexOf(i) !== n ? 6 : 33); if (order) K.badge(c, n + 1, x, ROW - 16, 14, K.C.good); else K.tick(c, x, ROW - 17, 14, true, later(since, 0.5, 0.3)); });
   }
-  const says = (c, x, y, w, h, tip, line, good, k, o = {}) => K.at(c, tip[0], tip[1], { s: Math.max(0.05, K.pop(k)) }, () => K.at(c, -tip[0], -tip[1], {}, () => { K.bubble(c, x, y, w, h, tip[0], tip[1], { tone: good ? 'good' : 'paper' }); K.para(c, line, x + 10, y + 3, w - 20, (o.vi ? h - 24 : h) - 6, { max: 20, min: 15, col: good ? '#145a28' : K.TEXT, ...o }); if (o.vi) K.label(c, o.vi, x + w / 2, y + h - 15, 14.5, K.SOFT, { weight: 700, max: w - 16 }); }));
+  const says = (c, x, y, w, h, tip, line, good, k, o = {}) => K.at(c, tip[0], tip[1], { s: Math.max(0.05, K.pop(k)) }, () => K.at(c, -tip[0], -tip[1], {}, () => { cloudOf(c, x, y, w, h, tip, good); K.para(c, line, x + 10, y + 3, w - 20, (o.vi ? h - 24 : h) - 6, { max: 20, min: 15, col: good ? '#145a28' : K.TEXT, ...o }); if (o.vi) K.label(c, o.vi, x + w / 2, y + h - 15, 14.5, K.SOFT, { weight: 700, max: w - 16 }); }));
   /** The crown of level 6 with the jewels she has won back; a new one flies in. */
   function crownBox(c, t) {
-    const n = g.marks.length, sh = g.shown, fresh = sh && sh.counts && sh.ok ? n - 1 : -1, u = fresh >= 0 ? later(g.clock, sh.at + (sh.walk || 0) + 0.35, 0.7) : 1; K.shape(c, () => { c.moveTo(418, 540); c.quadraticCurveTo(410, 516, 432, 518); c.quadraticCurveTo(474, 528, 516, 518); c.quadraticCurveTo(538, 516, 530, 540); c.quadraticCurveTo(474, 552, 418, 540); }, '#7a4a9a'); bigCrown(c, CROWN.x, CROWN.y, CROWN.s, (i) => (i === fresh && u < 1 ? 0 : state(i)), t);
+    const n = g.marks.length, sh = g.shown, fresh = sh && sh.counts && sh.ok ? n - 1 : -1, u = fresh >= 0 ? later(g.clock, sh.at + (sh.walk || 0) + 0.35, 0.7) : 1; if (P.has('sh_cushion')) { K.shadow(c, 474, 550, 60, 6, 0.3); P.pic(c, 'sh_cushion', 474, 536, 0.96); K.oval(c, 474, 526, 30, 4, 'rgba(50,20,80,.4)', null); } else K.shape(c, () => { c.moveTo(418, 540); c.quadraticCurveTo(410, 516, 432, 518); c.quadraticCurveTo(474, 528, 516, 518); c.quadraticCurveTo(538, 516, 530, 540); c.quadraticCurveTo(474, 552, 418, 540); }, '#7a4a9a'); bigCrown(c, CROWN.x, CROWN.y, CROWN.s, (i) => (i === fresh && u < 1 ? 0 : state(i)), t);
     if (fresh >= 0 && u < 1 && u > 0) { const [a, b] = slotAt(fresh, CROWN.x, CROWN.y, CROWN.s), p = arc({ x: 300, y: 330 }, { x: a, y: b }, u, 70); K.star(c, p.x, p.y, 22, 'rgba(255,250,190,.8)', null, 1, 8, 0.4, t * 3); K.item(c, 'gem', p.x, p.y, 26); } if (fresh >= 0 && u >= 1 && A.jewel !== n) { A.jewel = n; const [a, b] = slotAt(fresh, CROWN.x, CROWN.y, CROWN.s); fx.sparkle(a, b, 8, 30); }
   }
   /** Two friends in the front who clap or sigh. */

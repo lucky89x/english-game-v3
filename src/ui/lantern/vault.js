@@ -1,3 +1,4 @@
+import * as P from '../art/pics.js';
 import {ink,paper,gold,mint,art,panel,oval,label,lines,button,backdrop,deck,shuffle,session} from './board.js';
 const kinds={
   key:['Chìa khóa','#edbf61'], potion:['Bình hồi sức','#ec937f'],
@@ -6,6 +7,7 @@ const kinds={
 function emblem(c,kind,x,y,a){
   c.save();c.translate(x,y);
   c.beginPath();c.roundRect(-39,-35,78,74,10);c.clip();
+  if(P.has('ln_'+kind)){panel(c,-39,-35,78,74,'#fff8e6b0',10);P.pic(c,'ln_'+kind,0,kind==='bat'?a*.6:0,.78);c.restore();return;}
   if(art(c,kind,-39,-35,78,74)){c.restore();return;}
   if(kind==='key'){c.strokeStyle='#715229';c.lineWidth=9;c.beginPath();c.arc(-12,-7,11,0,Math.PI*2);c.stroke();panel(c,-4,-4,34,8,'#715229',3);panel(c,12,1,7,12,'#715229',2);panel(c,23,1,7,9,'#715229',2);}
   if(kind==='potion'){panel(c,-8,-21,16,18,'#67475e',3);oval(c,0,10,18,19,'#fff2cb');oval(c,0,12,14,13,'#ce5c70');oval(c,-6,6,4,5,'#ffcdb4');}

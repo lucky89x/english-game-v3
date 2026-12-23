@@ -2,6 +2,8 @@
 // The board is dark but for the beam of the torch. A friend who is lit starts to fill a ring, giggles and dashes to another hiding place;
 // only a beam that FOLLOWS the friend fills the ring, so standing still to look at somebody never answers. The first full ring answers.
 import { readTime } from './speech.js';
+import { layer as kept } from './art/kit.js';
+import * as M3 from './art/pics.js';
 import { sfx } from '../audio.js';
 import { PRIZES } from '../core/landgames.js';
 import { rr, text, wrap, inBox, prizeNote, hold, skip, wane, rest, say, again, HEAR_HIT, drawHear } from './landgames.js';
@@ -210,6 +212,7 @@ export const figure = (c, f, t, o) => (f.pair ? drawPair(c, f, t, o) : drawFrien
 // ---------------------------------------------------------------- the forest
 function hide(c, kind, x, y, t, shake, i) {
   const s = Math.sin(t * 26) * shake * 2.4, w = Math.sin(t * 0.9 + i) * 1.1; c.save(); c.translate(x, y); c.fillStyle = 'rgba(8,20,12,.3)'; c.beginPath(); c.ellipse(0, 1, 38, 8, 0, 0, TAU); c.fill();
+  if (M3.has('to_crown')) { const flip = i % 2 ? -1 : 1; c.scale(flip, 1); if (kind === 'tree') { M3.pic(c, 'to_trunk'); M3.pic(c, 'to_crown', (s + w) * flip, 0); } else M3.pic(c, kind === 'bush' ? 'to_bush' : 'to_rock', s * (kind === 'bush' ? 1 : 0.4) * flip, 0); c.restore(); return; }
   if (kind === 'tree') {
     c.beginPath(); c.moveTo(-24, 3); c.quadraticCurveTo(-15, -18, -16, -62); c.lineTo(16, -62); c.quadraticCurveTo(15, -18, 25, 3); c.quadraticCurveTo(8, -3, 0, 4); c.quadraticCurveTo(-9, -3, -24, 3); c.fillStyle = '#8a5c38'; c.fill(); c.lineWidth = 2.4; c.strokeStyle = INK; c.stroke();
     line(c, [[-7, -50], [-9, -20]], 2.4, '#6a4226'); line(c, [[6, -46], [8, -14]], 2.4, '#6a4226'); blob(c, 0, -34, 4.6, 6, '#5a3820', 1.6);
@@ -226,14 +229,14 @@ function hide(c, kind, x, y, t, shake, i) {
   c.restore();
 }
 function drawFire(c, t, big) {
-  const { x, y } = FIRE; for (const [a, dx] of [[0.32, -2], [-0.32, 2]]) at(c, x + dx, y + 2, a, 1, () => { box(c, -24, -5, 48, 10, 5, '#7a4a26'); blob(c, 24, 0, 4, 5, '#d8a868', 1.6); });
+  const { x, y } = FIRE; if (!M3.pic(c, 'to_logs', x, y + 4)) for (const [a, dx] of [[0.32, -2], [-0.32, 2]]) at(c, x + dx, y + 2, a, 1, () => { box(c, -24, -5, 48, 10, 5, '#7a4a26'); blob(c, 24, 0, 4, 5, '#d8a868', 1.6); });
   for (const [k, col, w] of [[1, '#ff7a1e', 17], [0.74, '#ffb02a', 12], [0.44, '#fff0a0', 7]]) { const h = (30 + big * 26) * k, s = Math.sin(t * 9 + k * 5) * 4; c.beginPath(); c.moveTo(x - w, y - 2); c.quadraticCurveTo(x - w * 1.2, y - h * 0.5, x + s, y - h - Math.abs(Math.sin(t * 7 + k)) * 6); c.quadraticCurveTo(x + w * 1.25, y - h * 0.45, x + w, y - 2); c.closePath(); c.fillStyle = col; c.fill(); }
   for (let i = 0; i < 5; i++) { const k = (t * 0.6 + i * 0.21) % 1; c.globalAlpha = 1 - k; blob(c, x + Math.sin(i * 9 + t) * 14, y - 26 - k * 60, 1.8, 1.8, '#ffd070', 0); } c.globalAlpha = 1;
 }
 /** The jar of the prize: a light for every friend found, a mark at the number that wins it. */
 function drawJar(c, x, y, n, need, t) {
   if (n) { const g = c.createRadialGradient(x, y - 18, 4, x, y - 18, 24 + n * 3); g.addColorStop(0, `rgba(255,236,120,${0.2 + n * 0.05})`); g.addColorStop(1, 'rgba(255,230,110,0)'); c.fillStyle = g; c.fillRect(x - 54, y - 72, 108, 108); }
-  rr(c, x - 19, y - 41, 38, 43, 9); c.fillStyle = 'rgba(206,232,255,.26)'; c.fill(); c.lineWidth = 2.4; c.strokeStyle = '#dcefff'; c.stroke(); box(c, x - 15, y - 50, 30, 9, 3, '#b87a3a');
+  if (!M3.pic(c, 'to_jar', x, y + 1)) { rr(c, x - 19, y - 41, 38, 43, 9); c.fillStyle = 'rgba(206,232,255,.26)'; c.fill(); c.lineWidth = 2.4; c.strokeStyle = '#dcefff'; c.stroke(); box(c, x - 15, y - 50, 30, 9, 3, '#b87a3a'); }
   for (let i = 0; i < CLUES; i++) { const px = x - 11 + (i % 3) * 11 + (i > 5 ? 5 : 0), py = y - 6 - Math.floor(i / 3) * 11; if (i < n) { const k = 0.7 + 0.3 * Math.sin(t * 4 + i * 1.7); c.globalAlpha = 0.45; blob(c, px + Math.sin(t * 2 + i) * 1.6, py + Math.cos(t * 2.3 + i) * 1.6, 5.6, 5.6, '#fff08a', 0); c.globalAlpha = k; blob(c, px + Math.sin(t * 2 + i) * 1.6, py + Math.cos(t * 2.3 + i) * 1.6, 3.2, 3.2, '#fffbd0', 0); c.globalAlpha = 1; } else { c.globalAlpha = i < need ? 0.75 : 0.3; c.beginPath(); c.arc(px, py, 2.6, 0, TAU); c.lineWidth = 1.4; c.strokeStyle = '#fff6c0'; c.stroke(); c.globalAlpha = 1; } }
 }
 /** A heap of autumn leaves over the hidden end of a sentence, from (x, y) to the right. */
@@ -417,7 +420,7 @@ export function torchGame(rnd = Math.random, grade = 6, guest = false) {
     c.drawImage(layer, 0, 0, W, H);
   };
   g.draw = (c, w, h, t) => {
-    base = base || ground(); c.drawImage(base, 0, 0, W, H); const list = [];
+    M3.want('b_torch'); base = base || kept(W, H, (d) => { if (!M3.scene(d, 'wood_torch', 0, 0, W, H)) d.drawImage(ground(), 0, 0, W, H); }); base.draw(c); const list = [];
     SPOTS.forEach(([x, y, kind], i) => { const fr = g.friends.find((f) => f.home === i), shake = Math.max(0, ...g.friends.map((f) => (f.pause > 0 && f.via === i ? 0.8 : f.spot === i ? f.shake : 0))); list.push({ y, f: () => hide(c, kind, x, y, t, shake, i) }); if (fr && fr.mode === 'home' && fr.out > 0.04 && seen(fr)) list.push({ y: fr.out < 0.55 ? y - 1 : y + 6, f: () => drawFr(c, fr, t) }); });
     for (const fr of [...g.friends.filter((x) => x.mode !== 'home'), ...g.fire, ...(g.leavers || [])]) if (seen(fr) && fr.out > 0.04) list.push({ y: fr.mode === 'seat' ? (fr.back ? FIRE.y - 20 : FIRE.y + 6) : fr.out < 0.55 ? fr.y - 1 : fr.y + 6, f: () => (fr.mode === 'seat' ? (c.save(), c.translate(fr.x, fr.y), c.scale(0.6, 0.6), figure(c, { ...fr.f, act: 'idle' }, t + fr.f.id, { face: fr.face, happy: fr.star, sit: !g.over, wave: g.over && fr.star }), c.restore()) : drawFr(c, fr, t)) });
     list.push({ y: FIRE.y, f: () => drawFire(c, t, clamp(g.found / CLUES, 0, 1)) }); list.sort((a, b) => a.y - b.y); for (const o of list) o.f();

@@ -2,6 +2,7 @@
 // Only drawing: the rules, the hit zones and the clock stay in the game. The painter keeps its own small state (where the hero is in his jump,
 // which orders went well) and reads it from the game: g.q, g.shown, g.left, g.over.
 import * as K from './kit.js';
+import * as P from './pics.js';
 
 // ---------------------------------------------------------------- a mushroom
 /** Light blue and dark purple, and a pattern for each colour: a colour-blind child tells them apart too (red: dots, blue: arches, yellow: a zigzag, purple: rays). */
@@ -19,7 +20,10 @@ function pattern(c, colour, m) {
   else if (colour === 'yellow') { const pts = []; for (let i = 0; i <= 8; i++) pts.push([-r + r * i / 4, y - up * (i % 2 ? 0.56 : 0.14)]); K.line(c, pts, '#8a5210', r * 0.11); }
   else { c.lineCap = 'round'; for (const a of [-1.05, -0.52, 0, 0.52, 1.05]) K.line(c, [[Math.sin(a) * r * 0.16, y - up * 0.86], [Math.sin(a) * r * 1.02, y + 6]], '#dcbcff', r * 0.1); }
 }
+/** The modelled mushroom (atlas b_shroom): big or small, open or shut. A shut cap is higher than it is wide. */
+const model = (colour, m) => { const shut = m.up > m.r * 1.2, r = shut ? m.r / 0.6 : m.r, big = r > 35; return [`sh_${big ? 'big' : 'small'}_${colour}${shut ? '~shut' : ''}`, r / (big ? 43 : 28), m.stem / ((big ? 90 : 54) * (shut ? 0.62 : 1))]; };
 function paintMushroom(c, colour, m) {
+  const [name, sx, sy] = model(colour, m); if (P.has(name)) { K.at(c, 0, 0, { sx, sy }, () => P.pic(c, name)); return; }
   const w = m.r * 0.46, s = m.stem, foot = () => { c.moveTo(-w * 0.82, -s); c.quadraticCurveTo(-w * 0.86, -s * 0.55, -w * 1.3, -s * 0.2); c.quadraticCurveTo(-w * 1.5, 1, -w * 0.7, 2); c.quadraticCurveTo(0, 4, w * 0.7, 2); c.quadraticCurveTo(w * 1.5, 1, w * 1.3, -s * 0.2); c.quadraticCurveTo(w * 0.86, -s * 0.55, w * 0.82, -s); };
   K.shape(c, foot, '#fff3dd'); K.inside(c, foot, () => { K.shape(c, () => { c.moveTo(w * 0.5, -s); c.quadraticCurveTo(w * 0.5, -s * 0.4, w * 0.9, 6); c.lineTo(w * 2, 6); c.lineTo(w * 2, -s); }, '#ecd6b2', null); K.oval(c, 0, -s + m.r * 0.26, w * 1.4, m.r * 0.2, 'rgba(120,70,30,.28)', null); });
   K.shape(c, foot, null);
@@ -30,8 +34,9 @@ function paintMushroom(c, colour, m) {
 const KEPT = new Map();
 function kept(colour, m) { const id = colour + m.r + m.stem; let l = KEPT.get(id); if (!l) { l = K.layer(m.r * 2 + 12, m.stem + m.up + 14, (c) => K.at(c, m.r + 6, m.stem + m.up + 8, {}, () => paintMushroom(c, colour, m)), 1.4); KEPT.set(id, l); } return l; }
 /** A mushroom with its foot at (x, y). o: t, id (blinks at its own time), mood 'happy' | 'glad' | 'sad' | 'oh', sq (pressed down: 0.15 is a lot, below 0: stretched), dx (a shake). Gives back the height of its top now. */
+export const modelled = (colour, m) => P.has(model(colour, m)[0]);
 export function mushroom(c, colour, m, x, y, { t = 0, id = 0, mood = 'happy', sq = 0, dx = 0 } = {}) {
-  const live = Math.sin(t * 1.9 + id * 1.3) * 0.012, sy = 1 - sq + live, w = m.r * 0.46, f = 0.3 + m.r / 43 * 0.92; K.shadow(c, x, y + 1, m.r * 0.72, m.r * 0.17, 0.22);
+  P.want('b_shroom'); const live = Math.sin(t * 1.9 + id * 1.3) * 0.012, sy = 1 - sq + live, w = m.r * 0.46, f = 0.3 + m.r / 43 * 0.92; K.shadow(c, x, y + 1, m.r * 0.72, m.r * 0.17, 0.22);
   K.at(c, x + dx, y, { sx: 1 + sq * 0.6 - live, sy }, () => {
     kept(colour, m).draw(c, -m.r - 6, -m.stem - m.up - 8); const ey = -m.stem * 0.42, gap = w * 0.56, e = 2 + f * 1.3;
     for (const k of [-1, 1]) { K.oval(c, k * w * 0.92, ey + 6 * f + 1, 3.6 * f, 2.3 * f, 'rgba(240,110,96,.5)', null);
@@ -54,6 +59,7 @@ export const stepOf = (A, t) => { const d = K.clamp(t - A.last, 0, 0.1); A.last 
 
 // ---------------------------------------------------------------- the clearing
 function forest(c) {
+  if (P.scene(c, 'wood_day', 0, 0, 560, 560)) return;
   const s = c.createLinearGradient(0, 0, 0, 330); s.addColorStop(0, '#bfe8d8'); s.addColorStop(0.55, '#e4f6d0'); s.addColorStop(1, '#fbfbd2'); c.fillStyle = s; c.fillRect(0, 0, 560, 560);
   for (const [r, a] of [[150, 0.22], [105, 0.3], [64, 0.45]]) K.oval(c, 300, 168, r, r, `rgba(255,252,205,${a})`, null);
   // three rows of trees, paler with the distance

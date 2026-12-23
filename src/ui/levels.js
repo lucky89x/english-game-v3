@@ -2,6 +2,7 @@
 // of a new idea, the three stars of a level, and withLevel(), which puts a level around a game of ui/deep/<id>.js. The rules are in
 // core/levels.js; everything is drawn with ui/art/kit.js.
 import * as K from './art/kit.js';
+import * as P from './art/pics.js';
 import { say, again, HEAR_HIT, inBox } from './landgames.js';
 import { noEnglishVoice } from './speech.js';
 import { pickIndex } from '../core/keys.js';
@@ -73,6 +74,7 @@ export function drawTiles(c, words, boxes, { used = [], sel = -1, px = 17, tones
 // ---------------------------------------------------------------- the map
 /** The ground of a map when the game brings none of its own. */
 function plain(c) {
+  if (P.scene(c, 'level_meadow', 0, 0, 560, 560)) return;
   K.sky(c, 560, 330); K.sun(c, 486, 116, 24); K.clouds(c, 3, { y: 118, n: 4 }); K.hills(c, 560, 196, 22, '#b4dc92', { seed: 3 }); K.hills(c, 560, 226, 16, '#98cc74', { seed: 8 }); K.meadow(c, 560, 240, 320, '#86c662');
   for (const [x, y, h] of [[28, 262, 84], [534, 268, 92], [70, 252, 60]]) K.tree(c, x, y, h);
   for (const [x, y, q] of [[120, 330, 0.9], [420, 336, 1], [330, 300, 0.8], [40, 338, 0.8]]) K.flower(c, x, y, q, q > 0.85 ? K.C.pink : '#ffffff');
@@ -82,7 +84,7 @@ export function stonesAt(n) { const gap = n < 2 ? 0 : Math.min(158, 440 / (n - 1
 /** The map of a game's levels: a board for ui/arcade.js that ends with { level }. It costs nothing to look at.
  *  rows: LEVELS, st: lvOf(…). o: { title, name (the host), look (his face in kit.js LOOKS), scene(c, t): the ground, hero }. */
 export function levelMap(rows, st, { title = '', name = '', look = 'nam', scene = null, hero = 'nam', music = 'acoustic' } = {}) {
-  const n = rows.length, at = stonesAt(n), top = Math.min(n, st.top), start = { x: 396, y: 478, w: 144, h: 62 };
+  P.want('b_map'); const n = rows.length, at = stonesAt(n), top = Math.min(n, st.top), start = { x: 396, y: 478, w: 144, h: 62 };
   const g = { title: `${title} · Chọn màn`, help: 'Bấm vào một viên đá (hoặc phím ← →, phím số) để chọn màn, rồi bấm Start (Enter). Xem bản đồ không tốn vàng; được 1 sao là mở màn tiếp theo.', tap: true, music, isMap: true,
     sel: top - 1, over: false, endT: 0, no: 0, noAt: -1, moved: 0, from: top - 1 };
   const choose = (i) => { if (g.over || i < 0 || i >= n) return; if (i + 1 > top) { g.no = 1.8; g.noAt = i; return; } g.no = 0; if (i !== g.sel) { g.from = g.sel; g.sel = i; g.moved = 0; } };
@@ -96,7 +98,7 @@ export function levelMap(rows, st, { title = '', name = '', look = 'nam', scene 
   const path = K.layer(560, 350, (c) => {
     if (n > 1) for (const [w, col] of [[34, 'rgba(70,40,14,.22)'], [30, '#c89a5e'], [24, '#efcf98']]) { c.beginPath(); at.forEach((p, i) => { const y = p.y + 14; if (!i) c.moveTo(p.x, y); else { const q = at[i - 1], m = (p.x + q.x) / 2; c.bezierCurveTo(m, q.y + 14, m, y, p.x, y); } }); c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.stroke(); }
     at.forEach((p, i) => { const open = i < top, won = st.stars[i] > 0, [face, side] = !open ? ['#d6d3c8', '#a29d90'] : won ? ['#bfe59a', '#6fae4c'] : ['#ffe08a', '#e0a13c'];
-      K.shadow(c, p.x, p.y + 27, 44, 10, 0.26); K.shape(c, () => { c.moveTo(p.x - 37, p.y); c.lineTo(p.x - 37, p.y + 16); c.quadraticCurveTo(p.x, p.y + 40, p.x + 37, p.y + 16); c.lineTo(p.x + 37, p.y); }, side); K.oval(c, p.x, p.y, 37, 14, face); K.oval(c, p.x, p.y - 1, 28, 9, K.lighter(face, 0.4), null);
+      K.shadow(c, p.x, p.y + 27, 44, 10, 0.26); if (P.has('lm_stone')) P.pic(c, 'lm_stone', p.x, p.y, 1, { face, side }); else { K.shape(c, () => { c.moveTo(p.x - 37, p.y); c.lineTo(p.x - 37, p.y + 16); c.quadraticCurveTo(p.x, p.y + 40, p.x + 37, p.y + 16); c.lineTo(p.x + 37, p.y); }, side); K.oval(c, p.x, p.y, 37, 14, face); K.oval(c, p.x, p.y - 1, 28, 9, K.lighter(face, 0.4), null); }
       K.label(c, String(i + 1), p.x, p.y + 22, 16.5, '#ffffff', { halo: K.darker(side, 0.45) }); if (!open) K.item(c, 'lock', p.x, p.y - 18, 34);
       if (open) for (let q = 0; q < 3; q++) K.star(c, p.x + (q - 1) * 21, p.y + 41 - (q === 1 ? -3 : 0), 9.5, q < st.stars[i] ? K.C.yellow : '#fff7e2', q < st.stars[i] ? K.INK : '#b9a67e', 2);
       const f = K.fit(c, rows[i].en, n > 4 ? 100 : 136, 40, 16, 15); f.lines.forEach((l, k) => K.label(c, l, p.x, p.y + (open ? 62 : 46) + k * 18, f.px, open ? '#24401a' : '#5c5a4e', { halo: '#f6ffe8' })); });
