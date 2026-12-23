@@ -1,6 +1,7 @@
 // (22/12, turn 141) The pictures of Mimi's Sweet Shop (ui/deep/candy.js): the shop with the counter, the jar, the panel that sets it, the tray
 // with its striped and wrapped sweets, the strip under the tray. The board is 560 wide and 690 high. Everything that stands still is a kept layer.
 import * as K from '../art/kit.js';
+import * as P from '../art/pics.js';
 import { drawTray, candyPic, drawCandyWords, calm } from '../art/classic.js';
 import { goOn, spring, stepOf } from '../art/shroom.js';
 import { pic, slot } from '../art/shops.js';
@@ -15,12 +16,27 @@ const HUE = ['#f0283a', '#ff8c14', '#ffd21a', '#3fcf4a', '#2f7dff', '#b048f0'], 
 const IMG = typeof Image === 'undefined' ? [] : HUE.map((_, k) => Object.assign(new Image(), { src: `./assets/ui/candy_${k}.png` })), has = (k) => !!(IMG[k] && IMG[k].complete && IMG[k].naturalWidth);
 const LAND = { '': { wall: '#ffe3cf', stripe: '#ffd6bd', wood: '#c98a4a', dark: '#8a4f24', sky: ['#8fd0f0', '#e8f7fb'], cloth: C.red }, sky: { wall: '#dcecfb', stripe: '#cde2f7', wood: '#8fb2dc', dark: '#3d68a8', sky: ['#5aa6ea', '#e4f3fd'], cloth: C.blue }, dream: { wall: '#e6d8f6', stripe: '#dacaf0', wood: '#a884cc', dark: '#54408f', sky: ['#37307a', '#a77cc4'], cloth: '#9a68cc' } };
 
+/** The names of the places made in Blender (tools/boards/scenes_harbour.py): '', '_sky' or '_dream' for the land; and the things of b_candy.py. */
+const land = (theme) => (LAND[theme] && theme ? '_' + theme : '');
+const flat = {}, strip3 = (name, h, paint) => flat[name] || (flat[name] = K.layer(W, h, paint));
+/** A balloon on its string; (x, y) is its middle, r how wide it is to each side. */
+const balloon = (c, x, y, r, col) => { if (!P.pic(c, 'cy_balloon', x, y, r / 19, { col })) { K.oval(c, x, y, r, r * 1.2, col, INK, 2.2); K.oval(c, x - r / 3, y - r * 0.4, r * 0.23, r * 0.33, 'rgba(255,255,255,.7)', null, 1, 0.5); } };
+
 // ---------------------------------------------------------------- one sweet
+/** The size of the sweets of b_candy.py: a sweet that is sz wide on the board. */
+const SW = 0.0108, STILL = {};
+/** A sweet that stands still on the tray, with its shadow and the light of its colour, kept at the size of the board. */
+function onTray(c, k, x, y, sz, soft) {
+  const r = CELL * 0.6, id = k + (soft ? 's' : ''); if (!STILL[id]) STILL[id] = K.layer(r * 2, r * 2, (d) => {
+    if (soft) { K.oval(d, r + 1, r + CELL * 0.33, CELL * 0.31, CELL * 0.1, 'rgba(30,8,20,.34)', null); const gl = d.createRadialGradient(r, r, CELL * 0.1, r, r, r); gl.addColorStop(0, HUE[k] + '66'); gl.addColorStop(1, HUE[k] + '00'); d.fillStyle = gl; d.fillRect(0, 0, r * 2, r * 2); }
+    P.pic(d, 'cy_' + k, r, r, CELL * SW * (k ? 1 : 0.92));
+  }); const q = sz / CELL; STILL[id].draw(c, x - r * q, y - r * q, q);
+}
 /** A sweet of colour k, sz wide, kept as a picture of that size. mark: 'row' or 'col' striped, 'wrap' wrapped. */
 function sweet(c, k, x, y, sz, mark = '') {
   const q = Math.round(sz); if (typeof document === 'undefined') { K.oval(c, x, y, sz * 0.36, sz * 0.36, HUE[k], INK, 2); return; }
   pic(`sweet${k}${mark}${has(k)}${q}`, q * 1.2, q * 1.2, (d) => {
-    const m = q * 0.6; d.imageSmoothingQuality = 'high'; if (has(k)) d.drawImage(IMG[k], m - q / 2, m - q / 2, q, q); else K.oval(d, m, m, q * 0.34, q * 0.34, HUE[k], INK, 2);
+    const m = q * 0.6; if (P.has('cy_' + k)) { P.pic(d, `cy_${k}${mark === 'row' || mark === 'col' ? '~' + mark : ''}`, m, m, q * SW * (mark === 'wrap' ? 0.86 : 1) * (k ? 1 : 0.92)); if (mark === 'wrap') P.pic(d, 'cy_wrap', m, m, q * 0.0108); return; } d.imageSmoothingQuality = 'high'; if (has(k)) d.drawImage(IMG[k], m - q / 2, m - q / 2, q, q); else K.oval(d, m, m, q * 0.34, q * 0.34, HUE[k], INK, 2);
     if (mark === 'row' || mark === 'col') { d.globalCompositeOperation = 'source-atop'; for (let i = -3; i < 4; i++) { const a = m + i * q * 0.17; if (mark === 'row') { K.box(d, 0, a - q * 0.035, q * 1.2, q * 0.075, 0, 'rgba(255,255,255,.94)', null); } else K.box(d, a - q * 0.035, 0, q * 0.075, q * 1.2, 0, 'rgba(255,255,255,.94)', null); } d.globalCompositeOperation = 'source-over'; }
     if (mark === 'wrap') { const r = q * 0.4; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) K.poly(d, [[m + u * r * 0.7, m + v * r * 0.95], [m + u * r * 1.42, m + v * r * 1.18], [m + u * r * 1.18, m + v * r * 1.42], [m + u * r * 0.95, m + v * r * 0.7]], '#ffe36e', '#b07a10', 1.8); K.box(d, m - r, m - r, r * 2, r * 2, r * 0.34, 'rgba(255,240,170,.38)', '#e0a820', q * 0.05); K.line(d, [[m - r * 0.62, m - r * 0.1], [m - r * 0.1, m - r * 0.62]], 'rgba(255,255,255,.9)', q * 0.06); K.line(d, [[m - r * 0.62, m + r * 0.24], [m + r * 0.24, m - r * 0.62]], 'rgba(255,255,255,.65)', q * 0.035); }
   }).draw(c, x - q * 0.6, y - q * 0.6);
@@ -36,19 +52,19 @@ function jar(c, x, y, w, h, count, { cracks = 0, lid = null, tilt = 0, ghost = n
   const inside = (c) => {
     K.box(c, -w / 2, -h, w, h, w * 0.17, 'rgba(235,250,255,.62)', null); const per = goal && goal < 9 ? 2 : 3, sz = w / (per + 0.25), rows = Math.ceil(goal / per), step = rows > 1 ? Math.min(sz * 0.95, (h - 8 - sz) / (rows - 1)) : sz * 0.74, most = 30;
     list.slice(0, most).forEach(([k, a], i) => { const r = Math.floor(i / per), odd = r % 2, u = i % per, over = -7 - r * step - sz / 2 < -h + 4, dx = (u - (per - 1) / 2) * sz * (over ? 0.76 : 0.88) + (odd ? 4 : -4) * w / 120; c.globalAlpha = a; sweet(c, k, dx, -6 * w / 120 - r * step - sz * 0.45, sz * 1.08); }); c.globalAlpha = 1;
-    pic(`glass${w}|${h}`, w + 24, h + 24, (d) => { const X = 12, Y = 12; K.box(d, X, Y, w, h, w * 0.17, null, '#5b8296', 3.4); K.box(d, X + 3, Y + 3, w - 6, h - 6, w * 0.14, null, 'rgba(255,255,255,.8)', 2); K.box(d, X + w * 0.09, Y + h * 0.13, w * 0.07, h * 0.6, w * 0.035, 'rgba(255,255,255,.75)', null); K.box(d, X + w * 0.84, Y + h * 0.16, w * 0.035, h * 0.36, 2, 'rgba(255,255,255,.6)', null); K.box(d, X - 4, Y - 6, w + 8, 12, 6, '#d6ecf4', '#5b8296', 3); }).draw(c, -w / 2 - 12, -h - 12);
+    pic(`glass${w}|${h}`, w + 24, h + 24, (d) => { const X = 12, Y = 12; if (P.has('cy_jar')) { K.at(d, X + w / 2, Y + h, { sx: w / 100, sy: h / 105 }, () => P.pic(d, 'cy_jar', 0, -50, 1)); return; } K.box(d, X, Y, w, h, w * 0.17, null, '#5b8296', 3.4); K.box(d, X + 3, Y + 3, w - 6, h - 6, w * 0.14, null, 'rgba(255,255,255,.8)', 2); K.box(d, X + w * 0.09, Y + h * 0.13, w * 0.07, h * 0.6, w * 0.035, 'rgba(255,255,255,.75)', null); K.box(d, X + w * 0.84, Y + h * 0.16, w * 0.035, h * 0.36, 2, 'rgba(255,255,255,.6)', null); K.box(d, X - 4, Y - 6, w + 8, 12, 6, '#d6ecf4', '#5b8296', 3); }).draw(c, -w / 2 - 12, -h - 12);
     for (let i = 0; i < Math.min(4, cracks); i++) { const u = [0.24, -0.27, 0.05, -0.08][i] * w, v = -[0.62, 0.36, 0.2, 0.8][i] * h, q = w / 100, p = [[u, v - 22 * q], [u + 7 * q, v - 9 * q], [u - 4 * q, v], [u + 9 * q, v + 10 * q], [u + 2 * q, v + 24 * q]]; for (const [cl, lw] of [['#ffffff', 5 * q], ['#2f5468', 2.4 * q]]) { K.line(c, p, cl, lw); K.line(c, [p[1], [u + 20 * q, v - 15 * q]], cl, lw); K.line(c, [p[2], [u - 18 * q, v + 6 * q]], cl, lw); K.line(c, [p[3], [u + 22 * q, v + 14 * q]], cl, lw); } }
   };
   K.at(c, x, y, { r: tilt }, () => {
-    if (keep) keep(c, `${count}|${ghost}|${cracks}|${has(0)}`, -w * 0.7, -h * 1.7, (d) => K.at(d, w * 0.7, h * 1.7, {}, () => inside(d))); else inside(c);
-    if (lid !== null) K.at(c, 0, -h - lid, { r: lid ? Math.sin(lid * 0.13) * 0.3 : 0 }, () => { K.box(c, -w / 2 - 5, -15 * w / 100, w + 10, 19 * w / 100, 6, col, INK, 2.6); K.box(c, -w / 2, -12 * w / 100, w, 4 * w / 100, 2, 'rgba(255,255,255,.45)', null); K.oval(c, 0, -19 * w / 100, 9 * w / 100, 7 * w / 100, K.lighter(col, 0.2), INK, 2.4); });
+    if (keep) keep(c, `${count}|${ghost}|${cracks}|${has(0)}${P.version()}`, -w * 0.7, -h * 1.7, (d) => K.at(d, w * 0.7, h * 1.7, {}, () => inside(d))); else inside(c);
+    if (lid !== null) K.at(c, 0, -h - lid, { r: lid ? Math.sin(lid * 0.13) * 0.3 : 0 }, () => { if (P.pic(c, 'cy_lid', 0, -6 * w / 100, w / 100, { col })) return; K.box(c, -w / 2 - 5, -15 * w / 100, w + 10, 19 * w / 100, 6, col, INK, 2.6); K.box(c, -w / 2, -12 * w / 100, w, 4 * w / 100, 2, 'rgba(255,255,255,.45)', null); K.oval(c, 0, -19 * w / 100, 9 * w / 100, 7 * w / 100, K.lighter(col, 0.2), INK, 2.4); });
     if (shine > 0) { c.globalAlpha = shine; K.box(c, -w / 2 - 6, -h - 6, w + 12, h + 12, w * 0.2, null, '#fff2a8', 6); c.globalAlpha = 1; }
   });
 }
 
 // ---------------------------------------------------------------- the shop
 function room(c, theme) {
-  const L = LAND[theme] || LAND['']; c.fillStyle = L.wall; c.fillRect(0, 0, W, H); for (let i = 0; i < 14; i++) { c.fillStyle = L.stripe; c.fillRect(i * 44, 0, 22, 420); }
+  if (P.scene(c, 'candy_shop' + land(theme), 0, 0, W, 400)) return; const L = LAND[theme] || LAND['']; c.fillStyle = L.wall; c.fillRect(0, 0, W, H); for (let i = 0; i < 14; i++) { c.fillStyle = L.stripe; c.fillRect(i * 44, 0, 22, 420); }
   // the window with the street, the sky or the night in it
   K.box(c, 14, 150, 158, 148, 12, L.wood, INK, 3); K.inside(c, () => c.rect(24, 160, 138, 128), () => { K.at(c, 24, 160, {}, () => { K.sky(c, 138, 128, L.sky[0], L.sky[1], '#fff6da'); if (theme === 'dream') { K.stars(c, 138, 90, 16); K.moon(c, 106, 30, 13); K.cloud(c, 40, 92, 1, '#c9a8e0', '#a884cc'); } else if (theme === 'sky') { K.cloud(c, 40, 44, 1); K.cloud(c, 104, 96, 1.3); } else { K.cloud(c, 96, 26, 0.7); K.hills(c, 138, 92, 8, '#a4d078', { deep: 60 }); K.tree(c, 20, 118, 60, {}); } }); }); K.line(c, [[93, 158], [93, 290]], L.wood, 6); K.awning(c, 10, 148, 166, 24, { a: L.cloth, n: 7 });
   // shelves behind the owner
@@ -56,7 +72,8 @@ function room(c, theme) {
   // the shelf for the jars of this visit
   K.box(c, 184, 204, 194, 10, 4, L.wood, INK, 2.6); for (const x of [204, 358]) K.poly(c, [[x - 5, 214], [x + 5, 214], [x, 226]], L.dark, INK, 2);
 }
-const counter = (c, theme) => { const L = LAND[theme] || LAND['']; K.box(c, -6, 386, 572, 44, 4, L.dark, INK, 3); K.box(c, -8, 374, 576, 20, 6, L.wood, INK, 3); K.line(c, [[4, 379], [556, 379]], K.lighter(L.wood, 0.35), 3); };
+const counter = (c, theme) => strip3('counter' + land(theme), 440, (d) => { if (!P.scene(d, 'candy_counter' + land(theme), 0, 374, W, 58)) flatCounter(d, theme); }).draw(c);
+const flatCounter = (c, theme) => { const L = LAND[theme] || LAND['']; K.box(c, -6, 386, 572, 44, 4, L.dark, INK, 3); K.box(c, -8, 374, 576, 20, 6, L.wood, INK, 3); K.line(c, [[4, 379], [556, 379]], K.lighter(L.wood, 0.35), 3); };
 /** The panel under the counter: paper on wood. */
 function panel(c, theme) {
   const L = LAND[theme] || LAND['']; c.fillStyle = L.dark; c.fillRect(0, 400, W, H - 400); K.box(c, 2, 408, 556, 278, 14, K.PAPER, INK, 2.6); for (let k = 0; k < 6; k++) K.box(c, colX(k) + 1, 412, 90, 172, 10, k % 2 ? '#fbf1d6' : '#f6e8c4', null);
@@ -64,9 +81,9 @@ function panel(c, theme) {
 /** The words of the customer, the jars on the shelf, the two people and the counter. */
 function shop(c, g, A, t, { mood = 'happy', arm = 'down', hostMood = 'happy', hostArm = 'down', say = '', tone = 'paper', hop = 0, face = '', name = '', marks = [], style = 'glow' } = {}) {
   A.room.draw(c); g.done4.forEach((d, i) => jar(c, 212 + i * 46, 204, 34, 38, d.got, { goal: d.goal, cracks: d.cracks, lid: 0, col: d.full ? C.red : '#b8ae96', keep: A.shelf[i] }));
-  for (let i = g.done4.length; i < JARS; i++) { c.globalAlpha = 0.5; K.box(c, 196 + i * 46, 166, 32, 38, 7, null, INK, 1.6); c.globalAlpha = 1; }
+  for (let i = g.done4.length; i < JARS; i++) { c.globalAlpha = 0.42; jar(c, 212 + i * 46, 204, 34, 38, [0, 0, 0, 0, 0, 0], { goal: 6, keep: A.shelf[i] }); c.globalAlpha = 1; }
   const inX = K.ease(K.clamp(A.came / 0.45)), phone = g.step && g.step.kind === 'phone';
-  if (phone) { K.box(c, 62, 292, 76, 84, 12, '#e4573f', INK, 3); K.oval(c, 100, 336, 23, 23, '#fff6dc', INK, 2.4); for (let i = 0; i < 8; i++) K.oval(c, 100 + Math.cos(i * 0.785) * 15, 336 + Math.sin(i * 0.785) * 15, 3.4, 3.4, INK, null); K.at(c, 100, 290 - Math.abs(Math.sin(t * 16)) * (t % 1.6 < 0.7 ? 5 : 0), {}, () => { K.box(c, -50, -13, 100, 17, 8, '#c23a22', INK, 2.8); for (const s of [-1, 1]) K.box(c, s * 40 - 14, -13, 28, 26, 9, '#e4573f', INK, 2.8); }); }
+  if (phone && P.has('cy_phone')) { P.pic(c, 'cy_phone', 100, 338, 1); P.pic(c, 'cy_receiver', 100, 298 - Math.abs(Math.sin(t * 16)) * (t % 1.6 < 0.7 ? 5 : 0), 1); } else if (phone) { K.box(c, 62, 292, 76, 84, 12, '#e4573f', INK, 3); K.oval(c, 100, 336, 23, 23, '#fff6dc', INK, 2.4); for (let i = 0; i < 8; i++) K.oval(c, 100 + Math.cos(i * 0.785) * 15, 336 + Math.sin(i * 0.785) * 15, 3.4, 3.4, INK, null); K.at(c, 100, 290 - Math.abs(Math.sin(t * 16)) * (t % 1.6 < 0.7 ? 5 : 0), {}, () => { K.box(c, -50, -13, 100, 17, 8, '#c23a22', INK, 2.8); for (const s of [-1, 1]) K.box(c, s * 40 - 14, -13, 28, 26, 9, '#e4573f', INK, 2.8); }); }
   else K.stampPerson(c, g.who, (g.phase === 'set' && g.q.seen ? 78 : 96) - (1 - inX) * 190, 412, 206, { mood, arm, hop, lean: inX < 1 ? Math.sin(A.came * 18) * 0.05 : 0 });
   K.stampPerson(c, g.look, g.phase === 'set' && g.q.seen ? 484 : 470, 414, 212, { mood: hostMood, arm: hostArm, flip: true }); counter(c, g.theme);
   sayCard(c, 8, 8, 544, 132, say, { look: face || (phone ? 'mum' : g.who), name, t, tone, right: 62, max: 23, min: 16, marks, style, talk: A.talk > 0, mood }); hearAt(c);
@@ -77,7 +94,7 @@ const total6 = (a) => a.reduce((x, y) => x + y, 0);
 /** One column of the panel, all but its number: the sweet, its name, less, more, NO. */
 function column(c, k, { on, wrong, off, n }) {
   const x = colX(k), h = AT.head(k); if (on || wrong) K.box(c, h.x + 2, h.y, h.w - 4, 170, 10, wrong ? '#ffe9a8' : '#fff', wrong ? C.orange : C.blue, 3);
-  c.globalAlpha = off ? 0.55 : 1; sweet(c, k, x + 28, 440, 50); c.globalAlpha = 1; if (off) ban(c, x + 28, 440, 19);
+  c.globalAlpha = off ? 0.55 : 1; sweet(c, k, x + 28, 440, k ? 46 : 44); c.globalAlpha = 1; if (off) ban(c, x + 28, 440, 19);
   K.label(c, COLOURS[k], x + 46, 474, 17, INKS[k]);
   for (const [b, d] of [[AT.less(k), 0], [AT.more(k), 1]]) { const pale = !d && !n; K.box(c, b.x + 1, b.y + 3, b.w - 2, b.h - 3, 10, pale ? '#cfc4a8' : d ? '#25722f' : '#a8662a', null); K.box(c, b.x + 1, b.y, b.w - 2, b.h - 4, 10, pale ? '#ece3cc' : d ? '#5cc065' : '#ffd277', pale ? '#b5a98c' : INK, 2.2); const X = b.x + b.w / 2, Y = b.y + 20, ink = pale ? '#b5a98c' : d ? '#ffffff' : TEXT; K.line(c, [[X - 8, Y], [X + 8, Y]], ink, 4.4); if (d) K.line(c, [[X, Y - 8], [X, Y + 8]], ink, 4.4); }
   const b = AT.no(k); K.box(c, b.x + 1, b.y + 3, b.w - 2, b.h - 3, 10, off ? '#7a1f12' : '#c9b78e', null); K.box(c, b.x + 1, b.y + (off ? 2 : 0), b.w - 2, b.h - 4, 10, off ? '#e4573f' : '#fffaf0', off ? INK : '#a08a5e', 2.2); K.label(c, 'NO', b.x + 45, b.y + (off ? 22 : 20), 19, off ? '#ffffff' : '#8a5a34');
@@ -105,7 +122,7 @@ function partySet(c, g, A, t, marks, sad, bad) {
 
 // ---------------------------------------------------------------- the tray
 function tray(c, g, A, t) {
-  drawTray(c, g, t); const b = g.tray.b, s = g.tray.s, hit = g.anim === 'burst' ? g.burst.hit : null, bow = hit && g.burst.rain, fade = hit ? K.clamp(bow ? (g.pt - 0.45) / 0.4 : g.pt / 0.3) : 0, stay = hit ? new Set(g.burst.made.map((m) => m.i)) : null;
+  if (!A.tray) A.tray = K.layer(W, 560, (d) => { if (!P.scene(d, 'candy_tray' + land(g.theme))) drawTray(d, g, 0); }); c.imageSmoothingQuality = 'low'; A.tray.draw(c); const b = g.tray.b, s = g.tray.s, hit = g.anim === 'burst' ? g.burst.hit : null, bow = hit && g.burst.rain, fade = hit ? K.clamp(bow ? (g.pt - 0.45) / 0.4 : g.pt / 0.3) : 0, stay = hit ? new Set(g.burst.made.map((m) => m.i)) : null;
   if (hit) for (const { i, spec } of g.burst.blasts) { if (spec === 'rain' || spec === 'all') continue; const [x, y] = MID(i), a = 1 - fade, w = 26 * a + 6; c.globalAlpha = a; if (spec === 'row') { K.box(c, 8, y - w, 544, w * 2, w, 'rgba(255,240,170,.75)', null); K.box(c, 8, y - w / 3, 544, w / 1.5, w / 3, '#ffffff', null); } else if (spec === 'col') { K.box(c, x - w, 8, w * 2, 544, w, 'rgba(255,240,170,.75)', null); K.box(c, x - w / 3, 8, w / 1.5, 544, w / 3, '#ffffff', null); } else { const r = 40 + fade * 96; K.box(c, x - r, y - r, r * 2, r * 2, 26, 'rgba(255,240,170,.6)', '#ffffff', 7); } c.globalAlpha = 1; }
   const sel = g.pick, spec = sel >= 0 ? s[sel] : '', bows = g.tray.r, cubes = g.tray.ice, broke = hit ? g.burst.broken : []; if (spec && g.anim === 'idle') for (const i of reach(sel, spec)) { const [x, y] = MID(i); K.box(c, x - 37, y - 37, 74, 74, 13, 'rgba(255,246,190,.34)', 'rgba(255,255,255,.7)', 2); }
   for (let i = 0; i < N * N; i++) {
@@ -117,7 +134,7 @@ function tray(c, g, A, t) {
     if (g.stuck && g.stuck.i === i) x += K.shake(1 - g.stuck.t / 0.5, 9);
     if (bows[i]) { const h = 1 + Math.sin(t * 3 + i) * 0.03; if (g.anim === 'idle' && !cubes[i]) { c.globalAlpha = 0.45 + Math.sin(t * 4) * 0.2; K.oval(c, x, y, 38, 38, 'rgba(255,250,200,.7)', null); c.globalAlpha = 1; } rainbow(c, x, y, Math.abs(sz - CELL * 0.98) < 1 ? 74 * h : sz * 0.94, cubes[i] ? 0 : t * 0.9); }
     else if (s[i]) { sweet(c, k, x, y, Math.abs(sz - CELL * 0.98) < 1 ? 80 : Math.round(sz / 6) * 6, s[i]); const u = (t * 1.3 + i * 0.37) % 1, d = 30 + u * 9; c.globalAlpha = 1 - u; if (s[i] === 'row') for (const q of [-1, 1]) K.poly(c, [[x + q * d, y - 6], [x + q * (d + 7), y], [x + q * d, y + 6]], '#ffffff', null); else if (s[i] === 'col') for (const q of [-1, 1]) K.poly(c, [[x - 6, y + q * d], [x, y + q * (d + 7)], [x + 6, y + q * d]], '#ffffff', null); c.globalAlpha = 1; }
-    else if (has(k)) candyPic(c, k, IMG[k], x, y, sz, hit && hit.has(i) ? '' : HUE[k]); else K.oval(c, x, y, sz * 0.34, sz * 0.34, HUE[k], INK, 2.4);
+    else if (P.has('cy_' + k)) onTray(c, k, x, y, sz, !(hit && hit.has(i))); else if (has(k)) candyPic(c, k, IMG[k], x, y, sz, hit && hit.has(i) ? '' : HUE[k]); else K.oval(c, x, y, sz * 0.34, sz * 0.34, HUE[k], INK, 2.4);
     if (cubes[i]) ice(c, x, y, 80, broke.includes(i) ? K.clamp(g.pt / 0.3) : 0);
     if (spec && g.q.never[k] && g.anim === 'idle' && reach(sel, spec).includes(i)) ban(c, x + 20, y - 20, 11);
   }
@@ -141,7 +158,8 @@ const peek = (c, g, t) => { const k = K.pop(K.clamp((g.peekFor - g.peek) / 0.2))
 // ---------------------------------------------------------------- the painter
 const jars4 = (w, h) => Array.from({ length: JARS }, () => slot(w, h));
 export function painter(g) {
-  const A = { last: 0, room: K.layer(W, 420, (c) => room(c, g.theme)), panel: K.layer(W, H, (c) => panel(c, g.theme)), front: K.layer(W, H, (c) => { const L = LAND[g.theme] || LAND['']; c.fillStyle = L.wood; c.fillRect(0, 394, W, H - 394); for (let i = 0; i < 6; i++) { K.box(c, i * 94 - 2, 396, 94, 270, 4, i % 2 ? L.wood : K.lighter(L.wood, 0.12), K.darker(L.wood, 0.3), 2); K.line(c, [[i * 94 + 28, 440], [i * 94 + 30, 560]], K.darker(L.wood, 0.14), 2); } K.box(c, -6, 654, 572, 44, 4, L.dark, INK, 3); K.box(c, -8, 648, 576, 14, 5, K.lighter(L.wood, 0.25), INK, 2.6); }), strip: K.layer(W, 130, (c) => { const L = LAND[g.theme] || LAND['']; c.fillStyle = L.dark; c.fillRect(0, 0, W, 130); K.plank(c, 0, 0, W, 12, { col: L.wood, r: 0, nails: false }); for (let i = 0; i < 6; i++) K.line(c, [[10 + i * 90, 34 + i * 17 % 70], [90 + i * 90, 34 + i * 17 % 70]], K.darker(L.dark, 0.16), 2); }), fx: new K.Fx(), jar: slot(152, 236), jar2: slot(152, 236), small: slot(136, 188), party: K.layer(W, 420, (c) => partyRoom(c, g.theme)), lawn: K.layer(W, H, (c) => partyLawn(c, g.theme)), fill: 0, shelf: jars4(48, 78), last4: jars4(144, 216), cols: Array.from({ length: 6 }, () => slot(92, 178)), num: {}, was: [], came: 0, pop: 0.9, lid: 9, tries: 0, crack: 9, cracks: 0, boom: 0, fly: [], land: -9, talk: 0, q: null, phase: '', end: 0 };
+  P.want('b_candy');
+  const A = { last: 0, room: K.layer(W, 420, (c) => room(c, g.theme)), panel: K.layer(W, H, (c) => panel(c, g.theme)), front: K.layer(W, H, (c) => { const L = LAND[g.theme] || LAND['']; c.fillStyle = L.wood; c.fillRect(0, 394, W, H - 394); for (let i = 0; i < 6; i++) { K.box(c, i * 94 - 2, 396, 94, 270, 4, i % 2 ? L.wood : K.lighter(L.wood, 0.12), K.darker(L.wood, 0.3), 2); K.line(c, [[i * 94 + 28, 440], [i * 94 + 30, 560]], K.darker(L.wood, 0.14), 2); } K.box(c, -6, 654, 572, 44, 4, L.dark, INK, 3); K.box(c, -8, 648, 576, 14, 5, K.lighter(L.wood, 0.25), INK, 2.6); }), strip: K.layer(W, 130, (c) => { const L = LAND[g.theme] || LAND['']; if (P.scene(c, 'candy_strip' + land(g.theme), 0, 0, W, 130)) return; c.fillStyle = L.dark; c.fillRect(0, 0, W, 130); K.plank(c, 0, 0, W, 12, { col: L.wood, r: 0, nails: false }); for (let i = 0; i < 6; i++) K.line(c, [[10 + i * 90, 34 + i * 17 % 70], [90 + i * 90, 34 + i * 17 % 70]], K.darker(L.dark, 0.16), 2); }), fx: new K.Fx(), jar: slot(152, 236), jar2: slot(152, 236), small: slot(136, 188), party: K.layer(W, 420, (c) => partyRoom(c, g.theme)), lawn: K.layer(W, H, (c) => partyLawn(c, g.theme)), fill: 0, shelf: jars4(48, 78), last4: jars4(144, 216), cols: Array.from({ length: 6 }, () => slot(92, 178)), num: {}, was: [], came: 0, pop: 0.9, lid: 9, tries: 0, crack: 9, cracks: 0, boom: 0, fly: [], land: -9, talk: 0, q: null, phase: '', end: 0 };
   return (c, t) => {
     const dt = stepOf(A, t); c.lineJoin = 'round'; for (const k of ['came', 'lid', 'crack', 'fill']) A[k] += dt; A.talk = Math.max(0, A.talk - dt);
     if (A.q !== g.q) { A.q = g.q; A.came = 0; A.talk = 2.4; A.tries = 0; A.lid = 9; A.cracks = 0; A.fly = []; A.was = []; }
@@ -175,26 +193,32 @@ function board(c, g, u, t) {
 // ---------------------------------------------------------------- the card of a new idea, and the map
 /** The picture on the card of the idea: 420 × 168. */
 export function idea(level, c, t) {
-  c.fillStyle = '#ffe3cf'; c.fillRect(0, 0, 420, 168); for (let i = 0; i < 10; i++) { c.fillStyle = '#ffd6bd'; c.fillRect(i * 44, 0, 22, 168); } K.box(c, -6, 146, 432, 30, 4, '#c98a4a', INK, 3); const n = [1, 2, 3, 4, 5, 6, 6, 6][Math.floor(t * 1.8) % 8];
+  P.want('b_candy');
+  let shop = false; K.inside(c, () => c.rect(0, 0, 420, 168), () => { shop = P.scene(c, 'candy_shop', -40, -196, 560, 400) && P.scene(c, 'candy_counter', -40, 138, 560, 58); });
+  if (shop) { c.fillStyle = 'rgba(255,240,226,.62)'; c.fillRect(0, 0, 420, 139); } else { c.fillStyle = '#ffe3cf'; c.fillRect(0, 0, 420, 168); for (let i = 0; i < 10; i++) { c.fillStyle = '#ffd6bd'; c.fillRect(i * 44, 0, 22, 168); } K.box(c, -6, 146, 432, 30, 4, '#c98a4a', INK, 3); } const n = [1, 2, 3, 4, 5, 6, 6, 6][Math.floor(t * 1.8) % 8];
   if (level > 3) { idea2(level, c, t); return; } const zero = [0, 0, 0, 0, 0, 0], put = (o) => zero.map((_, k) => o[k] || 0);
   if (level === 1) { K.bubble(c, 12, 16, 190, 62, 70, 96, {}); K.label(c, 'six red sweets', 107, 48, 22); K.stampPortrait(c, 'lily', 52, 118, 28, { t }); jar(c, 262, 146, 80, 92, put({ 0: n }), { goal: 6, lid: n === 6 ? 0 : 22 }); for (let i = 0; i < 3; i++) sweet(c, 0, 330 + i * 30, 66 + Math.sin(t * 3 + i) * 3, 34); K.arrow(c, 326, 104, 13, 'left', C.orange); K.label(c, `${n}`, 368, 114, 40, '#b3172a'); return; }
   if (level === 2) { K.bubble(c, 12, 14, 196, 56, 66, 90, {}); K.label(c, 'but no green ones!', 110, 43, 20, '#b3172a'); K.stampPortrait(c, 'ben', 52, 116, 28, { t }); sweet(c, 3, 132, 112, 56); ban(c, 132, 112, 25); const u = t % 3.2; if (u < 1.5) for (let i = 0; i < 4; i++) sweet(c, 4, 240 + i * 42, 52 + (i === 2 ? (1 - K.ease(K.clamp(u))) * 32 : 0), 42); else { sweet(c, 4, 324, 52, 66, 'row'); K.at(c, 0, 0, { a: K.clamp(1 - (u - 1.7) * 1.2) }, () => K.box(c, 226, 46, 190, 12, 6, 'rgba(255,240,170,.9)', null)); } K.label(c, '4 = striped', 320, 116, 20); return; }
   ['nam', 'zoe', 'tom', 'mia'].forEach((l, i) => { const x = 44 + i * 58; K.stampPortrait(c, l, x, 112, 24, { t: t + i }); if (n > i) for (const d of [-11, 11]) sweet(c, 4, x + d, 66, 30); }); K.bubble(c, 26, 8, 178, 36, 60, 56, {}); K.label(c, 'two blue ones each', 115, 27, 17); K.label(c, `${Math.min(8, n * 2)}`, 268, 88, 44, '#1c55b8'); const u = t % 3; if (u < 1.6) for (const [x, y] of [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]]) sweet(c, 5, 324 + x * 32, 36 + y * 32, 34); else sweet(c, 5, 356, 66, 66 + Math.sin(u * 8) * 4, 'wrap'); K.label(c, '5 = wrapped', 350, 129, 17);
 }
 /** The ground of the level map: the street in front of the shop. */
-export function scene(c, t = 0, theme = '') { const L = LAND[theme] || LAND['']; if (!MAPS[theme]) MAPS[theme] = K.layer(560, 560, (d) => street(d, theme, L)); MAPS[theme].draw(c); K.clouds(c, t, { y: 88, n: 3, s: 0.9, a: 0.85, ...(theme === 'dream' ? { col: '#c9a8e0', low: '#a884cc' } : {}) }); }
+export function scene(c, t = 0, theme = '') { P.want('b_candy'); const L = LAND[theme] || LAND['']; if (!MAPS[theme]) MAPS[theme] = K.layer(560, 560, (d) => street(d, theme, L)); MAPS[theme].draw(c); K.clouds(c, t, { y: 88, n: 3, s: 0.9, a: 0.85, ...(theme === 'dream' ? { col: '#c9a8e0', low: '#a884cc' } : {}) }); }
 const MAPS = {};
 function street(c, theme, L) {
+  if (!P.scene(c, 'candy_street' + land(theme))) flatStreet(c, theme, L);
+  [[44, 9, 0], [516, 9, 4]].forEach(([x, n, k]) => { const a = COLOURS.map((_, i) => (i === k ? n : i === (k + 1) % 6 ? 5 : 0)); jar(c, x, 508, 72, 88, a, { lid: 0, col: L.cloth }); });
+}
+function flatStreet(c, theme, L) {
   K.sky(c, 560, 560, L.sky[0], L.sky[1], '#fff6da'); if (theme === 'dream') { K.stars(c, 560, 240, 50); K.moon(c, 480, 110, 24); } if (theme === 'sky' || theme === 'dream') for (const [x, y, s] of [[60, 330, 3], [250, 352, 3.4], [450, 330, 3.2]]) K.cloud(c, x, y, s, theme === 'dream' ? '#d8c0ec' : '#ffffff', theme === 'dream' ? '#b698d6' : '#dcecf6'); else { K.hills(c, 560, 250, 14, '#b9dd8e', { deep: 340 }); K.hills(c, 560, 292, 10, '#a4d078', { deep: 300, seed: 1.4 }); K.tree(c, 40, 340, 96, {}); K.tree(c, 526, 340, 104, {}); }
   K.box(c, -10, 330, 580, 240, 0, L.wall, INK, 3); for (let i = 0; i < 14; i++) { c.fillStyle = L.stripe; c.fillRect(i * 44, 332, 22, 230); } K.awning(c, 0, 330, 560, 44, { a: L.cloth, n: 14 }); K.box(c, -10, 506, 580, 60, 4, L.wood, INK, 3); K.line(c, [[4, 513], [556, 513]], K.lighter(L.wood, 0.35), 3);
-  [[44, 9, 0], [516, 9, 4]].forEach(([x, n, k]) => { const a = COLOURS.map((_, i) => (i === k ? n : i === (k + 1) % 6 ? 5 : 0)); jar(c, x, 508, 72, 88, a, { lid: 0, col: L.cloth }); });
 }
 
 // (23/12) Levels 4-6: the rainbow sweet and the ice, the note with a jar to compare with, the letter of the party, the party itself, the cards of the three ideas.
 // ---------------------------------------------------------------- the tray: rainbow sweets and ice
 /** A ball with all six colours, sz wide; turn: how far it is turned. */
 function rainbow(c, x, y, sz, turn = 0) {
-  const q = Math.round(sz), paint = (d) => {
+  const q = Math.round(sz); if (P.has('cy_bow')) { K.at(c, x, y, { r: turn }, () => pic(`bow3d${q}`, q * 1.2, q * 1.2, (d) => P.pic(d, 'cy_bow', q * 0.6, q * 0.6, q * SW)).draw(c, -q * 0.6, -q * 0.6)); K.oval(c, x - sz * 0.13, y - sz * 0.19, sz * 0.12, sz * 0.06, 'rgba(255,255,255,.7)', null, 1, -0.5); return; }
+  const paint = (d) => {
     const m = q * 0.6, r = q * 0.38; for (let i = 0; i < 6; i++) { const a = i * K.TAU / 6; d.beginPath(); d.moveTo(m, m); d.arc(m, m, r, a, a + K.TAU / 6 + 0.02); d.closePath(); d.fillStyle = HUE[i]; d.fill(); }
     for (let i = 0; i < 6; i++) { const a = (i + 0.5) * K.TAU / 6; K.oval(d, m + Math.cos(a) * r * 0.66, m + Math.sin(a) * r * 0.66, r * 0.13, r * 0.13, 'rgba(255,255,255,.85)', null); }
     K.oval(d, m, m, r * 0.3, r * 0.3, '#ffffff', null); K.star(d, m, m, r * 0.3, C.yellow, null); K.oval(d, m, m, r, r, null, '#ffffff', q * 0.07); K.oval(d, m, m, r * 1.1, r * 1.1, null, INK, q * 0.03);
@@ -206,6 +230,7 @@ function rainbow(c, x, y, sz, turn = 0) {
 /** An ice cube in front of what stands at (x, y). crack: 0-1 while it breaks. */
 function ice(c, x, y, sz, crack = 0) {
   const q = Math.round(sz), u = q * 0.6, h = q * 0.45; c.globalAlpha = 1 - crack * 0.8; K.at(c, x, y, { s: 1 + crack * 0.25 }, () => pic(`ice${q}`, q * 1.2, q * 1.2, (d) => {
+    if (P.pic(d, 'cy_ice', u, u, q / 100)) return;
     K.box(d, u - h, u - h, h * 2, h * 2, q * 0.15, 'rgba(196,234,255,.36)', '#5fa6d2', q * 0.035); K.box(d, u - h + q * 0.045, u - h + q * 0.045, h * 2 - q * 0.09, h * 2 - q * 0.09, q * 0.11, null, 'rgba(255,255,255,.85)', q * 0.03);
     K.poly(d, [[u - h * 0.8, u - h * 0.12], [u - h * 0.12, u - h * 0.8], [u + h * 0.2, u - h * 0.8], [u - h * 0.8, u + h * 0.2]], 'rgba(255,255,255,.55)', null); K.line(d, [[u + h * 0.2, u + h * 0.76], [u + h * 0.76, u + h * 0.2]], 'rgba(255,255,255,.7)', q * 0.03);
     K.puffs(d, [[u - h * 0.62, u - h * 0.98, q * 0.09], [u - h * 0.2, u - h * 1.02, q * 0.11], [u + h * 0.26, u - h * 1, q * 0.1], [u + h * 0.68, u - h * 0.96, q * 0.08]], '#ffffff', '#8fc4e4', q * 0.02);
@@ -242,11 +267,11 @@ function note(c, g, x, y, t) {
 const LOOKS_OF = { y1: 'cake', y2: 'basket', y3: 'trophy', y4: 'cake', z1: 'gift', z2: 'house', z3: 'crown', z4: 'tent', t6: 'cake' };
 const PROP = (c, id, x, y, s, t) => { const n = LOOKS_OF[id] || 'cake'; if (n === 'tent') { K.poly(c, [[x - s * 0.52, y], [x, y - s * 0.78], [x + s * 0.52, y]], '#f2a23a', INK, 3); K.poly(c, [[x - s * 0.14, y], [x, y - s * 0.42], [x + s * 0.14, y]], '#5a3a1a', INK, 2.4); K.line(c, [[x, y - s * 0.78], [x, y - s * 0.94]], INK, 3); K.poly(c, [[x, y - s * 0.95], [x + s * 0.2, y - s * 0.88], [x, y - s * 0.8]], C.red, INK, 2); } else K.stamp(c, n, x, y - s * 0.42, s, { r: Math.sin(t * 2) * 0.02 }); };
 /** Little flags on a string from x0 to x1 at the height y. */
-const flags = (c, x0, x1, y, dip = 14) => { const f = (u) => y + Math.sin(u * Math.PI) * dip, n = Math.round((x1 - x0) / 34); K.bend(c, [x0, y], [(x0 + x1) / 2, y + dip * 2], [x1, y], INK, 2); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, x = x0 + (x1 - x0) * u; K.poly(c, [[x - 11, f(u - 0.3 / n)], [x + 11, f(u + 0.3 / n)], [x, f(u) + 22]], HUE[i % 6], INK, 1.8); } };
+const flags = (c, x0, x1, y, dip = 14) => { if (P.has('cy_flags')) { K.at(c, (x0 + x1) / 2, y, { sx: (x1 - x0) / 260, sy: 1 }, () => P.pic(c, 'cy_flags', 0, 0, 1)); return; } const f = (u) => y + Math.sin(u * Math.PI) * dip, n = Math.round((x1 - x0) / 34); K.bend(c, [x0, y], [(x0 + x1) / 2, y + dip * 2], [x1, y], INK, 2); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, x = x0 + (x1 - x0) * u; K.poly(c, [[x - 11, f(u - 0.3 / n)], [x + 11, f(u + 0.3 / n)], [x, f(u) + 22]], HUE[i % 6], INK, 1.8); } };
 /** The shop while the letter is read: flags and balloons are up already. */
 function partyRoom(c, theme) {
-  const L = LAND[theme] || LAND['']; c.fillStyle = L.wall; c.fillRect(0, 0, W, 420); for (let i = 0; i < 14; i++) { c.fillStyle = L.stripe; c.fillRect(i * 44, 0, 22, 420); }
-  flags(c, -8, 282, 206); flags(c, 278, 568, 206); for (const [x, y, k] of [[22, 268, C.red], [40, 292, C.yellow], [540, 268, C.blue], [520, 292, C.pink]]) { K.bend(c, [x, y + 16], [x + 5, y + 50], [x - 2, 390], '#8a6a4a', 1.8); K.oval(c, x, y, 15, 18, k, INK, 2.4); K.oval(c, x - 5, y - 6, 3.4, 5, 'rgba(255,255,255,.7)', null, 1, 0.5); }
+  const L = LAND[theme] || LAND['']; if (!P.scene(c, 'candy_shop' + land(theme), 0, 0, W, 400)) { c.fillStyle = L.wall; c.fillRect(0, 0, W, 420); for (let i = 0; i < 14; i++) { c.fillStyle = L.stripe; c.fillRect(i * 44, 0, 22, 420); } }
+  flags(c, -8, 282, 206); flags(c, 278, 568, 206); for (const [x, y, k] of [[22, 268, C.red], [40, 292, C.yellow], [540, 268, C.blue], [520, 292, C.pink]]) { K.bend(c, [x, y + 16], [x + 5, y + 50], [x - 2, 390], '#8a6a4a', 1.8); balloon(c, x, y, 16, k); }
 }
 /** The letter: over the whole width, so that 55 words can be read. */
 function letter(c, g, { marks = [], style = 'glow', h = 194 } = {}) {
@@ -259,20 +284,20 @@ function postScript(c, g, u, { marks = [], style = 'glow' } = {}) {
 }
 /** Garden, clouds or night: where the party is. */
 function ground(c, theme) {
-  const L = LAND[theme] || LAND[''], h = 430; K.sky(c, W, h, L.sky[0], L.sky[1], '#fff3d2'); if (theme === 'dream') { K.stars(c, W, 260, 46); K.moon(c, 520, 116, 19); }
+  if (P.scene(c, 'candy_party' + land(theme), 0, 0, W, 430)) return; const L = LAND[theme] || LAND[''], h = 430; K.sky(c, W, h, L.sky[0], L.sky[1], '#fff3d2'); if (theme === 'dream') { K.stars(c, W, 260, 46); K.moon(c, 520, 116, 19); }
   if (theme) { for (const [x, y, s] of [[60, 330, 3.2], [250, 350, 3.6], [450, 330, 3.4], [560, 350, 3]]) K.cloud(c, x, y, s, theme === 'dream' ? '#d8c0ec' : '#ffffff', theme === 'dream' ? '#b698d6' : '#dcecf6'); } else { K.hills(c, W, 266, 14, '#b9dd8e', { deep: 200 }); K.hills(c, W, 300, 9, '#9ccf70', { deep: 200, seed: 1.4 }); K.tree(c, 26, 330, 118, {}); K.tree(c, 536, 330, 124, {}); }
   for (const x of [14, 546]) { K.box(c, x - 4, 150, 8, 200, 3, L.wood, INK, 2.2); K.oval(c, x, 148, 8, 8, L.cloth, INK, 2.2); } flags(c, 14, 280, 158, 16); flags(c, 280, 546, 158, 16);
 }
 /** What lies under the party in the last picture, and the sky over it. */
-function partyLawn(c, theme) { const L = LAND[theme] || LAND['']; c.fillStyle = L.sky[0]; c.fillRect(0, 0, W, 300); const col = theme === 'dream' ? '#b698d6' : theme ? '#e6f1fa' : '#8cc864'; c.fillStyle = col; c.fillRect(0, 300, W, 390); if (theme) for (let i = 0; i < 12; i++) K.cloud(c, 20 + (i % 4) * 172 + (i > 7 ? 40 : 0), 470 + Math.floor(i / 4) * 80, 2, theme === 'dream' ? '#c9afe2' : '#ffffff', col); else for (let i = 0; i < 24; i++) (i % 3 ? K.grass : K.flower)(c, 14 + K.chance(i) * 532, 460 + K.chance(i + 50) * 220, 1.1, i % 3 ? '#6fae4c' : i % 2 ? C.pink : '#ffffff'); }
+function partyLawn(c, theme) { const L = LAND[theme] || LAND['']; c.fillStyle = L.sky[0]; c.fillRect(0, 0, W, 300); if (P.scene(c, 'candy_lawn' + land(theme), 0, 420, W, 270)) return; const col = theme === 'dream' ? '#b698d6' : theme ? '#e6f1fa' : '#8cc864'; c.fillStyle = col; c.fillRect(0, 300, W, 390); if (theme) for (let i = 0; i < 12; i++) K.cloud(c, 20 + (i % 4) * 172 + (i > 7 ? 40 : 0), 470 + Math.floor(i / 4) * 80, 2, theme === 'dream' ? '#c9afe2' : '#ffffff', col); else for (let i = 0; i < 24; i++) (i % 3 ? K.grass : K.flower)(c, 14 + K.chance(i) * 532, 460 + K.chance(i + 50) * 220, 1.1, i % 3 ? '#6fae4c' : i % 2 ? C.pink : '#ffffff'); }
 /** The table in front of the guests. */
-function table(c, theme) { const L = LAND[theme] || LAND['']; K.box(c, 8, 366, 544, 70, 8, '#fff8ea', INK, 3); for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? 'rgba(255,255,255,0)' : L.cloth; c.globalAlpha = 0.85; c.fillRect(12 + i * 33.6, 388, 33.6, 14); } c.globalAlpha = 1; K.box(c, 2, 360, 556, 16, 7, '#fffdf4', INK, 3); }
+function table(c, theme) { K.shadow(c, 280, 437, 286, 13, 0.3); if (P.scene(c, 'candy_table' + land(theme), 0, 360, W, 76)) return; const L = LAND[theme] || LAND['']; K.box(c, 8, 366, 544, 70, 8, '#fff8ea', INK, 3); for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? 'rgba(255,255,255,0)' : L.cloth; c.globalAlpha = 0.85; c.fillRect(12 + i * 33.6, 388, 33.6, 14); } c.globalAlpha = 1; K.box(c, 2, 360, 556, 16, 7, '#fffdf4', INK, 3); }
 /** One guest behind the table, kept as a picture for each way of holding the arms. */
 const guest = (c, look, x, y, hop, arm, flip) => { const p = (d, u, v) => K.stampPerson(d, look, u, v, 150, { mood: 'glad', arm, flip }); if (typeof document === 'undefined') p(c, x, y - hop); else pic(`guest${look}${arm}${flip}`, 170, 190, (d) => p(d, 85, 180)).draw(c, x - 85, y - hop - 180); };
 /** The party in the box 560 × 430. jars: g.done4, n: how many of them stand on the table, u: seconds since this picture came, all: the last picture. */
 function feast(c, g, A, t, { n = 0, u = 9, all = false } = {}) {
   if (!A.ground) { A.ground = K.layer(W, 430, (d) => ground(d, g.theme)); A.table = K.layer(W, 440, (d) => table(d, g.theme)); } A.ground.draw(c); if (g.theme !== 'dream') K.clouds(c, t, { y: 206, n: 3, s: 0.7, a: 0.8 });
-  if (all) for (let i = 0; i < 5; i++) { const v = (t * 0.11 + i * 0.23) % 1, x = 60 + i * 110 + Math.sin(t + i) * 14, y = 350 - v * 400; if (y < 150) continue; c.globalAlpha = K.clamp((y - 150) / 60) * 0.95; K.oval(c, x, y, 14, 17, HUE[i], INK, 2.2); K.bend(c, [x, y + 17], [x + 4, y + 30], [x - 2, y + 44], INK, 1.6); c.globalAlpha = 1; }
+  if (all) for (let i = 0; i < 5; i++) { const v = (t * 0.11 + i * 0.23) % 1, x = 60 + i * 110 + Math.sin(t + i) * 14, y = 350 - v * 400; if (y < 150) continue; c.globalAlpha = K.clamp((y - 150) / 60) * 0.95; balloon(c, x, y, 15, HUE[i]); K.bend(c, [x, y + 17], [x + 4, y + 30], [x - 2, y + 44], INK, 1.6); c.globalAlpha = 1; }
   const p = g.party, come = all ? 6 : [0, 2, 3, 5, 6][n], X = [66, 152, 238, 324, 410, 496];
   for (let i = 0; i < come; i++) { const late = !all && i >= [0, 0, 2, 3, 5][n] ? K.pop(K.clamp((u - 1.1 - i * 0.12) / 0.4)) : 1; if (late <= 0.02) continue; const beat = all ? Math.abs(Math.sin(t * 4.2 + i * 1.1)) : Math.max(0, Math.sin(t * 2.6 + i * 1.7)) * 0.3; guest(c, p.guests[[2, 3, 1, 4, 0, 5][i]], X[i], 384 + (1 - late) * 90, beat * (all ? 18 : 12), all ? (Math.floor(t * 1.4 + i) % 2 ? 'up' : 'wave') : i % 2 ? 'wave' : 'down', i > 2); }
   A.table.draw(c); const at = [104, 192, 368, 456];

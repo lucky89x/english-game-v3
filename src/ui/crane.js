@@ -1,6 +1,8 @@
 // (22/12, turn 139) Quayside Crane: drive the trolley, calm the swinging load, let it go over the place the order names. Rules, sentences and
 // the pendulum are in core/crane.js; this file draws and takes keys, mouse and finger. Grades 6-7 furnish a house, grades 8-9 load four boats.
 import { rr, text, wrap, inBox, prizeNote, hold, skip, wane, rest, room, say, again, HEAR_HIT, drawHear } from './landgames.js';
+import * as P from './art/pics.js';
+import * as K from './art/kit.js';
 import { readTime } from './speech.js';
 import { sfx } from '../audio.js';
 import { PRIZES } from '../core/landgames.js';
@@ -18,32 +20,14 @@ const line = (c, x1, y1, x2, y2, col, lw = 2) => path(c, [[x1, y1], [x2, y2]], n
 function star(c, x, y, r, fill, edge) { const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; p.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); } path(c, p, fill, edge, 1.5); }
 
 // ---------------------------------------------------------------- the family
-const LOOK = { Mum: ['#f2c49a', '#5a3018', '#e8705a'], Dad: ['#e8b488', '#2c2018', '#3f7fb0'], Grandma: ['#f0c8a4', '#c9c6cc', '#9a6ab8'], Grandpa: ['#ecc09a', '#e6e4e0', '#5a8a5a'], Nam: ['#f0be92', '#241a14', '#3aa06a'], Vy: ['#f6caa2', '#33201a', '#f0a03a'], Captain: ['#e4ae80', '#4a3a30', '#24507a'], Driver: ['#f0be92', '#4a2a18', '#e8743a'] };
-/** A head of radius r at (x, y). t makes it blink. */
+const LOOK = { Mum: 'mum', Dad: 'dad', Grandma: 'grandma', Grandpa: 'grandpa', Nam: 'nam', Vy: 'vy', Captain: 'captain', Driver: 'builder' }, HEADS = new Map();
+/** A head of radius r at (x, y), kept as a finished picture (two of them: eyes open and closed). t makes it blink. */
 function face(c, who, x, y, r, t = 0, happy = true) {
-  const [skin, hair] = LOOK[who], u = r / 20, blink = (t + who.length * 1.3) % 3.7 < 0.13; c.save(); c.translate(x, y); c.scale(u, u);
-  if (who === 'Mum') for (const k of [-1, 1]) oval(c, k * 15, 5, 7, 15, hair); if (who === 'Vy') { for (const k of [-1, 1]) { oval(c, k * 21, 4, 6, 11, hair); oval(c, k * 18, -5, 4, 4, '#e8485a'); } } if (who === 'Grandma') oval(c, 0, -21, 9, 7, hair, '#a8a4ac', 1);
-  oval(c, -17, 2, 4, 5, skin); oval(c, 17, 2, 4, 5, skin); oval(c, 0, 0, 17, 18, skin);
-  c.fillStyle = hair; c.beginPath();
-  if (who === 'Grandpa') { c.ellipse(-15, -3, 5, 8, 0, 0, TAU); c.ellipse(15, -3, 5, 8, 0, 0, TAU); }
-  else if (who === 'Nam') { c.moveTo(-18, -1); c.quadraticCurveTo(-21, -17, -8, -20); c.quadraticCurveTo(-5, -25, 1, -25); c.quadraticCurveTo(0, -22, 2, -21); c.quadraticCurveTo(8, -24, 12, -22); c.quadraticCurveTo(10, -19, 13, -17); c.quadraticCurveTo(20, -11, 18, -1); c.quadraticCurveTo(14, -9, 8, -10); c.quadraticCurveTo(4, -6, 0, -10); c.quadraticCurveTo(-6, -6, -9, -10); c.quadraticCurveTo(-14, -9, -18, -1); }
-  else { c.ellipse(0, -3, 18, 17, 0, Math.PI, 0); c.quadraticCurveTo(who === 'Dad' ? 4 : 10, -10, who === 'Vy' ? 0 : -6, -7); c.quadraticCurveTo(-12, -8, -18, -3); }
-  c.fill();
-  if (who === 'Captain') { box(c, -19, -24, 38, 13, 6, '#ffffff', '#24507a', 1.5); box(c, -18, -14, 36, 6, 3, '#24507a'); star(c, 0, -18, 5, '#f2c230'); }
-  if (who === 'Driver') { c.fillStyle = '#ff8a3a'; c.beginPath(); c.ellipse(0, -7, 20, 16, 0, Math.PI, 0); c.fill(); box(c, -23, -9, 46, 5, 2, '#e8702a'); }
-  for (const k of [-1, 1]) { if (blink) line(c, k * 7 - 3, 1, k * 7 + 3, 1, '#2a1a10', 1.8); else { oval(c, k * 7, 1, 2.4, 3.1, '#2a1a10'); oval(c, k * 7 + 0.8, 0, 0.8, 0.9, '#fff'); } oval(c, k * 10.5, 7, 3.2, 2, 'rgba(236,110,90,.35)'); }
-  if (who === 'Grandma' || who === 'Grandpa') { for (const k of [-1, 1]) oval(c, k * 7, 1, 5.4, 5.2, null, '#7a5a3a', 1.4); line(c, -1.8, 1, 1.8, 1, '#7a5a3a', 1.4); }
-  if (who === 'Dad' || who === 'Captain') { c.fillStyle = hair; c.beginPath(); c.ellipse(-4, 7.5, 5, 2.2, 0.2, 0, TAU); c.ellipse(4, 7.5, 5, 2.2, -0.2, 0, TAU); c.fill(); } if (who === 'Grandpa') { c.fillStyle = hair; c.beginPath(); c.ellipse(0, 13, 10, 6, 0, 0, TAU); c.fill(); }
-  c.strokeStyle = '#8a3a28'; c.lineWidth = 1.8; c.lineCap = 'round'; c.beginPath(); if (happy) c.arc(0, 7.5, 5, 0.35, Math.PI - 0.35); else c.arc(0, 15, 4.5, Math.PI + 0.4, -0.4); c.stroke(); c.restore();
+  const blink = t > 0 && (t + who.length * 1.3) % 3.7 < 0.13, id = `${who}|${r}|${+blink}|${+happy}`, h = r * 1.9; let l = HEADS.get(id);
+  if (!l) { l = K.layer(h * 2, h * 2, (d) => K.face(d, LOOK[who], h, h, r * 0.94, { mood: happy ? 'happy' : 'sad', wink: blink }), 1.2); HEADS.set(id, l); } l.draw(c, x - h, y - h);
 }
 /** A whole person standing with the feet at (x, y). h: height. */
-function person(c, who, x, y, h, t, walk = 0) {
-  const u = h / 70, [skin, , shirt] = LOOK[who], s = Math.sin(t * 13) * walk, bob = Math.abs(Math.cos(t * 13)) * walk * 2; c.save(); c.translate(x, y - bob * u); c.scale(u, u); c.lineCap = 'round';
-  oval(c, 0, bob, 14, 3, 'rgba(60,30,10,.2)'); for (const k of [-1, 1]) line(c, k * 4, -20, k * 4 + s * k * 9, -2, who === 'Grandma' ? '#6a4a80' : '#4a4a68', 6);
-  if (who === 'Grandma' || who === 'Mum' || who === 'Vy') path(c, [[-9, -40], [9, -40], [14, -13], [-14, -13]], shirt); else box(c, -10, -42, 20, 26, 6, shirt);
-  for (const k of [-1, 1]) { line(c, k * 10, -36, k * 14 - s * k * 6, -22, shirt, 5.5); oval(c, k * 14 - s * k * 6, -20, 3, 3, skin); }
-  face(c, who, 0, -54, 14, t); c.restore();
-}
+function person(c, who, x, y, h, t, walk = 0) { K.person(c, LOOK[who], x, y, h, { t, walk, mood: 'glad' }); }
 /** What a person loves, on the bedroom wall and on the first card. */
 function likes(c, what, x, y, s = 1) {
   c.save(); c.translate(x, y); c.scale(s, s);
@@ -91,7 +75,17 @@ const DRAW = {
   eggs(c) { for (const [a, b] of [[-9, -14], [0, -15], [9, -14], [-5, -19], [5, -19], [0, -22]]) oval(c, a, b, 4.6, 5.8, a ? '#fff6e8' : '#f4d8b0', '#a88a60', 1); c.beginPath(); c.moveTo(-17, -13); c.lineTo(17, -13); c.quadraticCurveTo(15, 0, 9, 0); c.lineTo(-9, 0); c.quadraticCurveTo(-15, 0, -17, -13); c.fillStyle = '#c07a38'; c.fill(); c.strokeStyle = RIM; c.lineWidth = 1.5; c.stroke(); for (const y of [-9, -4.5]) line(c, -14, y, 14, y, '#8a5020', 1.3); },
   fruit(c) { for (const [a, b, col] of [[-10, -15, '#e8402e'], [-1, -16, '#f2a02a'], [9, -15, '#e8402e'], [-6, -21, '#f2a02a'], [4, -22, '#7ac04a']]) { oval(c, a, b, 5.5, 5.5, col, 'rgba(60,20,0,.5)', 1); line(c, a, b - 5, a + 1, b - 8, '#5a3a14', 1.4); } box(c, -18, -13, 36, 13, 2, '#d8a058', RIM); line(c, -16, -6.5, 16, -6.5, RIM, 1.2); },
 };
-function thing(c, kind, x, y, t = 0, mood = null, sx = 1, sy = 1) { c.save(); c.translate(x, y); if (sx !== 1 || sy !== 1) c.scale(sx, sy); DRAW[kind](c, t, mood); c.restore(); }
+/** The picture of a thing from tools/boards/b_crane.py; the animals breathe a little. False while it is not there. */
+const ALIVE = { pig: 1.6, goat: 2.4, ducks: 3, cat: 2 };
+function model(c, kind, t, mood) {
+  if (!P.has('cr_' + kind)) return false; const k = ALIVE[kind] ? Math.sin(t * ALIVE[kind]) * 0.022 : 0, name = kind === 'pig' && mood === 'awake' ? 'cr_pig~awake' : 'cr_' + kind; if (k) c.scale(1 - k * 0.6, 1 + k); P.pic(c, name, 0, 0, 1);
+  if (kind === 'pig' && mood !== 'awake') for (let i = 0; i < 2; i++) { const q = (t * 0.5 + i * 0.5) % 1; text(c, 'z', 3 + q * 9, -28 - q * 13, `800 ${8 + q * 5}px sans-serif`, `rgba(60,60,120,${1 - q})`); } return true;
+}
+function thing(c, kind, x, y, t = 0, mood = null, sx = 1, sy = 1) { c.save(); c.translate(x, y); if (sx !== 1 || sy !== 1) c.scale(sx, sy); if (!model(c, kind, t, mood)) DRAW[kind](c, t, mood); c.restore(); }
+/** A piece that repeats (its left end is its 0) from x0 to x1; from, to: what can be seen. */
+function row(c, name, x0, x1, y, len, from = -1e4, to = 1e4) {
+  const n = Math.max(1, Math.round((x1 - x0) / len)), w = (x1 - x0) / n; for (let i = 0; i < n; i++) { const x = x0 + i * w; if (x > to || x + w < from) continue; c.save(); c.translate(x, y); c.scale(w / len, 1); P.pic(c, name, 0, 0, 1); c.restore(); }
+}
 const sizeOf = (kind) => THINGS[kind] || CARGO[kind] || { w: 30, h: 28 };
 
 // ---------------------------------------------------------------- the house
@@ -99,6 +93,10 @@ const ROOMS = { kitchen: ['#ffe2a8', '#f6cf84'], living: ['#f8cbb0', '#f0b898'],
 const TOP = 222;
 function wall(c, house, r, t, named) {
   const q = house.rooms[r], x0 = q.x0, x1 = q.x1, w = x1 - x0, m = (x0 + x1) / 2, second = q.owner && q.owner === house.owners[1], [a, b] = ROOMS[second ? 'bedroom2' : q.id];
+  const tag = () => { if (named) { box(c, m - 40, TOP - 14, 80, 20, 6, '#fffbea', '#6a4a20', 2); text(c, q.owner, m, TOP - 3.5, '800 14px sans-serif'); } };
+  if (P.has('cr_wall_' + (second ? 'bedroom2' : q.id))) {
+    c.save(); c.beginPath(); c.rect(x0, TOP, w, FLOOR - TOP); c.clip(); P.pic(c, 'cr_wall_' + (second ? 'bedroom2' : q.id), m, FLOOR, 1); if (q.owner) { face(c, q.owner, m - 27, TOP + 31, 12, t); likes(c, FAMILY[q.owner].likes, m + 26, TOP + 32, 1.1); } c.restore(); tag(); return;
+  }
   c.save(); c.beginPath(); c.rect(x0, TOP, w, FLOOR - TOP); c.clip(); c.fillStyle = a; c.fillRect(x0, TOP, w, FLOOR - TOP); c.fillStyle = b;
   if (q.id === 'kitchen') for (let i = 0; i * 12 < w; i++) for (let j = 0; j < 4; j++) { if ((i + j) % 2) c.fillRect(x0 + i * 12, 282 + j * 12, 12, 12); }
   else if (q.id === 'bathroom') { c.strokeStyle = '#eafaff'; c.lineWidth = 1.4; for (let x = x0; x < x1; x += 14) line(c, x, TOP, x, FLOOR, '#e2f6fc', 1.4); for (let y = TOP; y < FLOOR; y += 14) line(c, x0, y, x1, y, '#e2f6fc', 1.4); }
@@ -113,13 +111,17 @@ function wall(c, house, r, t, named) {
     box(c, m - 46, TOP + 6, 38, 44, 3, '#c8923e', '#6a3e18', 2); box(c, m - 42, TOP + 10, 30, 36, 1, '#fff4da'); face(c, q.owner, m - 27, TOP + 30, 12.5, t); box(c, m + 6, TOP + 8, 40, 40, 3, '#fffaf0', '#8a6a48', 1.6); likes(c, FAMILY[q.owner].likes, m + 26, TOP + 29, 1.15);
   }
   c.fillStyle = q.id === 'bathroom' ? '#8fc4d4' : q.id === 'kitchen' ? '#d8a868' : '#c89058'; c.fillRect(x0, FLOOR - 5, w, 5); c.restore();
-  if (named) { box(c, m - 40, TOP - 14, 80, 20, 6, '#fffbea', '#6a4a20', 2); text(c, q.owner, m, TOP - 3.5, '800 14px sans-serif'); }
+  tag();
 }
-function drawHouse(c, house, t, o = {}) {
-  for (let r = 0; r < house.rooms.length; r++) wall(c, house, r, t, (o.named || []).includes(house.rooms[r].owner));
+function flatFrame(c, house) {
   c.fillStyle = '#fff3dc'; c.strokeStyle = '#a87848'; c.lineWidth = 1.5;
   for (const x of [HOUSE_X, ...house.rooms.map((q) => q.x1)]) { c.fillStyle = '#fff3dc'; c.fillRect(x, TOP - 6, WALL, FLOOR - TOP + 6); c.strokeRect(x, TOP - 6, WALL, FLOOR - TOP + 6); box(c, x - 3, TOP - 11, WALL + 6, 7, 2, '#e07a4a', '#8a3a1a'); }
   c.fillStyle = '#a8703a'; c.fillRect(HOUSE_X - 6, FLOOR, house.end - HOUSE_X + 12, 9); c.fillStyle = '#8a5828'; for (let x = HOUSE_X; x < house.end; x += 46) c.fillRect(x, FLOOR, 2, 9);
+}
+function drawHouse(c, house, t, o = {}) {
+  for (let r = 0; r < house.rooms.length; r++) wall(c, house, r, t, (o.named || []).includes(house.rooms[r].owner));
+  if (P.has('cr_post')) { row(c, 'cr_floor', HOUSE_X - 6, house.end + 6, FLOOR, 92); for (const x of [HOUSE_X, ...house.rooms.map((q) => q.x1)]) P.pic(c, 'cr_post', x + WALL / 2, FLOOR, 1); }
+  else flatFrame(c, house);
   for (const s of house.slots) { const j = o.squash && o.squash.i === s.i ? o.squash.k : 0, sx = 1 + j * 0.16, sy = 1 - j * 0.2; if (s.item) { oval(c, s.x, FLOOR, THINGS[s.item].w / 2 + 2, 3, 'rgba(60,30,10,.22)'); thing(c, s.item, s.x, FLOOR, t + s.i, null, s.top || !j ? 1 : sx, s.top || !j ? 1 : sy); } if (s.top) thing(c, s.top, s.x, FLOOR - THINGS[s.item].seat, t + s.i, null, j ? sx : 1, j ? sy : 1); }
 }
 const surface = (s, load) => (placeIn(s, load) === 'top' ? FLOOR - THINGS[s.item].seat : FLOOR);
@@ -133,10 +135,11 @@ function drawBoat(c, b, good, t, o = {}) {
   const x0 = b.x0, x1 = x0 + b.len, [col, dark, mark] = HULL[b.id]; c.save(); c.translate(b.dx || 0, sway(b, t) + (o.dy || 0));
   if (b.id === 'ferry') { box(c, x1 - 20, DECK - 34, 11, 36, 2, '#f0a030', dark); box(c, x1 - 21, DECK - 34, 13, 7, 2, '#5a4a40'); } else { line(c, x1 - 13, DECK, x1 - 13, DECK - 34, '#7a5a38', 2.6); const f = Math.sin(t * 5 + x0) * 2; path(c, [[x1 - 13, DECK - 34], [x1 + 5, DECK - 30 + f], [x1 - 13, DECK - 23]], col, dark, 1.2); }
   const hull = () => { c.beginPath(); c.moveTo(x0, DECK - 3); c.lineTo(x1 + 7, DECK - 7); c.quadraticCurveTo(x1 + 1, DECK + 28, x1 - 20, DECK + 38); c.lineTo(x0 + 12, DECK + 38); c.quadraticCurveTo(x0 + 1, DECK + 26, x0, DECK - 3); c.closePath(); };
+  if (P.has('cr_hull_' + b.id)) { c.save(); c.translate(x0 + b.len / 2, DECK); c.scale(b.len / 172, 1); P.pic(c, 'cr_hull_' + b.id, 0, 0, 1); c.restore(); } else {
   hull(); c.fillStyle = col; c.fill(); c.save(); hull(); c.clip(); c.fillStyle = mark; c.strokeStyle = mark;
   if (b.id === 'red') { c.lineWidth = 6; for (let x = x0 - 20; x < x1 + 20; x += 22) line(c, x, DECK + 40, x + 26, DECK - 6, mark, 6); } else if (b.id === 'blue') for (let i = 0; i * 13 < b.len + 10; i++) oval(c, x0 + 6 + i * 13, DECK + 5 + (i % 2) * 15, 3.6, 3.6, mark);
   else if (b.id === 'green') { const p = []; for (let i = 0; i * 11 < b.len + 20; i++) p.push([x0 - 4 + i * 11, DECK + (i % 2 ? 6 : 20)]); path(c, p, null, mark, 4.5, true); } else for (let i = 0; i * 12 < b.len + 14; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) c.fillRect(x0 + i * 12, DECK + 14 + j * 10, 12, 10);
-  c.restore(); hull(); c.strokeStyle = dark; c.lineWidth = 2; c.stroke(); line(c, x0 + 2, DECK - 1, x1 + 5, DECK - 4, dark, 3.4);
+  c.restore(); hull(); c.strokeStyle = dark; c.lineWidth = 2; c.stroke(); line(c, x0 + 2, DECK - 1, x1 + 5, DECK - 4, dark, 3.4); }
   if (!o.mini) { const label = b.id.toUpperCase(), lw = label.length * 9 + 11; box(c, x0 + 8, DECK + 6, lw, 18, 5, '#fffdf2', dark, 1.6); text(c, label, x0 + 8 + lw / 2, DECK + 15.5, '800 13px sans-serif', '#2a1a08');
   const hot = o.show && o.ids.includes(b.id) && o.attr === 'time', tx = x1 - 64; box(c, tx, DECK + 5, 53, 20, 6, hot ? '#ffe27a' : '#eef6ff', hot ? '#c0301e' : '#3a4a68', hot ? 2.6 : 1.5); oval(c, tx + 10, DECK + 15, 6, 6, '#fff', '#3a4a68', 1.4); line(c, tx + 10, DECK + 15, tx + 10, DECK + 11, '#3a4a68', 1.4); line(c, tx + 10, DECK + 15, tx + 13, DECK + 15, '#3a4a68', 1.4); text(c, clock(b.time), tx + 34, DECK + 15.5, '800 13px sans-serif', '#1c2a48'); }
   const pop = o.squash && o.squash.boat === b.id ? o.squash.k : 0;
@@ -153,11 +156,16 @@ function drawBoat(c, b, good, t, o = {}) {
 }
 function water(c, x0, x1, y, h, t, lift = null) {
   const top = (x, k) => y + k * 9 + Math.sin(x * 0.045 + t * (1.5 - k * 0.3) + k * 2) * 2.4 - (lift ? lift(x) : 0);
-  for (let k = 0; k < 3; k++) { c.fillStyle = ['rgba(74,160,196,.9)', 'rgba(56,136,176,.92)', '#2f7298'][k]; c.beginPath(); c.moveTo(x0, y + h); for (let x = x0; x <= x1 + 8; x += 8) c.lineTo(x, top(x, k)); c.lineTo(x1 + 8, y + h); c.closePath(); c.fill(); c.strokeStyle = 'rgba(230,250,255,.55)'; c.lineWidth = 1.6; c.beginPath(); for (let x = x0; x <= x1 + 8; x += 8) c.lineTo(x, top(x, k)); c.stroke(); }
+  const wave = (k, d) => { c.beginPath(); c.moveTo(x0, d ? top(x0, k) : y + h); for (let x = x0; x <= x1 + 8; x += 8) c.lineTo(x, top(x, k)); if (!d) { c.lineTo(x1 + 8, y + h); c.closePath(); } };
+  const deep = c.createLinearGradient(0, y, 0, y + Math.max(60, h * 0.7)); deep.addColorStop(0, '#3db4d6'); deep.addColorStop(0.45, '#2590c0'); deep.addColorStop(1, '#17659a');
+  for (let k = 0; k < 3; k++) { c.fillStyle = ['rgba(142,226,232,.9)', 'rgba(84,196,220,.92)', deep][k]; wave(k); c.fill(); c.strokeStyle = ['rgba(255,255,255,.85)', 'rgba(236,252,255,.55)', 'rgba(214,246,255,.5)'][k]; c.lineWidth = 2 - k * 0.3; wave(k, true); c.stroke(); }
+  // short lights that drift on the water
+  c.strokeStyle = 'rgba(206,244,255,.4)'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < (x1 - x0) / 34; i++) { const v = y + 30 + (i * 29) % Math.max(20, h - 34), x = x0 + ((i * 97 + t * (6 + i % 3 * 3)) % (x1 - x0)), n = 7 + (v - y) * 0.06; c.moveTo(x, v); c.quadraticCurveTo(x + n, v - 3, x + n * 2, v); } c.stroke();
 }
 
 // ---------------------------------------------------------------- the game
 export function craneGame(rnd = Math.random, grade = 6, guest = false) {
+  P.want('b_crane');
   const hard = grade >= 8, plan = cranePlan(grade, rnd), back = new Map(), said = new Set();
   // the board of the boats is a little higher: a band for the timetable (or the needle) between the water and the small map
   const H = hard ? 452 : 420, LOW = H - 62, DROP = { x: 428, y: LOW, w: 124, h: 56 }, DROP2 = { x: 428, y: LOW, w: 60, h: 56 }, DONE = { x: 492, y: LOW, w: 60, h: 56 }, STRIP = { x: 8, y: LOW, w: 412, h: 56 }, BAND = { x: 6, y: 344, w: 548, h: 42 }, SCALE = { x: 20, w: 520 };
@@ -349,36 +357,47 @@ export function craneGame(rnd = Math.random, grade = 6, guest = false) {
 
   // ---------------------------------------------------------------- the picture
   const sky = (c, t) => {
+    const seen = P.scene(c, hard ? 'crane_farm' : 'crane_sea', -Math.min(200, g.cam * 0.2), 0, 760, 352); if (!seen) farAway(c, t); K.sun(c, 470, 140, 20);
+    for (let i = 0; i < 5; i++) { const x = ((i * 190 + t * (5 + i) - g.cam * 0.12) % 760 + 760) % 760 - 100, y = 118 + (i * 37) % 54; K.cloud(c, x, y + 14, 0.62 + (i % 3) * 0.16); }
+    if (!seen) shore(c, t);
+  };
+  const farAway = (c) => {
     const s = c.createLinearGradient(0, 0, 0, 340); s.addColorStop(0, '#7cc6ea'); s.addColorStop(0.55, '#cdeaf0'); s.addColorStop(1, '#fdeccb'); c.fillStyle = s; c.fillRect(0, 0, W, H);
-    oval(c, 470, 122, 34, 34, 'rgba(255,240,180,.4)'); oval(c, 470, 122, 22, 22, '#fff0b0');
-    for (let i = 0; i < 5; i++) { const x = ((i * 190 + t * (5 + i) - g.cam * 0.12) % 760 + 760) % 760 - 100, y = 118 + (i * 37) % 54; for (const [a, b, r] of [[0, 0, 15], [17, 4, 12], [-17, 5, 11], [6, -8, 12]]) oval(c, x + a, y + b, r * 1.4, r * 0.8, 'rgba(255,255,255,.72)'); }
+  };
+  const shore = (c, t) => {
     for (let i = -1; i < 7; i++) { const x = i * 150 - (g.cam * 0.25) % 150; c.fillStyle = hard ? '#8cc08a' : '#8ab8c0'; c.beginPath(); c.ellipse(x + 70, 312, 105, 62 + (i % 2) * 14, 0, Math.PI, 0); c.fill(); }
     if (hard) { c.fillStyle = '#a8d070'; c.fillRect(0, 286, W, 60); for (let i = -1; i < 12; i++) { const x = i * 62 - (g.cam * 0.5) % 62; c.fillStyle = i % 2 ? '#98c65c' : '#b8dc7c'; path(c, [[x, 300], [x + 40, 300], [x + 62, 332], [x - 8, 332]], c.fillStyle); for (let k = 0; k < 5; k++) line(c, x + 4 + k * 9, 316, x + 5 + k * 9 + Math.sin(t * 2 + k + i), 308, '#5c9a34', 1.6); } }
     else { c.fillStyle = '#5aa8c8'; c.fillRect(0, 300, W, 50); for (let i = 0; i < 9; i++) line(c, (i * 83 + t * 8 - g.cam * 0.3) % 640, 306 + (i % 3) * 7, (i * 83 + t * 8 - g.cam * 0.3) % 640 + 22, 306 + (i % 3) * 7, 'rgba(255,255,255,.5)', 1.8); const lx = 420 - g.cam * 0.25; path(c, [[lx - 13, 300], [lx + 13, 300], [lx + 8, 186], [lx - 8, 186]], '#fff6ea', '#b8a088'); for (const k of [196, 222, 248, 274]) box(c, lx - 9 - (k - 196) * 0.04, k, 18 + (k - 196) * 0.08, 12, 0, '#e0604a'); box(c, lx - 10, 172, 20, 14, 2, '#ffe88a', '#8a5a30'); path(c, [[lx - 12, 172], [lx + 12, 172], [lx, 160]], '#c0402e'); }
   };
   const quay = (c, t, x1) => {
+    c.save(); c.beginPath(); c.rect(-10, FLOOR - 1, x1 + 10, H - FLOOR + 1); c.clip(); let laid = true; for (let x = Math.floor((g.cam - 10) / 340) * 340; x < Math.min(x1, g.cam + W + 10) && laid; x += 340) laid = P.scene(c, 'crane_quay', x, FLOOR - 1, 340.5, 90); c.restore(); if (laid) return;
     c.fillStyle = '#d8b484'; c.fillRect(-10, FLOOR, x1 + 10, H - FLOOR); c.fillStyle = '#c09a68'; for (let x = 0; x < x1; x += 34) c.fillRect(x, FLOOR, 2, H - FLOOR); c.fillStyle = '#f0d4a4'; c.fillRect(-10, FLOOR, x1 + 10, 4);
   };
+  /** The piece of stone in the water that carries the right leg of the crane (grades 8-9: there is no quay at that end). */
+  const pillar = (c, w) => { if (w - 60 > g.cam + W) return; c.save(); c.beginPath(); c.rect(w - 40, FLOOR - 1, 80, 60); c.clip(); P.scene(c, 'crane_quay', w - 210, FLOOR - 1, 340.5, 90); c.restore(); };
   const stock = (c, t) => {      // the pile of things that still wait, at the left end
-    if (hard) { box(c, 2, FLOOR - 62, 30, 62, 3, '#c8805a', '#6a3a1a'); path(c, [[-4, FLOOR - 60], [17, FLOOR - 82], [38, FLOOR - 60]], '#a8502e', '#6a2a12'); box(c, 9, FLOOR - 34, 16, 34, 2, '#7a4a20'); thing(c, 'sack', 48, FLOOR); thing(c, 'sack', 72, FLOOR); thing(c, 'sack', 60, FLOOR - 13); thing(c, 'crate', 100, FLOOR); }
+    if (P.has('cr_ship')) { if (hard) { P.pic(c, 'cr_hut', 17, FLOOR, 1); thing(c, 'sack', 48, FLOOR); thing(c, 'sack', 72, FLOOR); thing(c, 'sack', 60, FLOOR - 13); thing(c, 'crate', 100, FLOOR); } else P.pic(c, 'cr_ship', 46, FLOOR, 1); }
+    else if (hard) { box(c, 2, FLOOR - 62, 30, 62, 3, '#c8805a', '#6a3a1a'); path(c, [[-4, FLOOR - 60], [17, FLOOR - 82], [38, FLOOR - 60]], '#a8502e', '#6a2a12'); box(c, 9, FLOOR - 34, 16, 34, 2, '#7a4a20'); thing(c, 'sack', 48, FLOOR); thing(c, 'sack', 72, FLOOR); thing(c, 'sack', 60, FLOOR - 13); thing(c, 'crate', 100, FLOOR); }
     else { path(c, [[-12, FLOOR - 26], [104, FLOOR - 30], [94, FLOOR + 12], [-12, FLOOR + 12]], '#3f7fb0', '#1c4a70', 2); for (let i = 0; i < 4; i++) oval(c, 12 + i * 24, FLOOR - 8, 6, 6, '#d8f0ff', '#1c4a70'); line(c, -10, FLOOR - 26, 104, FLOOR - 29, '#fff3d0', 4); box(c, 4, FLOOR - 52, 26, 24, 2, '#d8a058', RIM); box(c, 32, FLOOR - 46, 22, 18, 2, '#c98a4a', RIM); box(c, 12, FLOOR - 70, 20, 18, 2, '#e8b870', RIM); }
     if (g.k < 0) { const p = 1 + Math.sin(t * 5) * 0.08; if (g.boxAt === undefined || g.boxAt !== CROSS) { c.save(); c.translate(CROSS, FLOOR + 1); c.scale(p, p * 0.45); line(c, -18, -16, 18, 16, '#fff', 13); line(c, 18, -16, -18, 16, '#fff', 13); line(c, -18, -16, 18, 16, '#e0302e', 8); line(c, 18, -16, -18, 16, '#e0302e', 8); c.restore(); path(c, [[CROSS - 10, FLOOR - 40 - p * 20], [CROSS + 10, FLOOR - 40 - p * 20], [CROSS, FLOOR - 26 - p * 20]], '#e0302e', '#fff', 2); } }
     if (g.boxAt !== undefined) thing(c, 'box', g.boxAt, FLOOR, t);
   };
   const crane = (c, t, w) => {
+    if (P.has('cr_beam')) { for (const x of [18, w - 14]) if (x > g.cam - 40 && x < g.cam + W + 40) P.pic(c, 'cr_leg', x, FLOOR, 1); row(c, 'cr_beam', 4, w - 4, RAIL + 1, 96, g.cam - 10, g.cam + W + 10); } else {
     for (const x of [18, w - 14]) { box(c, x - 6, RAIL + 6, 12, FLOOR - RAIL - 6, 1, '#d8602e', '#7a2c10'); for (let y = RAIL + 14; y < FLOOR - 20; y += 26) { line(c, x - 5, y, x + 5, y + 24, '#7a2c10', 1.6); } box(c, x - 13, FLOOR - 8, 26, 8, 2, '#5a4a48'); }
-    box(c, 4, RAIL - 6, w - 8, 14, 2, '#f08038', '#7a2c10', 2); c.strokeStyle = '#a84a1c'; c.lineWidth = 1.6; c.beginPath(); for (let x = 10; x < w - 20; x += 16) { c.moveTo(x, RAIL + 6); c.lineTo(x + 8, RAIL - 4); c.lineTo(x + 16, RAIL + 6); } c.stroke(); line(c, 6, RAIL + 9, w - 6, RAIL + 9, '#5a4a48', 3);
+    box(c, 4, RAIL - 6, w - 8, 14, 2, '#f08038', '#7a2c10', 2); c.strokeStyle = '#a84a1c'; c.lineWidth = 1.6; c.beginPath(); for (let x = 10; x < w - 20; x += 16) { c.moveTo(x, RAIL + 6); c.lineTo(x + 8, RAIL - 4); c.lineTo(x + 16, RAIL + 6); } c.stroke(); line(c, 6, RAIL + 9, w - 6, RAIL + 9, '#5a4a48', 3); }
     for (const u of gulls) { const k = u.t > 0 ? clamp(Math.min(5 - u.t, u.t) * 1.4, 0, 1) : 0, x = u.x + u.d * k * 130, y = RAIL - 6 - k * 34 + (k ? Math.sin(t * 5) * 4 : 0); if (k > 0.02) { const f = Math.sin(t * 14) * 8; path(c, [[x - 15, y - 4 - f], [x, y], [x + 15, y - 4 - f]], null, '#fff', 4, true); oval(c, x, y, 6, 3.4, '#fff', '#8a94a0', 1); } else { line(c, x - 2, y, x - 2, y - 4, '#e8902a', 1.6); line(c, x + 2, y, x + 2, y - 4, '#e8902a', 1.6); oval(c, x, y - 9, 8, 5.4, '#fff', '#8a94a0', 1.2); path(c, [[x + 2 * u.d * -1, y - 11], [x - 11 * u.d, y - 8], [x, y - 6]], '#a8b4c0'); oval(c, x + 6 * u.d, y - 15 + Math.sin(t * 3 + u.x) * 0.8, 4, 3.8, '#fff', '#8a94a0', 1.2); path(c, [[x + 9 * u.d, y - 16], [x + 15 * u.d, y - 14], [x + 9 * u.d, y - 13]], '#f0a02a'); oval(c, x + 7 * u.d, y - 16, 0.9, 1, '#222'); } }
   };
   const trolley = (c, t) => {
     const s = g.s, x = s.x, warn = g.ph === 'drive' && g.gust && ROPE[g.k < 0 ? 0 : stage()].wind && g.gust.t < 1.1, full = warn && g.gust.t < 0, d = warn ? g.gust.dir : 0;
     // the windsock under the trolley shows the wind one second before it blows
     if (ROPE[g.k < 0 ? 0 : stage()].wind && !g.over) { const k = g.sock = (g.sock || 0) + ((d) - (g.sock || 0)) * 0.12, wag = Math.sin(t * (full ? 17 : 5)) * (full ? 0.16 : 0.07); line(c, x - 34, RAIL + 8, x - 34, RAIL + 31, '#6a4a30', 3); c.save(); c.translate(x - 34, RAIL + 30); c.rotate(-k * 1.45 + wag); for (let i = 0; i < 4; i++) path(c, [[-8 + i * 1.3, i * 9], [8 - i * 1.3, i * 9], [6.7 - i * 1.3, i * 9 + 9], [-6.7 + i * 1.3, i * 9 + 9]], i % 2 ? '#fff' : warn ? '#ff4a2a' : '#f09a4a', '#7a2c10', 1.2); c.restore(); }
+    if (P.pic(c, 'cr_trolley', x, RAIL, 1)) { face(c, 'Driver', x + 14, RAIL + 9.5, 5.6, t); return; }
     box(c, x - 24, RAIL + 4, 48, 18, 5, '#ffcf3a', '#7a5210', 2); box(c, x + 2, RAIL - 2, 24, 26, 6, '#ffcf3a', '#7a5210', 2); box(c, x + 6, RAIL + 2, 16, 13, 3, '#c8f0ff', '#7a5210', 1.4); face(c, 'Driver', x + 14, RAIL + 9.5, 5.6, t); for (const k of [-16, -4]) oval(c, x + k, RAIL + 9, 4.4, 4.4, '#5a4a48', '#2a2020', 1.2);
   };
   const hanging = (c, t) => {
     const s = g.s, L = rope(), q = g.q, has = g.ph === 'drive' && !(g.fall && !q.count) && g.hookT > 0; c.save(); c.translate(s.x, PIVOT); c.rotate(-s.a); const k = g.ph === 'drive' ? 1 : 0.55, l = L * k;
-    line(c, 0, -6, 0, l - 7, '#4a3a34', 2.6); oval(c, 0, l - 5, 5, 5, '#e8a02a', '#6a4210', 1.5); c.strokeStyle = '#5a5a64'; c.lineWidth = 3; c.beginPath(); c.arc(0, l + 2, 4.4, -1.2, 2.8); c.stroke();
+    line(c, 0, -6, 0, l - 7, '#4a3a34', 2.6); if (!P.pic(c, 'cr_hook', 0, l, 1)) { oval(c, 0, l - 5, 5, 5, '#e8a02a', '#6a4210', 1.5); c.strokeStyle = '#5a5a64'; c.lineWidth = 3; c.beginPath(); c.arc(0, l + 2, 4.4, -1.2, 2.8); c.stroke(); }
     if (has) {
       if (q.count) { const n = NET - g.n + (g.fall ? 0 : 0), y = l + SLING; path(c, [[0, l + 3], [-34, y + 33], [34, y + 33]], null, '#6a4a30', 1.6); box(c, -36, y + 32, 72, 6, 2, '#a8703a', RIM); for (let i = 0; i < n; i++) thing(c, q.load, -23 + (i % 3) * 23, y + 32 - Math.floor(i / 3) * (q.load === 'crate' ? 17 : 13), t); }
       else { const z = sizeOf(q.load), y = l + SLING + z.h, mood = q.load === 'pig' && g.over2.Dad > 0.1 ? 'awake' : null; path(c, [[-z.w / 2 + 2, l + SLING + (z.h > 40 ? 4 : z.h * 0.55)], [0, l + 3], [z.w / 2 - 2, l + SLING + (z.h > 40 ? 4 : z.h * 0.55)]], null, '#6a4a30', 1.8, true); thing(c, q.load, 0, y, t, mood); }
@@ -495,7 +514,7 @@ export function craneGame(rnd = Math.random, grade = 6, guest = false) {
     const o = { named: g.named, squash: g.squash, ids: [] };
     if (hard) {
       const L = g.leaving; if (L) for (const b of L.fleet.boats) drawBoat(c, { ...b, dx: L.t * L.t * 330 }, L.fleet.good, t); const sh = g.ph === 'shown' && g.shown && !g.shown.ok ? g.shown.measure : null;
-      for (const b of fleet.boats) drawBoat(c, L ? { ...b, dx: (1 - ease(clamp((L.t - 0.5) / 1.4, 0, 1))) * 900 } : b, fleet.good, t, { ...o, ...(sh ? { show: true, ...sh } : {}) }); marker(c, t); water(c, QUAY - 6, wide + 60, 336, H - 336, t); quay(c, t, QUAY); stock(c, t);
+      for (const b of fleet.boats) drawBoat(c, L ? { ...b, dx: (1 - ease(clamp((L.t - 0.5) / 1.4, 0, 1))) * 900 } : b, fleet.good, t, { ...o, ...(sh ? { show: true, ...sh } : {}) }); marker(c, t); pillar(c, wide); water(c, QUAY - 6, wide + 60, 336, H - 336, t); quay(c, t, QUAY); stock(c, t);
     } else { quay(c, t, wide + 20); stock(c, t); drawHouse(c, house, t, o); marker(c, t); rightPlace(c, t); water(c, -10, wide + 20, 352, 70, t); }
     crane(c, t, wide); if (g.ph !== 'meet') hanging(c, t); trolley(c, t); flying(c, t);
     drawParts(c);
