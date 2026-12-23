@@ -2,6 +2,7 @@
 // weather; the villagers wait in the middle and walk to the place that is safe. Only drawing: the rules stay in rescueGame.
 // The still land is painted once a round into two layers (behind and in front of the moving danger).
 import * as K from './kit.js';
+import * as P from './pics.js';
 import { rescueSay } from '../../core/landgames.js';
 
 const { C, INK } = K, W = 560;
@@ -19,6 +20,28 @@ const LAND = {
 };
 const FOLK = ['farmer', 'grandma', 'nam', 'vy', 'dog'], CHIEF = { ...K.LOOKS.woman, hat: 'hard', top: '#ee7a2c', kind: 'vest' };
 const WALLS = ['#ffe9c0', '#f6d3b4', '#e2ecd8', '#f2dce4'], ROOFS = ['#d6503a', '#c9743a', '#4d86b4', '#8a62ac'];
+
+// ---------------------------------------------------------------- soft things of fire, light, water and stone (also for ui/deep/rescue_art.js, rescue_art2.js)
+/** The sun over its painted disc: a warm middle and a wide soft light. */
+export function sunlight(c, x, y, r) { const g = c.createRadialGradient(x, y, r * 0.2, x, y, r * 3); g.addColorStop(0, 'rgba(255,255,236,.95)'); g.addColorStop(0.27, 'rgba(255,246,190,.8)'); g.addColorStop(0.36, 'rgba(255,240,176,.42)'); g.addColorStop(1, 'rgba(255,238,170,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 3, 0, K.TAU); c.fill(); }
+const TONGUES = [[0, 1, 1], [-15, 0.6, 0.72], [15, 0.7, 0.76]];
+const tongue = (c, x, h, w) => { c.beginPath(); c.moveTo(x, 0); c.bezierCurveTo(x - w * 0.8, 0, x - w * 0.74, -h * 0.4, x - w * 0.22, -h * 0.62); c.quadraticCurveTo(x + w * 0.04, -h * 0.78, x - w * 0.04, -h); c.bezierCurveTo(x + w * 0.5, -h * 0.76, x + w * 0.82, -h * 0.36, x + w * 0.56, -h * 0.12); c.quadraticCurveTo(x + w * 0.4, 0, x, 0); c.closePath(); };
+/** One flame, 100 high, painted once: red outside, yellow inside, thin at its tips. */
+const flamePic = K.layer(110, 130, (c) => { c.translate(55, 118); const glow = c.createRadialGradient(0, -34, 4, 0, -34, 54); glow.addColorStop(0, 'rgba(255,150,50,.5)'); glow.addColorStop(1, 'rgba(255,120,30,0)'); c.fillStyle = glow; c.fillRect(-55, -92, 110, 104);
+  for (const [k, stops] of [[1, ['#ffb03a', '#f8662a', 'rgba(226,52,24,.75)']], [0.7, ['#ffd860', '#ffa032', 'rgba(255,116,36,.85)']], [0.42, ['#fffbdc', '#ffe682', 'rgba(255,208,80,.9)']]]) for (const [x, a, b] of TONGUES) { const h = 100 * a * k, g = c.createLinearGradient(0, 0, 0, -h); stops.forEach((q, i) => g.addColorStop(i / 2, q)); c.fillStyle = g; tongue(c, x * (0.4 + 0.6 * k), h, 34 * b * k); c.fill(); } }, 1.2);
+/** A living flame, its foot at (x, y), h high; i: any number, so that no two move alike. */
+export function burn(c, x, y, h, t, i = 0) { const q = Math.sin(t * 7 + i * 2.1), s = h / 100; K.at(c, x, y, { sx: s * (1 + 0.05 * q), sy: s * (1 + 0.11 * Math.sin(t * 9 + i * 1.7)), r: 0.05 * Math.sin(t * 5 + i), flip: Math.floor(t * 3.4 + i * 0.7) % 2 > 0 }, () => flamePic.draw(c, -55, -118)); }
+/** A stone as brown as the mountain, about 40 wide. */
+const stonePic = K.layer(48, 48, (c) => { K.item(c, 'rock', 24, 24, 40); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(168,112,62,.5)'; c.fillRect(0, 0, 48, 48); c.globalCompositeOperation = 'source-over'; }, 1.2);
+export const stone = (c, x, y, size, r = 0, a = 1) => K.at(c, x, y, { s: size / 40, r, a }, () => stonePic.draw(c, -24, -24));
+/** A stream of lava along points, w0 wide at its start and w1 at its round end: dark cooled edges, a light middle, bright pieces that swim down. a: how hot (0-1). */
+export function lavaFlow(c, pts, w0, w1, t, a = 1) {
+  const L = [], n = pts.length - 1; for (let i = 0; i < n; i++) { const [p, q, r, u] = [pts[Math.max(0, i - 1)], pts[i], pts[i + 1], pts[Math.min(n, i + 2)]]; for (let j = 0; j < 7; j++) { const k = j / 7; L.push([0, 1].map((d) => 0.5 * (2 * q[d] + (r[d] - p[d]) * k + (2 * p[d] - 5 * q[d] + 4 * r[d] - u[d]) * k * k + (3 * q[d] - p[d] - 3 * r[d] + u[d]) * k * k * k))); } } L.push(pts[n]); const m = L.length - 1; if (m < 1) return;
+  const W2 = (i) => (w0 + (w1 - w0) * (i / m)) * (1 + 0.12 * Math.sin(i * 1.3)), side = (i, k) => { const p = L[Math.max(0, i - 1)], q = L[Math.min(m, i + 1)], d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [L[i][0] - (q[1] - p[1]) / d * k, L[i][1] + (q[0] - p[0]) / d * k * 0.8]; };
+  const band = (k, col) => { c.beginPath(); for (let i = 0; i <= m; i++) c.lineTo(...side(i, W2(i) * k / 2)); const [x, y] = L[m], e = side(m, W2(m) * k / 2), f = Math.atan2((e[1] - y) / 0.8, e[0] - x); for (let j = 1; j < 6; j++) c.lineTo(x + Math.cos(f - j / 6 * Math.PI) * W2(m) * k / 2, y + Math.sin(f - j / 6 * Math.PI) * W2(m) * k * 0.4); for (let i = m; i >= 0; i--) c.lineTo(...side(i, -W2(i) * k / 2)); c.closePath(); c.fillStyle = col; c.fill(); };
+  c.save(); band(2.5, `rgba(255,90,28,${0.12 * a})`); band(1.8, `rgba(255,96,30,${0.2 * a})`); band(1.22, '#7e2418'); band(1, '#e04a1c'); band(0.7, '#ff8a2a'); c.globalAlpha = 0.75 + 0.25 * Math.sin(t * 3); band(0.34, '#ffd65c');
+  for (let i = 0; i < 6; i++) { const k = ((t * 0.12 + i / 6) % 1 + 1) % 1, j = Math.floor(k * m), p = side(j, (i % 3 - 1) * W2(j) * 0.2); c.globalAlpha = Math.sin(k * Math.PI) * 0.9; K.oval(c, p[0], p[1], W2(j) * 0.15, W2(j) * 0.11, i % 2 ? '#fff2a8' : '#ffb23e', null); } c.restore();
+}
 
 // ---------------------------------------------------------------- the still land
 const slope = (c) => { c.moveTo(118, 334); c.quadraticCurveTo(262, 300, 322, 178); c.lineTo(338, 186); c.lineTo(356, 179); c.lineTo(374, 187); c.lineTo(392, 178); c.quadraticCurveTo(452, 300, 586, 334); };
@@ -38,7 +61,11 @@ function home(c, x, foot, size, r, i, id) {
   if (id === 'table') K.at(c, x, foot - size * 0.3, { r }, () => K.line(c, [[-16, -10], [-9, -3], [-13, 5], [-5, 13]], INK, 2));
 }
 function crack(c, pts) { K.line(c, pts, '#5e4a26', 7); K.line(c, pts, '#3a2a16', 3.6); }
+// (23/12, turn 150) The land of each danger is one picture made in Blender (tools/boards/scenes_rescue.py). The front layer is its lower part again, so
+// that the moving danger runs between the houses and the people.
+const drawn = new Set(), front0 = (x) => 20 + ((x - 280) / 280) ** 2 * 10;
 function paintBack(c, id) {
+  if (P.scene(c, 'rescue_' + id)) { drawn.add(id); if (id === 'calm') sunlight(c, 84, 70, 24); return; }
   const L = LAND[id]; K.sky(c, W, 340, ...L.sky);
   if (id === 'calm') { K.sun(c, 84, 70, 28); for (const [x, y, s] of [[190, 60, 1], [470, 90, 1.2], [300, 120, 0.8]]) K.cloud(c, x, y, s); }
   if (id === 'shelter' || id === 'roof') { const dark = id === 'shelter' ? ['#39465e', '#2e3a50'] : ['#6d8494', '#5c7282']; for (let i = 0; i < 8; i++) K.cloud(c, i * 84 - 10, 154 + (i % 3) * 13, 1.9, dark[0], dark[1]); }
@@ -57,6 +84,7 @@ function paintBack(c, id) {
 }
 /** The ground the villagers stand on, painted over the moving danger: 250 high, its top at y = 310. */
 function paintFront(c, id) {
+  if (drawn.has(id)) { K.inside(c, () => { c.moveTo(0, 250); for (let x = 0; x <= W; x += 14) c.lineTo(x, front0(x)); c.lineTo(W, 250); }, () => P.scene(c, 'rescue_' + id, 0, -310)); return; }
   const col = LAND[id].land, snow = id === 'hut', sand = id === 'tower', top = (x) => 20 + ((x - 280) / 280) ** 2 * 10;
   c.fillStyle = col; c.beginPath(); c.moveTo(0, 250); for (let x = 0; x <= W; x += 14) c.lineTo(x, top(x)); c.lineTo(W, 250); c.closePath(); c.fill();
   c.beginPath(); for (let x = 0; x <= W; x += 14) c.lineTo(x, top(x)); c.strokeStyle = K.lighter(col, 0.4); c.lineWidth = 3.5; c.stroke();
@@ -70,32 +98,40 @@ function paintFront(c, id) {
 }
 
 // ---------------------------------------------------------------- the moving danger
-const flame = (c, x, y, s, t, i) => { const q = Math.sin(t * 5 + i * 2.1), tall = s * (1 + 0.12 * Math.sin(t * 7 + i));
-  K.shape(c, () => { c.moveTo(x - s * 0.36, y); c.bezierCurveTo(x - s * 0.62, y - tall * 0.5, x - s * 0.1, y - tall * 0.5, x + q * s * 0.12, y - tall * 1.15); c.bezierCurveTo(x + s * 0.1, y - tall * 0.6, x + s * 0.6, y - tall * 0.5, x + s * 0.36, y); }, '#f2682a', null);
-  K.shape(c, () => { c.moveTo(x - s * 0.2, y); c.bezierCurveTo(x - s * 0.34, y - tall * 0.3, x, y - tall * 0.3, x + q * s * 0.07, y - tall * 0.66); c.bezierCurveTo(x + s * 0.08, y - tall * 0.34, x + s * 0.32, y - tall * 0.3, x + s * 0.2, y); }, '#ffd25a', null); };
-function smoke(c, x, y, t, n, col, wide, high) { for (let i = 0; i < n; i++) { const k = (t * 0.16 + i / n) % 1; c.globalAlpha = 0.7 * Math.min(1, k * 6) * (1 - k); K.oval(c, x + Math.sin(i * 2.3 + t * 0.6) * wide * k + k * wide * 0.7, y - k * high, 12 + k * 30, 11 + k * 26, col, null); } c.globalAlpha = 1; }
-const stream = (c, p, col, lw) => { c.beginPath(); c.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length - 1; i++) c.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); const e = p[p.length - 1]; c.lineTo(e[0], e[1]); c.strokeStyle = col; c.lineWidth = lw; c.lineCap = c.lineJoin = 'round'; c.stroke(); };
+function smoke(c, x, y, t, n, col, wide, high) { for (let i = 0; i < n; i++) { const k = (t * 0.16 + i / n) % 1; c.globalAlpha = 0.85 * Math.min(1, k * 6) * (1 - k); const a = x + Math.sin(i * 2.3 + t * 0.6) * wide * k + k * wide * 0.7, b = y - k * high, q = 18 + k * 38, g = c.createRadialGradient(a, b, q * 0.2, a, b, q); g.addColorStop(0, col); g.addColorStop(0.6, col + 'b0'); g.addColorStop(1, col + '00'); c.fillStyle = g; c.beginPath(); c.arc(a, b, q, 0, K.TAU); c.fill(); } c.globalAlpha = 1; }
 const FLOW = [[357, 184], [364, 206], [344, 230], [368, 254], [392, 270], [384, 296], [428, 308], [452, 334]];
 /** gone: 0-1, how much of the time is over: the danger comes a little closer. */
 const DANGER = {
   hill(c, t, gone) {
-    smoke(c, 350, 176, t, 7, '#4a3640', 54, 120); K.oval(c, 357, 180, 44, 20, `rgba(255,150,50,${0.34 + 0.1 * Math.sin(t * 2)})`, null);
+    smoke(c, 350, 176, t, 7, '#4a3640', 54, 120); { const g = c.createRadialGradient(357, 176, 4, 357, 176, 92); g.addColorStop(0, `rgba(255,160,60,${0.6 + 0.1 * Math.sin(t * 2)})`); g.addColorStop(1, 'rgba(255,120,40,0)'); c.fillStyle = g; c.fillRect(262, 84, 190, 184); }
     for (let i = 0; i < 7; i++) { const k = (t * 0.55 + i / 7) % 1, dx = (K.chance(i) - 0.5) * 120; K.oval(c, 357 + dx * k, 180 - 74 * Math.sin(k * 2.5) * (0.6 + K.chance(i + 5) * 0.6) + k * 24, 4.5 - k * 2, 4.5 - k * 2, i % 2 ? '#ffc24a' : '#ff7a30', null); }
     const end = 3.4 + 3.6 * K.clamp(gone), pts = FLOW.filter((_, i) => i <= end), last = pts.length - 1, f = end - last; if (last + 1 < FLOW.length) pts.push([FLOW[last][0] + (FLOW[last + 1][0] - FLOW[last][0]) * f, FLOW[last][1] + (FLOW[last + 1][1] - FLOW[last][1]) * f]);
-    stream(c, pts, '#b8321c', 18); stream(c, pts, '#ff7a26', 12); stream(c, pts, '#ffd858', 4.5); K.oval(c, 357, 183, 32, 6, '#ffb03a', null);
+    lavaFlow(c, pts, 15, 30, t); const m = c.createRadialGradient(357, 184, 2, 357, 184, 32); m.addColorStop(0, '#ffe47e'); m.addColorStop(0.7, '#ffa032'); m.addColorStop(1, 'rgba(255,140,40,0)'); c.fillStyle = m; c.beginPath(); c.ellipse(357, 184, 31, 7, 0, 0, K.TAU); c.fill();
   },
   shelter(c, t) {
-    const k = (t % 6.5) / 0.9; if (k < 1) { c.globalAlpha = Math.sin(k * Math.PI) * 0.85; K.poly(c, [[262, 176], [244, 212], [258, 212], [240, 252], [276, 204], [261, 204], [278, 176]], '#fff3b0', null); c.globalAlpha = 1; }
+    const k = (t % 6.5) / 0.9; if (k < 1) { c.globalAlpha = Math.sin(k * Math.PI) * 0.85; const g = c.createRadialGradient(262, 200, 4, 262, 200, 120); g.addColorStop(0, 'rgba(226,236,255,.6)'); g.addColorStop(1, 'rgba(210,226,255,0)'); c.fillStyle = g; c.fillRect(140, 146, 244, 180); K.poly(c, [[262, 176], [244, 212], [258, 212], [240, 252], [276, 204], [261, 204], [278, 176]], '#fff3b0', null); c.globalAlpha = 1; }
     K.tree(c, 40, 336, 84, { leaf: 'dark', sway: 0.2 + Math.sin(t * 3) * 0.08 }); K.tree(c, 530, 336, 92, { leaf: 'dark', sway: 0.2 + Math.sin(t * 3.4 + 1) * 0.08 });
   },
-  roof(c, t, gone) { K.waves(c, 0, W, 304 - 16 * K.clamp(gone), 70, t, ['#b99a6c', '#a58658', '#8f7248']); K.stamp(c, 'log', 206 + Math.sin(t * 0.5) * 16, 308 - 15 * gone + Math.sin(t * 1.6) * 2, 34, { r: Math.sin(t) * 0.1 }); K.stamp(c, 'basket', 374 + Math.sin(t * 0.4 + 2) * 14, 304 - 15 * gone + Math.sin(t * 1.5 + 1) * 2, 26, { r: 0.2 }); },
-  table(c, t) { for (let i = 0; i < 6; i++) { const k = (t * 0.4 + i / 6) % 1; c.globalAlpha = 0.45 * (1 - k); K.oval(c, [62, 150, 418, 504, 250, 330][i] + 22 * (k - 0.5), 330 - k * 26, 9 + k * 16, 7 + k * 12, '#e9d6a8', null); } c.globalAlpha = 1; for (let i = 0; i < 6; i++) { const k = (t * 0.5 + i * 0.37) % 1; K.at(c, [40, 86, 158, 424, 486, 532][i] + k * (i % 2 ? 9 : -9), 262 + (i % 3) * 14 + k * k * 74, { r: k * 5 + i, a: 1 - k * k * k }, () => K.box(c, -4.5, -3, 9, 6, 1.5, ROOFS[i % 4], INK, 1.6)); } },
-  lake(c, t, gone) { smoke(c, 180, 300, t, 5, '#5a3a3a', 40, 130); smoke(c, 380, 300, t + 3, 5, '#5a3a3a', 40, 130); const s = 26 + 16 * K.clamp(gone); for (let i = 0; i < 11; i++) flame(c, 112 + i * 34, 328 - (i % 3) * 5, s * (0.8 + K.chance(i) * 0.6), t, i); },
-  road(c, t) { for (let i = 0; i < 5; i++) { const k = (t * 0.36 + i / 5) % 1, hop = Math.abs(Math.sin(k * 11)) * 12 * (1 - k); K.stamp(c, 'rock', 352 - k * k * 92 + i * 9, 198 + k * 122 - hop, 28, { s: 0.6 + (i % 3) * 0.3, r: -k * 8 - i }); } c.globalAlpha = 0.55; for (let i = 0; i < 5; i++) { const k = (t * 0.5 + i / 5) % 1; c.globalAlpha = 0.5 * (1 - k); K.oval(c, 238 + i * 34, 326 - k * 20, 12 + k * 14, 9 + k * 10, '#e4d3b0', null); } c.globalAlpha = 1; },
+  roof(c, t, gone) { const y = 304 - 16 * K.clamp(gone); flood(c, y, t); for (const [id, x, d, s, r] of [['log', 148 + Math.sin(t * 0.5) * 14, 13, 34, Math.sin(t) * 0.08], ['basket', 452 + Math.sin(t * 0.4 + 2) * 12, 8, 26, 0.16 + Math.sin(t * 1.3) * 0.06]]) { const q = y + d + Math.sin(t * 1.5 + d) * 1.4; K.stamp(c, id, x, q, s, { r }); c.fillStyle = 'rgba(112,152,152,.82)'; c.beginPath(); c.ellipse(x, q + s * 0.36, s * 0.6, s * 0.2, 0, 0, K.TAU); c.fill(); c.strokeStyle = 'rgba(238,248,246,.8)'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(x, q + s * 0.2, s * (0.56 + 0.05 * Math.sin(t * 2 + d)), s * 0.12, 0, 0, Math.PI); c.stroke(); } },
+  table(c, t) { for (let i = 0; i < 6; i++) { const k = (t * 0.4 + i / 6) % 1; dust(c, [62, 150, 418, 504, 250, 330][i] + 22 * (k - 0.5), 330 - k * 26, 16 + k * 24, 0.75 * (1 - k)); } c.globalAlpha = 1; for (let i = 0; i < 6; i++) { const k = (t * 0.5 + i * 0.37) % 1; K.at(c, [40, 86, 158, 424, 486, 532][i] + k * (i % 2 ? 9 : -9), 262 + (i % 3) * 14 + k * k * 74, { r: k * 5 + i, a: 1 - k * k * k }, () => { K.box(c, -4.5, -3, 9, 6, 1.6, K.darker(ROOFS[i % 4], 0.3), null); K.box(c, -4.5, -3, 9, 4.4, 1.6, ROOFS[i % 4], null); }); } },
+  lake(c, t, gone) { smoke(c, 180, 300, t, 5, '#5a3a3a', 40, 130); smoke(c, 380, 300, t + 3, 5, '#5a3a3a', 40, 130); const s = 38 + 22 * K.clamp(gone), g = c.createLinearGradient(0, 246, 0, 336); g.addColorStop(0, 'rgba(255,130,40,0)'); g.addColorStop(1, 'rgba(255,140,50,.45)'); c.fillStyle = g; c.fillRect(84, 246, 392, 90); for (const [n, y, k] of [[9, 322, 0.72], [11, 332, 1]]) for (let i = 0; i < n; i++) burn(c, 108 + (i + (n % 4 ? 0.5 : 0)) * 344 / n + (K.chance(i + n) - 0.5) * 16, y + (i % 3) * 2, s * k * (0.6 + K.chance(i * 3 + n) * 0.75), t, i + n); },
+  road(c, t) { for (let i = 0; i < 5; i++) { const k = (t * 0.36 + i / 5) % 1, hop = Math.abs(Math.sin(k * 11)) * 12 * (1 - k); stone(c, 352 - k * k * 92 + i * 9, 198 + k * 122 - hop, 28 * (0.6 + (i % 3) * 0.3), -k * 8 - i); } c.globalAlpha = 0.55; for (let i = 0; i < 5; i++) { const k = (t * 0.5 + i / 5) % 1; dust(c, 238 + i * 34, 326 - k * 20, 18 + k * 22, 0.8 * (1 - k)); } c.globalAlpha = 1; },
   tower(c, t, gone) { bigWave(c, t, gone); },
   hut() {}, calm() {},
 };
+/** A small cloud of dust. */
+export function dust(c, x, y, r, a, rgb = '240,222,184') { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.55, `rgba(${rgb},${a * 0.5})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, K.TAU); c.fill(); }
+/** The water of the flood from y down to the meadow: the houses stand on their heads in it, small waves, foam where it meets the grass. */
+function flood(c, y, t) {
+  const top = (x) => y + Math.sin(x * 0.05 + t * 1.4) * 1 + Math.sin(x * 0.021 - t) * 1, edge = (x) => 311 + front0(x) + Math.sin(x * 0.019 + 1) * 3.4 + Math.sin(x * 0.047) * 2.2 + Math.sin(x * 0.07 + t * 1.2) * 1.6; c.save(); c.beginPath(); c.moveTo(0, 345); for (let x = 0; x <= W; x += 10) c.lineTo(x, top(x)); c.lineTo(W, 345); c.closePath(); c.clip();
+  const g = c.createLinearGradient(0, y, 0, 342); g.addColorStop(0, '#a9c2c4'); g.addColorStop(0.45, '#7ea4a6'); g.addColorStop(1, '#5a878c'); c.fillStyle = g; c.fillRect(0, y - 4, W, 60);
+  c.globalAlpha = 0.42; K.at(c, Math.sin(t * 1.7) * 1.5, y * 2, { sy: -1, a: 0.42 }, () => P.scene(c, 'rescue_roof')); c.globalAlpha = 1;
+  c.lineCap = 'round'; for (const [m, col] of [[0, 'rgba(236,248,248,.6)'], [1, 'rgba(46,92,100,.28)']]) { c.strokeStyle = col; for (let r = 0; r < 4; r++) { c.lineWidth = 1 + r * 0.45; c.beginPath(); for (let i = 0; i < 8; i++) { const x = (i * 79 + r * 37 + m * 40 + t * (6 + r * 3)) % (W + 60) - 30, q = y + 4 + r * 7.5 + m * 3 + Math.sin(t * 1.3 + i) * 0.8, w = 5 + r * 3 + (i % 3) * 3; c.moveTo(x - w, q); c.quadraticCurveTo(x, q - 1.6 - r * 0.4, x + w, q); } c.stroke(); } }
+  c.restore(); for (const [w, col] of [[10, 'rgba(236,248,244,.4)'], [5, 'rgba(240,250,248,.62)'], [2.2, 'rgba(255,255,255,.95)']]) { c.beginPath(); for (let x = 0; x <= W; x += 10) c.lineTo(x, edge(x)); c.strokeStyle = col; c.lineWidth = w; c.stroke(); }
+  c.beginPath(); for (let x = 0; x <= W; x += 10) c.lineTo(x, top(x)); c.strokeStyle = 'rgba(240,250,250,.5)'; c.lineWidth = 1.4; c.stroke();
+}
 function bigWave(c, t, gone) {
+  P.want('b_rescue'); if (P.has('re_big_wave')) { const g = K.clamp(gone); K.at(c, 104 + 34 * g, 338, { s: 0.98 + 0.12 * g, sy: 0.97 + Math.sin(t * 1.1) * 0.02 }, () => P.pic(c, 're_big_wave')); for (let i = 0; i < 12; i++) { const k = (t * 0.7 + i / 12) % 1; K.oval(c, 168 + 34 * g + i * 3 + k * 30, 218 + k * 96, 3.4 * (1 - k * 0.6), 3.4 * (1 - k * 0.6), '#ffffff', null); } return; }
   const g = K.clamp(gone), bob = Math.sin(t * 1.1) * 3; K.waves(c, 0, W, 306, 40, t, ['#7cc6d6', '#5aaec4', '#4197b0']);
   K.at(c, 30 * g - 14, 336, { sy: 0.86 + 0.16 * g }, () => {
     K.shape(c, () => { c.moveTo(-30, 10); c.lineTo(-30, -132); c.bezierCurveTo(30, -178 + bob, 120, -182 + bob, 178, -140 + bob); c.bezierCurveTo(222, -108, 212, -74, 188, -66); c.bezierCurveTo(196, -96, 168, -112, 138, -96); c.bezierCurveTo(108, -78, 128, -26, 226, 10); }, '#3f9fb8', '#1f6078', 2.6);
@@ -108,7 +144,7 @@ function bigWave(c, t, gone) {
 const WEATHER = {
   shelter(c, t) { rainIn(c, t, 13, 44); for (let i = 0; i < 7; i++) { const k = (t * 0.3 + i / 7) % 1; K.oval(c, -20 + k * 600, 190 + K.chance(i) * 130 + Math.sin(t * 4 + i) * 12, 6, 3, i % 2 ? '#8ab04a' : '#c8a03c', null, 0, t * 4 + i); } },
   roof(c, t) { rainIn(c, t, 4, 40); },
-  hut(c, t) { c.save(); c.translate(0, 146); K.snowfall(c, W, 232, t * 1.3, 50); c.restore(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < 5; i++) { const x = (t * 190 + i * 170) % 760 - 120, y = 186 + i * 27; c.moveTo(x, y); c.bezierCurveTo(x + 30, y - 7, x + 56, y + 7, x + 90, y); } c.stroke(); },
+  hut(c, t) { c.save(); c.translate(0, 146); K.snowfall(c, W, 232, t * 1.3, 50); c.restore(); c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < 5; i++) { const x = (t * 190 + i * 170) % 760 - 120, y = 186 + i * 27; c.moveTo(x, y); c.bezierCurveTo(x + 30, y - 7, x + 56, y + 7, x + 90, y); } c.stroke(); },
   hill(c, t) { sparks(c, t, 16, '#ffb45a'); }, lake(c, t) { sparks(c, t, 20, '#ffce62'); },
 };
 function rainIn(c, t, lean, n) { c.strokeStyle = 'rgba(226,240,252,.55)'; c.lineWidth = 1.8; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < n; i++) { const x = (i * 97) % (W + 60), y = 146 + ((i * 61 + t * 420) % 216); c.moveTo(x, y); c.lineTo(x - lean, y + 16); } c.stroke(); }

@@ -168,7 +168,7 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
 }
 
 // ---------------------------------------------------------------- the pictures of the idea cards
-const ground = (c, col = '#a4cf7c') => { c.fillStyle = col; c.fillRect(0, 0, 420, 168); for (let i = 0; i < 5; i++) K.oval(c, 40 + i * 90, 30 + (i % 2) * 90, 60, 22, K.lighter(col, 0.14), null); }, lane = (c, x0, y0, x1, y1) => { for (const [w, col] of [[18, '#a8763c'], [13, '#f2d9a0']]) { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.stroke(); } };
+const ground = Q.lawn, lane = Q.lane;
 const two = (c, a, b, x, y, h, t, o = {}) => { K.stampPerson(c, a, x - h * 0.24, y, h, { mood: 'glad', arm: 'wave', ...o }); K.stampPerson(c, b, x + h * 0.26, y + 2, h, { mood: 'glad', ...o, hop: Math.max(0, Math.sin(t * 4)) * 0.12 }); };
 const IDEA = [
   (c, t) => { ground(c); lane(c, 210, 30, 210, 150); lane(c, 60, 118, 210, 118); lane(c, 210, 118, 360, 118); P.place(c, 'mill', 210, 112, 76); P.place(c, 'farm', 84, 112, 62); P.place(c, 'lake', 338, 114, 62); K.arrow(c, 210, 62 + Math.sin(t * 4) * 3, 17, 'up'); two(c, 'farmer', 'woman', 210, 46, 38, t); K.label(c, 'just north of the mill', 316, 34, 17, K.TEXT, { halo: '#f6ffe8' }); P.compass(c, 40, 42); },
