@@ -118,3 +118,9 @@ Mỗi mục là nguyên văn một dòng của mục Cấu trúc trong CLAUDE.md
 - Mỗi trò: `core/deep/<id>.js` (`LEVELS`, `WORDS`, `NAMES`, câu và luật) và `ui/deep/<id>.js` (`deepGame`, `MAP`), hình thêm ở `ui/deep/<id>_art.js`; đăng ký ở hai file `deep/index.js`. `LEVELS` rỗng thì trò chạy như cũ. Vào trò qua `main.js` `playLevels`, `chooseLevel`.
 - Bài thử: `tests/game_<id>.test.mjs` (`VISITS=2000` để chạy đủ), in câu không kèm đáp án cho người khác giải: `node tests/deep_print.mjs <id> <màn> <lớp> <seed>`; quick `levels`; ảnh: `node tests/boards_look.mjs <thư mục> candy1,candy2,…`.
 - Bài thử trình duyệt mở trò có màn: lần đầu phải bấm Enter đóng thẻ (`closeCard` trong e2e), lần sau có thể gặp bản đồ màn (`__eq.arcade.game.isMap`).
+
+## Rương chữ sáu kiểu khoá, Đua xe có màn, Catch of the Day (lượt 143, 23/12)
+- **Rương chữ**: `core/deep/chest.js` (`KINDS`, `kindsOf(rank, voice)`, `pickKind`, `makeLock`, `typeLetter`, `pickKey`, `tapPlate`, `turn`, `pull`, `clue`, `opened`; dữ liệu `TRAPS`, `FAMILY`, `RIDDLES` theo id thẻ từ), `ui/deep/chest.js chestGame`, hình `chest_art.js`. KHÔNG đi qua `playLevels`: `main.js` (hàm `open` của `Chests`) gọi thẳng, lỗi thì quay về `spellGame` của `arcade.js`. Bậc lưu ở `profile.mini.lv.chest` (`top` = bậc, `pts[bậc-1]` = số rương mở sạch).
+- **Đua xe**: luật chạy xe ở `core/deep/race.js` (bài thử và game dùng chung), vẽ ở `ui/race3d.js`, trạm dừng `ui/deep/race_pit.js`, bản đồ màn và thẻ `ui/deep/race.js`. `deepGame` để `null` vì phải nạp mô hình trước; `raceGame3d` tự bọc `withLevel`. Ảnh: `node tests/race_look.mjs <thư mục> 1,2,3 village,forest` (không cần mở cả game).
+- **Catch of the Day**: chủ trò `g_fishing` (`game/minigames.js`), `core/deep/fishing.js`, `ui/deep/fishing.js`, `fishing_art.js`; kết quả có `found` (ghi album biển qua `seaFound`), không có `fish` nên không có gì vào xô. Câu cá thường ở cuối cầu (`game/fishing.js`) giữ nguyên.
+- Thử trong game thật: quick `locks`.
