@@ -166,3 +166,6 @@ Báo cáo: `docs/RA_SOAT_MAT_TRE_EM.md` (40 mục). Đã sửa mục 1–23, 24 
 ## Bốn trò Hội Đèn thành trò có màn (lượt 151, từ 23/12)
 - Kế hoạch `docs/KE_HOACH_TRO_DEN_LONG.md`. Xong: `core/deep/courier.js` + `ui/deep/courier{,_art,_art2}.js` (Night Mail; bảng thư × cửa sổ, cặp mơ hồ bị tách khỏi cùng một phố; `TONE` là các cặp bạn bè/lịch sự), `core/deep/workshop.js` + `ui/deep/workshop{,_art,_art2}.js` (Clock Workshop; `caseMaker` sinh vụ, thử hết để chỉ có một đáp án). `vault`, `fireflies` còn khung rỗng: game tự mở trò cũ ở `ui/lantern/`.
 - Thử: `tests/game_courier.test.mjs`, `tests/game_workshop.test.mjs` (`VISITS=2000 SHOW=1 ONLY=<màn>` để in tỉ lệ); in câu không đáp án `node tests/deep_print.mjs`.
+
+## Thông báo khi bảng trò chơi đang mở (23/12)
+- `index.html` (`body:has(#arcade:not(.hidden)) #toast`): thông báo hiện nhỏ ở góc trái, không đè lên bảng. Trò có bàn chơi không còn lời chào bằng thông báo (`minigames.js start`).
