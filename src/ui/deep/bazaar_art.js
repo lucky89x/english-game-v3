@@ -1,6 +1,7 @@
 // (22/12, turn 142) The pictures of Bazaar Bargain with levels: the street, the stall with six baskets, the tray, the money mat with the coins, the
 // morning paper, the notes at noon. Only drawing; the rules are in ui/deep/bazaar.js. What stands still is painted once (K.layer).
 import * as K from '../art/kit.js';
+import * as P from '../art/pics.js';
 import { sayCard, richText, hearAt, levelEnd, levelMask } from '../levels.js';
 import * as S from '../../core/deep/bazaar.js';
 
@@ -25,6 +26,7 @@ function mudHouse(c, x, y, w, h, col, { dome = '', door = 0, seed = 0 } = {}) {
 }
 /** The town and the street; foot: where the houses stand. */
 export function street(c, foot = 176, deep = 60) {
+  if (P.scene(c, 'bazaar_town', 0, foot - 328, 560, 730)) return;      // (turn 150) made in Blender: tools/boards/scenes_desert.py
   K.sky(c, 560, foot + 20, '#79c6e8', '#cfeaf0', '#ffe9c0'); K.sun(c, 128, foot - 128, 15); K.cloud(c, 250, foot - 118, 0.7, '#ffffff', '#e4eef2', 0.95); K.cloud(c, 470, foot - 134, 0.6, '#ffffff', '#e4eef2', 0.95);
   K.hills(c, 560, foot - 34, 14, '#f2cf92', { seed: 2, deep: 60 });
   mudHouse(c, -14, foot, 62, 60, '#eec58e', { dome: '#5fb0b8', door: 0.55, seed: 3 }); mudHouse(c, 110, foot, 66, 50, '#f3d4a4', { door: 0.3, seed: 8 }); mudHouse(c, 172, foot, 76, 72, '#e8b884', { dome: '#e08a5a', seed: 12 });
@@ -34,6 +36,7 @@ export function street(c, foot = 176, deep = 60) {
 }
 /** The counter: its top for the baskets, a woven rug, the board under it. */
 export function counter(c) {
+  if (P.scene(c, 'bazaar_desk', 0, DESK, 560, 356)) return;
   c.fillStyle = '#c58a4e'; c.fillRect(0, DESK, 560, 140); c.fillStyle = 'rgba(80,36,10,.28)'; c.fillRect(0, DESK, 560, 5); for (let i = 1; i < 5; i++) K.line(c, [[0, DESK + i * 22], [560, DESK + i * 22]], '#ac7440', 1.6); K.line(c, [[0, DESK], [560, DESK]], INK, 2.6);
   c.fillStyle = '#b5443a'; c.fillRect(0, 346, 560, 214); c.fillStyle = '#8f2f30'; c.fillRect(0, 346, 560, 7);
   for (const y of [548, 366]) for (let i = 0; i < 24; i++) { const x = i * 24.4; K.poly(c, [[x, y], [x + 12.2, y - 9], [x + 24.4, y], [x + 12.2, y + 9]], i % 2 ? '#f2b84a' : '#3f9a94', null); }
@@ -48,16 +51,19 @@ const SHOW = {
 /** Exactly n things: the baskets of level 3 can be counted. */
 const PILE = [[], [[0, -4]], [[-15, -4], [15, -4]], [[-15, -4], [15, -4], [0, -26]], [[-15, -4], [15, -4], [-15, -28], [15, -28]], [[-24, -4], [0, -4], [24, -4], [-13, -28], [13, -28]], [[-24, -4], [0, -4], [24, -4], [-24, -28], [0, -28], [24, -28]]];
 function basket(c, x, back) {
+  if (P.pic(c, back ? 'bz_basket' : 'bz_basket~front', x, REST + 1)) return;
   if (back) { K.oval(c, x, REST - 21, 40, 9, '#8a5426'); return; }
   const trace = () => { c.moveTo(x - 41, REST - 21); c.quadraticCurveTo(x, REST - 9, x + 41, REST - 21); c.lineTo(x + 34, REST); c.quadraticCurveTo(x, REST + 6, x - 34, REST); };
   K.shape(c, trace, '#d9a35c'); K.inside(c, trace, () => { for (let j = 0; j < 3; j++) for (let i = 0; i < 9; i++) K.box(c, x - 46 + i * 11 + (j % 2) * 5.5, REST - 17 + j * 8, 7.5, 4.6, 2, '#b67c3c', null); }); K.shape(c, trace, null);
   K.bend(c, [x - 41, REST - 21], [x, REST - 8], [x + 41, REST - 21], INK, 7); K.bend(c, [x - 41, REST - 21], [x, REST - 8], [x + 41, REST - 21], '#eebd78', 3.4);
 }
+/** A small crate with a cloth over it, 82 wide (s = 1): goods lie on it. False while its picture is not there. */
+export const stand = (c, x, y, col, s = 1) => P.pic(c, 'bz_crate', x, y, s, { col });
 /** One place on the counter: the goods, the price tag with coin, name and number key. n: how many are left (null: plenty). */
 export function place(c, gd, i, { n = null, on = '', best = false } = {}) {
   const x = midGood(i), name = picOf(gd.en), heap = !!SHOW[gd.en]; K.shadow(c, x, REST + 1, 43, 6, 0.25);
   if (heap) { basket(c, x, true); if (n === null) for (const [dx, dy, z, r] of SHOW[gd.en]) K.item(c, name, x + dx, REST - 14 + dy - z * 0.4, z, { r }); else for (const [dx, dy] of [...(PILE[n] || PILE[6])].reverse()) K.item(c, name, x + dx, REST - 26 + dy, 34); basket(c, x, false); }
-  else { const col = ['#3f9a94', '#e2873a', '#7a5ab0', '#4a86c0', '#c8506a'][(gd.price + gd.en.length) % 5]; K.box(c, x - 37, REST - 17, 74, 18, 3, '#c98f52'); K.shape(c, () => { c.moveTo(x - 41, REST - 19); c.lineTo(x + 41, REST - 19); c.lineTo(x + 38, REST - 9); for (let k = 0; k < 5; k++) c.quadraticCurveTo(x + 38 - (k + 0.5) * 15.2, REST - 1, x + 38 - (k + 1) * 15.2, REST - 9); }, col); K.line(c, [[x - 36, REST - 14.5], [x + 36, REST - 14.5]], K.lighter(col, 0.5), 1.8);
+  else { const col = ['#3f9a94', '#e2873a', '#7a5ab0', '#4a86c0', '#c8506a'][(gd.price + gd.en.length) % 5]; if (!stand(c, x, REST + 1, col)) { K.box(c, x - 37, REST - 17, 74, 18, 3, '#c98f52'); K.shape(c, () => { c.moveTo(x - 41, REST - 19); c.lineTo(x + 41, REST - 19); c.lineTo(x + 38, REST - 9); for (let k = 0; k < 5; k++) c.quadraticCurveTo(x + 38 - (k + 0.5) * 15.2, REST - 1, x + 38 - (k + 1) * 15.2, REST - 9); }, col); K.line(c, [[x - 36, REST - 14.5], [x + 36, REST - 14.5]], K.lighter(col, 0.5), 1.8); }
     if (n === null) { const z = CRATE[gd.en]; if (gd.en === 'candle') { K.item(c, name, x - 17, REST - 42, 50); K.item(c, name, x + 17, REST - 45, 56); } else K.item(c, name, x, REST - 18 - z * 0.45, z); } else for (const [dx, dy] of [...(PILE[n] || PILE[6])].reverse()) K.item(c, name, x + dx, REST - 29 + dy, 32); }
   if (n === 0) K.at(c, x, REST - 42, { r: -0.08 }, () => { K.box(c, -38, -15, 76, 30, 5, '#fff4d8', '#a83a28', 2.6); K.label(c, 'Sold out', 0, 1, 15.5, '#a83a28'); });
   K.box(c, x - 43, 298, 86, 42, 8, on ? '#ffe28a' : '#fffaec', on ? '#c8501e' : INK, on ? 3.4 : 2.2); K.keycap(c, String(i + 1), x - 27, 310, 9.5); K.label(c, String(gd.price), x + 4, 310.5, 21); money(c, 0, x + 26, 310, 8.5); K.label(c, nameOf(gd), x, 330, 15.5, '#5a3410');
@@ -65,20 +71,26 @@ export function place(c, gd, i, { n = null, on = '', best = false } = {}) {
 }
 /** A toy coin with its number; 0: without a number (a price). */
 const METAL = { 0: ['#f0c85a', '#a87820'], 1: ['#d98c56', '#8a4a22'], 2: ['#d5dbe2', '#6f7a86'], 5: ['#f3cd5c', '#a87820'], 10: ['#8fd0c0', '#2f7f70'], 20: ['#c3a4e6', '#6a4a9a'] };
-export function money(c, v, x, y, r) { const [a, b] = METAL[v]; K.oval(c, x, y + r * 0.14, r, r, b, null); K.oval(c, x, y, r, r, a, INK, Math.max(1.6, r * 0.11)); K.oval(c, x, y, r * 0.76, r * 0.76, K.lighter(a, 0.3), b, Math.max(1, r * 0.07)); if (v) K.label(c, String(v), x, y + 0.5, r * (v > 9 ? 0.82 : 1), '#3a2010'); }
+export function money(c, v, x, y, r) { const [a, b] = METAL[v]; if (!v && P.has('bz_coin') && K.item(c, 'coin', x, y, r * 2.3)) return; if (P.pic(c, 'bz_coin', x, y + 0.4, r / 49, { col: a })) { if (v) K.label(c, String(v), x, y + 0.5, r * (v > 9 ? 0.86 : 1.04), '#3a2010', { halo: K.lighter(a, 0.55) }); return; } K.oval(c, x, y + r * 0.14, r, r, b, null); K.oval(c, x, y, r, r, a, INK, Math.max(1.6, r * 0.11)); K.oval(c, x, y, r * 0.76, r * 0.76, K.lighter(a, 0.3), b, Math.max(1, r * 0.07)); if (v) K.label(c, String(v), x, y + 0.5, r * (v > 9 ? 0.82 : 1), '#3a2010'); }
 /** The note a customer pays with. */
 export function bill(c, n, x, y, r = 0, s = 1) { const col = { 5: '#e8c9a0', 10: '#9ed49a', 20: '#9cc4ea', 50: '#f0b07a' }[n], d = K.darker(col, 0.35); K.at(c, x, y, { r, s }, () => { K.box(c, -43, -23, 86, 46, 6, col); K.box(c, -38, -18, 76, 36, 4, null, d, 1.8); for (const k of [-1, 1]) K.star(c, k * 28, 0, 6, d, null); K.oval(c, 0, 0, 19, 16, '#fffdf0', d, 1.8); K.label(c, String(n), 0, 1, 23); }); }
 /** A small pencil. */
 export const pencilPic = (c, x, y, s = 1) => K.at(c, x, y, { r: -0.7, s }, () => { K.box(c, -14, -4.5, 22, 9, 1.5, '#f2b434', INK, 2); K.box(c, -19, -4.5, 6, 9, 2, '#e88a9a', INK, 2); K.poly(c, [[8, -4.5], [17, 0], [8, 4.5]], '#ffe6c2', INK, 2); K.poly(c, [[14, -1.6], [17.4, 0], [14, 1.6]], INK, null); });
 const boughtOf = (list) => { const m = new Map(); for (const id of list) m.set(id, (m.get(id) || 0) + 1); return [...m]; };
 
+/** The brass tray, 544 wide from (8, 354). */
+function trayPic(c) {
+  K.shadow(c, 280, 484, 262, 8, 0.3); if (P.pic(c, 'bz_tray', 280, 417)) return;
+  K.box(c, 8, 358, 544, 124, 24, '#c98a2e'); K.box(c, 8, 354, 544, 124, 24, '#f0bc52'); K.box(c, 19, 364, 522, 104, 17, '#ffe39a', '#b07a26', 2.2); for (let i = 0; i < 26; i++) K.oval(c, 28 + i * 20.2, 359.5, 2, 2, '#a86f1e', null);
+}
 /** The hooks of the feast (level 6, bazaar_art2.js): g.cardName over the card, g.streetArt(c, t) instead of the queue, g.paperArt(c) instead of the bill, g.paperKey. */
 export function painter(g) {
+  P.want('b_bazaar');
   const back = K.layer(560, 240, (c) => street(c)), desk = K.layer(560, 356, (c) => { c.translate(0, -204); counter(c); }), fx = new K.Fx(), A = { last: 0, sh: null, shT: 0, q: null, qT: 0, phase: '', phT: 0, wares: '', tray: '', paper: '', coins: '', waves: 0, over: false };
   const wares = K.layer(560, 142, (c) => { c.translate(0, -204); g.shelf.forEach((gd, i) => place(c, gd, i, { n: g.left && g.phase !== 'news' ? g.left[gd.en] : null, on: g.picks.includes(gd.en) && (g.phase === 'news' || g.phase === 'star' || g.phase === 'noon') ? 'on' : '', best: g.best === gd.en && g.phase !== 'news' && g.phase !== 'star' })); });
   const things = (c, id, n, x, y) => { const z = n > 4 ? 32 : n > 2 ? 37 : n > 1 ? 43 : 54, p = n > 6 ? [...PILE[6], [-12, -44], [12, -44]].slice(0, n) : PILE[n]; for (const [dx, dy] of [...p].reverse()) K.item(c, picOf(id), x + dx * (n > 4 ? 1 : 1.1), y - z * 0.45 + dy + 4, z); };
-  const tray = K.layer(560, 146, (c) => { c.translate(0, -350);
-    K.shadow(c, 280, 484, 262, 8, 0.3); K.box(c, 8, 358, 544, 124, 24, '#c98a2e'); K.box(c, 8, 354, 544, 124, 24, '#f0bc52'); K.box(c, 19, 364, 522, 104, 17, '#ffe39a', '#b07a26', 2.2); for (let i = 0; i < 26; i++) K.oval(c, 28 + i * 20.2, 359.5, 2, 2, '#a86f1e', null);
+  const empty = K.layer(560, 146, (c) => { c.translate(0, -350); trayPic(c); }), tray = K.layer(560, 146, (c) => { c.translate(0, -350);
+    trayPic(c);
     const list = A.model || g.tray, all = boughtOf(list); if (!all.length) { if (!g.shown) K.label(c, 'Bấm vào món hàng để xếp lên khay', 280, 416, 17, '#8a5a1c', { weight: 700 }); return; }
     all.forEach(([id, n], k) => { const b = AT.tray(k), x = b.x + b.w / 2; K.oval(c, x, 452, 38, 8, 'rgba(120,70,10,.22)', null); things(c, id, n, x, 450); K.badge(c, n, x + 30, 380, 13, C.orange); });
   });
@@ -86,7 +98,7 @@ export function painter(g) {
   const paper = K.layer(236, 188, (c) => { c.translate(-6, -210); if (g.paperArt) { g.paperArt(c); return; } const all = boughtOf(g.sold), rows = all.length, gap = rows > 3 ? 21 : 25; K.at(c, 0, 0, {}, () => { K.box(c, 13, 218, 222, 176, 4, 'rgba(60,30,10,.25)', null); K.box(c, 10, 214, 222, 176, 4, '#fffdf2', '#8a6a3a', 2); for (let i = 0; i < 12; i++) K.oval(c, 20 + i * 18.4, 214, 4, 4, '#c58a4e', null); });
     K.label(c, 'The bill', 121, 233, 17, '#8a5a24'); all.forEach(([id, n], i) => { const gd = S.good(id), y = 257 + i * gap; K.item(c, picOf(id), 34, y, 24); K.label(c, `${n} × ${gd.price}`, 58, y + 0.5, 19, TEXT, { align: 'left' }); K.label(c, n > 1 ? S.kind(gd) : nameOf(gd), 124, y + 0.5, 15.5, '#8a5a24', { align: 'left' }); });
     const y = 262 + rows * gap; K.line(c, [[24, y - 5], [218, y - 5]], '#8a6a3a', 2); if (g.pencil) { K.label(c, `Total: ${g.q.total}`, 121, y + 12, 21, '#2f5f9a'); } else K.label(c, 'Total: ?', 121, y + 12, 21, TEXT); K.label(c, `${g.pay.note} − ${g.pencil ? g.q.total : '?'} = ?`, 121, y + 36, 20, g.pencil ? '#2f5f9a' : TEXT); });
-  const cart = K.layer(440, 104, (c) => { const n = g.phase === 'noon' ? S.KINDS : 3; for (const x of [70, 350]) { K.oval(c, x, 90, 13, 13, '#8a5426', INK, 2.6); K.oval(c, x, 90, 4, 4, '#f0bc52', INK, 1.6); } K.box(c, 4, 64, 420, 22, 5, '#b67c3c'); for (let k = 0; k < 3; k++) { if (k >= n) break; const x = AT.slot(k).x - 126; K.box(c, x, 4, 126, 74, 10, '#ffe9b8', '#8a5a2c', 2.4); const id = g.picks[k]; if (id) { K.item(c, picOf(id), x + 63, 34, 48); K.label(c, nameOf(S.good(id)), x + 63, 66, 16, '#5a3410'); } else K.label(c, '?', x + 63, 42, 34, '#c89a50'); } });
+  const cart = K.layer(440, 104, (c) => { const n = g.phase === 'noon' ? S.KINDS : 3, made = P.pic(c, 'bz_cart3', 216, 54); if (!made) { for (const x of [70, 350]) { K.oval(c, x, 90, 13, 13, '#8a5426', INK, 2.6); K.oval(c, x, 90, 4, 4, '#f0bc52', INK, 1.6); } K.box(c, 4, 64, 420, 22, 5, '#b67c3c'); } for (let k = 0; k < 3; k++) { if (k >= n) break; const x = AT.slot(k).x - 126; if (!made) K.box(c, x, 4, 126, 74, 10, '#ffe9b8', '#8a5a2c', 2.4); const id = g.picks[k]; if (id) { K.item(c, picOf(id), x + 63, 34, 48); K.label(c, nameOf(S.good(id)), x + 63, 66, 16, '#5a3410'); } else K.label(c, '?', x + 63, 42, 34, '#c89a50'); } });
   const buys = () => g.phase === 'sale' || g.phase === 'pay' || (g.over && false), party = (x, y) => { fx.sparkle(x, y, 10, 60, '#ffd24a'); fx.love(x, y - 10, 3); };
   function follow(t) {
     const dt = clamp(t - A.last, 0, 0.1); A.last = t; fx.update(dt); if (g.q !== A.q) { A.q = g.q; A.qT = 0; } if (g.phase !== A.phase) { A.phase = g.phase; A.phT = 0; } A.qT += dt; A.phT += dt;
@@ -121,7 +133,7 @@ export function painter(g) {
     const sh = g.shown, model = sh && !sh.ok && sh.last && A.shT > 1.3 ? Object.entries(g.q.want).flatMap(([k, n]) => new Array(n).fill(k)) : null, id = `${g.tray}|${model}`; if (id !== A.tray) { A.tray = id; A.model = model; tray.redraw(); }
     const on = g.tray.length > 0, done = !!(sh && sh.ok), hands = !sh || !sh.last;
     front(c, `${id}|${done}|${hands}`, (d) => { wares.draw(d, 0, 204); if (!done) tray.draw(d, 0, 350); if (hands) saleHands(d, on); }); if (!sh) frameSel(c, AT.good(g.sel)); if (g.drop) { const b = AT.good(g.drop.i), u = 1 - g.drop.t / 0.24, k = [...new Set(g.tray)].indexOf(g.drop.id), e = AT.tray(Math.max(0, k)); K.stamp(c, picOf(g.drop.id), b.x + 45 + (e.x + 42 - b.x - 45) * u, 260 + 160 * u - Math.sin(u * Math.PI) * 30, 44); }
-    if (sh && sh.ok) { K.box(c, 8, 354, 544, 124, 24, '#f0bc52'); K.box(c, 19, 364, 522, 104, 17, '#ffe39a', '#b07a26', 2.2); flying(c); gain(c, sh); }
+    if (sh && sh.ok) { empty.draw(c, 0, 350); flying(c); gain(c, sh); }
     if (model) { K.box(c, 116, 482, 328, 30, 9, '#e9f7dc', '#4f8a3a', 2.4); K.label(c, `Layla: ${g.q.total ? cap(S.inWords(g.q.want)) : 'Say "Sorry!" this time'}.`, 280, 497.5, 17, '#145a28', { max: 316 }); }
     thief(c);
   }
@@ -131,7 +143,7 @@ export function painter(g) {
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
   /** The points of a task, and a good word for the fewest coins. */
   function gain(c, sh) { const k = K.pop(clamp((A.shT - 0.25) / 0.3)); if (!sh.gain || k <= 0.02) return; K.at(c, 280, 420, { s: k }, () => { K.card(c, -130, -34, 260, 66, { tone: 'good', r: 18 }); K.label(c, `+${sh.gain}`, sh.thrift ? -84 : 0, 0, 32, '#145a28'); if (sh.thrift) { K.label(c, 'Ít đồng xu nhất!', 34, -9, 17, '#145a28'); K.label(c, `${g.thrift} / ${S.THRIFT}`, 34, 13, 16, '#145a28'); } }); }
-  const mat = (c) => { K.box(c, 244, 218, 304, 176, 14, 'rgba(60,20,20,.3)', null); K.box(c, 244, 214, 304, 176, 14, '#2f7f7a'); K.box(c, 251, 221, 290, 162, 9, null, '#f2d48a', 1.8); };
+  const mat = (c) => { if (P.pic(c, 'bz_mat', 396, 302)) return; K.box(c, 244, 218, 304, 176, 14, 'rgba(60,20,20,.3)', null); K.box(c, 244, 214, 304, 176, 14, '#2f7f7a'); K.box(c, 251, 221, 290, 162, 9, null, '#f2d48a', 1.8); };
   const coinRow = (c) => S.COINS.forEach((v, i) => { const b = AT.coin(i); K.button(c, b, '', { tone: 'cream', r: 14 }); K.keycap(c, String(i + 1), b.x + 17, b.y + 16, 9.5); money(c, v, b.x + b.w / 2 + 6, b.y + 36, 14 + [6, 9, 11, 13, 15][i]); });
   function payBoard(c, t) {
     const sh = g.shown, id = `${g.pencil}|${g.sold}|${g.pay.note}${g.paperArt ? `|${g.coins}` : ''}`; if (id !== A.paper) { A.paper = id; paper.redraw(); } front(c, `${id}|pay`, (d) => { paper.draw(d, 6, 210); mat(d); coinRow(d); });
@@ -201,6 +213,6 @@ export function idea(level, c, t) {
 let GROUND = null;
 /** The ground of the level map: the square of the desert town. */
 export function scene(c, t = 0) {
-  if (!GROUND) GROUND = K.layer(560, 560, (d) => { street(d, 160, 400); for (const [x, y, z, id] of [[166, 314, 46, 'melon'], [134, 322, 42, 'orange'], [346, 318, 40, 'teapot'], [262, 320, 42, 'basket']]) { K.shadow(d, x, y + z * 0.42, z * 0.5, 5, 0.2); K.item(d, picOf(id), x, y, z); } });
+  if (!GROUND) GROUND = K.layer(560, 560, (d) => { if (P.scene(d, 'bazaar_map', 0, 0, 560, 560)) return; street(d, 160, 400); for (const [x, y, z, id] of [[166, 314, 46, 'melon'], [134, 322, 42, 'orange'], [346, 318, 40, 'teapot'], [262, 320, 42, 'basket']]) { K.shadow(d, x, y + z * 0.42, z * 0.5, 5, 0.2); K.item(d, picOf(id), x, y, z); } });
   GROUND.draw(c); K.stampPerson(c, 'omar', 304, 338, 60, { arm: 'wave' }); K.stampPerson(c, 'woman', 24, 262, 62, { flip: true, hop: Math.max(0, Math.sin(t * 2) - 0.9) });
 }

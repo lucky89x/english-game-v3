@@ -1,9 +1,10 @@
 // (23/12, turn 144) The pictures of the last levels of Bazaar Bargain: the stand with the board of prices, the auction, the eight goods with their cloths, Layla's
 // brother, the cart of the feast, the old man's secret and the palace. Only drawing; the rules are in ui/deep/bazaar.js (lateGame). What stands still is a layer.
 import * as K from '../art/kit.js';
+import * as P from '../art/pics.js';
 import { richText, hearAt, levelEnd, levelMask } from '../levels.js';
 import * as S from '../../core/deep/bazaar.js';
-import { AT, painter, street, counter, place, bill, money, pencilPic, picOf } from './bazaar_art.js';
+import { AT, painter, street, counter, place, bill, money, pencilPic, picOf, stand } from './bazaar_art.js';
 
 const { C, INK, TEXT, clamp, ease } = K, TAU = Math.PI * 2, nameOf = (g) => (g.en === 'loaf of bread' ? 'bread' : g.en), cap = (s) => s[0].toUpperCase() + s.slice(1);
 export const AT4 = {
@@ -18,17 +19,20 @@ export const PAGE_WAIT = 3.5;
 
 // ---------------------------------------------------------------- things
 function carpet(c) {
+  if (P.pic(c, 'bz_carpet')) return;
   K.box(c, -46, -30, 92, 60, 3, '#b5343a', INK, 2.8); K.box(c, -39, -23, 78, 46, 2, '#e8b04a', null); K.box(c, -35, -19, 70, 38, 2, '#2f6f86', null);
   K.poly(c, [[0, -17], [24, 0], [0, 17], [-24, 0]], '#e8d8a8', null); K.poly(c, [[0, -11], [15, 0], [0, 11], [-15, 0]], '#b5343a', null); K.star(c, 0, 0, 7, '#f6d56a', null, 1, 4, 0.4); for (const x of [-29, 29]) for (const y of [-13, 13]) K.star(c, x, y, 5, '#f6d56a', null, 1, 4, 0.4);
   for (let i = 0; i < 9; i++) for (const k of [-1, 1]) K.line(c, [[k * 46, -26 + i * 6.5], [k * 53, -26 + i * 6.5]], '#f3e2b8', 2.6);
 }
 function drum(c) {
+  if (P.pic(c, 'bz_drum')) return;
   K.shape(c, () => { c.moveTo(-32, -24); c.lineTo(32, -24); c.quadraticCurveTo(24, 6, 27, 32); c.quadraticCurveTo(0, 42, -27, 32); c.quadraticCurveTo(-24, 6, -32, -24); }, '#c0592e'); for (let i = 0; i < 5; i++) K.line(c, [[-27 + i * 11, -14], [-22 + i * 11, 26], [-16 + i * 11, -14]], '#f4dca8', 2.2);
   K.bend(c, [-27, 28], [0, 38], [27, 28], '#f0b43c', 5); K.oval(c, 0, -25, 33, 12, '#fff2d8'); K.oval(c, 0, -25, 24, 7.5, '#f3dcb4', null);
 }
 /** The old magic lamp of the auction. */
 export function lamp(c, x, y, z, t = 0) {
   for (let i = 0; i < 4; i++) { const u = (t * 0.32 + i / 4) % 1; K.oval(c, x + z * (0.52 + Math.sin(u * 5 + i) * 0.07), y - z * (0.22 + u * 0.62), z * (0.05 + u * 0.1), z * (0.05 + u * 0.1), `rgba(214,190,255,${0.75 * (1 - u)})`, null); }
+  if (P.pic(c, 'bz_lamp', x, y, z / 100)) return;
   K.at(c, x, y, { s: z / 100 }, () => {
     K.bend(c, [-26, 4], [-62, -20], [-34, -26], INK, 11); K.bend(c, [-26, 4], [-62, -20], [-34, -26], '#e8b23c', 6);
     K.shape(c, () => { c.moveTo(-34, -6); c.quadraticCurveTo(-6, -16, 22, -8); c.quadraticCurveTo(40, -8, 54, -22); c.quadraticCurveTo(56, -2, 34, 14); c.quadraticCurveTo(12, 32, -12, 28); c.quadraticCurveTo(-36, 20, -34, -6); }, '#f2c146'); K.bend(c, [-26, 0], [-24, 16], [-8, 22], '#fff0b8', 4);
@@ -38,8 +42,8 @@ export function lamp(c, x, y, z, t = 0) {
 /** The cart of the feast: g.cart are the parts that are on it. */
 function feastCart(c, x, y, cart, t = 0, s = 1) {
   K.at(c, x, y, { s }, () => {
-    for (const k of [40, 330]) { K.oval(c, k, 40, 14, 14, '#8a5426', INK, 2.6); K.oval(c, k, 40, 4, 4, '#f0bc52', INK, 1.6); } K.box(c, 0, 18, 372, 15, 4, '#b67c3c');
-    for (let i = 0; i < 4; i++) { const q = cart[i], u = 4 + i * 92; K.box(c, u, -26, 88, 46, 7, q ? '#ffe9b8' : 'rgba(255,240,205,.62)', '#8a5a2c', 2.2); if (!q) { K.label(c, String(i + 1), u + 44, -2, 22, '#b98a4a'); continue; }
+    const made = P.pic(c, 'bz_cart4', 186, 0); if (!made) { for (const k of [40, 330]) { K.oval(c, k, 40, 14, 14, '#8a5426', INK, 2.6); K.oval(c, k, 40, 4, 4, '#f0bc52', INK, 1.6); } K.box(c, 0, 18, 372, 15, 4, '#b67c3c'); }
+    for (let i = 0; i < 4; i++) { const q = cart[i], u = 4 + i * 92; if (!made) K.box(c, u, -26, 88, 46, 7, q ? '#ffe9b8' : 'rgba(255,240,205,.62)', '#8a5a2c', 2.2); if (!q) { K.label(c, String(i + 1), u + 44, -2, 22, '#9a6a2e'); continue; }
       const l = Object.entries(q.want), z = l.length > 1 ? 34 : 38; l.forEach(([id, n], k) => { const v = u + 44 + (k - (l.length - 1) / 2) * 42; K.item(c, picOf(id), v - 4, -4, z); K.badge(c, n, v + 13, 9, 8.5, C.orange); }); }
   });
 }
@@ -49,12 +53,14 @@ function ware(c, w, x, y, z, g) {
 /** A cloth over a thing that cannot be it. */
 function cloth(c, x, y, w, h, i, k = 1) {
   const col = ['#7a5ab0', '#2f8a90', '#c8506a', '#4a86c0'][i % 4]; K.at(c, x, y - (1 - k) * 40, { a: clamp(k * 2) }, () => {
+    if (P.has('bz_cloth')) { c.scale(w / 62, h / 62); P.pic(c, 'bz_cloth', 0, 0, 1, { col }); return; }
     K.shape(c, () => { c.moveTo(-w * 0.32, -h * 0.42); c.quadraticCurveTo(0, -h * 0.62, w * 0.32, -h * 0.42); c.quadraticCurveTo(w * 0.42, 0, w * 0.5, h * 0.46); for (let q = 0; q < 4; q++) c.quadraticCurveTo(w * (0.5 - (q + 0.5) * 0.25), h * (q % 2 ? 0.38 : 0.6), w * (0.5 - (q + 1) * 0.25), h * 0.46); c.quadraticCurveTo(-w * 0.42, 0, -w * 0.32, -h * 0.42); }, col);
     K.bend(c, [-w * 0.18, -h * 0.4], [-w * 0.2, 0], [-w * 0.3, h * 0.36], K.lighter(col, 0.4), 2.6); K.bend(c, [w * 0.14, -h * 0.42], [w * 0.18, 0], [w * 0.22, h * 0.36], K.darker(col, 0.25), 2.6); K.star(c, 0, 0, 7, '#f6d56a', null, 1, 4, 0.4); });
 }
 
 // ---------------------------------------------------------------- the boards
 export function latePainter(g) {
+  P.want('b_bazaar');
   const base = g.level === 6 ? painter(g) : null, back = K.layer(560, 240, (c) => street(c)), desk = K.layer(560, 356, (c) => { c.translate(0, -204); counter(c); }), fx = new K.Fx(), A = { last: 0, sh: null, shT: 0, q: null, qT: 0, phase: '', phT: 0, over: false, coins: [], page: -1 };
   const stills = {}, still = (c, id, w, h, x, y, key, paint) => { const o = stills[id] || (stills[id] = { key: null, l: K.layer(w, h, (d) => { d.translate(-x, -y); o.paint(d); }) }); if (o.key !== key) { const old = o.key; o.key = key; o.paint = paint; if (old !== null) o.l.redraw(); } o.l.draw(c, x, y); };
   const BUY = { x: 74, y: 262, h: 196 };
@@ -93,13 +99,13 @@ export function latePainter(g) {
   }
   const fromTo = () => { const d = g.price - g.from; return !g.price || !d ? `Bút chì đứng ở ${g.from}: con đi tới hoặc lùi, nó đếm giúp.` : `${g.from} ${d > 0 ? '+' : '−'} ${Math.abs(d)} = ${g.price}`; };
   /** The jar with the gold that was won. */
-  function jar(c, x, y, n) { K.shadow(c, x, y + 36, 34, 6, 0.25); const trace = () => { c.moveTo(x - 24, y - 26); c.quadraticCurveTo(x - 38, y - 10, x - 34, y + 20); c.quadraticCurveTo(x - 30, y + 36, x, y + 36); c.quadraticCurveTo(x + 30, y + 36, x + 34, y + 20); c.quadraticCurveTo(x + 38, y - 10, x + 24, y - 26); }; K.shape(c, trace, '#d8eef0'); K.inside(c, trace, () => { const m = Math.min(26, n); for (let i = 0; i < m; i++) money(c, 0, x - 24 + (i % 5) * 12 + (Math.floor(i / 5) % 2) * 5, y + 28 - Math.floor(i / 5) * 9, 8.5); }); K.shape(c, trace, null); K.bend(c, [x - 25, y - 6], [x - 28, y + 8], [x - 24, y + 22], '#ffffff', 3); K.box(c, x - 28, y - 36, 56, 12, 5, '#c98f52'); }
+  function jar(c, x, y, n) { K.shadow(c, x, y + 36, 34, 6, 0.25); const trace = () => { c.moveTo(x - 24, y - 26); c.quadraticCurveTo(x - 38, y - 10, x - 34, y + 20); c.quadraticCurveTo(x - 30, y + 36, x, y + 36); c.quadraticCurveTo(x + 30, y + 36, x + 34, y + 20); c.quadraticCurveTo(x + 38, y - 10, x + 24, y - 26); }; const made = P.pic(c, 'bz_jar', x, y); if (!made) K.shape(c, trace, '#d8eef0'); K.inside(c, trace, () => { const m = Math.min(26, n); for (let i = 0; i < m; i++) money(c, 0, x - (made ? 23 : 24) + (i % 5) * (made ? 10.4 : 12) + (Math.floor(i / 5) % 2) * 5, y + (made ? 23 : 28) - Math.floor(i / 5) * 9, 8.5); }); if (made) { P.pic(c, 'bz_jar~front', x, y); return; } K.shape(c, trace, null); K.bend(c, [x - 25, y - 6], [x - 28, y + 8], [x - 24, y + 22], '#ffffff', 3); K.box(c, x - 28, y - 36, 56, 12, 5, '#c98f52'); }
   function priceBoard(c, t) {
     const q = g.q, sh = g.shown, tag = q.tag, right = sh && !sh.ok && sh.last && A.shT > 1.2 ? (q.low ? 0 : q.max) : sh && sh.ok && sh.deal ? q.max : 0;
     still(c, 'stand', 560, 356, 0, 204, `${g.ware.en}|${tag}|${q.paid}|${g.jar}|${g.cart.length}`, (d) => {
-      desk.draw(d, 0, 204); K.shadow(d, 92, 336, 76, 9, 0.3); K.box(d, 22, 298, 140, 40, 6, '#c98f52'); K.shape(d, () => { d.moveTo(14, 294); d.lineTo(170, 294); d.lineTo(164, 312); for (let k = 0; k < 6; k++) d.quadraticCurveTo(164 - (k + 0.5) * 24, 326, 164 - (k + 1) * 24, 312); }, '#7a5ab0'); K.line(d, [[24, 301], [160, 301]], '#f6d56a', 2.4); ware(d, g.ware, 92, 251, 88, g);
+      desk.draw(d, 0, 204); K.shadow(d, 92, 336, 76, 9, 0.3); if (!stand(d, 92, 338, '#7a5ab0', 1.92)) { K.box(d, 22, 298, 140, 40, 6, '#c98f52'); K.shape(d, () => { d.moveTo(14, 294); d.lineTo(170, 294); d.lineTo(164, 312); for (let k = 0; k < 6; k++) d.quadraticCurveTo(164 - (k + 0.5) * 24, 326, 164 - (k + 1) * 24, 312); }, '#7a5ab0'); K.line(d, [[24, 301], [160, 301]], '#f6d56a', 2.4); } ware(d, g.ware, 92, 251, 88, g);
       K.at(d, 92, 332, {}, () => { d.font = '800 16px sans-serif'; const w = Math.max(70, d.measureText(g.ware.en).width + 22); K.box(d, -w / 2, -12, w, 25, 7, '#fffaec', INK, 2.2); K.label(d, g.ware.en, 0, 1, 16, '#5a3410'); });
-      K.at(d, 230, 246, { r: -0.03 }, () => { K.poly(d, [[-54, -26], [40, -26], [58, 0], [40, 26], [-54, 26]], '#ffe28a', INK, 2.6); K.oval(d, 44, 0, 4.4, 4.4, '#c58a4e', INK, 2); K.label(d, 'The price', -10, -12, 15, '#8a5a10'); K.label(d, String(tag), -22, 10, 26); money(d, 0, 10, 10, 10); });
+      K.at(d, 230, 246, { r: -0.03 }, () => { if (!P.pic(d, 'bz_tag', 0, 0)) { K.poly(d, [[-54, -26], [40, -26], [58, 0], [40, 26], [-54, 26]], '#ffe28a', INK, 2.6); K.oval(d, 44, 0, 4.4, 4.4, '#c58a4e', INK, 2); } K.label(d, 'The price', -10, -12, 15, '#8a5a10'); K.label(d, String(tag), -22, 10, 26); money(d, 0, 10, 10, 10); });
       K.box(d, 178, 288, 118, 48, 6, '#ffe0d2', '#a83a28', 2.2); K.label(d, 'Layla paid', 237, 301, 15, '#8a2a18'); K.label(d, String(q.paid), 226, 322, 22, '#8a2a18'); money(d, 0, 254, 322, 9); if (g.level === 4) { jar(d, 500, 270, g.jar); K.label(d, `Lãi ${g.jar}`, 500, 322, 16, '#fff6da'); }
       numbers(d, tag, q.paid);
     });
@@ -113,7 +119,7 @@ export function latePainter(g) {
   const SHE = ['woman', 'mum', 'grandma', 'queen'];
   function auctionBoard(c, t) {
     const q = g.q, sh = g.shown, show = sh && A.shT > 0.8; still(c, 'auction', 560, 560, 0, 0, `${q.bids[0].text}`, (d) => { back.draw(d); desk.draw(d, 0, 204);
-      K.shadow(d, 130, 338, 100, 10, 0.3); K.box(d, 50, 300, 160, 40, 6, '#c98f52'); K.shape(d, () => { d.moveTo(40, 296); d.lineTo(220, 296); d.lineTo(212, 316); for (let k = 0; k < 7; k++) d.quadraticCurveTo(212 - (k + 0.5) * 23.4, 330, 212 - (k + 1) * 23.4, 316); }, '#8a2040'); K.line(d, [[52, 304], [208, 304]], '#f6d56a', 2.6); K.label(d, 'The magic lamp', 130, 331, 16, '#fff6da', { halo: '#6e3a26' }); numbers(d, 20, 0); });
+      K.shadow(d, 130, 338, 100, 10, 0.3); if (!stand(d, 130, 342, '#8a2040', 2.18)) { K.box(d, 50, 300, 160, 40, 6, '#c98f52'); K.shape(d, () => { d.moveTo(40, 296); d.lineTo(220, 296); d.lineTo(212, 316); for (let k = 0; k < 7; k++) d.quadraticCurveTo(212 - (k + 0.5) * 23.4, 330, 212 - (k + 1) * 23.4, 316); }, '#8a2040'); K.line(d, [[52, 304], [208, 304]], '#f6d56a', 2.6); } K.label(d, 'The magic lamp', 130, 331, 16, '#fff6da', { halo: '#6e3a26' }); numbers(d, 20, 0); });
     q.bids.forEach((b, i) => { const r = AT4.bid(i), on = g.who === i, best = show && i === q.best, name = cap(S.BIDDERS[b.who]); still(c, `bid${i}`, 560, 68, 0, r.y - 2, `${b.text}|${on}|${best}|${show}`, (d) => { K.card(d, r.x, r.y, r.w, r.h, { tone: best ? 'good' : on ? 'sun' : 'paper', r: 13, lift: 3 }); K.stampPortrait(d, b.who, r.x + 64, r.y + 31, 25, { mood: best ? 'glad' : 'happy' }); K.keycap(d, ['Z', 'X', 'C'][i], r.x + 20, r.y + 31, 11); K.label(d, name, r.x + 100, r.y + 14, 15, '#8a5a24', { align: 'left' }); K.para(d, b.text, r.x + 98, r.y + 22, (show ? 334 : i ? 432 : 366), 38, { max: 19, min: 15, align: 'left' }); if (show) K.label(d, `${b.sum === String(b.v) ? '' : `${b.sum} = `}${b.v}`, r.x + 490, r.y + 34, 17, best ? '#145a28' : '#8a5a24'); if (on) K.box(d, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 12, null, C.orange, 4); if (!i && !show) hearAt(d, 14); }); });
     lamp(c, 122, 262, 92, t); const w = g.who >= 0 ? q.bids[g.who].who : ''; K.card(c, 254, 214, 292, 122, { tone: 'paper', r: 16 }); K.label(c, 'Sold to…', 400, 232, 17, '#7a4a14'); if (w) { K.stampPortrait(c, w, 298, 280, 27, { mood: 'happy' }); K.label(c, cap(S.BIDDERS[w]), 334, 268, 18, TEXT, { align: 'left', max: 200 }); } else { K.oval(c, 298, 280, 26, 26, '#fff6da', '#c4a878', 2.6); K.label(c, '?', 298, 281, 26, '#c4a878'); }
     K.label(c, g.price ? `for ${g.price} gold` : g.typed ? `for ${g.typed}…` : 'for ? gold', 334, 294, 22, g.price ? TEXT : '#a8844c', { align: 'left' });
@@ -148,7 +154,7 @@ export function latePainter(g) {
   }
 
   // ---- the evening of the feast
-  const night = K.layer(560, 560, (c) => { street(c, 330, 240); c.fillStyle = 'rgba(28,24,84,.62)'; c.fillRect(0, 0, 560, 560); K.stars(c, 560, 150, 46, 1); K.moon(c, 128, 200, 30); K.palm(c, 26, 470, 170, {}); for (const [x, y] of [[484, 440], [40, 60]]) { K.oval(c, x, y, 74, 74, 'rgba(255,196,90,.2)', null); K.oval(c, x, y, 42, 42, 'rgba(255,206,110,.28)', null); K.item(c, 'lantern', x, y, 58); } });
+  const night = K.layer(560, 560, (c) => { if (P.scene(c, 'bazaar_night', 0, 0, 560, 560)) return; street(c, 330, 240); c.fillStyle = 'rgba(28,24,84,.62)'; c.fillRect(0, 0, 560, 560); K.stars(c, 560, 150, 46, 1); K.moon(c, 128, 200, 30); K.palm(c, 26, 470, 170, {}); for (const [x, y] of [[484, 440], [40, 60]]) { K.oval(c, x, y, 74, 74, 'rgba(255,196,90,.2)', null); K.oval(c, x, y, 42, 42, 'rgba(255,206,110,.28)', null); K.item(c, 'lantern', x, y, 58); } });
   function secretPage(c, t) {
     const q = g.q; night.draw(c); K.person(c, 'grandpa', 88, 520, 290, { mood: A.phT < 5 ? 'talk' : 'happy', arm: 'think', t, shade: false }); K.at(c, 0, 0, {}, () => { K.box(c, 40, 404, 0, 0, 1, null, null); });
     still(c, 'secret', 400, 330, 156, 24, q.text, (d) => { K.card(d, 184, 34, 362, 300, { tone: 'paper', r: 18 }); K.poly(d, [[187, 240], [160, 262], [187, 266]], '#fffbea', null); K.line(d, [[185, 240], [159, 262], [185, 268]], '#6a4420', 2.8); K.label(d, 'The old man whispers…', 204, 62, 17, '#8a5a24', { align: 'left', max: 250 }); richText(d, q.text, 204, 84, 326, 236, { max: 24, min: 17, marks: g.helper ? [q.mark] : [], style: 'line' }); hearAt(d, 46); });
@@ -157,24 +163,26 @@ export function latePainter(g) {
   function giftBoard(c, t) {
     back.draw(c); g.streetArt(c, t); buyer(c, t); still(c, 'front', 560, 356, 0, 204, `gift|${g.shelf.map((x) => x.en)}`, (d) => { desk.draw(d, 0, 204); g.shelf.forEach((x, i) => place(d, x, i)); }); order(c, "The Sultan's cook", g.line && !g.tip ? g.line : 'The Sultan wants to thank you. Come to the palace tonight, and choose one present for him!', [], false); if (g.tip) bubble(c, g.tip.line, 'sun');
     const x = g.shelf[g.choice]; if (x) { const b = AT.good(g.choice); K.box(c, b.x + 1.5, b.y + 1.5, b.w - 3, b.h - 3, 12, null, C.orange, 4); }
-    K.shadow(c, 280, 478, 80, 9, 0.3); K.box(c, 208, 396, 144, 80, 8, '#7a5ab0'); K.box(c, 200, 384, 160, 24, 7, '#9a74cc'); K.box(c, 270, 384, 20, 92, 0, '#f6d56a', INK, 2); if (x) K.item(c, picOf(x.en), 280, 372 + Math.sin(t * 3) * 3, 62); else K.label(c, '?', 280, 366, 36, '#fff2c8', { halo: '#6e2a24' });
+    K.shadow(c, 280, 478, 80, 9, 0.3); if (!P.pic(c, 'bz_gift', 280, 438)) { K.box(c, 208, 396, 144, 80, 8, '#7a5ab0'); K.box(c, 200, 384, 160, 24, 7, '#9a74cc'); K.box(c, 270, 384, 20, 92, 0, '#f6d56a', INK, 2); } if (x) K.item(c, picOf(x.en), 280, 372 + Math.sin(t * 3) * 3, 62); else K.label(c, '?', 280, 366, 36, '#fff2c8', { halo: '#6e2a24' });
     K.button(c, AT.go, 'Wrap it up!', { key: 'Enter', tone: 'green', px: 21, state: x ? 'normal' : 'off' });
   }
   const SULTAN = { ...K.LOOKS.grandpa, top: '#c8385a', kind: 'robe', legs: '#8a2040', hat: 'crown', glasses: false, gold: true };
   /** The hall of the palace: arches with the night behind them, the long table with everything that was sold. */
   const hall = K.layer(560, 560, (c) => {
+    if (P.scene(c, 'bazaar_hall', 0, 0, 560, 560)) return;
     c.fillStyle = '#5a3a86'; c.fillRect(0, 0, 560, 560); for (let i = 0; i < 5; i++) { const x = 6 + i * 112, arch = () => { c.moveTo(x + 8, 330); c.lineTo(x + 8, 150); c.bezierCurveTo(x + 8, 96, x + 40, 96, x + 50, 60); c.bezierCurveTo(x + 60, 96, x + 92, 96, x + 92, 150); c.lineTo(x + 92, 330); }; K.shape(c, arch, '#1f2a5e', '#f0c25a', 4); K.inside(c, arch, () => { K.stars(c, 560, 260, 40, i); if (i === 3) K.moon(c, x + 56, 150, 17); for (const [dx, h] of [[20, 40], [62, 62]]) K.box(c, x + dx, 330 - h, 30, h + 4, 1, '#38407c', null); }); }
     for (let i = 0; i < 6; i++) { const x = i * 112 - 5; K.box(c, x, 90, 13, 246, 3, '#e8c98a', '#8a5a2c', 2); K.box(c, x - 5, 84, 23, 12, 3, '#f3dba6', '#8a5a2c', 2); }
     c.fillStyle = '#7a3f64'; c.fillRect(0, 330, 560, 230); for (let i = 0; i < 9; i++) K.line(c, [[i * 80 - 40, 560], [140 + i * 35, 330]], '#8e4d74', 2); for (const x of [62, 174, 386, 498]) { K.line(c, [[x, 0], [x, 26]], '#f0c25a', 2.4); K.oval(c, x, 50, 40, 40, 'rgba(255,206,110,.2)', null); K.item(c, 'lantern', x, 48, 46); }
   });
   function table(c) {
-    const all = g.cart.flatMap((q) => Object.entries(q.want)); K.shadow(c, 280, 552, 270, 10, 0.4); K.box(c, 14, 470, 532, 82, 10, '#fff6e4'); for (let i = 0; i < 13; i++) K.poly(c, [[18 + i * 40.6, 474], [38 + i * 40.6, 496], [58 + i * 40.6, 474]], i % 2 ? '#c8385a' : '#f0c25a', null); K.box(c, 6, 452, 548, 24, 9, '#fffdf6');
+    const all = g.cart.flatMap((q) => Object.entries(q.want)); K.shadow(c, 280, 552, 270, 10, 0.4); if (!P.pic(c, 'bz_table', 280, 502)) { K.box(c, 14, 470, 532, 82, 10, '#fff6e4'); for (let i = 0; i < 13; i++) K.poly(c, [[18 + i * 40.6, 474], [38 + i * 40.6, 496], [58 + i * 40.6, 474]], i % 2 ? '#c8385a' : '#f0c25a', null); K.box(c, 6, 452, 548, 24, 9, '#fffdf6'); }
     const z = Math.min(64, 520 / Math.max(1, all.length)); all.forEach(([id, n], i) => { const x = 280 + (i - (all.length - 1) / 2) * z, m = Math.min(4, n); K.oval(c, x, 458, z * 0.46, 7, '#e8eef4', INK, 2); for (let k = m - 1; k >= 0; k--) K.item(c, picOf(id), x + (k - (m - 1) / 2) * 11, 436 - (k % 2) * 13, id === 'candle' ? 40 : 36); K.badge(c, n, x + z * 0.32, 462, 9.5, C.orange); });
   }
   function palace(c, t) {
     hall.draw(c); const glad = g.skill || g.page < 1 && !g.over, up2 = (i) => Math.abs(Math.sin(t * 4 + i * 1.3)) * (g.over && g.result.goal ? 0.24 : 0.05);
     [['hassan', 40], ['woman', 104], ['chef', 176], ['amina', 384], ['nam', 452], ['farmer', 518]].forEach(([n, x], i) => K.stampPerson(c, n, x, 474, n === 'nam' ? 130 : 146, { mood: 'glad', arm: i % 2 ? 'up' : 'wave', hop: up2(i) }));
-    K.shape(c, () => { c.moveTo(224, 474); c.lineTo(224, 300); c.quadraticCurveTo(280, 248, 336, 300); c.lineTo(336, 474); }, '#e0a83a'); K.shape(c, () => { c.moveTo(236, 474); c.lineTo(236, 308); c.quadraticCurveTo(280, 266, 324, 308); c.lineTo(324, 474); }, '#a82846'); K.person(c, SULTAN, 280, 482, 176, { mood: g.over ? 'glad' : A.phT % 6 < 3 ? 'talk' : 'glad', arm: g.page && !g.over ? 'hold' : 'up', t, shade: false }); still(c, 'table', 560, 170, 0, 390, `${g.cart.length}`, table);
+    if (!P.scene(c, 'bazaar_hall', 0, 0, 0, 0)) { K.shape(c, () => { c.moveTo(224, 474); c.lineTo(224, 300); c.quadraticCurveTo(280, 248, 336, 300); c.lineTo(336, 474); }, '#e0a83a'); K.shape(c, () => { c.moveTo(236, 474); c.lineTo(236, 308); c.quadraticCurveTo(280, 266, 324, 308); c.lineTo(324, 474); }, '#a82846'); }
+    K.person(c, SULTAN, 280, 482, 176, { mood: g.over ? 'glad' : A.phT % 6 < 3 ? 'talk' : 'glad', arm: g.page && !g.over ? 'hold' : 'up', t, shade: false }); still(c, 'table', 560, 170, 0, 390, `${g.cart.length}`, table);
     if (!g.over) { const gift = g.page > 0; if (gift) { K.at(c, 354, 306, { s: K.pop(clamp(g.pageT / 0.4)) + 0.01 }, () => { K.star(c, 0, 0, 44, 'rgba(255,240,170,.8)', null, 1, 8, 0.6, t * 0.6); K.item(c, picOf(g.gift), 0, 0, 52); }); }
       const long = gift && !glad; still(c, 'speech', 500, 220, 30, 60, `${g.line}|${gift}`, (d) => { K.bubble(d, 40, long ? 70 : 128, 480, long ? 160 : 84, 280, 262, { tone: gift && glad ? 'good' : 'paper' }); K.para(d, gift ? (glad ? 'You listened to me! This is just what I wanted. Thank you!' : 'How kind of you! But you forgot my secret. I only wanted this:') : 'Good evening, my friend! Do you remember me? I was the old man!', 54, long ? 74 : 132, 452, long ? 50 : 76, { max: 23, min: 17, col: gift && glad ? '#145a28' : TEXT }); if (long) { K.item(d, picOf(g.feast.secret.want), 88, 176, 58); richText(d, g.feast.secret.text, 126, 126, 384, 98, { max: 17, min: 15, marks: [g.feast.secret.mark] }); } });
       if (g.pageT > 1.2) K.label(c, 'Enter hoặc bấm để đi tiếp', 280, 540, 15, '#7a4a14', { weight: 700 });

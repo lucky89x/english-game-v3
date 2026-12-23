@@ -2,6 +2,7 @@
 // ruined temple hall). Only drawing: the rules stay in ui/landgames.js. bazaarArt() and runeArt() give a draw function that keeps the
 // little it needs for motion (the last time, the particles, what happened to each round) and reads everything else from the game.
 import * as K from './kit.js';
+import * as P from './pics.js';
 
 const { C, INK, TEXT, clamp, ease, chance } = K;
 /** A round-cornered path for K.shape and K.inside. */
@@ -39,6 +40,7 @@ function mudHouse(c, x, y, w, h, col, { dome = '', door = 0, seed = 0 } = {}) {
 }
 /** The town and the street behind the stall. */
 function street(c) {
+  if (P.scene(c, 'bazaar_town', 0, 212 - 328, 560, 730)) return;
   K.sky(c, 560, 240, '#79c6e8', '#cfeaf0', '#ffe9c0'); K.sun(c, 40, 88, 17); K.cloud(c, 128, 84, 0.7, '#ffffff', '#e4eef2', 0.95);
   K.hills(c, 560, 168, 12, '#f2cf92', { seed: 2, deep: 60 });
   mudHouse(c, -14, 212, 62, 62, '#eec58e', { dome: '#5fb0b8', door: 0.55, seed: 3 }); mudHouse(c, 134, 212, 58, 48, '#f3d4a4', { door: 0.3, seed: 8 }); mudHouse(c, 186, 212, 76, 70, '#e8b884', { seed: 12 });
@@ -48,9 +50,15 @@ function street(c) {
 }
 /** What stands in front of the customers: posts, roof, counter, the board with the answers. */
 function stall(c) {
+  const made = P.has('bz_awning'); if (made) { for (const x of [4, 556]) P.pic(c, 'bz_post', x, 178); P.pic(c, 'bz_awning', 280, 44); P.pic(c, 'bz_beam', 280, 9); }
+  else {
   for (const x of [-4, 550]) { K.box(c, x, 14, 14, 330, 3, C.bark); c.fillStyle = 'rgba(255,230,180,.25)'; c.fillRect(x + 3, 16, 3, 320); }
-  K.awning(c, 0, 24, 560, 38, { n: 14, a: '#e2503a', b: '#fff3dc' }); K.box(c, -6, -8, 572, 34, 4, '#9a5f32'); c.fillStyle = 'rgba(255,230,180,.25)'; c.fillRect(0, 2, 560, 3);
+  K.awning(c, 0, 24, 560, 38, { n: 14, a: '#e2503a', b: '#fff3dc' }); K.box(c, -6, -8, 572, 34, 4, '#9a5f32'); c.fillStyle = 'rgba(255,230,180,.25)'; c.fillRect(0, 2, 560, 3); }
   // the top of the counter, the cloth on it
+  if (P.scene(c, 'bazaar_desk', 0, 0, 0, 0)) {
+    const part = (y0, y1, from) => { c.save(); c.beginPath(); c.rect(0, y0, 560, y1 - y0); c.clip(); P.scene(c, 'bazaar_desk', 0, from, 560, 356); c.restore(); };
+    part(DESK, 428, DESK - 52); part(428, 560, 426); c.fillStyle = 'rgba(66,26,6,.56)'; c.fillRect(0, 428, 560, 132); K.line(c, [[0, 427], [560, 427]], INK, 2.6); return;
+  }
   c.fillStyle = '#c58a4e'; c.fillRect(0, DESK, 560, 92); c.fillStyle = 'rgba(80,36,10,.28)'; c.fillRect(0, DESK, 560, 5); for (let i = 1; i < 4; i++) K.line(c, [[0, DESK + i * 24], [560, DESK + i * 24]], '#ac7440', 1.6);
   K.line(c, [[0, DESK], [560, DESK]], INK, 2.6);
   // its front: a woven rug
@@ -64,6 +72,10 @@ function stall(c) {
 function goods(c, gd, x) {
   const s = SHOW[gd.en] || { at: [[0, 0, 56, 0]] }, name = picOf(gd);
   K.shadow(c, x, REST + 1, 43, 6, 0.25);
+  if (P.has('bz_basket')) {
+    const col = ['#3f9a94', '#e2873a', '#7a5ab0', '#4a86c0', '#c8506a'][(gd.price + gd.en.length) % 5]; P.pic(c, s.heap ? 'bz_basket' : 'bz_crate', x, REST + 1, 1, { col });
+    for (const [dx, dy, size, r] of s.at) K.item(c, name, x + dx, REST - (s.heap ? 14 : 18) + dy - size * (s.heap ? 0.4 : 0.45), size, { r }); if (s.heap) P.pic(c, 'bz_basket~front', x, REST + 1); return;
+  }
   if (s.heap) {
     K.oval(c, x, REST - 21, 40, 9, '#8a5426'); for (const [dx, dy, size, r] of s.at) K.item(c, name, x + dx, REST - 14 + dy - size * 0.4, size, { r });
     const trace = () => { c.moveTo(x - 41, REST - 21); c.quadraticCurveTo(x, REST - 9, x + 41, REST - 21); c.lineTo(x + 34, REST); c.quadraticCurveTo(x, REST + 6, x - 34, REST); };
@@ -83,6 +95,7 @@ function tag(c, gd, x, on = false) {
 
 /** The drawing of Bazaar Bargain. o: { TIME, ROUNDS, need (right answers for the prize), btn(i) }. */
 export function bazaarArt({ TIME, ROUNDS, need, btn }) {
+  P.want('b_bazaar');
   const back = K.layer(560, 270, street), front = K.layer(560, 560, stall), fx = new K.Fx(), tick = ticker(), log = []; let shelf = null, seen = null, over = false;
   const wares = K.layer(560, 190, (c) => { c.translate(0, -220); (shelf || []).forEach((gd, i) => { goods(c, gd, goodX(i)); tag(c, gd, goodX(i)); }); });
   const buyer = (n) => BUYERS[n % BUYERS.length], slotOf = (g, gd) => goodX(g.q.shelf.indexOf(gd));
@@ -143,6 +156,7 @@ function vine(c, x, y, len, seed) {
 }
 /** The ruined hall: walls of big blocks, a hole in the roof with a beam of light, two columns, the floor, plants. */
 function hall(c) {
+  if (P.scene(c, 'rune_hall', 0, 0, 560, 560)) return;
   c.fillStyle = '#3c4b50'; c.fillRect(0, 0, 560, 560); const tones = ['#495a5c', '#445456', '#506163', '#4b5c58', '#42504f'];
   for (let j = 0; j < 11; j++) for (let i = -1; i < 7; i++) { const x = i * 92 + (j % 2) * 46, y = j * 43 - 6, n = j * 9 + i; K.box(c, x + 1.5, y + 1.5, 89, 40, 5, tones[Math.floor(chance(n + 2) * 5)], '#2c393c', 2); K.line(c, [[x + 8, y + 5], [x + 80, y + 5]], 'rgba(255,255,255,.09)', 2); if (chance(n + 70) > 0.78) K.line(c, [[x + 30, y + 4], [x + 38, y + 16], [x + 32, y + 27]], '#2f3d40', 2); if (chance(n + 140) > 0.8) K.oval(c, x + 60, y + 36, 16, 5, 'rgba(110,160,80,.5)', null); }
   // the light from outside
@@ -172,7 +186,8 @@ function slab(c, lit) {
 }
 /** A torch flame: (x, y) is the top of the handle. */
 function torch(c, x, y, t) {
-  K.poly(c, [[x - 6, y], [x + 6, y], [x + 3, y + 40], [x - 3, y + 40]], '#8a5a34', '#28302e'); K.box(c, x - 11, y + 14, 22, 8, 3, '#c89a3c', '#28302e'); K.box(c, x - 9, y - 5, 18, 10, 3, '#5a4030', '#28302e');
+  const made = P.scene(c, 'rune_hall', 0, 0, 0, 0); if (made) { x += x < 280 ? 4 : -4; y += 24; }
+  if (!made) { K.poly(c, [[x - 6, y], [x + 6, y], [x + 3, y + 40], [x - 3, y + 40]], '#8a5a34', '#28302e'); K.box(c, x - 11, y + 14, 22, 8, 3, '#c89a3c', '#28302e'); K.box(c, x - 9, y - 5, 18, 10, 3, '#5a4030', '#28302e'); }
   const w = Math.sin(t * 7 + x), v = Math.sin(t * 11 + x * 2); K.oval(c, x, y - 20, 34 + v * 1.6, 36 + w * 1.6, 'rgba(255,190,80,.2)', null);
   const f = (s, col, e) => K.shape(c, () => { c.moveTo(x - 11 * s, y - 6); c.bezierCurveTo(x - 17 * s, y - 24 * s, x - 3 * s + w * 2, y - 27 * s, x + w * 3 * s, y - 47 * s + v * 2); c.bezierCurveTo(x + 5 * s, y - 32 * s, x + 17 * s, y - 24 * s, x + 11 * s, y - 6); }, col, e, 2.2); f(1, '#ff8a2c', '#7a2c12'); f(0.7, '#ffc23c', null); f(0.4, '#fff3b0', null);
 }
