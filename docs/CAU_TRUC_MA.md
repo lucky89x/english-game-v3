@@ -131,6 +131,7 @@ Mỗi mục là nguyên văn một dòng của mục Cấu trúc trong CLAUDE.md
 - Kẹo đông đá và kẹo cầu vồng nằm ở mảng riêng, không nằm trong `board`. Đua xe: `CUP` trong `core/deep/race.js` (phạt chọn sai lốp, món; phần của từng đối thủ); `time = 0` kết thúc cả lượt ở mọi trạng thái.
 - Lượt 145: `shroom_art2.js`, `apple_art2.js` (sơ đồ vườn, thẻ hội mùa), `cafe_art2.js`, `style_art2.js`. Hái táo màn 4, 5 chơi trong cảnh 3D (`core/deep/apple.js trees`, `fly`, `choose`; đồ dựng thêm trong vườn bị gỡ khi hết lượt); nhãn "E · Chọn cây này" ở `game/minigames.js interact`.
 - Lượt 146: `salon_art2.js`, `fishing_art2.js`, `slide_art2.js`, `robot_art2.js`, `rune_art2.js` (màn 4–6 là `laterGame` trong `ui/deep/rune.js`), `bazaar_art2.js`, `balloon_art2.js` (cắt từ thành mảnh: bảng `CUT` trong `core/deep/balloon.js`), `mine_art2.js`. File thử nào gọi `L.setRegion` phải trả lại vùng cũ ở bài cuối file (chạy chung một tiến trình thì bài sau hỏng).
+- Lượt 148: `rescue_art2.js`, `dream_art2.js`, `fairygames_art2.js` (Rescue 4–6, Dream 4–5, Fairy Games 4–5).
 - Thử trong game thật: quick `last` (mọi trò có hơn ba màn, mỗi trò ở chủ trò đầu tiên, Làng rồi Cảng rồi Rừng…; `LAST=cafe,style` để chạy vài trò: bản đồ, màn cao nhất, phím thật, ba sao), riêng Hái táo ở quick `orchard`. Ảnh: `node tests/boards_look.mjs <thư mục> candy6,blocks6,sling5`.
 
 ## Sửa bốn trò Hội Đèn và phòng nhạc (lượt 147, 23/12)
@@ -152,3 +153,10 @@ Báo cáo: `docs/RA_SOAT_MAT_TRE_EM.md` (40 mục). Đã sửa mục 1–23, 24 
 - `core/rules.js`: `SECOND`, `huntsOf(vùng, vòng)`, `jobNow(p, vùng)`: hỏi việc đang làm thì luôn dùng `jobNow`, đừng tự lấy `huntsOf(...)[i]`.
 - `core/buddies.js`: `KIT_THANKS`, `kitThanks(n, down)`.
 - Thử: `tests/game_bossmoves.test.mjs` (gọi `tests/boss_play.mjs`: đánh năm trùm bằng lớp `Wild` thật trong node).
+
+## Hình Blender của các bàn chơi (lượt 150, 23/12)
+- **Công cụ** `tools/boards/` (đọc `README.md`, `SCENES.md` trước): `b3d.py` (hình khối, vật liệu, đèn, máy quay), `scene.py` (cảnh nền), mỗi nhóm một file (`food.py`, `people.py`, `scenes_desert.py`…), `pack.py` (đóng thành atlas), `blend.sh` (nhiều nhất ba Blender cùng lúc). Cần venv có bpy ở `/workspace/.bpyenv` (mục Bẫy của CLAUDE.md). Đơn vị và vị trí là của hình phẳng cũ, nên tay, bóng, nhãn không phải đổi.
+- **Ảnh** `assets/ui/boards/`: atlas chung (`food, tools, nature, places, animals, people`), atlas riêng của bàn `b_<bàn>.webp/.json`, cảnh nền `scenes/<tên>.webp`.
+- **Mã** `src/ui/art/pics.js`: `load` (atlas chung, gọi ở `arcade.js start` và 6 giây sau khi vào game ở `main.js`), `want('b_…')` (atlas của một bàn, khi mở bàn), `pic`, `scene` (trả `false` khi ảnh chưa có: vẽ hình cũ), `version` (`K.layer` tự vẽ lại khi có ảnh mới), `quiet` (bài thử chờ tải xong). Vùng đổi màu: xám trong ảnh, nhân màu lúc vẽ. Ghép và cử động: `src/ui/art/live/*.js`.
+- **Xem ảnh**: `node tests/art_sheet.mjs <thư mục> things,small,animals,people,moods`; `node tests/boards_look.mjs <thư mục> bazaar1,…`.
+- **Bẫy**: `kit.js` và `live/people.js` nhập lẫn nhau nên mọi giá trị lấy từ kit phải lấy trong hàm, không lấy lúc nạp file; thử trong Node không thấy ảnh (không có `document`), nên ảnh phải xem bằng trình duyệt.
