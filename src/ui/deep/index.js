@@ -19,5 +19,9 @@ import * as robot from './robot.js';
 import * as chest from './chest.js';
 import * as race from './race.js';
 import * as fishing from './fishing.js';
+import * as workshop from './workshop.js';
+import * as courier from './courier.js';
+import * as vault from './vault.js';
+import * as fireflies from './fireflies.js';
 
-export const BOARDS = { shroom, apple, candy, blocks, sling, rescue, dream, fairygames, style, cafe, salon, slide, rune, bazaar, balloon, mine, robot, chest, race, fishing };
+export const BOARDS = { shroom, apple, candy, blocks, sling, rescue, dream, fairygames, style, cafe, salon, slide, rune, bazaar, balloon, mine, robot, chest, race, fishing, workshop, courier, vault, fireflies };

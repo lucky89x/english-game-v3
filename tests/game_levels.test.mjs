@@ -47,7 +47,7 @@ test('levels: the choice of tasks: two missed ones, then new ones, then the olde
 });
 
 test('levels: every deeper game is in both lists and speaks with known words; a stub runs the game of today', () => {
-  assert.equal(DEEP_IDS.length, 20); assert.deepEqual(Object.keys(BOARDS), DEEP_IDS); for (const d of ['src/core/deep/', 'src/ui/deep/']) assert.deepEqual(readdirSync(new URL('../' + d, import.meta.url)).filter((f) => !/_(art2?|pit|cup)\.js$/.test(f)).map((f) => f.replace('.js', '')).filter((f) => f !== 'index').sort(), [...DEEP_IDS].sort());
+  assert.equal(DEEP_IDS.length, 24); assert.deepEqual(Object.keys(BOARDS), DEEP_IDS); for (const d of ['src/core/deep/', 'src/ui/deep/']) assert.deepEqual(readdirSync(new URL('../' + d, import.meta.url)).filter((f) => !/_(art2?|pit|cup)\.js$/.test(f)).map((f) => f.replace('.js', '')).filter((f) => f !== 'index').sort(), [...DEEP_IDS].sort());
   for (const id of DEEP_IDS) { const m = DEEP[id], b = BOARDS[id]; assert.ok(Array.isArray(m.LEVELS) && typeof m.WORDS === 'string' && Array.isArray(m.NAMES), id); assert.ok(b.MAP && typeof b.MAP === 'object'); if (m.LEVELS.length) goodLevels(m.LEVELS); assert.ok(!/from '\.\.\/(explain|tasks)\.js'/.test(file(`src/core/deep/${id}.js`)), id + ' would go round in a circle');
     for (const w of m.WORDS.split('|').filter(Boolean)) { const i = w.indexOf(':'); assert.ok(i > 0 && w.slice(i + 1).trim().length > 1, `${id}: ${w}`); assert.ok(DICT.has(w.slice(0, i).trim().toLowerCase()), w); } for (const n of m.NAMES) assert.ok(NAMES.has(n)); }
   assert.deepEqual(explain('The mushroom closes next to the closed one.', new Map()).unknown, []);
