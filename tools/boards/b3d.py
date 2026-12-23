@@ -244,7 +244,7 @@ def render(name, fn, folder, outline=1.2, box=(-70, -70, 70, 70), px=None, **k):
     for im in ims.values(): al = im.getchannel('A') if al is None else ImageChops.add(al, im.getchannel('A'))
     if None not in ims: ims[None] = Image.new('RGBA', al.size, (0, 0, 0, 0))
     for z, im in ims.items():
-        if z: g = im.convert('RGB').convert('L'); im = Image.merge('RGBA', (g.point(lambda v: round(255 * (v / 255) ** .86)), g, g.point(lambda v: round(255 * (v / 255) ** 1.12)), im.getchannel('A')))      # the shade is a little warm; im.save(files[z])
+        if z: g = im.convert('RGB').convert('L'); im = Image.merge('RGBA', (g.point(lambda v: round(255 * (v / 255) ** .86)), g, g.point(lambda v: round(255 * (v / 255) ** 1.12)), im.getchannel('A'))); im.save(files[z])      # the shade is a little warm
     if outline:
         e = edge_of(al, outline, px=px); im = ims[None]; a = im.getchannel('A'); tot = ImageChops.add(a, e)      # the line and the picture never lie on each other: mix by weight
         import numpy as np

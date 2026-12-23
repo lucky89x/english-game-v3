@@ -9,6 +9,7 @@ import { speak, stop } from './speech.js';
 import { drawBlocks, drawTray, candyPic, drawCandyWords } from './art/classic.js';
 import { drawRange } from './art/range.js';
 import { drawCave } from './art/cave.js';
+import { load as loadPics } from './art/pics.js';
 
 export class Arcade {
   constructor(onFinish) {
@@ -27,7 +28,7 @@ export class Arcade {
     el.querySelector('#arcquit').addEventListener('click', () => this.quit());
   }
   get open() { return !!this.game; }
-  start(game) { const tune = game.music || [['🍬', 'candy'], ['🧱', 'blocks'], ['🎯', 'sling'], ['🏎', 'race'], ['🍳', 'jazz'], ['💇', 'lofi'], ['👗', 'synthwave'], ['🎣', 'fish'], ['🔒', 'chiptune']].find(([k]) => game.title.startsWith(k))?.[1]; if (tune) gameMusic(tune);      // (21/11) each mini game has its own tune
+  start(game) { loadPics(); const tune = game.music || [['🍬', 'candy'], ['🧱', 'blocks'], ['🎯', 'sling'], ['🏎', 'race'], ['🍳', 'jazz'], ['💇', 'lofi'], ['👗', 'synthwave'], ['🎣', 'fish'], ['🔒', 'chiptune']].find(([k]) => game.title.startsWith(k))?.[1]; if (tune) gameMusic(tune);      // (21/11) each mini game has its own tune
     this.H = this.W / (game.aspect || 1); this.el.style.setProperty('--ar', String(game.aspect || 1)); this.game = game; this.t = 0; this.cv.style.touchAction = game.directTouch ? 'none' : ''; this.el.classList.toggle('big', !!game.big); this.el.classList.remove('hidden'); this.el.querySelector('#arctitle').textContent = game.title; const help = this.el.querySelector('#archelp'); help.style.minHeight = ''; help.textContent = this.helpText = game.help; if (game.directTouch) this.update(0); }
   /** (22/12, turn 137) Esc or the button. A game that is over keeps its result even when the child leaves while the score is still showing
    *  (the prize and the record used to be lost); a game in the middle ends with nothing, as before. */

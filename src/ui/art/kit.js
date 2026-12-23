@@ -1,5 +1,7 @@
 // (22/12) The drawing kit of the mini game boards: everything a board shows, drawn with the canvas, so that all games look like one book.
-// Warm colours, a dark brown outline with round joins, soft two-tone shading, rounded shapes, friendly faces. No emoji, no pictures to load.
+// Warm colours, a dark brown outline with round joins, soft two-tone shading, rounded shapes, friendly faces. No emoji.
+// (23/12, turn 150) Things, animals and people are now pictures made in Blender (pics.js, tools/boards/); the flat drawing below stays for the moment before they have
+// arrived and for node. What moves on a picture (a flame, the hands of a clock) is drawn over it: LIVE in live/<group>.js.
 //
 /*   import * as K from './art/kit.js';
      const back = K.layer(560, 560, (c) => { K.sky(c, 560, 400); K.hills(c, 560, 380, 30); K.tree(c, 80, 420, 120); });
@@ -15,6 +17,11 @@
 //   thing keeps a clear outline and a big one is not coarse.
 // - edge = null draws no outline. Everything works in node with a made-up canvas (no document): layers then paint directly.
 // - Nothing here uses the seeded chance of a game; the particles take Math.random.
+
+import * as P from './pics.js';
+import { LIVE } from './pics_things.js';
+import { LIVE_ANIMALS } from './live/animals.js';
+import * as PEOPLE from './live/people.js';
 
 // ---------------------------------------------------------------- colours
 export const INK = '#4a2a16', TEXT = '#2e1a0c', SOFT = '#8a5a24', PAPER = '#fffbea', CREAM = '#fff3cf', TAU = Math.PI * 2;
@@ -99,12 +106,12 @@ const density = (c) => num(c.kitScale) || (c.canvas && num(c.canvas.width) ? c.c
  *  As sharp as the board it is drawn on (560 units wide); painted again by itself when the window changes. In node it paints directly.
  *  zoom: more pixels for a picture that will be drawn bigger than w × h. */
 export function layer(w, h, paintIt, zoom = 1) {
-  let cv = null, k = 0; const l = {
+  let cv = null, k = 0, seen = -1; const l = {
     w, h, redraw() { k = 0; },
     draw(c, x = 0, y = 0, scale = 1) {
       if (typeof document === 'undefined') { at(c, x, y, { s: scale }, () => paintIt(c)); return; }
       const want = density(c) * zoom;
-      if (!cv || Math.abs(want - k) > 0.001) { k = want; if (!cv) cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w * k)); cv.height = Math.max(1, Math.ceil(h * k)); const d = cv.getContext('2d'); d.kitScale = k; d.setTransform(k, 0, 0, k, 0, 0); const was = Z; Z = 1; try { paintIt(d); } finally { Z = was; } }
+      if (!cv || seen !== P.version() || Math.abs(want - k) > 0.001) { k = want; seen = P.version(); if (!cv) cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w * k)); cv.height = Math.max(1, Math.ceil(h * k)); const d = cv.getContext('2d'); d.kitScale = k; d.setTransform(k, 0, 0, k, 0, 0); const was = Z; Z = 1; try { paintIt(d); } finally { Z = was; } }
       c.drawImage(cv, x, y, cv.width / k * scale, cv.height / k * scale);
     },
   }; return l;
@@ -119,16 +126,23 @@ export function stamp(c, name, x, y, size, o = {}) {
 }
 
 // ---------------------------------------------------------------- sky, ground, plants
+/** A soft light round something that shines; rgb: '255,240,170'. */
+const glow = (c, x, y, r, rgb, a = 0.5) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.5, `rgba(${rgb},${a * 0.72})`); g.addColorStop(0.75, `rgba(${rgb},${a * 0.24})`); g.addColorStop(1, `rgba(${rgb},0)`); oval(c, x, y, r, r, g, null); };
+/** The Blender picture of a plant with its foot at (x, y); lean: how far the wind bends it (0.1: the top goes to the right by a tenth of the height). */
+const plant = (c, name, x, y, s, lean = 0, tints) => { if (!lean) { P.pic(c, name, x, y, s, tints); return; } c.save(); c.translate(x, y); c.transform(1, 0, -lean, 1, 0, 0); P.pic(c, name, 0, 0, s, tints); c.restore(); };
+const SUNNY = new Map();
+/** The light side of leaves of this colour: brighter and more yellow. */
+const sunny = (col) => { let v = SUNNY.get(col); if (!v) { if (col[0] !== '#' || col.length !== 7) return col; const [r, g, b] = [1, 3, 5].map((i) => parseInt(col.slice(i, i + 2), 16)); v = '#' + [r * 1.5 + 14, g * 1.23 + 6, b * 1.15].map((q) => Math.min(255, Math.round(q)).toString(16).padStart(2, '0')).join(''); SUNNY.set(col, v); } return v; };
 /** The sky: three colours from the top to y = h. */
 export function sky(c, w = 560, h = 560, top = '#74c2ec', mid = '#c4e9f4', low = '#fff0cf') { const s = c.createLinearGradient(0, 0, 0, h); s.addColorStop(0, top); s.addColorStop(0.6, mid); s.addColorStop(1, low); c.fillStyle = s; c.fillRect(0, 0, w, h); }
-export function sun(c, x, y, r = 26, t = 0) { oval(c, x, y, r * (1.75 + Math.sin(t) * 0.05), r * (1.75 + Math.sin(t) * 0.05), 'rgba(255,240,170,.3)', null); oval(c, x, y, r * 1.35, r * 1.35, 'rgba(255,240,170,.5)', null); oval(c, x, y, r, r, '#ffe88a', null); oval(c, x - r * 0.14, y - r * 0.16, r * 0.76, r * 0.74, '#fff4b8', null); }
-export function moon(c, x, y, r = 26) { oval(c, x, y, r * 1.7, r * 1.7, 'rgba(255,246,200,.13)', null); oval(c, x, y, r * 1.3, r * 1.3, 'rgba(255,246,200,.18)', null); oval(c, x, y, r, r, '#fdf0c0', null); for (const [dx, dy, k] of [[-0.35, -0.2, 0.2], [0.3, 0.3, 0.26], [0.35, -0.4, 0.13], [-0.25, 0.45, 0.13]]) oval(c, x + dx * r, y + dy * r, k * r, k * r, '#eedda2', null); }
+export function sun(c, x, y, r = 26, t = 0) { if (P.has('scene~sun')) { glow(c, x, y, r * (1.95 + Math.sin(t) * 0.06), '255,242,176', 0.75); P.pic(c, 'scene~sun', x, y, r / 40); return; } oval(c, x, y, r * (1.75 + Math.sin(t) * 0.05), r * (1.75 + Math.sin(t) * 0.05), 'rgba(255,240,170,.3)', null); oval(c, x, y, r * 1.35, r * 1.35, 'rgba(255,240,170,.5)', null); oval(c, x, y, r, r, '#ffe88a', null); oval(c, x - r * 0.14, y - r * 0.16, r * 0.76, r * 0.74, '#fff4b8', null); }
+export function moon(c, x, y, r = 26) { if (P.has('scene~moon')) { glow(c, x, y, r * 1.9, '255,244,196', 0.42); P.pic(c, 'scene~moon', x, y, r / 40); return; } oval(c, x, y, r * 1.7, r * 1.7, 'rgba(255,246,200,.13)', null); oval(c, x, y, r * 1.3, r * 1.3, 'rgba(255,246,200,.18)', null); oval(c, x, y, r, r, '#fdf0c0', null); for (const [dx, dy, k] of [[-0.35, -0.2, 0.2], [0.3, 0.3, 0.26], [0.35, -0.4, 0.13], [-0.25, 0.45, 0.13]]) oval(c, x + dx * r, y + dy * r, k * r, k * r, '#eedda2', null); }
 /** A fixed number between 0 and 1 for each whole number i: scatter things the same way every time. */
 export const chance = (i) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
 /** Small stars of a night sky; they glimmer softly when t runs. */
 export function stars(c, w = 560, h = 300, n = 40, t = 0) { for (let i = 0; i < n; i++) { const x = chance(i) * w, y = chance(i + 99) * h, r = 0.9 + (i % 4) * 0.45; c.globalAlpha = 0.55 + 0.35 * Math.sin(t * 1.2 + i * 1.7); if (i % 9) oval(c, x, y, r, r, '#fff6d8', null); else star(c, x, y, r * 2.6, '#fff6d8', null, 1, 4, 0.34); } c.globalAlpha = 1; }
 /** A cloud about 60 units wide at s = 1. col: its colour, low: the colour of its shadow side. */
-export function cloud(c, x, y, s = 1, col = '#ffffff', low = '#dcecf6', a = 1) { at(c, x, y, { s, a }, () => { puffs(c, [[-20, 3, 11], [-4, 2, 15], [15, 3, 13], [27, 6, 8], [-29, 7, 7]], low, null); puffs(c, [[-20, 0, 10], [-5, -5, 14.5], [13, -2, 12], [26, 4, 7], [-28, 5, 6]], col, null); box(c, -34, 2, 67, 9, 5, col, null); }); }
+export function cloud(c, x, y, s = 1, col = '#ffffff', low = '#dcecf6', a = 1) { at(c, x, y, { s, a }, () => { if (P.has('scene~cloud')) { P.pic(c, 'scene~cloud', 0, 0, 0.5, { col, low }); return; } puffs(c, [[-20, 3, 11], [-4, 2, 15], [15, 3, 13], [27, 6, 8], [-29, 7, 7]], low, null); puffs(c, [[-20, 0, 10], [-5, -5, 14.5], [13, -2, 12], [26, 4, 7], [-28, 5, 6]], col, null); box(c, -34, 2, 67, 9, 5, col, null); }); }
 /** n clouds that drift slowly to the left and come back at the right; y: the highest one. For every frame. */
 export function clouds(c, t = 0, { w = 560, y = 60, n = 4, s = 1, a = 0.95, col = '#ffffff', low = '#dcecf6' } = {}) { for (let i = 0; i < n; i++) { const span = w + 160, x = (((i * span / n + (i % 2) * 40 - t * (4 + i % 3 * 2)) % span) + span) % span - 80; cloud(c, x, y + (i * 47) % 70, s * (0.8 + (i * 0.37) % 0.6), col, low, a); } }
 /** A row of round hills across the board; y is their foot line, amp their height. The colour below them is filled down to y + deep. */
@@ -145,6 +159,7 @@ export function waves(c, x0, x1, y, h, t = 0, cols = ['#6cc0de', '#4ea6cc', '#37
 const LEAF = { green: ['#4f9e48', '#6cb958', '#8fd070'], dark: ['#2f7a46', '#418f52', '#5cab66'], autumn: ['#d07a28', '#ea9a3a', '#f8bd5c'], pink: ['#e07aa4', '#f29abc', '#fbc0d6'] };
 /** A round tree, its foot at (x, y), h tall. leaf: 'green' | 'dark' | 'autumn' | 'pink'; fruit: a colour or null; sway: turns the top a little (use Math.sin(t) * 0.02). */
 export function tree(c, x, y, h = 100, { leaf = 'green', fruit = null, sway = 0, edge = INK } = {}) {
+  if (P.has('tree')) { const name = leaf !== 'green' && P.has('tree~' + leaf) ? 'tree~' + leaf : 'tree', red = fruit === C.red && name === 'tree' && P.has('appletree'); shadow(c, x + 0.02 * h, y, 0.24 * h, 0.05 * h); plant(c, red ? 'appletree' : name, x, y, h / 100, sway * 0.5); if (fruit && !red) plant(c, 'tree~fruit', x, y, h / 100, sway * 0.5, { fruit }); return; }
   const [low, mid, top] = LEAF[leaf] || LEAF.green;
   at(c, x, y, { s: h / 100 }, () => {
     shadow(c, 2, 0, 24, 5);
@@ -158,6 +173,7 @@ export function tree(c, x, y, h = 100, { leaf = 'green', fruit = null, sway = 0,
 }
 /** A fir tree with its foot at (x, y), h tall; snow: white on the branches. */
 export function pine(c, x, y, h = 100, { snow = false, col = '#2f8050', sway = 0, edge = INK } = {}) {
+  if (P.has(snow ? 'snowpine' : 'pine')) { shadow(c, x + 0.02 * h, y, 0.22 * h, 0.045 * h); plant(c, snow ? 'snowpine' : 'pine', x, y, h / 100, sway, { col, hi: sunny(col) }); return; }
   const lt = lighter(col, 0.2), dk = darker(col, 0.2);
   at(c, x, y, { s: h / 100, r: sway }, () => {
     shadow(c, 2, 0, 22, 4.5); box(c, -6, -16, 12, 16, 2, C.bark, edge);
@@ -170,6 +186,7 @@ export function pine(c, x, y, h = 100, { snow = false, col = '#2f8050', sway = 0
 }
 /** A palm tree with its foot at (x, y). */
 export function palm(c, x, y, h = 100, { sway = 0 } = {}) {
+  if (P.has('palm')) { shadow(c, x + 0.04 * h, y, 0.18 * h, 0.04 * h); plant(c, 'palm', x, y, h / 100, sway * 0.4); return; }
   at(c, x, y, { s: h / 100 }, () => {
     shadow(c, 4, 0, 18, 4); shape(c, () => { c.moveTo(-7, 0); c.quadraticCurveTo(0, -36, 5, -70); c.lineTo(13, -69); c.quadraticCurveTo(9, -34, 7, 0); }, '#b98248'); for (let i = 0; i < 5; i++) bend(c, [-5 + i * 2.2, -9 - i * 12], [1 + i * 2, -5 - i * 12], [7 + i * 1.2, -10 - i * 12], C.dark, 1.6);
     at(c, 9, -71, { r: sway }, () => { for (const [a, len, k] of [[2.75, 40, 0], [0.4, 40, 0], [2.15, 36, 1], [0.95, 34, 1], [-2.6, 38, 1], [-0.55, 38, 1], [-1.6, 28, 1]]) at(c, 0, 0, { r: a }, () => shape(c, () => { c.moveTo(0, 0); c.quadraticCurveTo(len * 0.5, -11, len, 0); c.quadraticCurveTo(len * 0.5, 7, 0, 0); }, k ? '#5cb04e' : '#3f8f44', INK, 2)); for (const [a, b] of [[-5, 5], [5, 6], [0, 1]]) oval(c, a, b, 5, 5, '#8a5a2c', INK, 1.8); });
@@ -177,14 +194,15 @@ export function palm(c, x, y, h = 100, { sway = 0 } = {}) {
 }
 /** A bush w wide with its foot at (x, y). dots: the colour of its flowers or berries, or null. */
 export function bush(c, x, y, w = 60, { col = '#5aae50', dots = null, edge = INK } = {}) {
+  if (P.has('bush')) { shadow(c, x, y, 0.5 * w, 0.06 * w); P.pic(c, 'bush', x, y, w / 100, { col, hi: sunny(col) }); if (dots) P.pic(c, 'bush~dots', x, y, w / 100, { dots }); return; }
   at(c, x, y, { s: w / 100 }, () => { shadow(c, 0, 0, 50, 6); const all = () => { c.moveTo(-50, 0); c.bezierCurveTo(-58, -26, -36, -40, -28, -32); c.bezierCurveTo(-24, -58, 8, -60, 12, -42); c.bezierCurveTo(26, -52, 46, -40, 42, -24); c.bezierCurveTo(56, -20, 54, -4, 50, 0); }; shape(c, all, col, edge, 3); inside(c, all, () => { puffs(c, [[-30, -20, 13], [-8, -38, 14], [26, -28, 11]], lighter(col, 0.22), null); c.fillStyle = darker(col, 0.12); c.fillRect(-60, -7, 120, 8); }); for (const [a, b] of [[-14, -14], [12, -18], [34, -12]]) arc(c, a, b, 6, 3.5, 5.6, lighter(col, 0.4), 2.2); if (dots) for (const [a, b] of [[-34, -12], [-18, -34], [2, -22], [20, -38], [34, -20], [-4, -8]]) oval(c, a, b, 5, 5, dots, edge, 1.8); });
 }
 /** A tuft of grass, about 10 units wide at s = 1. */
-export function grass(c, x, y, s = 1, col = '#4f9a3e', t = 0) { const q = t ? Math.sin(t * 1.6 + x) * 1.2 : 0; for (const [a, h] of [[-4, 6], [0, 9], [4, 6]]) bend(c, [x + a * 0.5 * s, y], [x + a * 0.6 * s, y - h * 0.5 * s], [x + (a * 1.15 + q) * s, y - h * s], col, 1.8 * s); }
+export function grass(c, x, y, s = 1, col = '#4f9a3e', t = 0) { const q = t ? Math.sin(t * 1.6 + x) * 1.2 : 0; if (P.has('scene~grass')) { plant(c, 'scene~grass', x, y, s * 0.125, q / 9, { col }); return; } for (const [a, h] of [[-4, 6], [0, 9], [4, 6]]) bend(c, [x + a * 0.5 * s, y], [x + a * 0.6 * s, y - h * 0.5 * s], [x + (a * 1.15 + q) * s, y - h * s], col, 1.8 * s); }
 /** A flower, its foot at (x, y), about 22 units tall at s = 1. col: petals. */
-export function flower(c, x, y, s = 1, col = C.pink, t = 0) { at(c, x, y, { s, r: t ? Math.sin(t * 1.4 + x) * 0.06 : 0 }, () => { bend(c, [0, 0], [1, -8], [0, -14], '#4a9040', 2.4); oval(c, 4, -5, 4, 1.8, '#5cb04e', null, 1, -0.5); for (let i = 0; i < 5; i++) { const a = i * TAU / 5 - 1.57; oval(c, Math.cos(a) * 4.4, -17 + Math.sin(a) * 4.4, 3.4, 3.4, col, null); } oval(c, 0, -17, 2.7, 2.7, '#ffe07a', null); }); }
+export function flower(c, x, y, s = 1, col = C.pink, t = 0) { at(c, x, y, { s, r: t ? Math.sin(t * 1.4 + x) * 0.06 : 0 }, () => { if (P.has('scene~flower')) { P.pic(c, 'scene~flower', 0, 0, 0.235, { col }); return; } bend(c, [0, 0], [1, -8], [0, -14], '#4a9040', 2.4); oval(c, 4, -5, 4, 1.8, '#5cb04e', null, 1, -0.5); for (let i = 0; i < 5; i++) { const a = i * TAU / 5 - 1.57; oval(c, Math.cos(a) * 4.4, -17 + Math.sin(a) * 4.4, 3.4, 3.4, col, null); } oval(c, 0, -17, 2.7, 2.7, '#ffe07a', null); }); }
 /** A wooden fence from x to x + w, standing on y. */
-export function fence(c, x, y, w, h = 30, col = '#e0b478') { for (const k of [0.72, 0.34]) box(c, x, y - h * k - 2, w, h * 0.16, 2, darker(col, 0.1), INK, 1.8); const n = Math.max(2, Math.round(w / (h * 0.62))); for (let i = 0; i < n; i++) { const a = x + (i + 0.5) * w / n, b = h * 0.15; poly(c, [[a - b, y], [a - b, y - h * 0.84], [a, y - h], [a + b, y - h * 0.84], [a + b, y]], col, INK, 1.8); } }
+export function fence(c, x, y, w, h = 30, col = '#e0b478') { if (P.has('scene~post')) { const n = Math.max(2, Math.round(w / (h * 0.62))); for (const k of [0.72, 0.34]) at(c, x + w / 2, y - h * (k - 0.08) - 2, { sx: w / 242, sy: h * 0.0098 }, () => P.pic(c, 'scene~rail', 0, 0, 1, { col })); for (let i = 0; i < n; i++) P.pic(c, 'scene~post', x + (i + 0.5) * w / n, y, h / 100, { col }); return; } for (const k of [0.72, 0.34]) box(c, x, y - h * k - 2, w, h * 0.16, 2, darker(col, 0.1), INK, 1.8); const n = Math.max(2, Math.round(w / (h * 0.62))); for (let i = 0; i < n; i++) { const a = x + (i + 0.5) * w / n, b = h * 0.15; poly(c, [[a - b, y], [a - b, y - h * 0.84], [a, y - h], [a + b, y - h * 0.84], [a + b, y]], col, INK, 1.8); } }
 /** Falling snow or rain over the whole board. For every frame. */
 export function snowfall(c, w, h, t, n = 40, col = 'rgba(255,255,255,.9)') { c.fillStyle = col; c.beginPath(); for (let i = 0; i < n; i++) { const v = 22 + (i % 5) * 9, x = (i * 97.3 + Math.sin(t * 0.8 + i) * 14 + w) % w, y = (i * 53.7 + t * v) % (h + 10) - 5, r = 1.4 + (i % 3) * 0.8; c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); } c.fill(); }
 export function rain(c, w, h, t, n = 36, col = 'rgba(210,232,250,.6)') { c.strokeStyle = col; c.lineWidth = 1.8; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < n; i++) { const v = 330 + (i % 4) * 60, y = (i * 61.7 + t * v) % (h + 30) - 15, x = (i * 89.3 - y * 0.18 + w * 2) % w; c.moveTo(x, y); c.lineTo(x - 3, y + 15); } c.stroke(); }
@@ -287,6 +305,7 @@ const lookOf = (l) => (typeof l === 'string' ? LOOKS[l] || LOOKS.nam : l || LOOK
 const parted = ['parted', 'long', 'bun', 'pony', 'plaits'];
 /** The hair behind the head and the neck (unit: a head of radius 20). */
 function hairBack(c, L, t = 0, alone = false) {
+  if (PEOPLE.ready()) { PEOPLE.hairBack(c, L, t, alone); return; }
   if (alone && L.cut === 'long') { shape(c, () => { c.moveTo(-20, -6); c.bezierCurveTo(-27, 10, -26, 18, -21, 24); c.quadraticCurveTo(-14, 23, -11, 17); c.lineTo(11, 17); c.quadraticCurveTo(14, 23, 21, 24); c.bezierCurveTo(26, 18, 27, 10, 20, -6); }, L.hair); return; }
   const h = L.hair, s = Math.sin(t * 1.8) * 0.8, lt = lighter(h, 0.22);
   if (L.cut === 'bob') shape(c, () => { c.moveTo(-20, -4); c.quadraticCurveTo(-25, 10, -21, 19); c.quadraticCurveTo(0, 24, 21, 19); c.quadraticCurveTo(25, 10, 20, -4); }, h);
@@ -299,7 +318,7 @@ function hairBack(c, L, t = 0, alone = false) {
   if (L.hat === 'scarf') shape(c, () => { c.moveTo(-21, 0); c.quadraticCurveTo(-25, 18, -20, 27); c.quadraticCurveTo(0, 33, 20, 27); c.quadraticCurveTo(25, 18, 21, 0); }, darker(L.hatCol, 0.16));
 }
 /** The end of a headscarf that lies over the shoulders. */
-function drape(c, L) { if (L.hat === 'scarf') { shape(c, () => { c.moveTo(-17, 12); c.quadraticCurveTo(-23, 24, -15, 27); c.quadraticCurveTo(-4, 34, 6, 29); c.quadraticCurveTo(22, 27, 17, 12); }, L.hatCol); bend(c, [-13, 21], [0, 28], [13, 20], darker(L.hatCol, 0.22), 1.7); } }
+function drape(c, L) { if (PEOPLE.ready()) { PEOPLE.drape(c, L); return; } if (L.hat === 'scarf') { shape(c, () => { c.moveTo(-17, 12); c.quadraticCurveTo(-23, 24, -15, 27); c.quadraticCurveTo(-4, 34, 6, 29); c.quadraticCurveTo(22, 27, 17, 12); }, L.hatCol); bend(c, [-13, 21], [0, 28], [13, 20], darker(L.hatCol, 0.22), 1.7); } }
 function hairFront(c, L) {
   const h = L.hair, lt = lighter(h, 0.25), top = () => { c.moveTo(-19.4, 1); c.bezierCurveTo(-21, -27, 21, -27, 19.4, 1); };
   if (L.cut === 'none' || !L.cut) return; if (L.hat === 'scarf' || L.hat === 'racer') return;
@@ -332,6 +351,7 @@ function hatOn(c, L) {
  *  look: a name of LOOKS or a look of your own. flip: looks the other way. */
 export function face(c, lookName, x, y, r, { mood = 'happy', t = 0, flip = false, back = true, tilt = 0, wink, open } = {}) {
   const L = lookOf(lookName); at(c, x, y, { s: r / 20, flip, r: tilt }, () => {
+    if (PEOPLE.ready()) { const id = (L.top.charCodeAt(2) + L.skin.charCodeAt(3)) * 0.37; PEOPLE.head(c, L, { mood, t, back, blink: wink === undefined ? t > 0 && (t + id) % 3.9 < 0.13 : wink, says: open === undefined ? Math.sin(t * 13) + Math.sin(t * 7.3) > -0.3 : open }); return; }
     if (back) hairBack(c, L, t, true); const skin = L.skin, brow = L.cut === 'none' || L.cut === 'side' ? (L.old ? '#b8b2ac' : '#3a2a22') : darker(L.hair, 0.25), sad = mood === 'sad' || mood === 'sorry', id = (L.top.charCodeAt(2) + L.skin.charCodeAt(3)) * 0.37, blink = wink === undefined ? t > 0 && (t + id) % 3.9 < 0.13 : wink, says = open === undefined ? Math.sin(t * 13) + Math.sin(t * 7.3) > -0.3 : open;
     if (L.hat !== 'scarf') for (const k of [-1, 1]) { if (L.elf) poly(c, [[k * 15, -5], [k * 28, -9], [k * 17, 7]], skin, INK, 2.2); else { oval(c, k * 18, 2, 4.4, 5.2, skin, INK, 2.2); arc(c, k * 18.4, 2.4, 1.9, k > 0 ? -1.6 : 1.5, k > 0 ? 1.5 : 4.7, darker(skin, 0.3), 1.4); } if (L.gold) oval(c, k * 19.4, 9, 2.5, 2.5, C.yellow, INK, 1.4); }
     oval(c, 0, 0, 18, 18.6, darker(skin, 0.13), INK, 2.4); oval(c, -1.2, -1.2, 15.8, 16.4, skin, null);
@@ -360,6 +380,8 @@ export function person(c, lookName, x, y, h, o = {}) {
   const L = lookOf(lookName), { mood = 'happy', t = 0, walk = 0, arm = 'down', flip = false, item: thing = null, itemSize = 30, sit = false, hop = 0, lean = 0, shade = true } = o, s = Math.sin(t * 11) * walk, bob = Math.abs(Math.cos(t * 11)) * walk * 2.4 + hop * 26, air = Math.sin(t * 2.1 + h) * 0.5, skin = L.skin, skirt = L.kind === 'dress' || L.kind === 'robe';
   if (shade) shadow(c, x, y, h * 0.23 * (1 - hop * 0.3), h * 0.05, 0.22);
   at(c, x, y - bob * h / 100 + (sit ? h * 0.1 : 0), { s: h / 100, flip, r: lean }, () => {
+    const bend3 = (side) => { const p = (ARMS[arm] || ARMS.down)[side], k = side ? -1 : 1; let [hx, hy] = p; if (arm === 'wave' && !side) hx += Math.sin(t * 9) * 5; if (arm === 'up') hy += Math.sin(t * 9 + side) * 3; if (arm === 'down') { hx -= s * k * 4; hy -= Math.abs(s) * 2; } const sx = k * 12.5, sy = -45, out = arm === 'hips' ? 14 : arm === 'stop' ? 12 : ['think', 'hold', 'cover', 'carry'].includes(arm) ? 6 : 2; return [[sx, sy], [(sx + hx) / 2 + k * out, (sy + hy) / 2 + (arm === 'hips' ? -1 : arm === 'stop' ? 5 : 3)], [hx, hy]]; };
+    if (PEOPLE.ready()) { const id = (L.top.charCodeAt(2) + L.skin.charCodeAt(3)) * 0.37; PEOPLE.body(c, L, { t, s, walk, sit, air, arms: bend3, front: ['down', 'wave', 'up', 'give', 'point'].includes(arm), early: arm !== 'cover' && arm !== 'think', thing, itemSize, face: { mood, t, blink: t > 0 && (t + id) % 3.9 < 0.13, says: Math.sin(t * 13) + Math.sin(t * 7.3) > -0.3 } }); return; }
     if (L.wings) for (const k of [-1, 1]) { const f = 0.12 * Math.sin(t * 9); at(c, k * 8, -42, { r: k * (0.1 + f) }, () => { oval(c, k * 19, -17, 19, 11, L.wings, '#6a9cc8', 2, k * -0.7); oval(c, k * 15, 6, 13, 8, L.wings, '#6a9cc8', 2, k * 0.5); line(c, [[k * 6, -8], [k * 25, -23]], '#ffffff', 1.8); }); }
     at(c, 0, -72 + air, { s: 1.15 }, () => hairBack(c, L, t));
     // legs
@@ -436,7 +458,7 @@ const ANIMALS = {
 };
 export const ANIMAL_NAMES = Object.keys(ANIMALS);
 /** An animal of ANIMAL_NAMES, feet at (x, y), size: the box it fits in (about its width). o: t, mood 'happy' | 'sad' | 'sleep' (dragon) | 'talk' (sheep, dragon), walk 0–1 (dog, sheep), flip, hop 0–1, col, shade: false. */
-export function animal(c, name, x, y, size = 60, o = {}) { const f = ANIMALS[name] || ANIMALS.dog, hop = o.hop || 0, flying = name === 'butterfly' || name === 'fish'; if (o.shade !== false && !flying) shadow(c, x, y, size * 0.34 * (1 - hop * 0.3), size * 0.06, 0.2); at(c, x, y - size * (0.45 + hop * 0.3), { s: size / 100, flip: !!o.flip, r: o.r || 0 }, () => f(c, o)); }
+export function animal(c, name, x, y, size = 60, o = {}) { const f = ANIMALS[name] || ANIMALS.dog, hop = o.hop || 0, flying = name === 'butterfly' || name === 'fish'; if (o.shade !== false && !flying) shadow(c, x, y, size * 0.34 * (1 - hop * 0.3), size * 0.06, 0.2); at(c, x, y - size * (0.45 + hop * 0.3), { s: size / 100, flip: !!o.flip, r: o.r || 0 }, () => { const n = ANIMALS[name] ? name : 'dog', L = LIVE_ANIMALS[n]; if (L && L.needs.every(P.has)) L.draw(c, o); else f(c, o); }); }
 
 // ---------------------------------------------------------------- things: each in a box of 100 around (0, 0), standing on y = 45
 const flame = (c, x, y, s, t = 0) => { const q = Math.sin(t * 9) * 1.2, w = Math.sin(t * 6.3) * 1.4; shape(c, () => { c.moveTo(x, y); c.bezierCurveTo(x - 9 * s, y - 4 * s, x - 7 * s, y - 13 * s, x + w * s, y - (24 + q) * s); c.bezierCurveTo(x + 8 * s, y - 13 * s, x + 9 * s, y - 4 * s, x, y); }, '#f9902c', INK, 1.8); oval(c, x, y - 7 * s, 3.4 * s, 5.4 * s, '#ffe57a', null); };
@@ -537,7 +559,11 @@ Object.assign(THINGS, { heart(c) { heart(c, 0, 0, 38); }, flower(c, o) { flower(
 export const THING_NAMES = Object.keys(THINGS);
 export const hasItem = (name) => !!THINGS[name];
 /** A thing of THING_NAMES in a box of size × size around (x, y); what stands stands on y + size * 0.45. o: t (flames, water, spin), r (turn), flip, a, and the colours of the thing (col, …). */
-export function item(c, name, x, y, size = 60, o = {}) { const f = THINGS[name]; if (!f) return false; at(c, x, y, { s: size / 100, r: o.r || 0, flip: !!o.flip, a: o.a === undefined ? 1 : o.a }, () => f(c, o)); return true; }
+const TWIN = { 'loaf of bread': 'bread', 'big tree': 'tree', hotair: 'balloon', snowtree: 'snowpine', stone: 'rock' };
+/** The Blender picture of a thing, with what moves on it; false when it has not arrived. */
+const seen3d = (c, name, o) => { const n = TWIN[name] || name, L = LIVE[n] || (n !== 'fish' && LIVE_ANIMALS[n]); if (L ? !L.needs.every(P.has) : !P.has(n)) return false; if (L) L.draw(c, o); else P.pic(c, n, 0, 0, 1, o); return true; };
+const drawThing = (c, name, o) => { if (!seen3d(c, name, o)) THINGS[name](c, o); };
+export function item(c, name, x, y, size = 60, o = {}) { const f = THINGS[name]; if (!f) return false; at(c, x, y, { s: size / 100, r: o.r || 0, flip: !!o.flip, a: o.a === undefined ? 1 : o.a }, () => drawThing(c, name, o)); return true; }
 
 // ---------------------------------------------------------------- particles
 /** Small things that fly: one Fx for a board. All calls are cheap; at most 140 pieces live at once. The chance comes from Math.random (or fx = new Fx(rnd2)), never from the game's own rnd. */

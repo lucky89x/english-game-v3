@@ -62,6 +62,7 @@ import * as Q from './core/quests.js';
 import * as Exam from './core/exam.js';
 import { Wild, BOARD, BOSS_AT, BOSS2_AT, FOREST_BOARD, BOSS3_AT, HARBOR_BOARD, BOSS4_AT } from './game/combat.js';
 import { Arcade, candyGame, blocksGame, slingGame, spellGame, raceGame, withTier } from './ui/arcade.js';
+import { load as loadBoardPics } from './ui/art/pics.js';
 import { raceGame3d, loadRaceAssets } from './ui/race3d.js';
 import { DayNight } from './game/daynight.js';
 import { tierOf } from './core/tiers.js';
@@ -652,7 +653,7 @@ async function enterRegionNow(name, at, view = null) {
 async function warmScene(late = false) {
   const n0 = renderer.info.programs.length;
   if (post.on) softenAll(post.fx);      // (14/12, lượt 118, V1) the spell materials get their soft-contact patch before they are compiled
-  if (!late) { try { renderer.setRenderTarget(post.target()); const ready = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await ready; } catch { renderer.setRenderTarget(null); } warmShadows(); return; }
+  if (!late) { try { renderer.setRenderTarget(post.target()); const ready = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await ready; } catch { renderer.setRenderTarget(null); } warmShadows(); setTimeout(loadBoardPics, 6000); return; }
   if (!started || switching || room) return;
   try { renderer.setRenderTarget(post.target()); renderer.compile(scene, camera); } catch (e) { console.warn('warmScene', e); } finally { renderer.setRenderTarget(null); }
   if (renderer.info.programs.length > n0) warmShadows();
