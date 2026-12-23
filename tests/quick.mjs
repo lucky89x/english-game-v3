@@ -995,7 +995,7 @@ await run('own', async () => {        // (23/12) lands 4-12: the land's own stor
         const d = await ev(async (l) => { const O = await import('./src/core/landquests.js'), ui = __eq.ui; if (ui.input) return { build: 1 }; if (!ui.onPick) return { page: 1 };
           const out = []; const walk = (o) => { if (!o || typeof o !== 'object') return; if (o.q && Array.isArray(o.o) && !o.then) out.push(o); for (const v of Object.values(o)) walk(v); }; walk(O.OWN[l].steps);
           const both = (v) => (Array.isArray(v) ? v : [v]), a = out.find((o) => both(o.q).includes(ui.pages[0].en) && both(o.o[0]).some((x) => ui.options.includes(x))); return { i: a ? ui.options.findIndex((x) => both(a.o[0]).includes(x)) : 0 }; }, land);
-        if (d.build) { await buildNow(); await wait(900); } else { await page.keyboard.press(d.page ? 'KeyE' : 'Digit' + (d.i + 1)); await wait(200); }
+        if (d.build) { await buildNow(); await wait(300); await page.keyboard.press('Enter'); await wait(900); } else { await page.keyboard.press(d.page ? 'KeyE' : 'Digit' + (d.i + 1)); await wait(200); }
       }
     }
     check(!bad && await ev(async (l) => (await import('./src/core/landquests.js')).finished(__eq.profile, l), land), `${land}: its own story played to the end with ${presses} presses of E ${bad}`);

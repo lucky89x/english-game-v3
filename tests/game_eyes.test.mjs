@@ -9,6 +9,7 @@ import * as R from '../src/core/rules.js';
 import * as L from '../src/core/layout.js';
 import { SAM_HOME } from '../src/core/regions/village.js';
 import { expNeed } from '../src/core/progress.js';
+const REGION0 = L.NAME;
 const main = readFileSync(fileURLToPath(new URL('../src/main.js', import.meta.url)), 'utf8').replace(/\r/g, '');
 const hero = (level = 1, extra = {}) => ({ id: 'e', grade: 6, region: 'village', stats: { level, exp: 0, gold: 0 }, flags: {}, gates: {}, quests: {}, mini: { stars: [] }, ...extra });
 
@@ -43,3 +44,5 @@ test('eyes: Hugh is not beaten again, the shield tells the truth, the word book 
   const book = main.slice(main.indexOf('function wordBook()'), main.indexOf('async function reloadUnit')); assert.ok(!/seen\[/.test(book));
   const vi = main.slice(main.indexOf('const NOTES_VI'), main.indexOf('};', main.indexOf('const NOTES_VI'))); for (const k of ['arrive', 'letter_find', 'letter_return', 'jars', 'jars_play', 'tom_bridge', 'bridge', 'plan', 'open']) assert.ok(new RegExp(`\\b${k}: '`).test(vi), k + ' has its Vietnamese line');
 });
+
+test('eyes: the map is put back for the tests that follow in one process', () => { L.setRegion(REGION0); assert.equal(L.NAME, REGION0); });

@@ -13,6 +13,7 @@ import { ZONES } from '../src/core/grounds.js';
 import { LAND, LAND_IDS, LAND_GAMES } from '../src/core/regions/lands.js';
 import { RESIDENTS } from '../src/core/residents.js';
 import { explain } from '../src/core/explain.js';
+const REGION0 = L.NAME;
 const srcOf = (f) => readFileSync(fileURLToPath(new URL('../src/' + f, import.meta.url)), 'utf8').replace(/\r/g, '');
 const rng = (s) => () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
 const FLAG = { desert: 'boss5', mountain: 'boss6', ruins: 'boss7', sky: 'boss8', fairy: 'boss9', volcano: 'boss10', crystal: 'boss11', city: 'boss12', dream: 'boss13' };
@@ -205,3 +206,5 @@ test('own stories: the end says one thing, and promises a reward only when one w
   const m = srcOf('main.js'), i = m.indexOf('function playOwn('), f = m.slice(i, m.indexOf('\n}', i)); assert.ok(f.includes('Q.mainToClaim(profile).some(') && f.includes('profile.toldMain[id] = 1') && f.includes("(pay ? ' Mở sổ nhiệm vụ"));
   const p = fresh('sky'); p.flags.boss8 = true; assert.ok(Q.mainToClaim(p).some((q) => q.id === 'sky_own')); Q.claimMain(p, 'sky_own'); p.own = { sky: { s: 99, done: 1 } }; assert.ok(!Q.mainToClaim(p).some((q) => q.id === 'sky_own'), 'paid once');
 });
+
+test('landquests: the map is put back for the tests that follow in one process', () => { L.setRegion(REGION0); assert.equal(L.NAME, REGION0); });

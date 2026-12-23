@@ -40,7 +40,7 @@ export class BossMoves {
         m.shotCool = Math.max(m.shotCool || 0, 0) + s.skip;      // the move takes the place of balls
         w.cue(m, m.acts && m.acts.Cast ? 'Cast' : 'Attack'); sfx('swish'); this.banner(m, d.say, Math.max(2.6, d.sign[0] + 1));
         // the first two times the child is also told in Vietnamese what to do, and the English line is read aloud
-        const n = this.told[m.def.flag] = (this.told[m.def.flag] || 0) + 1; if (n <= 2) { ui.toast(`${m.def.name}: ${d.say} · ${d.vi}`); if (w.api.say) w.api.say(d.say); }
+        const n = this.told[m.def.flag] = (this.told[m.def.flag] || 0) + 1; if (n <= 2) { ui.toast(`${m.def.name}: ${d.say} · ${d.vi}`, true); if (w.api.say) w.api.say(d.say); }
         break; }
       case 'ring': if (fx) { this.warn(m, fx, at3(e.x, e.z), el, e.r, e.t); this.keep(m, fx.mark(at3(e.x, e.z), 'target', el, e.r, e.t + 0.1, { spin: 0.5, hold: 0.95 })); } break;
       case 'strike': if (fx) fx.explode(at3(e.x, e.z), el, e.r * 0.9); sfx('boom'); break;
@@ -50,14 +50,14 @@ export class BossMoves {
         const o = fx.wall(at3(e.x, e.z), el, 1, 0.85, d.reach / d.speed + 0.1, { tile: [12, 1], scroll: [0.2, -1.2], turn: 0.15, rise: 9, hold: 0.8, turns: 9 }); if (o) { o.userData.w = e.w; o.scale.x = o.scale.z = 0.1; this.keep(m, o); } break; }
       case 'shade': {
         if (fx) { this.warn(m, fx, at3(m.x, m.z), el, 9, e.t); this.keep(m, fx.mark(at3(e.x, e.z), 'frost', 'ice', e.r + 0.3, e.t + 0.6, { spin: 0.2, hold: 0.9 })); }
-        this.keep(m, this.beam(e.x, e.z, e.r, 0x6fc8ff)); this.keep(m, this.word('SHADE', e.x, e.z)); break; }
+        this.keep(m, this.beam(e.x, e.z, e.r, 0x2f7fe0, 0.34)); this.keep(m, this.dark(e.x, e.z, e.r + 0.2)); this.keep(m, this.word('SHADE', e.x, e.z)); break; }
       case 'burn': {
         if (fx) for (let k = 0; k < 5; k++) { const a = k * 1.257 + 0.5, x = P.x + Math.sin(a) * 5.2, z = P.z + Math.cos(a) * 5.2; if (Math.hypot(x - e.x, z - e.z) > e.r + 2) fx.later(k * 0.09, () => fx.explode(at3(x, z), el, 2.6)); }
         sfx('boom'); break; }
       case 'call': if (fx) for (const q of e.at) this.keep(m, fx.mark(at3(q.x, q.z), 'target', el, 1.1, e.t + 0.2, { spin: 0.8, hold: 0.9 })); break;
       case 'helpers': e.at.forEach((q, i) => this.call(m, d, q, i)); sfx('pop_' + el); break;
       case 'hide': {
-        const b = fx && fx.bulk ? fx.bulk(m) : { h: 2.4, r: 1.2 }; if (fx) this.keep(m, fx.wall(at3(m.x, m.z), el, b.r + 0.7, b.h + 0.5, e.t, { follow: m, turn: 1.1, hold: 0.95, base: 0.25 }));
+        const b = fx && fx.bulk ? fx.bulk(m) : { h: 2.4, r: 1.2 }; if (fx) this.keep(m, fx.wall(at3(m.x, m.z), el, b.r + 0.25, b.h * 0.55, e.t, { follow: m, turn: 1.1, hold: 0.95, base: 0.45, alpha: 0.6 }));
         s.signs = e.spots.map((q) => { const o = { word: this.word(q.word, q.x, q.z), beam: this.beam(q.x, q.z, 1.1, 0xffe27a), mark: fx ? fx.mark(at3(q.x, q.z), 'target', 'thunder', 1.35, e.t, { spin: 0.3, hold: 0.97 }) : null }; this.keep(m, o.word); this.keep(m, o.beam); this.keep(m, o.mark); return o; });
         s.words = e.spots.filter((q) => q.order >= 0).sort((a, b2) => a.order - b2.order).map((q) => q.word).join(' '); m.words = s.words; m.signs = s.signs; break; }
       case 'lit': { const o = m.signs && m.signs[e.i]; if (o) { o.word.material.color.set(0x8dff9a); o.beam.material.color.set(0x7dff8a); } sfx('correct'); break; }
@@ -76,8 +76,10 @@ export class BossMoves {
   /** A warning circle that goes away with the move: one that stays after the move was broken off would threaten with nothing. */
   warn(m, fx, at, el, r, t) { for (const o of fx.warn(at, el, r, t) || []) this.keep(m, o); }
   word(text, x, z) { const sp = label(text, { size: 44, scale: 0.95 }); sp.material.depthTest = false; sp.renderOrder = 13; sp.position.set(x, L.walkHeight(x, z) + 2.0, z); sp.userData.own = true; this.w.root.add(sp); return sp; }
-  beam(x, z, r, hex) {
-    const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 3.2, 28, 1, true), new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }));
+  /** A shadow on the ground: on snow and on clouds a light one would not be seen. */
+  dark(x, z, r) { const o = new THREE.Mesh(new THREE.CircleGeometry(r, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x173a78, transparent: true, opacity: 0.42, depthWrite: false, toneMapped: false })); o.position.set(x, L.walkHeight(x, z) + 0.07, z); o.renderOrder = 7; o.userData.own = true; this.w.root.add(o); return o; }
+  beam(x, z, r, hex, alpha = 0.2) {
+    const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 3.2, 28, 1, true), new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: alpha, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }));
     o.position.set(x, L.walkHeight(x, z) + 1.6, z); o.renderOrder = 8; o.userData.own = true; this.w.root.add(o); return o;
   }
   /** A line over the guard's head for t seconds. */

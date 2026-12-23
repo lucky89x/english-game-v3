@@ -77,7 +77,7 @@ export class UI {
       <div class="chips"><span class="chip gold" title="Vàng"><i>●</i>${st.gold}</span><span class="chip word" title="Từ đã học"><i>✎</i>${learned}</span>${extra ? `<span class="chip star">${esc(extra)}</span>` : ''}${food ? `<span class="chip food" title="Bánh (phím Q)"><i>🍞</i>${food}</span>` : ''}</div>`;
   }
   /** Big centre banner for a level up or a reward. */
-  toast(text) { const el = $('toast'); if (!el) return; el.textContent = text; el.style.animationDuration = Math.min(7, Math.max(2.2, 1 + String(text).length * 0.06)).toFixed(1) + 's'; el.style.fontSize = String(text).length > 60 ? '21px' : ''; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }      // (26/11) a long line stays long enough to be read
+  toast(text, low = false) { const el = $('toast'); if (!el) return; el.textContent = text; el.classList.toggle('low', low); el.style.animationDuration = Math.min(7, Math.max(2.2, 1 + String(text).length * 0.06)).toFixed(1) + 's'; el.style.fontSize = String(text).length > 60 ? '21px' : ''; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }      // (26/11) a long line stays long enough to be read
   /** clue: {text, key} | null; level 0..3; meaning: Vietnamese of the keyword */
   clue(clue, level, meaning, note) {
     const el = $('clue');

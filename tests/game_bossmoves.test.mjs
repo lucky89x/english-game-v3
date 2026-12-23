@@ -14,6 +14,7 @@ import { LAND } from '../src/core/regions/lands.js';
 import { PLAY } from '../src/core/regions/harbor.js';
 import { explain } from '../src/core/explain.js';
 
+const REGION0 = L.NAME;
 const src = (f) => readFileSync(fileURLToPath(new URL('../src/' + f, import.meta.url)), 'utf8').replace(/\r/g, '');
 const seeded = (n) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
 const FLAGS = Object.keys(BM.MOVES), land = Object.fromEntries(Object.entries(R.LAND_BOSSES).map(([region, b]) => [b.flag, { ...b, region }]));
@@ -144,3 +145,5 @@ test('guards: a big body stops its own front away from the hero and still can be
   assert.equal(standOff(0.4), 0.9); assert.ok(Math.abs(standOff(1.6) - 1.95) < 1e-9); assert.equal(standOff(9), 2.05); assert.ok(standOff(9) + 0.25 < 2.6);
   assert.ok(src.includes('m.stand = standOff(front)') && src.includes(': m.stand || 0.9') && src.includes('(m.stand || 0) + 0.25'));
 });
+
+test('bossmoves: the map is put back for the tests that follow in one process', () => { L.setRegion(REGION0); assert.equal(L.NAME, REGION0); });
