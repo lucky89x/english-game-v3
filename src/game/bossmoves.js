@@ -58,7 +58,7 @@ export class BossMoves {
       case 'helpers': e.at.forEach((q, i) => this.call(m, d, q, i)); sfx('pop_' + el); break;
       case 'hide': {
         const b = fx && fx.bulk ? fx.bulk(m) : { h: 2.4, r: 1.2 }; if (fx) this.keep(m, fx.wall(at3(m.x, m.z), el, b.r + 0.25, b.h * 0.55, e.t, { follow: m, turn: 1.1, hold: 0.95, base: 0.45, alpha: 0.6 }));
-        s.signs = e.spots.map((q) => { const o = { word: this.word(q.word, q.x, q.z), beam: this.beam(q.x, q.z, 1.1, 0xffe27a), mark: fx ? fx.mark(at3(q.x, q.z), 'target', 'thunder', 1.35, e.t, { spin: 0.3, hold: 0.97 }) : null }; this.keep(m, o.word); this.keep(m, o.beam); this.keep(m, o.mark); return o; });
+        s.signs = e.spots.map((q) => { const o = { word: this.word(q.word, q.x, q.z), beam: this.beam(q.x, q.z, 1.1, 0xffe27a), mark: fx ? fx.mark(at3(q.x, q.z), 'target', 'thunder', 1.35, e.t, { spin: 0.3, hold: 0.97 }) : null }; this.keep(m, this.dark(q.x, q.z, 1.35)); this.keep(m, o.word); this.keep(m, o.beam); this.keep(m, o.mark); return o; });
         s.words = e.spots.filter((q) => q.order >= 0).sort((a, b2) => a.order - b2.order).map((q) => q.word).join(' '); m.words = s.words; m.signs = s.signs; break; }
       case 'lit': { const o = m.signs && m.signs[e.i]; if (o) { o.word.material.color.set(0x8dff9a); o.beam.material.color.set(0x7dff8a); } sfx('correct'); break; }
       case 'wrong': { const o = m.signs && m.signs[e.i]; if (o) w.api.floater(o.word.position.x, o.word.position.z, e.i >= 0 && s.spots[e.i] && s.spots[e.i].order < 0 ? 'Not this one!' : 'Not yet!', '#ffd0a0', 0.9); sfx('tick'); break; }
