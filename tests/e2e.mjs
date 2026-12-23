@@ -74,6 +74,7 @@ for (let i = 0; i < 6 && !(await page.$('#dialog .opts')); i++) { await page.key
 check(!!(await page.$('#dialog .opts')) && !(await page.isVisible('#dialog .vi')), 'Question with choices, no Vietnamese before the first try');
 await page.keyboard.press('Digit2'); await wait(300);
 check(await page.isVisible('#dialog .vi'), 'Wrong answer: Vietnamese hint appears');
+for (let i = 0, seen = false; i < 9 && !(await page.$('#dialog .opts')); i++) { seen = seen || (await page.textContent('#dialog .en')).includes('Dear'); await page.keyboard.press('KeyE'); await wait(200); if (await page.$('#dialog .opts')) check(seen, 'The letter comes back before the second try'); }      // (23/12, turn 149)
 await page.keyboard.press('Digit1'); await wait(300); await page.keyboard.press('KeyE'); await wait(200);
 check(await ev(() => __eq.story.step === 'letter_return'), 'Letter understood → return to Tom');
 await ev(() => __eq.teleport(1.6, 9.2)); await wait(400); await page.keyboard.press('KeyE'); await wait(250); await page.keyboard.press('KeyE'); await wait(200);
@@ -151,6 +152,7 @@ const steps = await ev(() => __eq.story.api.bridge.steps);
 const wrongStep = await ev((s0) => __eq.ui.options.findIndex((o) => o !== s0), steps[0]);
 await page.keyboard.press('Digit' + (wrongStep + 1)); await wait(300);
 check(await page.isVisible('#dialog .vi'), 'Wrong order: the hint appears');
+await closeDialog(); check(!!(await page.$('#dialog .opts')), 'Pip reads the plan again, then asks the same step');      // (23/12, turn 149)
 for (let n = 0; n < 4; n++) { const idx = await ev((s) => __eq.ui.options.indexOf(s), steps[n]); await page.keyboard.press('Digit' + (idx + 1)); await wait(300); }
 check(await ev(() => __eq.story.step === 'open' && __eq.profile.flags.bridge_fixed === true), 'Steps in order: the bridge is fixed');
 await closeDialog();

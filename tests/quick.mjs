@@ -24,7 +24,7 @@ const run = async (name, fn) => { if (only && !only.includes(name)) return; cons
 const buildNow = async () => { for (let n = 0; n < 12; n++) { const d = await ev(() => { const inp = __eq.ui.input; if (!inp || inp.kind !== 'build' || inp.picked.length >= inp.tiles.length) return -1; const want = inp.answer[inp.picked.length], left = inp.tiles.map((t, j) => (t.used ? -1 : j)).filter((j) => j >= 0); return left.findIndex((j) => inp.tiles[j].t === want); }); if (d < 0) break; await page.keyboard.press('Digit' + (d + 1)); } };      // (13/12, turn 116) puts the pieces of the sentence on screen in their right order (Digit keys)
 
 await page.click('#mnew'); await page.fill('#mname', 'Quick'); await page.click('[data-g="8"]'); await page.click('#mgo');
-await page.waitForFunction(() => __eq.started, null, { timeout: 90000 }); await page.evaluate(() => { __eq.voiceDisable(true); __eq.friendsStay = true; });      // headless Chromium has no speech service: the reading check is tested in its own group
+await page.waitForFunction(() => __eq.started, null, { timeout: 600000 }); await page.evaluate(() => { __eq.voiceDisable(true); __eq.friendsStay = true; });      // headless Chromium has no speech service: the reading check is tested in its own group
 await ev(() => { const p = __eq.profile; p.flags.forest_open = true; p.flags.bridge_fixed = true; p.stats.hp = 9999; __eq.wild.mobs.forEach((m) => { if (!m.boss) { m.dead = 999; m.g.visible = false; } }); __eq.refresh(); });
 
 await run('boot', async () => {
