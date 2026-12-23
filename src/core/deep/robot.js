@@ -44,7 +44,8 @@ const P = (part, mark, pic = '') => ({ part, mark, pic }), KEEP = (part, mark, p
 /** The three lines of the weather board. */
 export const FACTS = { wet: ['rainy', 'sunny'], night: ['night', 'morning'], sunday: ['Sunday', 'Monday'] };
 const NOW = { wet: ['It is raining', 'It is sunny'], night: ['It is night', 'It is morning'], sunday: ['It is Sunday', 'It is Monday'] };
-export const newFacts = (rnd) => ({ wet: rnd() < 0.5, night: rnd() < 0.5, sunday: rnd() < 0.5 });
+/** A sunny night does not exist: such a board becomes a rainy night or a sunny morning. */
+export const newFacts = (rnd) => { const f = { wet: rnd() < 0.5, night: rnd() < 0.5, sunday: rnd() < 0.5 }; if (f.night && !f.wet) { if (rnd() < 0.5) f.wet = true; else f.night = false; } return f; };
 
 // ---------------------------------------------------------------- the orders
 /** part: warm | twist | back | final. bands: 'A' grades 6-7, 'B' grades 8-9. who: a face of ui/art/kit.js LOOKS. */
@@ -198,6 +199,8 @@ export function makeOrder(o, rnd = Math.random, facts = null, robot = null) {
   return { id: f.id, level: f.level, who: f.who, text, all: needs, facts: now, needs: today(needs, now), lure, hands: f.level === 1 ? 1 : 2 };
 }
 /** The same order after the board has changed. */
+/** The board after its change: { facts, flip: the lines that turn } (two lines when one alone would give a sunny night). */
+export function turned(q) { const k = changeable(q), facts = { ...q.facts, [k]: !q.facts[k] }, flip = [k]; if (facts.night && !facts.wet) { const o = k === 'wet' ? 'night' : 'wet'; facts[o] = !facts[o]; flip.push(o); } return { facts, flip }; }
 export const withFacts = (q, facts) => ({ ...q, facts, needs: today(q.all, facts) });
 /** Which line of the board can change and change the answer, too: the weather or the time (a day does not end so fast). '' = none. */
 export const changeable = (q) => { const l = q.all.filter((n) => n.fact && n.fact !== 'sunday').map((n) => n.fact); return l.length ? l[l.length - 1] : ''; };

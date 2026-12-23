@@ -7,6 +7,7 @@ import * as S from '../../core/deep/blocks.js';
 import { sayCard, hearAt, levelEnd, levelMask, richText } from '../levels.js';
 import { goOn } from '../art/shroom.js';
 import * as A2 from './blocks_art2.js';
+import * as A3 from './blocks_art3.js';
 
 const { C, INK } = K, CS = 22, W = BL.W, H = BL.H;
 export const WELL = { x: 26, y: 105, w: W * CS, h: H * CS, cs: CS };
@@ -30,6 +31,7 @@ const SIGN = [null,
   (c) => { c.moveTo(13, 6.8); c.lineTo(19.8, 18.6); c.lineTo(6.2, 18.6); },
 ];
 function brick(c, k) {
+  if (A3.brick(c, k)) return;      // (turn 150) made in Blender: tools/boards/b_blocks.py
   if (A2.LATE[k]) { A2.LATE[k](c); return; }
   if (k >= S.STONE) { stoneBrick(c, k === S.CRACKED); return; }
   const col = BCOL[k], hi = K.lighter(col, 0.42), lo = K.darker(col, 0.3); K.box(c, 0.9, 0.9, 24.2, 24.2, 5, col, null);
@@ -55,6 +57,7 @@ function small(c, p, x, y, size) { const cs = BL.SHAPES[p.k], xs = cs.map((q) =>
 // ---------------------------------------------------------------- the place
 /** Village: a building yard on a sunny day. Ruins: old temples in the evening. y: where the ground begins. */
 function place(c, ruins, y = GROUND, late = 0) {
+  if (A3.yard(c, ruins, y, late)) return;
   const night = () => { K.sky(c, 560, y + 30, '#1f2a58', '#3c4a86', '#8a78a8'); K.stars(c, 560, y - 60, 60); K.moon(c, late > 2 ? 104 : 306, y - (late > 2 ? 150 : 184), 17); }; if (ruins) {
     if (late > 1) night(); else { K.sky(c, 560, y + 30, late ? '#e07a52' : '#f2a45e', late ? '#f2ac70' : '#f8cf8e', '#fdeccb'); K.sun(c, 520, y - (late ? 110 : 190), 30); }
     for (const [x, w, h] of [[330, 120, 92], [540, 104, 70], [120, 110, 80]]) { K.poly(c, [[x - w, y + 6], [x, y - h], [x + w, y + 6]], '#e2a868', null); K.poly(c, [[x, y - h], [x + w, y + 6], [x + w * 0.18, y + 6]], '#cb8c52', null); for (let i = 1; i < 5; i++) K.line(c, [[x - w * i / 5, y - h * (1 - i / 5)], [x + w * i / 5, y - h * (1 - i / 5)]], 'rgba(120,70,30,.2)', 2); }
@@ -64,18 +67,18 @@ function place(c, ruins, y = GROUND, late = 0) {
 /** The wooden (or stone) frame of the well, the dark inside and the thin line in the middle. */
 function frame(c, ruins) {
   const x = WELL.x - 13, y = WELL.y - 11, w = WELL.w + 26, h = WELL.h + 22, wood = ruins ? '#cdb48c' : '#b87a40', deep = K.darker(wood, 0.28), light = K.lighter(wood, 0.3), R = WELL.x + WELL.w, B = WELL.y + WELL.h;
-  K.box(c, x + 3, y + 5, w, h, 12, 'rgba(50,24,8,.28)', null); K.box(c, x, y, w, h, 12, wood, INK, 3); K.box(c, x + 3, y + 3, w - 6, h - 6, 10, null, light, 1.8);
-  for (let i = 1; i < 20; i++) for (const cx of [x + 6.8, x + w - 6.8]) if (i % 2) K.poly(c, [[cx, WELL.y + i * CS - 6], [cx + 3.2, WELL.y + i * CS], [cx, WELL.y + i * CS + 6], [cx - 3.2, WELL.y + i * CS]], deep, null); else K.oval(c, cx, WELL.y + i * CS, 1.6, 1.6, deep, null);
+  K.box(c, x + 3, y + 5, w, h, 12, 'rgba(50,24,8,.28)', null); const solid = A3.frame(c, WELL.x + WELL.w / 2, WELL.y + WELL.h / 2, 1, wood); if (!solid) { K.box(c, x, y, w, h, 12, wood, INK, 3); K.box(c, x + 3, y + 3, w - 6, h - 6, 10, null, light, 1.8); }
+  if (!solid) for (let i = 1; i < 20; i++) for (const cx of [x + 6.8, x + w - 6.8]) if (i % 2) K.poly(c, [[cx, WELL.y + i * CS - 6], [cx + 3.2, WELL.y + i * CS], [cx, WELL.y + i * CS + 6], [cx - 3.2, WELL.y + i * CS]], deep, null); else K.oval(c, cx, WELL.y + i * CS, 1.6, 1.6, deep, null);
   const g = c.createLinearGradient(0, WELL.y, 0, B); g.addColorStop(0, ruins ? '#4a3a34' : '#46342a'); g.addColorStop(1, ruins ? '#2f2526' : '#2c1f1a'); c.fillStyle = g; c.fillRect(WELL.x, WELL.y, WELL.w, WELL.h);
   for (let r = 0; r < H; r++) for (let k = 0; k < W; k++) if ((r + k) % 2) { c.fillStyle = 'rgba(255,226,180,.05)'; c.fillRect(WELL.x + k * CS, WELL.y + r * CS, CS, CS); }
   const m = WELL.x + WELL.w / 2; c.fillStyle = 'rgba(255,232,170,.16)'; c.fillRect(m - 3, WELL.y, 6, WELL.h); for (let v = WELL.y + 3; v < B - 8; v += 15) K.line(c, [[m, v], [m, v + 8]], '#ffe39a', 2); K.poly(c, [[m - 7, WELL.y - 8], [m + 7, WELL.y - 8], [m, WELL.y + 3]], '#ffd84a', INK, 1.8);
-  c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(WELL.x, WELL.y, WELL.w, 5); c.fillRect(WELL.x, WELL.y, 4, WELL.h); K.box(c, WELL.x - 1.5, WELL.y - 1.5, WELL.w + 3, WELL.h + 3, 3, null, INK, 2.8); K.box(c, R, B, 0, 0, 0, null, null);
+  c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(WELL.x, WELL.y, WELL.w, 5); c.fillRect(WELL.x, WELL.y, 4, WELL.h); K.box(c, WELL.x - 1.5, WELL.y - 1.5, WELL.w + 3, WELL.h + 3, 3, null, INK, solid ? 1.6 : 2.8); K.box(c, R, B, 0, 0, 0, null, null);
 }
 /** The signs that never change: where the next pieces wait, and the box. */
 function signs(c, ruins, box) {
-  const col = ruins ? '#dcc49a' : '#cf9552', n = box ? NEXT : { ...NEXT, w: 280 }; K.box(c, n.x + 2, n.y + 5, n.w, n.h, 10, 'rgba(50,24,8,.25)', null); K.box(c, n.x, n.y, n.w, n.h, 10, col, INK, 2.6); K.line(c, [[n.x + 8, n.y + 4.5], [n.x + n.w - 8, n.y + 4.5]], K.lighter(col, 0.35), 2.4); K.box(c, n.x + 8, n.y + 23, n.w - 16, n.h - 31, 7, '#3a2a22', INK, 2.2); K.label(c, 'Next', n.x + 32, n.y + 13, 17, K.TEXT); K.arrow(c, n.x + n.w - 22, n.y + 13, 9, 'left', '#ffd84a');
-  if (!box) return; const b = BOX; K.box(c, b.x + 2, b.y + 6, b.w, b.h - 2, 8, 'rgba(50,24,8,.25)', null); K.box(c, b.x, b.y, b.w, b.h, 8, '#d9a35e', INK, 2.8); for (const y of [b.y + 24, b.y + 47]) K.line(c, [[b.x + 3, y], [b.x + b.w - 3, y]], '#a8713c', 2); K.box(c, b.x + 8, b.y + 23, b.w - 16, b.h - 31, 6, '#4a3220', INK, 2.2);
-  for (const [x, y] of [[5, 5], [b.w - 5, 5], [5, b.h - 5], [b.w - 5, b.h - 5]]) K.oval(c, b.x + x, b.y + y, 2, 2, '#6a4420', null); K.label(c, 'Box', b.x + 34, b.y + 13, 17, K.TEXT); K.keycap(c, 'C', b.x + b.w - 20, b.y + 12, 9.5);
+  const col = ruins ? '#dcc49a' : '#cf9552', n = box ? NEXT : { ...NEXT, w: 280 }; K.box(c, n.x + 2, n.y + 5, n.w, n.h, 10, 'rgba(50,24,8,.25)', null); if (!A3.sign(c, n.x, n.y, n.w, n.h, col)) { K.box(c, n.x, n.y, n.w, n.h, 10, col, INK, 2.6); K.line(c, [[n.x + 8, n.y + 4.5], [n.x + n.w - 8, n.y + 4.5]], K.lighter(col, 0.35), 2.4); K.box(c, n.x + 8, n.y + 23, n.w - 16, n.h - 31, 7, '#3a2a22', INK, 2.2); } K.label(c, 'Next', n.x + 32, n.y + 13, 17, K.TEXT); K.arrow(c, n.x + n.w - 22, n.y + 13, 9, 'left', '#ffd84a');
+  if (!box) return; const b = BOX; K.box(c, b.x + 2, b.y + 6, b.w, b.h - 2, 8, 'rgba(50,24,8,.25)', null); const solid = A3.sign(c, b.x, b.y, b.w, b.h, '#d9a35e'); if (!solid) { K.box(c, b.x, b.y, b.w, b.h, 8, '#d9a35e', INK, 2.8); for (const y of [b.y + 24, b.y + 47]) K.line(c, [[b.x + 3, y], [b.x + b.w - 3, y]], '#a8713c', 2); K.box(c, b.x + 8, b.y + 23, b.w - 16, b.h - 31, 6, '#4a3220', INK, 2.2); }
+  if (!solid) for (const [x, y] of [[5, 5], [b.w - 5, 5], [5, b.h - 5], [b.w - 5, b.h - 5]]) K.oval(c, b.x + x, b.y + y, 2, 2, '#6a4420', null); K.label(c, 'Box', b.x + 34, b.y + 13, 17, K.TEXT); K.keycap(c, 'C', b.x + b.w - 20, b.y + 12, 9.5);
 }
 
 // ---------------------------------------------------------------- the building
@@ -84,7 +87,8 @@ const HIGH = [0, 88, 132, 84, A2.HIGH2[4], A2.HIGH2[5], A2.HIGH2[6]];
 /** Half the width of the wall of building `lv` at height y. */
 const half = (lv, y) => (lv > 3 ? A2.half2(lv, y) : lv === 2 ? 46 - y * 0.13 : lv === 3 ? 84 : 72);
 /** Courses of bricks from the ground up: `done` of them. */
-function courses(c, lv, n, done, cols) {
+function courses(c, lv, n, done, cols, L) {
+  if (A3.wall(c, lv, done / n * HIGH[lv], HIGH[lv], L)) return;
   const ch = HIGH[lv] / n; for (let i = 0; i < done; i++) { const y = -(i + 1) * ch, a = half(lv, -y), k = Math.round(a / 8.5), bw = a * 2 / k, band = lv === 2 && Math.floor(i / (n / 4)) % 2 ? ['#fff4e2', '#f4e6d0', '#fffaf0'] : lv === 6 ? A2.floors(i, n, cols) : cols; for (let q = -1; q < k; q++) { const x0 = Math.max(-a, -a + (q + (i % 2 ? 0.5 : 0)) * bw), x1 = Math.min(a, -a + (q + 1 + (i % 2 ? 0.5 : 0)) * bw); if (x1 - x0 < 1) continue; K.box(c, x0 + 0.5, y + 0.5, x1 - x0 - 1, ch - 1, 1.4, band[(i * 5 + q + 7) % 3], null); } }
   if (done > 0) { const y = -done * ch, a = half(lv, -y), b = half(lv, 0); K.poly(c, [[-b, 0], [-a, y], [a, y], [b, 0]], null, INK, 2.6); }
 }
@@ -96,6 +100,7 @@ const PARTS = [null,
   A2.PARTS2[4], A2.PARTS2[5], A2.PARTS2[6],
 ];
 function part(c, name, x, y, s, L, t, lit) {
+  if (A3.part(c, name, x, y, L, t, lit)) return;
   if (name === 'door' || name === 'gate') { const w = name === 'gate' ? 25 : 16, h = name === 'gate' ? 48 : 42; K.shape(c, () => { c.moveTo(x - w - 4, 0); c.lineTo(x - w - 4, -h + w); c.arc(x, -h + w, w + 4, Math.PI, 0); c.lineTo(x + w + 4, 0); }, L.trim); K.shape(c, () => { c.moveTo(x - w, 0); c.lineTo(x - w, -h + w); c.arc(x, -h + w, w, Math.PI, 0); c.lineTo(x + w, 0); }, name === 'gate' ? '#5a4030' : L.door); if (name === 'gate') { for (const q of [-14, -5, 5, 14]) K.line(c, [[x + q, -1], [x + q, -h + 8 + Math.abs(q) * 0.5]], '#c8a060', 2.6); for (const q of [-12, -26]) K.line(c, [[x - w + 2, q], [x + w - 2, q]], '#c8a060', 2.6); } else { K.oval(c, x + 9, -17, 2.4, 2.4, '#ffd84a', INK, 1.4); K.line(c, [[x, -3], [x, -h + 3]], K.darker(L.door, 0.3), 1.8); } }
   else if (name === 'window') { K.box(c, x - 14, y - 15, 28, 30, 3, L.trim); K.box(c, x - 10, y - 11, 20, 22, 2, lit ? '#ffe88a' : '#a8def2', INK, 2); K.line(c, [[x, y - 11], [x, y + 11]], INK, 2); K.line(c, [[x - 10, y], [x + 10, y]], INK, 2); K.box(c, x - 16, y + 13, 32, 7, 2, '#b8713c', INK, 1.8); for (const q of [-10, 0, 10]) K.oval(c, x + q, y + 11, 4, 4, q ? '#f07a9a' : '#ffd84a', INK, 1.3); }
   else if (name === 'round') { K.oval(c, x, y, 14, 14, L.trim); K.oval(c, x, y, 9.5, 9.5, lit ? '#ffe88a' : '#a8def2', INK, 2); K.line(c, [[x, y - 9], [x, y + 9]], INK, 1.8); K.line(c, [[x - 9, y], [x + 9, y]], INK, 1.8); }
@@ -118,18 +123,19 @@ function building(c, lv, ruins, { grow = 0, parts = [], t = 0, lit = false, glow
   const L = look3(ruins), n = lv === 6 ? 20 : lv === 2 || lv === 5 ? 16 : 10; if (!lit) plan(c, lv); const list = PARTS[lv], one = (i) => { const p = list[i], v = parts[i], a = i === fresh ? K.clamp(k) : 1; if (!v || a <= 0) return; const drop = (1 - K.ease(Math.min(1, a * 1.25))) * -90;
     K.at(c, 0, drop, null, () => { if (drop) K.line(c, [[p[1], p[0] === 'tower' ? -170 : p[2] - 14], [p[1], -300]], INK, 2); if (v === 'wrong') { const y = /^(door|gate|shop)/.test(p[0]) ? -20 : p[0] === 'tower' ? -40 : p[2] - (p[0] === 'roof' ? 22 : 0), z = { roof: 104, tower: 74, lamp: 66, deck: 48, door: 50, gate: 58, column: 56, front: 88, spire: 78, sails: 74, cap: 66 }[p[0]] || (lv > 3 ? 50 : 40); K.item(c, p[4], p[1], y, z, { t }); } else (lv > 3 && p[0] !== 'flag' ? A2.part2 : part)(c, p[0], p[1], p[2], p[3], L, t, glow); }); };
   if (only !== null) { one(only); return; } const moves = still ? MOVING[lv] : [];
-  if (lv === 3) for (const i of [1, 2]) if (parts[i] !== 'wrong') one(i); courses(c, lv, n, Math.round(K.clamp(grow) * n), L.wall); if (lv === 3 && grow >= 1) for (let q = -3; q < 4; q++) K.box(c, q * 24 - 8, -97, 16, 15, 2, L.wall[0], INK, 2.2);
+  if (lv === 3) for (const i of [1, 2]) if (parts[i] !== 'wrong') one(i); courses(c, lv, n, Math.round(K.clamp(grow) * n), L.wall, L); if (lv === 3 && grow >= 1 && !A3.merlons(c, L)) for (let q = -3; q < 4; q++) K.box(c, q * 24 - 8, -97, 16, 15, 2, L.wall[0], INK, 2.2);
   list.forEach((_, i) => { if (!moves.includes(i) && (lv !== 3 || (i !== 1 && i !== 2) || parts[i] === 'wrong')) one(i); });
 }
 
 // ---------------------------------------------------------------- the board
 export function boardArt(g) {
+  A3.want();
   const ruins = g.theme === 'ruins', L = g.rules, lv = g.level, fx = new K.Fx(), who = ruins ? 'explorer' : 'builder', A = { grow: 0, shT: 9 };
   const late = () => (lv === 6 ? (g.n > 3 ? 2 : g.n > 1 ? 1 : 0) : 0), scaleOf = () => A2.zoomOf(lv, A.grow);
-  const back = K.layer(560, 560, (c) => { place(c, ruins, GROUND, late()); K.shadow(c, SITE, GROUND + 3, 108, 9, 0.22); K.poly(c, [[SITE - 112, GROUND + 9], [SITE - 100, GROUND - 1], [SITE + 104, GROUND - 1], [SITE + 112, GROUND + 9]], ruins ? '#cfa870' : '#c8a878', INK, 2.2); frame(c, ruins); signs(c, ruins, L.box); });
+  const back = K.layer(560, 560, (c) => { place(c, ruins, GROUND, late()); K.shadow(c, SITE, GROUND + 5, 116, 10, 0.24); if (!A3.deck(c, SITE, GROUND, ruins ? '#d8b27c' : '#cf9a5c')) K.poly(c, [[SITE - 112, GROUND + 9], [SITE - 100, GROUND - 1], [SITE + 104, GROUND - 1], [SITE + 112, GROUND + 9]], ruins ? '#cfa870' : '#c8a878', INK, 2.2); frame(c, ruins); signs(c, ruins, L.box); });
   const house = K.layer(YARD.w + 10, 230, (c) => { const sh = g.shown && !g.shown.gap && !g.shown.again && !g.shown.step.trial && !g.shown.step.extra, k = sh ? K.clamp((A.shT - 0.15) / 0.55) : 1; K.at(c, SITE - YARD.x, GROUND - YARD.y, { s: scaleOf() }, () => building(c, lv, ruins, { glow: late() > 1, grow: A.grow, parts: g.parts.map((v, i) => (i === 4 && k >= 1 ? '' : v)), fresh: sh ? g.parts.length - 1 : -1, k })); });
   const strip = K.layer(280, 34, (c) => { K.card(c, 0, 0, 280, 28, { r: 12, lw: 2.2, lift: 2 }); K.steps(c, 18, 14, Array.from({ length: S.ROUNDS }, (_, i) => (g.parts[i] === 'mended' ? 'right' : g.parts[i] || (i === g.parts.length ? 'now' : ''))), 21, 6.4); K.line(c, [[128, 5], [128, 23]], '#d8c49a', 2); const dig = L.ruin, n = dig ? g.dug() : Math.min(g.rows, g.need); K.label(c, `${dig ? 'Dig' : 'Rows'} ${n} / ${g.need}`, 138, 15, 16, K.TEXT, { align: 'left', max: 79 }); if (g.need > 6) { const w = 48 / g.need; for (let i = 0; i < g.need; i++) K.box(c, 224 + i * w, 8, w - 0.8, 13, 1, i < n ? (dig ? A2.GOLD : '#e58a58') : dig ? A2.OLDC : '#efe6cf', null); K.box(c, 223, 7, 49, 15, 3, null, INK, 1.8); } else for (let i = 0; i < g.need; i++) K.box(c, 224 + (i % 6) * 8.6, 9, 7, 11, 1.6, i < g.rows ? '#e58a58' : '#efe6cf', i < g.rows ? INK : '#c4b490', 1.4); });
-  const shelf = K.layer(SHELF.w, SHELF.h + 4, (c) => { K.box(c, 2, 4, SHELF.w, SHELF.h - 4, 8, 'rgba(50,24,8,.22)', null); K.box(c, 0, 0, SHELF.w, SHELF.h - 4, 8, ruins ? '#ead9b4' : '#f0cd96', INK, 2.6); K.line(c, [[8, 4.5], [SHELF.w - 8, 4.5]], 'rgba(255,255,255,.6)', 2.4); if (g.phase === 'gap' && g.picked < 0) K.label(c, 'Từ trên kệ: con nhớ từ nào hợp?', SHELF.w / 2, 21, 15.5, '#5a3410', { weight: 700, max: 262 }); else if (g.word) { K.stamp(c, 'book', 22, 20, 26); K.para(c, g.word.word, 40, 2, 126, 38, { max: 20, min: 15, col: '#1f4f94', align: 'left' }); K.para(c, g.word.vi, 172, 3, 102, 36, { max: 15, min: 11, col: '#5a2f08', align: 'left' }); } else K.label(c, 'Xóa một hàng: được một từ mới', SHELF.w / 2, 21, 15.5, '#5a3410', { weight: 700, max: 262 }); });
+  const shelf = K.layer(SHELF.w, SHELF.h + 4, (c) => { K.box(c, 2, 4, SHELF.w, SHELF.h - 4, 8, 'rgba(50,24,8,.22)', null); if (!A3.shelf(c, SHELF.w / 2, (SHELF.h - 4) / 2, ruins ? '#f2e2bf' : '#f8d9a6')) { K.box(c, 0, 0, SHELF.w, SHELF.h - 4, 8, ruins ? '#ead9b4' : '#f0cd96', INK, 2.6); K.line(c, [[8, 4.5], [SHELF.w - 8, 4.5]], 'rgba(255,255,255,.6)', 2.4); } if (g.phase === 'gap' && g.picked < 0) K.label(c, 'Từ trên kệ: con nhớ từ nào hợp?', SHELF.w / 2, 21, 15.5, '#5a3410', { weight: 700, max: 262 }); else if (g.word) { K.stamp(c, 'book', 22, 20, 26); K.para(c, g.word.word, 40, 2, 126, 38, { max: 20, min: 15, col: '#1f4f94', align: 'left' }); K.para(c, g.word.vi, 172, 3, 102, 36, { max: 15, min: 11, col: '#5a2f08', align: 'left' }); } else K.label(c, 'Xóa một hàng: được một từ mới', SHELF.w / 2, 21, 15.5, '#5a3410', { weight: 700, max: 262 }); });
   const pads = K.layer(560, 70, (c) => K.at(c, 0, -494, null, () => PADS.forEach((b, i) => { const drop = b.code === 'Space'; K.button(c, b, '', { tone: drop ? 'green' : 'cream', icon: (d) => { if (i < 2) K.arrow(d, 0, 0, 15, i ? 'right' : 'left', C.orange); else if (drop) { K.arrow(d, 0, -3, 14, 'down', '#ffffff'); K.line(d, [[-13, 15], [13, 15]], '#ffffff', 4); } else { K.arc(d, 0, 1, 12, -2.4, 2.4, INK, 7); K.arc(d, 0, 1, 12, -2.4, 2.4, C.blue, 4); K.poly(d, [[-14, -15], [0, -12], [-10, 0]], C.blue, INK, 1.8); } } }); })));
   Object.assign(A, { last: 0, land: 0, age: 9, sh: null, shT: 0, q: null, qT: 0, strip: '', shelf: '|false', held: 0, heldT: 9, grow: 0, joy: 0, over: 0, house: '', late: 0, scene: null, home: 9, cat: null, cellar: 0, mole: 0 });
   const cellAt = (x, y) => [WELL.x + x * CS, WELL.y + y * CS];
@@ -216,7 +222,7 @@ export function boardArt(g) {
     if (sh && g.gain) K.at(c, YARD.x + YARD.w - 22, YARD.y + 88, { s: Math.max(0.05, K.pop(K.clamp((A.shT - 0.3) / 0.3))) }, () => { K.badge(c, '', 0, 0, 24, C.good); K.label(c, `+${g.gain}`, 0, 0.5, 18, '#ffffff'); });
   }
   const dusky = () => lv === 6 && !!(g.result && g.result.goal), site = (c, f) => K.at(c, 280, 526, { s: lv === 6 ? 0.57 : lv === 5 ? 0.9 : 0.88 }, f);
-  const skies = K.layer(560, 560, (c) => { if (dusky()) { K.at(c, 0, 82, null, () => { place(c, ruins, GROUND, 3); }); return; } K.sky(c, 560, 540, ruins ? '#f2a45e' : '#74c2ec', ruins ? '#f8cf8e' : '#c4e9f4', '#fff6dc'); K.hills(c, 560, 500, 14, ruins ? '#dcab66' : '#9ed078', { seed: 5, deep: 60 }); c.fillStyle = ruins ? '#e8bd7c' : '#86c65e'; c.fillRect(0, 520, 560, 40); });
+  const skies = K.layer(560, 560, (c) => { if (dusky()) { K.at(c, 0, 82, null, () => { place(c, ruins, GROUND, 3); }); return; } if (A3.yard(c, ruins, 520, 0)) return; K.sky(c, 560, 540, ruins ? '#f2a45e' : '#74c2ec', ruins ? '#f8cf8e' : '#c4e9f4', '#fff6dc'); K.hills(c, 560, 500, 14, ruins ? '#dcab66' : '#9ed078', { seed: 5, deep: 60 }); c.fillStyle = ruins ? '#e8bd7c' : '#86c65e'; c.fillRect(0, 520, 560, 40); });
   const ready = K.layer(560, 560, (c) => site(c, () => building(c, lv, ruins, { grow: 1, parts: g.parts, t: 0, lit: true, still: true })));
   function end(c, t) {
     const r = g.result || { goal: false }, win = r.goal, last = lv === 6, dusk = last && win ? 2 : 0; K.veil(c, 560, 560, 0.18 * K.clamp(A.over * 3)); K.card(c, 60, 306, 440, 244, { r: 20, tone: 'sky' }); K.inside(c, () => c.rect(66, 312, 428, 232), () => { skies.draw(c); if (dusk) A2.fireworks(c, A.over, [[170, 376, 42], [404, 366, 50], [214, 342, 34], [350, 340, 34], [456, 420, 34]]); if (lv > 3 && win) { ready.draw(c); for (const i of MOVING[lv]) site(c, () => building(c, lv, ruins, { grow: 1, parts: g.parts, t, lit: true, only: i })); } else site(c, () => building(c, lv, ruins, { grow: win ? 1 : A.grow, parts: g.parts, t, lit: win })); });
@@ -230,7 +236,7 @@ export function boardArt(g) {
 }
 
 // ---------------------------------------------------------------- the pictures of the idea cards, the map
-const well = (c, x, y, n, m, s, line = true) => { K.box(c, x - 5, y - 5, n * s + 10, m * s + 10, 6, '#b87a40'); c.fillStyle = '#3a2a22'; c.fillRect(x, y, n * s, m * s); if (line) for (let v = y + 2; v < y + m * s - 5; v += 12) K.line(c, [[x + n * s / 2, v], [x + n * s / 2, v + 6]], '#ffe39a', 2); };
+const well = (c, x, y, n, m, s, line = true) => { A3.want(); K.box(c, x - 5, y - 5, n * s + 10, m * s + 10, 6, '#b87a40'); c.fillStyle = '#3a2a22'; c.fillRect(x, y, n * s, m * s); if (line) for (let v = y + 2; v < y + m * s - 5; v += 12) K.line(c, [[x + n * s / 2, v], [x + n * s / 2, v + 6]], '#ffe39a', 2); };
 const lay = (c, k, cells, x, y, s) => cells.forEach(([u, v]) => put(c, k, x + u * s, y + v * s, s));
 export const ideaArt = [
   (c, t, ruins) => { K.at(c, 0, -300, null, () => place(c, ruins)); well(c, 118, 12, 10, 8, 18); const u = t % 3.2, y = Math.min(4.9, u * 3.4), y2 = Math.min(4.9, Math.max(0, u - 1.3) * 3.4); lay(c, 7, [[0, 7], [1, 7], [2, 7], [2, 6]], 118, 12, 18); lay(c, 6, [[7, 7], [8, 7], [9, 7]], 118, 12, 18); lay(c, 5, [[0, 0], [1, 0], [1, 1], [2, 1]], 118 + 18, 12 + Math.floor(y) * 18, 18); if (u > 1.3) lay(c, 4, [[1, 0], [2, 0], [0, 1], [1, 1]], 118 + 7 * 18, 12 + Math.floor(y2) * 18 + 18, 18); K.label(c, 'left', 60, 84, 24, K.TEXT, { halo: '#fff8e0' }); K.label(c, 'right', 358, 84, 24, K.TEXT, { halo: '#fff8e0' }); K.arrow(c, 60, 114, 15, 'right'); K.arrow(c, 358, 114, 15, 'left'); },
@@ -240,4 +246,4 @@ export const ideaArt = [
 ideaArt.push(...A2.ideas({ ground: (c, ruins) => K.at(c, 0, -300, null, () => place(c, ruins)), well, lay, building }));
 /** The ground of the level map. */
 const GROUNDS = {};
-export function mapScene(c, t, theme) { const ruins = theme === 'ruins', id = ruins ? 'r' : 'v'; if (!GROUNDS[id]) GROUNDS[id] = K.layer(560, 560, (d) => { K.at(d, 0, -230, null, () => { place(d, ruins); }); d.fillStyle = ruins ? '#dcab66' : '#86c65e'; d.fillRect(0, 320, 560, 240); for (const [lv, x, y, s] of [[1, 236, 194, 0.4], [6, 443, 194, 0.24]]) K.at(d, x, y, { s }, () => building(d, lv, ruins, { grow: 1, parts: ['right', 'right', 'right', 'right', 'right'], lit: true })); }); GROUNDS[id].draw(c); }
+export function mapScene(c, t, theme) { const ruins = theme === 'ruins', id = ruins ? 'r' : 'v'; A3.want(); if (!GROUNDS[id]) GROUNDS[id] = K.layer(560, 560, (d) => { if (!A3.map(d, ruins)) { K.at(d, 0, -230, null, () => { place(d, ruins); }); d.fillStyle = ruins ? '#dcab66' : '#86c65e'; d.fillRect(0, 320, 560, 240); } for (const [lv, x, y, s] of [[1, 236, 194, 0.4], [6, 443, 194, 0.24]]) K.at(d, x, y, { s }, () => building(d, lv, ruins, { grow: 1, parts: ['right', 'right', 'right', 'right', 'right'], lit: true })); }); GROUNDS[id].draw(c); }

@@ -4,7 +4,8 @@
 import * as K from '../art/kit.js';
 import { richText, hearAt, levelEnd, levelMask } from '../levels.js';
 import * as S from '../../core/deep/robot.js';
-import { painter, scene, robot, still, crisp, partPic, outside, workshop, spannerPic, ideaBack, PAINT, CARD, AT } from './robot_art.js';
+import { painter, scene, robot, still, crisp, partPic, outside, workshop, spannerPic, ideaBack, PAINT, CARD, AT, MAPBACK } from './robot_art.js';
+import * as A3 from './robot_art3.js';
 
 const { INK } = K, FEET = [96, 505], LAND = 424, NIGHT = '#141c44', STORM = '#2c3856';
 export const AT5 = { bot: (i) => ({ x: 6, y: 121 + i * 207, w: 188, h: 202 }), other: { x: 10, y: 510, w: 178, h: 46 }, crew: (i) => ({ x: 9 + i * 136, y: 184, w: 134, h: 266 }), go: { x: 170, y: 484, w: 220, h: 62 } };
@@ -35,6 +36,7 @@ const lampsRow = (c, x0, x1, y, dip, n, on) => { const p = (k) => [x0 + (x1 - x0
 const CHANGE_HINT = 'The green parts are on the robot now. Which ones must change?';
 export const shop = {
   room: (c) => {      // the repair shop: a wooden wall with tools, no window
+    if (A3.scene(c, 'robot_repair', 0, 0, 560, 560)) { for (const [x, r] of [[24, 0.2], [176, -0.2]]) spannerPic(c, x, 262, 0.62, r); K.label(c, 'REPAIR SHOP', 100, 260, 15.5, '#fff6dc', { halo: '#6a3c14' }); return; }
     workshop(c, true); K.box(c, 4, 238, 192, 40, 6, '#c98a4a', '#6a4420', 2.6); K.line(c, [[8, 250], [192, 250]], '#e8b47a', 2); for (const [x, r] of [[24, 0.2], [176, -0.2]]) spannerPic(c, x, 262, 0.62, r); K.label(c, 'REPAIR SHOP', 100, 260, 15.5, '#fff6dc', { halo: '#6a3c14' });
   },
   left: (c, g, t, A) => onBelt(c, g, t, A), note: (g) => (g.q.of ? 'An old friend!' : ''), hint: () => CHANGE_HINT,
@@ -44,7 +46,9 @@ export const shop = {
 // ---------------------------------------------------------------- the fairground
 const shade = (mode) => (col) => (mode === 'dark' ? K.mix(col, NIGHT, 0.74) : mode === 'storm' ? K.mix(col, STORM, 0.6) : mode === 'lit' ? K.mix(col, '#5a3a7a', 0.12) : col);
 /** The big wheel. u: how far it has turned; built: false = half of the cabins are still missing. */
+const veilOf = (mode) => (mode === 'dark' ? [NIGHT, 0.74] : mode === 'storm' ? [STORM, 0.6] : null);
 export function wheel(c, x, y, R, u, mode, built = true) {
+  if (A3.wheel(c, x, y, R, u, { lit: mode === 'lit', half: !built, veil: veilOf(mode), cols: COLS })) return;
   const f = shade(mode), lit = mode === 'lit', edge = mode === 'dark' ? '#0c1230' : INK; for (const k of [-1, 1]) K.limb(c, [[x, y], [x + k * R * 0.62, LAND]], 7, f('#c8d0dc'), edge, 2.4); K.arc(c, x, y, R, 0, K.TAU, edge, 8); K.arc(c, x, y, R, 0, K.TAU, f('#f2f5fa'), 4); K.arc(c, x, y, R * 0.72, 0, K.TAU, f('#c8d0dc'), 3);
   for (let i = 0; i < 10; i++) { const a = u + i * K.TAU / 10; K.line(c, [[x, y], [x + Math.cos(a) * R, y + Math.sin(a) * R]], f('#dfe6ee'), 2.2); if (lit) K.oval(c, x + Math.cos(a + 0.31) * R, y + Math.sin(a + 0.31) * R, 4.4, 4.4, '#fff0a0', null); }
   for (let i = 0; i < 10; i++) { if (!built && i % 2) continue; const a = u + i * K.TAU / 10, px = x + Math.cos(a) * R, py = y + Math.sin(a) * R, col = f(COLS[i % 6]); if (lit) K.oval(c, px, py + 9, 19, 18, 'rgba(255,226,120,.26)', null); K.box(c, px - 11, py + 4, 22, 14, 5, col, edge, 2); K.box(c, px - 9, py - 1, 18, 8, 2, lit ? '#fff3b0' : f('#e4f4fb'), edge, 1.6); K.poly(c, [[px - 13, py - 1], [px + 13, py - 1], [px, py - 10]], col, edge, 2); }
@@ -56,9 +60,11 @@ function tent(c, x, w, h, col, mode, built = true) {
   for (let i = 0; i < 6; i++) K.poly(c, [[x, top], [x - w * 0.58 + i * w * 1.16 / 6, top + h * 0.44], [x - w * 0.58 + (i + 1) * w * 1.16 / 6, top + h * 0.44]], i % 2 ? a : b, null); K.poly(c, [[x, top], [x - w * 0.58, top + h * 0.44], [x + w * 0.58, top + h * 0.44]], null, edge, 2.4); K.line(c, [[x, top], [x, top - 18]], edge, 2.4); K.poly(c, [[x, top - 18], [x + 17, top - 12], [x, top - 6]], f('#e5482f'), edge, 1.8);
 }
 function clock(c, x, h, mode) { const f = shade(mode), edge = mode === 'dark' ? '#0c1230' : INK; K.box(c, x - 22, LAND - h, 44, h, 3, f('#d9a877'), edge, 2.6); for (let i = 0; i < 5; i++) K.line(c, [[x - 20, LAND - h * 0.6 + i * 26], [x + 20, LAND - h * 0.6 + i * 26]], f('#b9824f'), 1.8); K.poly(c, [[x - 28, LAND - h], [x + 28, LAND - h], [x, LAND - h - 44]], f('#b8553c'), edge, 2.6); K.oval(c, x, LAND - h + 24, 15, 15, mode === 'lit' ? '#fff3b0' : f('#fffbea'), edge, 2.4); K.line(c, [[x, LAND - h + 24], [x, LAND - h + 14]], edge, 2.4); K.line(c, [[x, LAND - h + 24], [x + 7, LAND - h + 27]], edge, 2.4); for (const y of [0.42, 0.62]) K.box(c, x - 7, LAND - h * y, 14, 20, 6, mode === 'lit' ? '#ffe36e' : f('#6b5a78'), edge, 2); }
+/** The wheel stands behind the tents: it is painted first, on a sheet of its own. */
+const BEHIND = new Map(), behind = (c, mode, built) => { let l = BEHIND.get(mode); if (!l) BEHIND.set(mode, l = K.layer(700, LAND + 4, (d) => wheel(d, 236, LAND - 138, 104, 0.2, mode, built))); l.draw(c); };
 /** All that stands on the fairground, 700 wide. mode: morning | day | dark | storm | lit. turning: the wheel is drawn by somebody else. */
 function ground(c, mode, turning = false) {
-  const built = mode !== 'morning', lit = mode === 'lit'; clock(c, 512, 196, mode); if (!turning) wheel(c, 236, LAND - 138, 104, 0.2, mode, built); tent(c, 66, 120, 112, COLS[0], mode); tent(c, 398, 112, 96, COLS[2], mode, built); tent(c, 622, 118, 116, COLS[3], mode, built);
+  const built = mode !== 'morning', lit = mode === 'lit'; if (A3.fairScene(c, mode, veilOf(mode), 700, LAND + 4)) { if (!turning) { c.save(); c.globalCompositeOperation = 'destination-over'; behind(c, mode, built); c.restore(); } return; } clock(c, 512, 196, mode); if (!turning) wheel(c, 236, LAND - 138, 104, 0.2, mode, built); tent(c, 66, 120, 112, COLS[0], mode); tent(c, 398, 112, 96, COLS[2], mode, built); tent(c, 622, 118, 116, COLS[3], mode, built);
   if (built) { lampsRow(c, 66, 236, LAND - 128, 26, 8, lit); lampsRow(c, 398, 512, LAND - 116, 20, 6, lit); lampsRow(c, 512, 640, LAND - 142, 22, 6, lit); } else for (const [x, s] of [[320, 1], [350, 0.8], [566, 0.9]]) { K.box(c, x - 15 * s, LAND - 24 * s, 30 * s, 24 * s, 3, '#d9a060', INK, 2.2); K.line(c, [[x - 15 * s, LAND - 12 * s], [x + 15 * s, LAND - 12 * s]], '#a8703a', 2); }
 }
 const FAIR = new Map(), fairLayer = (mode, turning = false) => { const id = mode + turning; let l = FAIR.get(id); if (!l) FAIR.set(id, l = K.layer(700, LAND + 4, (d) => ground(d, mode, turning))); return l; };
@@ -84,9 +90,9 @@ function sending(c, g, t, order) {
 const burst = (c, x, y, u, col, n = 14) => { if (u <= 0 || u >= 1) return; const r = K.ease(Math.min(1, u * 1.6)) * 62; for (let i = 0; i < n; i++) { const a = i * K.TAU / n, q = r * (i % 2 ? 0.66 : 1); K.at(c, 0, 0, { a: 1 - u * u }, () => { K.line(c, [[x + Math.cos(a) * q * 0.5, y + Math.sin(a) * q * 0.55 + u * 14], [x + Math.cos(a) * q, y + Math.sin(a) * q + u * 18]], col, 4.6); K.oval(c, x + Math.cos(a) * q, y + Math.sin(a) * q + u * 18, 4, 4, '#fffbe0', null); }); } };
 const SHOW = 4.4, PEOPLE = ['vy', 'grandpa', 'ben', 'mum', 'zoe', 'dad', 'lily', 'farmer'];
 function show(c, g, t, fx) {
-  const u = g.endT, on = u > 0.7, mode = on ? 'lit' : g.news; outside(c, sky[on ? 'lit' : g.news], 40, t); if (on) for (let i = 0; i < 4; i++) { const q = (u * 0.55 + i * 0.27) % 1; burst(c, [92, 444, 300, 186][i] + Math.floor(u * 0.55 + i * 0.27) % 3 * 24, [172, 160, 146, 206][i], q, ['#ffd84a', '#ff8a9a', '#8fe0ff', '#b4f08a'][i]); } crisp(c, fairLayer(mode, true), -40, 0); wheel(c, 196, LAND - 138, 104, 0.2 + (on ? (u - 0.7) * 0.5 : 0), mode);
+  const u = g.endT, on = u > 0.7, mode = on ? 'lit' : g.news; outside(c, sky[on ? 'lit' : g.news], 40, t); if (on) for (let i = 0; i < 4; i++) { const q = (u * 0.55 + i * 0.27) % 1; burst(c, [92, 444, 300, 186][i] + Math.floor(u * 0.55 + i * 0.27) % 3 * 24, [172, 160, 146, 206][i], q, ['#ffd84a', '#ff8a9a', '#8fe0ff', '#b4f08a'][i]); } wheel(c, 196, LAND - 138, 104, 0.2 + (on ? (u - 0.7) * 0.5 : 0), mode); crisp(c, fairLayer(mode, true), -40, 0);
   // the stage
-  K.box(c, -8, 470, 576, 60, 0, '#b8553c', INK, 3); for (let i = 0; i < 15; i++) K.poly(c, [[i * 40 - 8, 484], [i * 40 + 32, 484], [i * 40 + 12, 502]], COLS[i % 6], INK, 1.8); K.box(c, -8, 466, 576, 18, 0, '#e0a860', INK, 3); if (on) for (let i = 0; i < 14; i++) K.oval(c, 20 + i * 40, 475, 4.4, 4.4, (i + Math.floor(t * 4)) % 2 ? '#fff0a0' : '#ff9a6a', INK, 1.4);
+  if (!A3.stage(c, 280, 468)) { K.box(c, -8, 470, 576, 60, 0, '#b8553c', INK, 3); for (let i = 0; i < 15; i++) K.poly(c, [[i * 40 - 8, 484], [i * 40 + 32, 484], [i * 40 + 12, 502]], COLS[i % 6], INK, 1.8); K.box(c, -8, 466, 576, 18, 0, '#e0a860', INK, 3); } if (on) for (let i = 0; i < 14; i++) K.oval(c, 20 + i * 40, 475, 4.4, 4.4, (i + Math.floor(t * 4)) % 2 ? '#fff0a0' : '#ff9a6a', INK, 1.4);
   g.crew.forEach((r, i) => { const k = K.ease(K.clamp((u - 1 - i * 0.4) / 0.6)), x = 82 + i * 132, y = 466 - Math.max(0, Math.sin(t * 5 + i * 1.4)) * 12 * k - Math.sin(k * Math.PI) * 60, from = i < 2 ? -90 : 650, px = from + (x - from) * k; K.shadow(c, px, 467, 34, 5, 0.3); still(c, r.robot, px, y, 142, i % 2 === Math.floor(t * 1.4) % 2 ? 'glad' : 'happy'); if (k >= 1) tag(c, r.name, x, 508); });
   PEOPLE.forEach((p, i) => K.stampPerson(c, p, 34 + i * 70, 594 - (i % 2) * 5, 64, { mood: on ? 'glad' : 'happy', arm: on ? 'up' : 'down', hop: on ? Math.max(0, Math.sin(t * 6 + i * 2)) * 0.2 : 0 })); if (on) fx.draw(c);
   if (u < SHOW) { K.card(c, 40, 16, 480, 74, { tone: 'sun', r: 16 }); K.para(c, g.endLine, 56, 20, 448, 64, { max: 22, min: 16 }); } else levelEnd(c, g.levelRow, { title: `${g.right} / ${S.ROUNDS}`, line: g.endLine, mask: levelMask(g.result), pts: g.pts, k: (u - SHOW) / 0.35, t, y: 40, h: 250 });
@@ -112,7 +118,7 @@ export const fairPainter = (g) => painter(g, fair);
 
 /** The map: the city with the whole fairground, small and far away, behind the last stones. */
 let FAR = null;
-export function mapScene(c, t = 0) { if (!FAR) FAR = K.layer(130, 68, (d) => K.at(d, -21, -43, { s: 0.26 }, () => { d.save(); tent(d, 188, 100, 96, COLS[0], 'day'); tent(d, 420, 110, 104, COLS[2], 'day'); wheel(d, 306, LAND - 138, 104, 0.2, 'day'); d.restore(); })); scene(c, t); FAR.draw(c, 398, 77); }
+export function mapScene(c, t = 0) { if (!FAR) FAR = K.layer(130, 68, (d) => K.at(d, -21, -43, { s: 0.26 }, () => { d.save(); tent(d, 188, 100, 96, COLS[0], 'day'); tent(d, 420, 110, 104, COLS[2], 'day'); wheel(d, 306, LAND - 138, 104, 0.2, 'day'); d.restore(); })); scene(c, t); if (!MAPBACK.pic) FAR.draw(c, 398, 77); }
 
 // ---------------------------------------------------------------- the pictures of the ideas
 export const IDEAS2 = [
@@ -121,7 +127,7 @@ export const IDEAS2 = [
     [['mop', ''], ['wheels', 'legs'], ['drill', 'hose']].forEach(([a, b], i) => { const y = 31 + i * 53; K.card(c, 186, y - 23, 214, 47, { r: 11, lw: 2.4, lift: 2, tone: b ? 'paper' : 'good' }); blob(c, a, 222, y, 0.8); if (b) { K.cross(c, 250, y - 9, 9); K.arrow(c, 291, y, 13); K.at(c, 350, y, { s: done ? K.pop(k) + 0.01 : 0.01 }, () => blob(c, b, 0, 0, 0.8)); if (!done) K.label(c, '?', 350, y, 25, K.C.orange); } else { K.tick(c, 291, y, 13); K.label(c, 'keep it!', 346, y, 17); } });
   },
   (c, t) => {
-    K.at(c, 0, -80, { s: 0.6 }, () => { outside(c, { wet: false, night: true }, 40, t); crisp(c, fairLayer('lit', true), 0, 0); wheel(c, 236, LAND - 138, 104, t * 0.4, 'lit'); }); K.at(c, 108, 158, { s: 0.4 }, () => robot(c, { head: 'speaker', hands: ['drill', 'magnet'], base: 'legs', colour: 'blue' }, { look: 'glad', t, arm: 0.5 })); K.at(c, 312, 158, { s: 0.4 }, () => robot(c, { head: 'lamp', hands: ['mop', 'hose'], base: 'boat', colour: 'pink' }, { look: 'happy', t: t + 1 }));
+    K.at(c, 0, -80, { s: 0.6 }, () => { outside(c, { wet: false, night: true }, 40, t); wheel(c, 236, LAND - 138, 104, t * 0.4, 'lit'); crisp(c, fairLayer('lit', true), 0, 0); }); K.at(c, 108, 158, { s: 0.4 }, () => robot(c, { head: 'speaker', hands: ['drill', 'magnet'], base: 'legs', colour: 'blue' }, { look: 'glad', t, arm: 0.5 })); K.at(c, 312, 158, { s: 0.4 }, () => robot(c, { head: 'lamp', hands: ['mop', 'hose'], base: 'boat', colour: 'pink' }, { look: 'happy', t: t + 1 }));
     K.bubble(c, 26, 10, 66, 34, 84, 62); K.label(c, 'he', 59, 27, 19); K.bubble(c, 340, 10, 66, 34, 338, 62); K.label(c, 'she', 373, 27, 19);
   },
 ];

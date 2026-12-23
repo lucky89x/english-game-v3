@@ -65,7 +65,7 @@ function orderGame(rnd, { grade = 6, level = 1, st = null, helper = false, first
     if (g.phase !== 'build' || g.calm > 0) return; g.press = 'test'; g.pressT = 0.16; const m = S.missing(g.robot, g.q.hands); if (m) { g.row = S.ROWS.findIndex((x) => x.id === m); g.col = 0; tell(m === 'hands' && g.robot.hands.length ? 'It has only one hand! Choose the other one.' : NEEDS_ONE[m]); return; }
     if (g.q.from && S.changes(g.q.from, g.robot).length !== g.q.max) { g.full = 0.6; tell(NO.few(g.q.max)); return; }
     if (g.fixing && same(g.fixing, g.robot)) { tell(SAME); return; }
-    if (g.step.turn && !g.turned) { const f = S.changeable(g.q); g.turned = 1; g.turnT = 0; g.q = S.withFacts(g.q, { ...g.q.facts, [f]: !g.q.facts[f] }); g.flip = f; g.calm = 0.9; tell(CHANGED, 6); say(g, CHANGED, 0.9); return; }
+    if (g.step.turn && !g.turned) { const { facts, flip } = S.turned(g.q); g.turned = 1; g.turnT = 0; g.q = S.withFacts(g.q, facts); g.flip = flip; g.calm = 0.9; tell(CHANGED, 6); say(g, CHANGED, 0.9); return; }
     const res = S.judge(g.q, g.robot), walk = g.q.needs.filter((n) => n.part); g.phase = 'track'; g.tip = null; g.fast = 1; g.trk = { list: walk, i: 0, u: 0, ok: res.ok, bad: res.bad < 0 || res.bad >= walk.length ? (res.bad < 0 ? -1 : walk.length) : res.bad, need: res.ok ? null : g.q.needs[res.bad] };
   };
   // ---- the end of the track

@@ -286,3 +286,7 @@ test('robot 4 and 5: an old save with three levels goes on; other texts next tim
     const h = visit2('reader', prng(4), { level, helper: true }, { slip: 0 }); assert.ok(h.goal && !h.skill && h.helper); const out = [], ar = Object.create(Arcade.prototype), g = open5(level, 1); ar.el = { classList: { add() {} } }; ar.onFinish = (x, r) => out.push(r); ar.game = g; g.key('Enter'); run(g, 1); ar.key('KeyR'); assert.equal(lastSaid(), clean(g.q.text)); ar.key('Escape'); assert.equal(out[0], null);
     for (const t of [0.1, 1.4, 2.9, 4.4]) { const f = fakeCanvas(); deepGame(prng(1), { level }).ideaPic(f.ctx, t); for (const x of f.said) assert.ok(x.px >= 15 && !/undefined|NaN/.test(x.s), JSON.stringify(x)); } }
 });
+
+test('robot level 3: the board never says a sunny night, not even after its change', () => {
+  for (let i = 0; i < 400; i++) { const r = prng(i + 900), ok = (f) => assert.ok(f.wet || !f.night, JSON.stringify(f)), q = S.makeOrder(pick(S.ORDERS.filter((o) => o.level === 3), r), r); ok(q.facts); if (S.changeable(q)) { const z = S.turned(q); ok(z.facts); assert.ok(z.flip.length >= 1 && z.flip.every((k) => z.facts[k] !== q.facts[k])); assert.notDeepEqual(S.withFacts(q, z.facts).needs, q.needs); } }
+});

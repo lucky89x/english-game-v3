@@ -3,6 +3,7 @@
 // g.theme (set before the first frame) dresses the board for the land it is played in: blocks 'ruins', candy 'sky' and 'dream'.
 import * as K from './kit.js';
 import * as BL from '../../core/blocks.js';
+import * as B3 from '../deep/blocks_art3.js';
 
 const { C, INK } = K;
 /** The drawing state of a board, made at its first frame. make(g) gives the kept pictures. */
@@ -26,6 +27,7 @@ const SIGN = [null,
   (c, q) => { c.moveTo(13, 6.8); c.lineTo(19.8, 18.6); c.lineTo(6.2, 18.6); q(); },
 ];
 function blockPicture(c, k) {
+  if (B3.brick(c, k)) return;      // (turn 150) made in Blender: tools/boards/b_blocks.py
   const col = BCOL[k], hi = K.lighter(col, 0.42), lo = K.darker(col, 0.3), edge = K.darker(col, 0.55);
   K.box(c, 0.9, 0.9, 24.2, 24.2, 5, col, null);
   K.poly(c, [[3, 2], [23, 2], [19.6, 5.4], [6.4, 5.4]], hi, null); K.poly(c, [[2, 3], [5.4, 6.4], [5.4, 19.6], [2, 23]], K.lighter(col, 0.2), null);
@@ -40,6 +42,7 @@ const block = (c, k, x, y, s = 1, a = 1) => { if (s >= 0.999 && a >= 1) BLOCKS[k
 
 /** The place behind the well: a building yard on a sunny day, or old temples in the evening. */
 function blocksPlace(c, ruins) {
+  if (B3.yard(c, ruins, 470, 0)) return;
   if (ruins) {
     K.sky(c, 560, 470, '#f2a45e', '#f8cf8e', '#fdeccb'); K.sun(c, 520, 60, 34);
     for (const [x, y, w, h] of [[430, 470, 120, 92], [540, 474, 96, 66]]) { K.poly(c, [[x - w, y], [x, y - h], [x + w, y]], '#d99a5c', null); K.poly(c, [[x, y - h], [x + w, y], [x + w * 0.18, y]], '#c07f47', null); for (let i = 1; i < 5; i++) K.line(c, [[x - w * i / 5, y - h * (1 - i / 5)], [x + w * i / 5, y - h * (1 - i / 5)]], 'rgba(120,70,30,.22)', 2); }
@@ -60,12 +63,11 @@ function blocksPlace(c, ruins) {
 /** The carved frame around the well. Wood with rosettes, or stone with signs of the old people. */
 function blocksFrame(c, ruins) {
   const x = OX - 17, y = 4, w = BW + 34, h = 552, wood = ruins ? '#cdb48c' : '#b87a40', deep = K.darker(wood, 0.28), light = K.lighter(wood, 0.3);
-  K.box(c, x + 3, y + 5, w, h, 14, 'rgba(50,24,8,.28)', null); K.box(c, x, y, w, h, 14, wood, INK, 3);
-  K.box(c, x + 3.4, y + 3.4, w - 6.8, h - 6.8, 11, null, light, 2);
+  K.box(c, x + 3, y + 5, w, h, 14, 'rgba(50,24,8,.28)', null); const solid = B3.frame(c, OX + BW / 2, OY + BH / 2, BW / 220, wood); if (!solid) { K.box(c, x, y, w, h, 14, wood, INK, 3); K.box(c, x + 3.4, y + 3.4, w - 6.8, h - 6.8, 11, null, light, 2); }
   const carve = (cx, cy) => { if (ruins) { K.box(c, cx - 4.6, cy - 6, 9.2, 12, 2, deep, null); K.box(c, cx - 3, cy - 4, 6, 3, 1, light, null); K.box(c, cx - 3, cy + 1.4, 6, 3, 1, light, null); } else { K.poly(c, [[cx, cy - 8], [cx + 4.6, cy], [cx, cy + 8], [cx - 4.6, cy]], deep, null); K.poly(c, [[cx, cy - 5], [cx + 2.6, cy], [cx, cy + 5], [cx - 2.6, cy]], light, null); } };
-  for (let i = 1; i < 20; i++) { const cy = OY + i * CS; if (i % 2) for (const cx of [x + 8.6, x + w - 8.6]) carve(cx, cy); else for (const cx of [x + 8.6, x + w - 8.6]) K.oval(c, cx, cy, 1.9, 1.9, deep, null); }
-  for (let i = 1; i < 13; i++) for (const cy of [y + 8, y + h - 8]) K.oval(c, OX + i * BW / 13, cy, i % 2 ? 3 : 1.7, i % 2 ? 3 : 1.7, i % 2 ? deep : light, null);
-  for (const [cx, cy] of [[x + 10, y + 10], [x + w - 10, y + 10], [x + 10, y + h - 10], [x + w - 10, y + h - 10]]) { K.oval(c, cx, cy, 9, 9, ruins ? '#e6d2ac' : '#d99a54', INK, 2.2); K.star(c, cx, cy, 6, '#ffd65a', K.darker('#d99a54', 0.4), 1.2); }
+  if (!solid) for (let i = 1; i < 20; i++) { const cy = OY + i * CS; if (i % 2) for (const cx of [x + 8.6, x + w - 8.6]) carve(cx, cy); else for (const cx of [x + 8.6, x + w - 8.6]) K.oval(c, cx, cy, 1.9, 1.9, deep, null); }
+  if (!solid) for (let i = 1; i < 13; i++) for (const cy of [y + 8, y + h - 8]) K.oval(c, OX + i * BW / 13, cy, i % 2 ? 3 : 1.7, i % 2 ? 3 : 1.7, i % 2 ? deep : light, null);
+  if (!solid) for (const [cx, cy] of [[x + 10, y + 10], [x + w - 10, y + 10], [x + 10, y + h - 10], [x + w - 10, y + h - 10]]) { K.oval(c, cx, cy, 9, 9, ruins ? '#e6d2ac' : '#d99a54', INK, 2.2); K.star(c, cx, cy, 6, '#ffd65a', K.darker('#d99a54', 0.4), 1.2); }
   // the well itself: dark, with quiet squares, so that every block is bright on it
   const g = c.createLinearGradient(0, OY, 0, OY + BH); g.addColorStop(0, ruins ? '#4a3a34' : '#46342a'); g.addColorStop(1, ruins ? '#2f2526' : '#2c1f1a'); c.fillStyle = g; c.fillRect(OX, OY, BW, BH);
   for (let r = 0; r < BL.H; r++) for (let k = 0; k < BL.W; k++) if ((r + k) % 2) { c.fillStyle = 'rgba(255,226,180,.045)'; c.fillRect(OX + k * CS, OY + r * CS, CS, CS); }
@@ -89,7 +91,7 @@ function landing(g, a) {
   if (a.rows.length) { const mid = OY + (a.rows[0] + 1 - a.rows.length / 2) * CS; for (const y of a.rows) for (let i = 0; i < 5; i++) a.fx.sparkle(OX + (i * 2 + 1) * CS, OY + (y + 0.5) * CS, 2, 26, i % 2 ? '#fff6c8' : '#ffd84a'); a.fx.word('+' + BL.LINE_SCORE[a.rows.length], OX + BW / 2, mid, '#d9631a', 30); a.joy = 1.6; }
 }
 export function drawBlocks(c, g, t = 0) {
-  const ruins = g.theme === 'ruins';
+  const ruins = g.theme === 'ruins'; if (!g.art) B3.want();
   const a = artOf(g, () => ({ back: K.layer(560, 560, (d) => { blocksPlace(d, ruins); blocksFrame(d, ruins); blocksSide(d, ruins); }), seen: 0, age: 9, rows: [], cells: [], full: null, drop: null, joy: 0, end: 0 }));
   const dt = passed(a, t); a.age += dt; a.joy = Math.max(0, a.joy - dt); if (g.over) a.end += dt;
   if (g.landed && g.landed.id !== a.seen) landing(g, a);

@@ -3,6 +3,7 @@
 import * as K from '../art/kit.js';
 import * as S from '../../core/deep/blocks.js';
 import { richText } from '../levels.js';
+import * as A3 from './blocks_art3.js';
 
 const { C, INK } = K;
 export const GOLD = '#f7c22e', OLDC = '#a5735a', EARTHC = '#8a5c36';
@@ -16,7 +17,7 @@ function oldBrick(c) {
 }
 /** Half of the chest: the two halves lie side by side, so each one is only a piece of wood with gold; the lock is drawn over both (lockAt). */
 function chestBrick(c) { K.box(c, 0, 1, 26, 24, 2, '#a8602a', null); c.fillStyle = '#c87a38'; c.fillRect(0, 2, 26, 8); c.fillStyle = '#8a4a1e'; c.fillRect(0, 20, 26, 5); K.line(c, [[0, 11], [26, 11]], '#4a2410', 2); c.fillStyle = GOLD; c.fillRect(4, 1, 5, 24); c.fillRect(17, 1, 5, 24); for (const x of [6.5, 19.5]) for (const y of [5, 17]) K.oval(c, x, y, 1.2, 1.2, '#8a5a10', null); K.line(c, [[0, 1.4], [26, 1.4]], INK, 1.8); K.line(c, [[0, 24.8], [26, 24.8]], INK, 1.8); }
-export const lockAt = (c, x, y, s, t = 0) => { K.box(c, x - s * 0.17, y - s * 0.16, s * 0.34, s * 0.4, 2, '#ffe27a', INK, 1.6); K.oval(c, x, y + s * 0.02, 1.6, 1.6, INK, null); const u = t % 2.6; if (u < 0.6) K.star(c, x + s * 0.7, y - s * 0.3, 5 * Math.sin(u / 0.6 * Math.PI) + 0.4, '#fffbd8', null, 1, 4, 0.3); };
+export const lockAt = (c, x, y, s, t = 0) => { if (!A3.lock(c, x, y, s)) { K.box(c, x - s * 0.17, y - s * 0.16, s * 0.34, s * 0.4, 2, '#ffe27a', INK, 1.6); K.oval(c, x, y + s * 0.02, 1.6, 1.6, INK, null); } const u = t % 2.6; if (u < 0.6) K.star(c, x + s * 0.7, y - s * 0.3, 5 * Math.sin(u / 0.6 * Math.PI) + 0.4, '#fffbd8', null, 1, 4, 0.3); };
 /** Gold: bright, with a crown and a white gleam, so that nobody takes it for a yellow brick. */
 function goldBrick(c) {
   K.box(c, 0.6, 0.6, 24.8, 24.8, 5, '#c07c0c', null); K.box(c, 2.6, 2.6, 20.8, 20.8, 4, '#ffd23c', null); K.inside(c, () => c.rect(2.6, 2.6, 20.8, 20.8), () => { K.poly(c, [[-2, 18], [18, -2], [24, -2], [-2, 24]], '#fff4bc', null); K.poly(c, [[10, 28], [28, 10], [28, 13.4], [13.4, 28]], '#fff4bc', null); K.line(c, [[2.6, 23], [23.4, 23]], '#e09a18', 2.6); });
@@ -28,7 +29,7 @@ export const LATE = { [S.OLD]: oldBrick, [S.CHEST]: chestBrick, [S.GOLD]: goldBr
 // ---------------------------------------------------------------- the cat and the mole
 /** The cat asleep: a round ball, 44 wide, her feet on (x, y). */
 export function catNap(c, x, y, t = 0, s = 1) {
-  const b = 1 + Math.sin(t * 2) * 0.03, col = '#f0a850', d = '#c47a2a'; K.at(c, x, y, { s }, () => { K.at(c, 0, 0, { sy: b }, () => { K.oval(c, 2, -9.4, 19, 9.6, col, INK, 2); for (const q of [-1, 5, 11]) K.bend(c, [q, -18.4], [q + 2.4, -14.6], [q + 1, -11.6], d, 2); K.limb(c, [[19, -5], [12, -2.6], [0, -2.4], [-7, -2.8]], 5, col, INK, 1.8); K.poly(c, [[-20, -12], [-19, -20.6], [-13, -15.6]], col, INK, 1.8); K.poly(c, [[-9, -16], [-4, -20.4], [-3.4, -12]], col, INK, 1.8); K.oval(c, -11.4, -8.4, 10, 8, col, INK, 2); K.oval(c, -12.4, -4.8, 5, 3, '#fff2da', null); K.arc(c, -15.6, -9.4, 2.4, 0.2, Math.PI - 0.2, INK, 1.7); K.arc(c, -7.6, -9.4, 2.4, 0.2, Math.PI - 0.2, INK, 1.7); K.poly(c, [[-13.4, -6.4], [-11, -6.4], [-12.2, -4.8]], '#e8707a', null); });
+  const b = 1 + Math.sin(t * 2) * 0.03, col = '#f0a850', d = '#c47a2a'; K.at(c, x, y, { s }, () => { K.at(c, 0, 0, { sy: b }, () => { if (A3.cat(c)) return; K.oval(c, 2, -9.4, 19, 9.6, col, INK, 2); for (const q of [-1, 5, 11]) K.bend(c, [q, -18.4], [q + 2.4, -14.6], [q + 1, -11.6], d, 2); K.limb(c, [[19, -5], [12, -2.6], [0, -2.4], [-7, -2.8]], 5, col, INK, 1.8); K.poly(c, [[-20, -12], [-19, -20.6], [-13, -15.6]], col, INK, 1.8); K.poly(c, [[-9, -16], [-4, -20.4], [-3.4, -12]], col, INK, 1.8); K.oval(c, -11.4, -8.4, 10, 8, col, INK, 2); K.oval(c, -12.4, -4.8, 5, 3, '#fff2da', null); K.arc(c, -15.6, -9.4, 2.4, 0.2, Math.PI - 0.2, INK, 1.7); K.arc(c, -7.6, -9.4, 2.4, 0.2, Math.PI - 0.2, INK, 1.7); K.poly(c, [[-13.4, -6.4], [-11, -6.4], [-12.2, -4.8]], '#e8707a', null); });
     for (let i = 0; i < 3; i++) { const u = (t * 0.45 + i / 3) % 1; K.at(c, -6 + u * 17 + Math.sin(u * 7) * 2, -20 - u * 24, { a: Math.sin(u * Math.PI) }, () => K.label(c, 'z', 0, 0, 9 + u * 7, '#fff6d8', { halo: '#3a2a22' })); } });
 }
 const FUR = '#6a5a6e';
@@ -40,16 +41,16 @@ function moleHead(c, { t = 0, talk = false, mood = 'happy', girl = false } = {})
 }
 /** The mole looks out of his heap of earth, foot at (x, y). k: how far out he is (0-1). */
 export function mole(c, x, y, s = 1, { t = 0, k = 1, talk = false, mood = 'happy', girl = false, wave = false } = {}) {
-  K.at(c, x, y, { s }, () => { K.oval(c, 0, 0, 38, 9, '#6e4626', INK, 2.2); if (k > 0.02) K.inside(c, () => { c.moveTo(-60, -120); c.lineTo(60, -120); c.lineTo(60, 3); c.lineTo(-60, 3); }, () => K.at(c, 0, (1 - K.pop(K.clamp(k))) * 84, null, () => { K.oval(c, 0, 4, 25, 26, FUR); moleHeadAt(c, 0, -30, { t, talk, mood, girl }); for (const q of [-1, 1]) { const u = wave && q > 0 ? -16 + Math.sin(t * 9) * 7 : 0; K.oval(c, q * 25, -4 + u, 8, 7, '#f0b8b0', INK, 2); for (const w of [-3.4, 0, 3.4]) K.line(c, [[q * 25 + w, -8 + u], [q * 25 + w * 1.3, -13 + u]], INK, 1.8); } })); K.shape(c, () => { c.moveTo(-44, 9); c.bezierCurveTo(-36, -5, -22, 2, -12, 0); c.bezierCurveTo(0, 5, 14, -3, 24, 1); c.bezierCurveTo(36, -3, 42, 4, 45, 9); }, EARTHC, INK, 2.2); for (const [q, w] of [[-26, 4], [-4, 5], [16, 4], [30, 5]]) K.oval(c, q, w, 2.6, 1.7, '#c4a27a', null); });
+  K.at(c, x, y, { s }, () => { if (A3.mole(c, { t, talk, mood, girl, wave }, k)) return; K.oval(c, 0, 0, 38, 9, '#6e4626', INK, 2.2); if (k > 0.02) K.inside(c, () => { c.moveTo(-60, -120); c.lineTo(60, -120); c.lineTo(60, 3); c.lineTo(-60, 3); }, () => K.at(c, 0, (1 - K.pop(K.clamp(k))) * 84, null, () => { K.oval(c, 0, 4, 25, 26, FUR); moleHeadAt(c, 0, -30, { t, talk, mood, girl }); for (const q of [-1, 1]) { const u = wave && q > 0 ? -16 + Math.sin(t * 9) * 7 : 0; K.oval(c, q * 25, -4 + u, 8, 7, '#f0b8b0', INK, 2); for (const w of [-3.4, 0, 3.4]) K.line(c, [[q * 25 + w, -8 + u], [q * 25 + w * 1.3, -13 + u]], INK, 1.8); } })); K.shape(c, () => { c.moveTo(-44, 9); c.bezierCurveTo(-36, -5, -22, 2, -12, 0); c.bezierCurveTo(0, 5, 14, -3, 24, 1); c.bezierCurveTo(36, -3, 42, 4, 45, 9); }, EARTHC, INK, 2.2); for (const [q, w] of [[-26, 4], [-4, 5], [16, 4], [30, 5]]) K.oval(c, q, w, 2.6, 1.7, '#c4a27a', null); });
 }
 const moleHeadAt = (c, x, y, o) => K.at(c, x, y, null, () => moleHead(c, o));
 /** The card of an order that the mole gives; the same places as sayCard of ui/levels.js. */
 export function moleCard(c, x, y, w, h, s, { name = '', t = 0, tone = 'sun', right = 0, talk = false, mood = 'happy', ...o } = {}) {
-  K.card(c, x, y, w, h, { tone }); const r = Math.min(h * 0.36, 34); K.oval(c, x + 12 + r, y + h / 2, r, r, '#d8c2a0', '#6a4420', 2.6); K.inside(c, () => c.arc(x + 12 + r, y + h / 2, r - 1, 0, K.TAU), () => K.at(c, x + 12 + r, y + h / 2 + 4, { s: r / 34 }, () => { K.oval(c, 0, 40, 28, 22, FUR); moleHead(c, { t, talk, mood }); }));
+  K.card(c, x, y, w, h, { tone }); const r = Math.min(h * 0.36, 34); K.oval(c, x + 12 + r, y + h / 2, r, r, '#d8c2a0', '#6a4420', 2.6); K.inside(c, () => c.arc(x + 12 + r, y + h / 2, r - 1, 0, K.TAU), () => K.at(c, x + 12 + r, y + h / 2 + 4, { s: r / 34 }, () => { let there = false; K.at(c, 0, 26, { s: 0.92 }, () => { there = A3.moleBody(c, { t, talk, mood }); }); if (there) return; K.oval(c, 0, 40, 28, 22, FUR); moleHead(c, { t, talk, mood }); }));
   const left = r * 2 + 24; K.label(c, name, x + left, y + 17, 15, '#6a4420', { align: 'left', max: w - left - right - 12 }); richText(c, s, x + left, y + 25, w - left - right - 14, h - 33, o);
 }
 /** Max's hammer: k 0-1 is one blow; its head comes down on (x, y). */
-export function hammerAt(c, x, y, k) { const a = k < 0.6 ? -1.25 * K.ease(k / 0.6) : -1.25 + 1.45 * K.ease(Math.min(1, (k - 0.6) / 0.25)); K.at(c, x - 84, y + 10, { r: a }, () => { K.box(c, 0, -5, 86, 10, 4, '#c98a4a', INK, 2.4); K.box(c, 66, -26, 34, 52, 6, '#8a93a0', INK, 2.8); K.box(c, 70, -22, 8, 44, 3, '#b8c0ca', null); K.box(c, 0, -5, 18, 10, 4, C.red, INK, 2); }); }
+export function hammerAt(c, x, y, k) { const a = k < 0.6 ? -1.25 * K.ease(k / 0.6) : -1.25 + 1.45 * K.ease(Math.min(1, (k - 0.6) / 0.25)); K.at(c, x - 84, y + 10, { r: a }, () => { if (A3.hammer(c)) return; K.box(c, 0, -5, 86, 10, 4, '#c98a4a', INK, 2.4); K.box(c, 66, -26, 34, 52, 6, '#8a93a0', INK, 2.8); K.box(c, 70, -22, 8, 44, 3, '#b8c0ca', null); K.box(c, 0, -5, 18, 10, 4, C.red, INK, 2); }); }
 
 // ---------------------------------------------------------------- the museum, the windmill, the tower
 export const HIGH2 = { 4: 82, 5: 126, 6: 280 }, half2 = (lv, y) => (lv === 4 ? 76 : lv === 5 ? 50 - y * 0.15 : 58 - y * 0.055);
@@ -60,6 +61,7 @@ export const PARTS2 = { 4: [['gate2', 0, -26, 52, 'fish'], ['column', -47, -40, 
 export const zoomOf = (lv, grow) => (lv === 6 ? 0.86 - 0.29 * K.clamp(grow) : 0.98);
 const pane = (lit) => (lit ? '#ffe88a' : '#a8def2');
 export function part2(c, name, x, y, s, L, t, lit) {
+  if (A3.part(c, name, x, y, L, t, lit)) return;
   if (name === 'gate2') { for (let i = 0; i < 3; i++) K.box(c, x - 34 + i * 4, -4 - i * 4, 68 - i * 8, 5, 1, L.trim, INK, 1.8); K.box(c, x - 19, -58, 38, 46, 2, L.trim); K.box(c, x - 14, -53, 28, 41, 1, L.door, INK, 2); K.line(c, [[x, -53], [x, -12]], INK, 2); for (const q of [-4, 4]) K.oval(c, x + q, -32, 2, 2, GOLD, null); }
   else if (name === 'column') { K.box(c, x - 11, -76, 22, 68, 2, '#fffaf0'); for (const q of [-5, 0, 5]) K.line(c, [[x + q, -70], [x + q, -12]], '#d8c8a8', 1.8); K.box(c, x - 16, -9, 32, 9, 2, L.trim); K.box(c, x - 16, -82, 32, 9, 2, L.trim); }
   else if (name === 'front') { K.box(c, x - 90, y - 9, 180, 11, 2, L.trim); K.poly(c, [[x - 88, y - 9], [x, y - 52], [x + 88, y - 9]], L.roof); K.poly(c, [[x - 62, y - 13], [x, y - 43], [x + 62, y - 13]], L.trim, INK, 1.8); K.oval(c, x, y - 24, 9, 9, GOLD, INK, 2); K.star(c, x, y - 24, 5.4, '#fff6c4', null, 1); }
@@ -79,7 +81,7 @@ export function plan2(dash, lv) { const h = HIGH2[lv], a = half2(lv, h), b = hal
 /** Which colours the courses of row i of n have: the floors of the tower differ. */
 export const floors = (i, n, cols) => { const f = Math.floor(i / (n / 5)); return [cols, ['#f7e2b8', '#efd6a4', '#fdecc8'], ['#9ecbe0', '#8cbdd6', '#b0d8ea'], cols, ['#c8b2e6', '#baa2dc', '#d6c4ee']][Math.min(4, f)]; };
 /** A cellar under the tower: two small windows with light in the ground. */
-export function cellar(c, x, y, k) { K.at(c, x, y, { sy: K.clamp(k) }, () => { K.box(c, -46, -1, 92, 13, 4, '#8a7a72', INK, 2.2); for (const q of [-28, 0, 28]) K.box(c, q - 9, 2, 18, 7, 2, '#ffd86a', INK, 1.6); }); }
+export function cellar(c, x, y, k) { K.at(c, x, y, { sy: K.clamp(k) }, () => { if (A3.cellar(c)) return; K.box(c, -46, -1, 92, 13, 4, '#8a7a72', INK, 2.2); for (const q of [-28, 0, 28]) K.box(c, q - 9, 2, 18, 7, 2, '#ffd86a', INK, 1.6); }); }
 /** Rockets over the tower; t: seconds since the end. */
 export function fireworks(c, t, spots) { const cols = ['#ffd84a', '#ff8ab0', '#8ae0ff', '#a8f08a', '#ffb46a']; spots.forEach(([x, y, r], i) => { const u = (t * 0.55 + i * 0.37) % 1.4; if (u < 0.35) { K.line(c, [[x, y + 130 * (1 - u / 0.35)], [x, y + 130 * (1 - u / 0.35) + 13]], '#fff2b0', 3); return; } const k = (u - 0.35) / 0.75; if (k > 1) return; K.oval(c, x, y, r * (0.5 + k), r * (0.5 + k), `rgba(255,240,190,${0.22 * (1 - k)})`, null); for (let a = 0; a < 14; a++) { const v = a / 14 * K.TAU + i, d = r * K.ease(Math.min(1, k * 1.3)); K.star(c, x + Math.cos(v) * d, y + Math.sin(v) * d + k * k * 12, 8 * (1 - k) + 0.8, cols[(i + a % 2) % 5], null, 1, 4, 0.35); } K.oval(c, x, y, r * 0.3 * (1 - k), r * 0.3 * (1 - k), 'rgba(255,250,210,.7)', null); }); }
 

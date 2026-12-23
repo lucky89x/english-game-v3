@@ -2,6 +2,8 @@
 // robotArt(place) gives { update(g, dt), draw(c, g, t) }. update compares the game with the last frame and starts the small motions;
 // nothing here changes a colour, the time or the score.
 import * as K from './kit.js';
+import * as P from './pics.js';
+import * as A3 from '../deep/robot_art3.js';
 import { ROBOT_COLOURS, ROBOT_PARTS, PRIZES } from '../../core/landgames.js';
 
 const PAINT = { red: '#e2483e', blue: '#3a7bd5', green: '#3aa860', yellow: '#f2c230', pink: '#f08ab8', '': '#c3cad4' };
@@ -13,6 +15,7 @@ function spanner(c, x, y, s, r) { K.at(c, x, y, { s, r }, () => { K.box(c, -4.5,
 function driver(c, x, y, s, r, col) { K.at(c, x, y, { s, r }, () => { K.box(c, -2.5, -4, 5, 28, 1, '#dbe3ee'); K.box(c, -6.5, -26, 13, 24, 5, col); K.line(c, [[-2, -21], [-2, -8]], K.lighter(col, 0.5), 2); }); }
 function hammer(c, x, y, s, r) { K.at(c, x, y, { s, r }, () => { K.box(c, -3.5, -14, 7, 40, 3, K.C.wood); K.box(c, -16, -25, 32, 14, 4, '#7f8ba0'); K.line(c, [[-11, -21], [10, -21]], '#c4cedd', 2.2); }); }
 function workshop(c) {
+  A3.want(); if (P.scene(c, 'robot_paint', 0, 0, 560, 560)) return;      // (turn 150) made in Blender: tools/boards/scenes_works3.py
   const w = c.createLinearGradient(0, 0, 0, 470); w.addColorStop(0, '#8fcbdc'); w.addColorStop(1, '#c9e9ea'); c.fillStyle = w; c.fillRect(0, 0, 560, 480);
   // the long window with the towers of the city, pale, so that the robot stands out
   K.box(c, 10, 160, 384, 178, 12, '#e9f7fa', '#5d8aa0', 5); K.inside(c, () => c.rect(13, 163, 378, 172), () => {
@@ -36,6 +39,7 @@ function workshop(c) {
 }
 /** The belt with rollers; it moves by `run` units. */
 function belt(c, run) {
+  if (P.has('ro_roll')) { K.inside(c, () => c.rect(0, BELT, 560, 7), () => { for (let k = -1; k < 15; k++) { const x = k * 40 + ((run % 40) + 40) % 40; K.line(c, [[x, BELT + 1], [x - 4, BELT + 6]], 'rgba(196,208,226,.75)', 3); } }); for (let x = 0; x < 560; x += 40) K.at(c, x + 20, BELT + 16, { r: run / 8 }, () => P.pic(c, 'ro_roll')); return; }
   K.box(c, -10, BELT, 580, 26, 12, '#46546c'); K.box(c, -10, BELT + 3, 580, 6, 3, '#6b7b96', null);
   for (let x = 0; x < 560; x += 40) K.at(c, x + 20, BELT + 14, { r: run / 8 }, () => { K.oval(c, 0, 0, 8, 8, '#c6d0de', K.INK, 2); K.line(c, [[-4.5, 0], [4.5, 0]], '#7f8ba0', 2.4); });
   c.save(); c.beginPath(); c.rect(0, BELT, 560, 9); c.clip(); for (let k = -1; k < 15; k++) { const x = k * 40 + ((run % 40) + 40) % 40; K.line(c, [[x, BELT + 2], [x, BELT + 8]], '#8c9cb6', 3); } c.restore();
@@ -54,6 +58,7 @@ const ask = (c, x, y, px) => copy(c, '?' + px, x - px, y - px, px * 2, px * 2, (
 /** paint: { head, body, legs } colour names ('' = bare metal). o: face 'sleep' | 'glad' | 'sorry', wave (0–1), t, k: { head, body, legs } 0–1 since a part was painted. */
 function robot(c, paint, { face = 'sleep', wave = 0, t = 0, k = {}, lit = 0 } = {}) {
   const col = (p) => PAINT[paint[p]] || PAINT[''], pop = (p) => { const q = k[p]; return q === undefined || q >= 1 ? 0 : Math.sin(q * Math.PI) * 0.07; }, breath = face === 'sleep' ? Math.sin(t * 1.8) * 1.1 : 0, bare = (p, x, y) => { if (!paint[p]) ask(c, x, y, 26); };
+  if (P.has('ro_torso') && A3.solid()) { made(c, paint, face, { col, pop, breath, bare, wave, t, lit }); return; }
   // legs: the hip bar, two tubes, two shoes
   K.at(c, 280, 440, { s: 1 + pop('legs') }, () => K.at(c, -280, -440, {}, () => {
     for (const x of [222, 292]) { shell(c, x, 402, 46, 48, 11, col('legs')); K.box(c, x + 7, 424, 32, 6, 3, K.darker(col('legs'), 0.24), null); shell(c, x - 7 + (x > 280 ? 6 : 0), 445, 54, 29, 13, col('legs')); }
@@ -77,11 +82,25 @@ function robot(c, paint, { face = 'sleep', wave = 0, t = 0, k = {}, lit = 0 } = 
     if (face === 'glad') { K.shape(c, () => { c.moveTo(268, 244); c.lineTo(292, 244); c.quadraticCurveTo(290, 258, 280, 258); c.quadraticCurveTo(270, 258, 268, 244); }, glow, null); for (const s of [-1, 1]) K.oval(c, 280 + s * 39, 247, 5, 3.4, '#ff9ab8', null); } else if (face === 'sleep') K.line(c, [[274, 252], [286, 252]], glow, 3); else K.bend(c, [271, 254], [280, 246], [289, 254], glow, 3);
   }));
 }
+/** The same robot from the pictures made in Blender (ro_…: tools/boards/scenes_works3.py; rb_…: the parts of the deeper game). */
+function made(c, paint, face, { col, pop, breath, bare, wave, t, lit }) {
+  P.pic(c, 'ro_hip', 280, 404); K.at(c, 280, 474, { s: 1 + pop('legs') }, () => { for (const k of [-1, 1]) K.at(c, k * 35, 0, { flip: k < 0 }, () => P.pic(c, 'ro_leg', 0, 0, 1, { col: col('legs') })); }); bare('legs', 245, 415); bare('legs', 315, 415);
+  for (const k of [-1, 1]) { const up = k > 0 ? wave : wave * 0.35, sx = 280 + k * 90, hx = sx + k * (9 + up * 17 + Math.sin(t * 10) * 8 * wave), hy = 384 - up * 138; A3.arm(c, sx, 318, sx + k * (14 + up * 11), 344 - up * 26, hx, hy); K.at(c, hx, hy, { s: 1.1 }, () => A3.claw(c, 0, 0, up > 0.5)); A3.joints(c, sx, 316, hx, hy); }
+  K.at(c, 280, 398, { s: 1.12 }, () => A3.neck(c));
+  K.at(c, 280, 343, { s: 1 + pop('body') }, () => {
+    P.pic(c, 'ro_torso', 0, 0, 1, { col: col('body') }); const on = lit > 0; K.heart(c, -27, -2, 9 + (on ? Math.sin(t * 9) * 1.4 : 0), on); for (let q = 0; q < 4; q++) { const h = on ? 9 + Math.abs(Math.sin(t * 7 + q)) * 16 : 5; K.box(c, -8 + q * 11, 12 - h, 7, h, 2, on ? ['#6ee08a', '#ffd84a', '#ff9a4a', '#6ad4f4'][q] : '#6c7da0', null); } }); bare('body', 280, 303);
+  K.at(c, 280, 280 + breath, { s: 1.14 * (1 + pop('head')), r: face === 'glad' ? Math.sin(t * 6) * 0.05 : 0 }, () => {
+    if (on3(lit, t)) A3.light(c, 0, -95, 24, 24, '255,216,74', 0.9); A3.aerial(c); A3.head(c, col('head')); const g = face === 'sleep' ? '#6f9ab4' : '#7ff0ff';
+    for (const s of [-1, 1]) { const x = s * 20, y = -41; if (face === 'sleep') K.bend(c, [x - 7, y], [x, y + 6], [x + 7, y], g, 3); else if (face === 'glad') K.bend(c, [x - 8, y + 4], [x, y - 11], [x + 8, y + 4], g, 4); else { K.oval(c, x, y + 1, 6.4, 7.4, g, null); K.oval(c, x + 2, y - 2, 2.2, 2.4, '#ffffff', null); K.line(c, [[x - 7, y - (s < 0 ? 8 : 12)], [x + 7, y - (s < 0 ? 12 : 8)]], g, 2.6); } }
+    if (face === 'glad') K.shape(c, () => { c.moveTo(-11, -32); c.lineTo(11, -32); c.quadraticCurveTo(9, -19, 0, -19); c.quadraticCurveTo(-9, -19, -11, -32); }, g, null); else if (face === 'sleep') K.line(c, [[-5, -24], [5, -24]], g, 2.8); else K.bend(c, [-8, -21], [0, -29], [8, -21], g, 2.8);
+  }); if (!paint.head) ask(c, 280, 203, 17);
+}
 const on3 = (lit, t) => lit > 0 && Math.sin(t * 6) > -0.4;
 
 /** The spray arm: a base on the cabinet, two bars, a nozzle at (x, y) that looks to the left. */
 function sprayer(c, x, y, col) {
   const bx = 508, by = 368, L = 74, dx = x + 14 - bx, dy = y - by, d = Math.min(L * 1.98, Math.hypot(dx, dy)), a = Math.atan2(dy, dx) + Math.acos(d / 2 / L), ex = bx + Math.cos(a) * L, ey = by + Math.sin(a) * L;
+  if (P.has('ro_bar')) { const rod = (x0, y0, x1, y1, w) => K.at(c, x0, y0, { r: Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2, sx: w, sy: Math.hypot(x1 - x0, y1 - y0) / 74 }, () => P.pic(c, 'ro_bar')); rod(bx, by, ex, ey, 1); rod(ex, ey, x + 14, y, 0.85); P.pic(c, 'ro_joint', bx, by, 1.2); P.pic(c, 'ro_joint', ex, ey, 0.9); P.pic(c, 'ro_nozzle', x - 5, y, 1, { col: col || '#dfe6ee' }); return; }
   K.limb(c, [[bx, by], [ex, ey]], 11, '#f7f3ea'); K.limb(c, [[ex, ey], [x + 14, y]], 9, '#f7f3ea'); K.oval(c, bx, by, 14, 14, '#76839a'); K.oval(c, bx, by, 5, 5, '#dfe6ee', K.INK, 1.8); K.oval(c, ex, ey, 9, 9, '#76839a'); K.oval(c, ex, ey, 3, 3, '#dfe6ee', null);
   K.box(c, x + 4, y - 10, 20, 20, 5, '#76839a'); K.poly(c, [[x + 5, y - 6], [x + 5, y + 6], [x - 7, y + 3.5], [x - 7, y - 3.5]], col || '#dfe6ee', K.INK, 2.2);
 }
