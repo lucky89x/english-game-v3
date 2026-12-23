@@ -3,11 +3,14 @@
 // wrong, the three stars. No three.js here (the tests load this file in node); the things in the orchard are ui/deep/apple_art.js.
 // Keys: E or Enter closes a card, E gives the basket at once (standing still in a ring does it too), R reads the order again. All of it works with a finger.
 import * as K from '../art/kit.js';
+import * as P from '../art/pics.js';
 import { say, again, inBox } from '../landgames.js';
 import { stop } from '../speech.js';
 import { levelEnd, levelMask, richText } from '../levels.js';
 import { ALL_TREES, BOARD, FENCE, GUESTS, LEVELS, LINES, ORDERS, SAY, SEATS, SLOTS, GOLD_NEED, TITLE } from '../../core/deep/apple.js';
 
+/** A picture of the atlas b_apple (its names start with hv_), and whether the atlas is there. */
+const cf = (c, name, ...a) => P.pic(c, 'hv_' + name, ...a), got = () => P.has('hv_trough');
 const { C, INK, TEXT } = K, KINDS = ['red', 'green', 'pear', 'plum', 'gold'];
 /** Hana as the villager looks in the game: a straw hat, a red shirt and green overalls. */
 export const HANA = { ...K.LOOKS.farmer, top: '#e2463a', legs: '#6cb04a', cut: 'bob' };
@@ -16,6 +19,7 @@ export const STRIP = 164, CARD = 352, W = 560;
 // ---------------------------------------------------------------- fruit
 /** One fruit around (0, 0), about 44 high. */
 function paintFruit(c, kind) {
+  P.want('b_apple'); if (got()) { if (kind === 'gold' || kind === 'key') K.oval(c, 0, 1, 27, 27, 'rgba(255,240,150,.55)', null); cf(c, kind); return; }
   if (kind === 'key') { K.oval(c, 0, 1, 25, 25, 'rgba(255,240,150,.55)', null); K.at(c, 0, 0, { r: 0.6 }, () => { K.oval(c, 0, -11, 10, 10, '#ffc62e', INK, 2.4); K.oval(c, 0, -11, 4, 4, '#fff6dc', INK, 2); K.box(c, -3, -1, 6, 24, 2, '#ffc62e', INK, 2); K.box(c, 3, 11, 9, 4.5, 1, '#ffc62e', INK, 1.8); K.box(c, 3, 18, 7, 4.5, 1, '#ffc62e', INK, 1.8); }); return; }
   const leaf = (x, y, r) => K.oval(c, x, y, 8, 4, '#5cae48', INK, 1.8, r), stalk = (x, y, u, v) => K.line(c, [[x, y], [u, v]], '#6a4420', 3.4), shine = (x, y, r = 0.5) => K.oval(c, x, y, 5.5, 3.2, 'rgba(255,255,255,.65)', null, 1, r - 1.2);
   if (kind === 'pear') { stalk(0, -17, 2, -25); K.shape(c, () => { c.moveTo(0, -19); c.bezierCurveTo(11, -19, 8, -5, 14, 3); c.bezierCurveTo(23, 15, 12, 23, 0, 22); c.bezierCurveTo(-12, 23, -23, 15, -14, 3); c.bezierCurveTo(-8, -5, -11, -19, 0, -19); }, '#f2d23c'); leaf(9, -21, -0.4); shine(-8, 5); for (const [x, y] of [[4, 8], [8, 14], [0, 15]]) K.oval(c, x, y, 1.2, 1.2, '#b98a1e', null); return; }
@@ -31,34 +35,40 @@ const PICS = {};
 export function fruit(c, kind, x, y, size = 30, o = {}) { const l = PICS[kind] || (PICS[kind] = K.layer(64, 64, (d) => K.at(d, 32, 33, {}, () => paintFruit(d, kind)), 1.4)), s = size / 48; K.at(c, x, y, o, () => K.at(c, 0, 0, { s }, () => l.draw(c, -32, -33))); }
 /** The basket from the side with eight places; list: the fruit in it. top: the last one has a ring (it goes out first). bad: mark this kind with a cross. */
 function basketRow(c, x, y, w, list, { size = 30, top = false, bad = '', t = 0, pop = 1, n = SLOTS } = {}) {
-  const gap = (w - 14) / n, h = size + 14; K.box(c, x, y, w, h, 13, '#e2b06a', '#7a4a20', 2.6); K.box(c, x + 5, y + 5, w - 10, h - 10, 9, '#fff1d2', '#c08a48', 1.6);
+  const gap = (w - 14) / n, h = size + 14; P.want('b_apple'); if (got()) K.at(c, x + w / 2, y + h / 2, { sx: w / 318, sy: h / 45 }, () => cf(c, 'trough')); else { K.box(c, x, y, w, h, 13, '#e2b06a', '#7a4a20', 2.6); K.box(c, x + 5, y + 5, w - 10, h - 10, 9, '#fff1d2', '#c08a48', 1.6); }
   for (let i = 0; i < n; i++) { const u = x + 7 + gap * (i + 0.5), v = y + h / 2; if (list[i]) { const last = i === list.length - 1; if (last && top) K.oval(c, u, v, size * 0.58, size * 0.58, 'rgba(242,138,48,.22)', C.orange, 2.4); fruit(c, list[i], u, v, size, { s: last ? K.pop(K.clamp(pop)) : 1 }); if (bad && list[i] === bad) K.cross(c, u + size * 0.34, v - size * 0.3, 8 + Math.sin(t * 5)); } else K.oval(c, u, v, 4, 4, 'rgba(150,100,50,.25)', null); }
 }
 /** One basket right for the order, in groups: "3 × plum". */
 function groups(c, x, y, goal, size = 34) { let u = x; for (const k of [...KINDS, 'key']) if (goal[k]) { K.label(c, `${goal[k]} ×`, u, y, 20, TEXT, { align: 'left' }); u += 34; fruit(c, k, u + size * 0.45, y - 1, size); u += size + 16; } return u; }
 
 // ---------------------------------------------------------------- the picture of the map of levels, the picture of the place
-const small = (c, id, x, y, on, s = 1) => K.at(c, x, y, { s }, () => { K.shape(c, () => { c.moveTo(-17, -8); c.lineTo(17, -8); c.lineTo(12, 13); c.lineTo(-12, 13); }, on ? '#ffd84a' : '#e2b06a', on ? C.orange : '#7a4a20', on ? 3.4 : 2.4); K.line(c, [[-14, -1], [14, -1]], '#a8713a', 1.8); K.line(c, [[-13, 6], [13, 6]], '#a8713a', 1.8); });
+const small = (c, id, x, y, on, s = 1) => K.at(c, x, y, { s }, () => { if (got()) { if (on) K.oval(c, 0, 3, 27, 20, 'rgba(255,226,90,.75)', C.orange, 3); cf(c, on ? 'basket_on' : 'basket', 0, 2, 1.08); return; } K.shape(c, () => { c.moveTo(-17, -8); c.lineTo(17, -8); c.lineTo(12, 13); c.lineTo(-12, 13); }, on ? '#ffd84a' : '#e2b06a', on ? C.orange : '#7a4a20', on ? 3.4 : 2.4); K.line(c, [[-14, -1], [14, -1]], '#a8713a', 1.8); K.line(c, [[-13, 6], [13, 6]], '#a8713a', 1.8); });
 /** The table, the ladder, the barrels and the five baskets; on: the basket with a yellow colour. 300 × 92 from (x, y). */
 function places(c, x, y, on) {
-  K.at(c, x, y, {}, () => {
+  P.want('b_apple'); K.at(c, x, y, {}, () => {
+    if (cf(c, 'places', 150, 46)) { for (const [id, u, v, s] of [['on', 30, 20, 1], ['under', 78, 66, 0.86], ['gap', 137, 66, 0.86], ['ladder', 194, 68, 0.72], ['barrels', 268, 69, 0.7]]) small(c, id, u, v, on === id, s); return; }
     K.oval(c, 150, 80, 150, 10, 'rgba(120,170,80,.35)', null); K.box(c, 4, 34, 104, 8, 3, '#c98a4a'); for (const u of [10, 96]) K.box(c, u, 42, 7, 38, 2, '#a86c34'); for (const u of [58]) K.box(c, u - 3, 42, 6, 38, 2, '#a86c34'); small(c, 'on', 30, 20, on === 'on'); small(c, 'under', 80, 66, on === 'under', 0.86); small(c, 'gap', 137, 66, on === 'gap', 0.86);
     K.line(c, [[194, 12], [170, 80]], '#8a5630', 6); K.line(c, [[194, 12], [218, 80]], '#a86c34', 6); for (const [a, h] of [[8, 34], [13, 50]]) K.line(c, [[194 - a, h], [194 + a, h]], '#a86c34', 4); small(c, 'ladder', 194, 68, on === 'ladder', 0.72);
     for (const u of [243, 295]) { K.shape(c, () => { c.moveTo(u - 13, 42); c.quadraticCurveTo(u - 19, 61, u - 13, 80); c.lineTo(u + 13, 80); c.quadraticCurveTo(u + 19, 61, u + 13, 42); }, '#b8743a'); K.oval(c, u, 42, 13, 4, '#d8a060'); K.line(c, [[u - 16, 53], [u + 16, 53]], '#6a6e7a', 3); K.line(c, [[u - 16, 70], [u + 16, 70]], '#6a6e7a', 3); } small(c, 'barrels', 269, 68, on === 'barrels', 0.7);
   });
 }
 // ---------------------------------------------------------------- level 4: the orchard from above; level 5: the guests in their row
-const LAYERS = {}, TW = 512, TH = 142, spotOfZ = (z) => 36 + (z - FENCE.z0) / (FENCE.z1 - FENCE.z0) * 440, spotOf = (i) => { const [x, z] = ALL_TREES[i]; return [spotOfZ(z), 57 + (FENCE.x1 - x) / (FENCE.x1 - FENCE.x0) * 76]; };
+/** A picture with round corners inside the frame that is there already, h high. */
+function framed(d, name, h) { d.save(); try { K.box(d, 2, 2, TW - 4, h - 4, 11, '#a9da7c', null); d.clip(); if (!P.scene(d, name, 0, 0, TW, TH)) return false; } finally { d.restore(); } K.box(d, 1, 1, TW - 2, h - 2, 12, null, '#6a9a48', 2.4); return true; }
+const LAYERS = {}, FAIRS = {}, TW = 512, TH = 142, spotOfZ = (z) => 36 + (z - FENCE.z0) / (FENCE.z1 - FENCE.z0) * 440, spotOf = (i) => { const [x, z] = ALL_TREES[i]; return [spotOfZ(z), 57 + (FENCE.x1 - x) / (FENCE.x1 - FENCE.x0) * 76]; };
 /** One tree of the little picture with what is on it. The thing beside the peach and the apple tree is on its left, because another tree stands close on its right. */
 function treePic(d, i, s) {
-  const at = spotOf(i), tall = i === s.tall, h = tall ? 62 : 40; let [x, y] = at; K.shadow(d, x, y, 20, 5); K.tree(d, x, y, h); if (i === s.both || i === s.ribbon) { const col = i === s.red ? '#ff3048' : '#2a8cff', v = y - h * 0.24; for (const k of [-1, 1]) K.poly(d, [[x, v], [x + k * 12, v - 7], [x + k * 12, v + 6]], col, INK, 1.4); K.line(d, [[x - 1, v + 1], [x - 6, v + 11]], col, 3); K.line(d, [[x + 1, v + 1], [x + 6, v + 11]], col, 3); K.oval(d, x, v, 3.4, 3.4, '#ffffff', INK, 1.4); }
+  const at = spotOf(i), tall = i === s.tall, h = tall ? 62 : 40; let [x, y] = at; K.shadow(d, x, y, 20, 5); cf(d, 'tree', x, y - h * 0.5, h / 80) || K.tree(d, x, y, h); if (i === s.both || i === s.ribbon) { const col = i === s.red ? '#ff3048' : '#2a8cff', v = y - h * 0.24; if (cf(d, 'ribbon', x, v + 3, 1, { col })) { onThe(d, i, s, x, y); return; } for (const k of [-1, 1]) K.poly(d, [[x, v], [x + k * 12, v - 7], [x + k * 12, v + 6]], col, INK, 1.4); K.line(d, [[x - 1, v + 1], [x - 6, v + 11]], col, 3); K.line(d, [[x + 1, v + 1], [x + 6, v + 11]], col, 3); K.oval(d, x, v, 3.4, 3.4, '#ffffff', INK, 1.4); }
+  onThe(d, i, s, x, y);
+}
+function onThe(d, i, s, x, y) {
   if ((i === 4 || i === 0) && i !== s.both && i !== s.ladder) { K.at(d, x, y, { flip: true }, () => onTree(d, i, s, 0, 0)); return; } onTree(d, i, s, x, y);
 }
 function onTree(d, i, s, x, y) {
-  if (i === s.both || i === s.ladder) { const u = x - 21; K.line(d, [[u - 5, y + 2], [u + 5, y - 32]], '#8a5630', 3); K.line(d, [[u + 6, y + 4], [u + 16, y - 30]], '#8a5630', 3); for (let n = 0; n < 5; n++) K.line(d, [[u - 3 + n * 2, y - 3 - n * 6.4], [u + 8 + n * 2, y - 1 - n * 6.4]], '#c98a4a', 2.4); }
-  if (i === s.swing) { K.line(d, [[x + 14, y - 22], [x + 13, y - 3]], '#6a4420', 1.8); K.line(d, [[x + 27, y - 22], [x + 28, y - 3]], '#6a4420', 1.8); K.line(d, [[x + 8, y - 22], [x + 31, y - 22]], '#8a5630', 3); K.box(d, x + 10, y - 5, 21, 4.6, 1.5, '#ff4a3a', INK, 1.4); }
-  if (i === s.kite) { const u = x + 17, v = y - 33; K.poly(d, [[u, v - 13], [u + 9, v - 2], [u, v]], '#ffd23a', INK, 1.4); K.poly(d, [[u, v - 13], [u - 9, v - 2], [u, v]], '#ff4d6a', INK, 1.4); K.poly(d, [[u + 9, v - 2], [u, v + 14], [u, v]], '#38b8e8', INK, 1.4); K.poly(d, [[u - 9, v - 2], [u, v + 14], [u, v]], '#7ed957', INK, 1.4); K.bend(d, [u, v + 14], [u + 9, v + 20], [u + 3, v + 31], '#ff4d6a', 2.2); }
-  if (i === s.scarecrow) { const u = x + 25; K.line(d, [[u, y + 3], [u, y - 20]], '#8a5630', 3); K.line(d, [[u - 12, y - 15], [u + 12, y - 15]], '#e8782a', 5.5); K.box(d, u - 6, y - 17, 12, 12, 2, '#e8782a', INK, 1.4); K.oval(d, u, y - 23, 5.4, 5.4, '#f4dca4', INK, 1.4); K.poly(d, [[u - 9, y - 26], [u + 9, y - 26], [u, y - 35]], '#d9a83a', INK, 1.4); }
+  if (i === s.both || i === s.ladder) { const u = x - 21; if (!cf(d, 'ladder', u, y - 16)) { K.line(d, [[u - 5, y + 2], [u + 5, y - 32]], '#8a5630', 3); K.line(d, [[u + 6, y + 4], [u + 16, y - 30]], '#8a5630', 3); for (let n = 0; n < 5; n++) K.line(d, [[u - 3 + n * 2, y - 3 - n * 6.4], [u + 8 + n * 2, y - 1 - n * 6.4]], '#c98a4a', 2.4); } }
+  if (i === s.swing && !cf(d, 'swing', x + 20.5, y - 11)) { K.line(d, [[x + 14, y - 22], [x + 13, y - 3]], '#6a4420', 1.8); K.line(d, [[x + 27, y - 22], [x + 28, y - 3]], '#6a4420', 1.8); K.line(d, [[x + 8, y - 22], [x + 31, y - 22]], '#8a5630', 3); K.box(d, x + 10, y - 5, 21, 4.6, 1.5, '#ff4a3a', INK, 1.4); }
+  if (i === s.kite) { const u = x + 17, v = y - 33; if (!cf(d, 'kite', u, v + 10)) { K.poly(d, [[u, v - 13], [u + 9, v - 2], [u, v]], '#ffd23a', INK, 1.4); K.poly(d, [[u, v - 13], [u - 9, v - 2], [u, v]], '#ff4d6a', INK, 1.4); K.poly(d, [[u + 9, v - 2], [u, v + 14], [u, v]], '#38b8e8', INK, 1.4); K.poly(d, [[u - 9, v - 2], [u, v + 14], [u, v]], '#7ed957', INK, 1.4); K.bend(d, [u, v + 14], [u + 9, v + 20], [u + 3, v + 31], '#ff4d6a', 2.2); } }
+  if (i === s.scarecrow) { const u = x + 25; if (cf(d, 'scarecrow', u, y - 18)) return; K.line(d, [[u, y + 3], [u, y - 20]], '#8a5630', 3); K.line(d, [[u - 12, y - 15], [u + 12, y - 15]], '#e8782a', 5.5); K.box(d, u - 6, y - 17, 12, 12, 2, '#e8782a', INK, 1.4); K.oval(d, u, y - 23, 5.4, 5.4, '#f4dca4', INK, 1.4); K.poly(d, [[u - 9, y - 26], [u + 9, y - 26], [u, y - 35]], '#d9a83a', INK, 1.4); }
 }
 /** The name board of tree i in the little picture; ok: a right tree, its name stays on top of the green ring. */
 function board(d, i, ok = false) { const [u, v] = spotOf(i), k = BOARD[i], m = u + [0, 12, 0, 20, -26, 0][i]; d.font = '800 15px sans-serif'; const n = d.measureText(k).width + 9; K.box(d, m - n / 2, v + 3, n, 16.5, 5, ok ? '#c4efb4' : '#fff6dc', ok ? C.good : '#7a4a20', ok ? 2.2 : 1.4); K.label(d, k, m, v + 11.6, 15, TEXT); }
@@ -66,8 +76,8 @@ function board(d, i, ok = false) { const [u, v] = spotOf(i), k = BOARD[i], m = u
  *  bird: where it sits. Without on it is the picture of the order card: it shows everything and marks nothing. */
 export function treeMap(c, x, y, w, s, { on = [], bad = -1, bird = -1, t = 0 } = {}) {
   const id = JSON.stringify(s), l = LAYERS[id] || (Object.keys(LAYERS).length > 5 && Object.keys(LAYERS).forEach((k) => delete LAYERS[k]), LAYERS[id] = K.layer(TW, TH, (d) => {
-    K.box(d, 1, 1, TW - 2, TH - 2, 12, '#a9da7c', '#6a9a48', 2.4); for (let i = 0; i < 26; i++) K.grass(d, 20 + K.chance(i) * 470, 20 + K.chance(i + 40) * 112, 0.6, '#86bf5e');
-    const post = (u, v) => K.line(d, [[u, v - 5], [u, v + 6]], '#ffffff', 3), F = [12, 10, TW - 12, TH - 9], gate = [spotOfZ(4), spotOfZ(9)]; K.line(d, [[gate[0], F[3]], [F[0], F[3]], [F[0], F[1]], [F[2], F[1]], [F[2], F[3]], [gate[1], F[3]]], '#ffffff', 2.6); for (let u = F[0]; u <= F[2]; u += 19.5) { post(u, F[1]); if (u < gate[0] || u > gate[1]) post(u, F[3]); } for (let v = 32; v < F[3] - 8; v += 22) { post(F[0], v); post(F[2], v); } for (const u of gate) K.box(d, u - 3, F[3] - 16, 6, 24, 2, '#8a5a2a', INK, 1.4);
+    P.want('b_apple'); const F = [12, 10, TW - 12, TH - 9], gate = [spotOfZ(4), spotOfZ(9)]; K.box(d, 1, 1, TW - 2, TH - 2, 12, '#a9da7c', '#6a9a48', 2.4); if (!framed(d, 'apple_field', TH)) { for (let i = 0; i < 26; i++) K.grass(d, 20 + K.chance(i) * 470, 20 + K.chance(i + 40) * 112, 0.6, '#86bf5e');
+    const post = (u, v) => K.line(d, [[u, v - 5], [u, v + 6]], '#ffffff', 3); K.line(d, [[gate[0], F[3]], [F[0], F[3]], [F[0], F[1]], [F[2], F[1]], [F[2], F[3]], [gate[1], F[3]]], '#ffffff', 2.6); for (let u = F[0]; u <= F[2]; u += 19.5) { post(u, F[1]); if (u < gate[0] || u > gate[1]) post(u, F[3]); } for (let v = 32; v < F[3] - 8; v += 22) { post(F[0], v); post(F[2], v); } for (const u of gate) K.box(d, u - 3, F[3] - 16, 6, 24, 2, '#8a5a2a', INK, 1.4); }
     K.portrait(d, HANA, (gate[0] + gate[1]) / 2, TH - 23, 15); for (const i of [2, 4, 1, 3, 0, 5]) { treePic(d, i, s); board(d, i); }
   }, 1.6)); K.at(c, x, y, {}, () => K.at(c, 0, 0, { s: w / TW }, () => {
     l.draw(c); for (const i of on) { const [u, v] = spotOf(i); const R = i === s.tall ? 40 : 30; K.oval(c, u, v - R * 0.55, 37 + Math.sin(t * 4) * 1.5, R, null, C.good, 4.4); K.tick(c, u - 27, v - R * 1.3, 11); } if (on.length) for (let i = 0; i < 6; i++) board(c, i, on.includes(i)); if (bad >= 0) { const [u, v] = spotOf(bad); K.cross(c, u - 14, v - 36, 11); }
@@ -79,14 +89,17 @@ export const FACES = { tom: { ...K.LOOKS.grandpa, beard: 'full' }, sam: { ...K.L
 /** The table of the fair in a picture, TW × TH: the guests in their places. on: guests who are right, bad: the seat number that was wrong, joy: they eat. */
 export function guestRow(c, x, y, w, seats, { on = [], bad = -1, t = 0, joy = false, h = TH } = {}) {
   K.at(c, x, y, {}, () => K.at(c, 0, 0, { s: w / TW }, () => {
-    K.box(c, 1, 1, TW - 2, h - 2, 12, '#bfe6f4', '#6a9a48', 2.4); K.box(c, 3, h * 0.62, TW - 6, h * 0.38 - 4, 9, '#a9da7c', null); K.bend(c, [6, 8], [TW / 2, 30], [TW - 6, 8], '#ffffff', 2); for (let i = 0; i < 17; i++) { const k = (i + 0.5) / 17, u = 6 + k * (TW - 12), v = 8 + 4 * k * (1 - k) * 11; K.poly(c, [[u - 10, v], [u + 10, v], [u, v + 15]], ['#ff5a5a', '#ffd23a', '#4ac06a', '#4aa8f0', '#ff8ad0'][i % 5], INK, 1.2); }
+    const back = FAIRS[h] || (FAIRS[h] = K.layer(TW, TH, (c) => {
+    P.want('b_apple'); K.box(c, 1, 1, TW - 2, h - 2, 12, '#bfe6f4', '#6a9a48', 2.4); if (framed(c, 'apple_fair', h)) return; K.box(c, 3, h * 0.62, TW - 6, h * 0.38 - 4, 9, '#a9da7c', null); K.bend(c, [6, 8], [TW / 2, 30], [TW - 6, 8], '#ffffff', 2); for (let i = 0; i < 17; i++) { const k = (i + 0.5) / 17, u = 6 + k * (TW - 12), v = 8 + 4 * k * (1 - k) * 11; K.poly(c, [[u - 10, v], [u + 10, v], [u, v + 15]], ['#ff5a5a', '#ffd23a', '#4ac06a', '#4aa8f0', '#ff8ad0'][i % 5], INK, 1.2); }
+    }, 1.4)); back.draw(c);
     seats.forEach((g, i) => { const u = 56 + i * 100, ok = on.includes(g), hop = joy ? Math.abs(Math.sin(t * 5 + i)) * 4 : 0; if (ok) K.oval(c, u, 66, 38, 38, 'rgba(90,210,80,.35)', C.good, 4.4); K.stampPortrait(c, FACES[g], u, 66 - hop, 31, { t: t + i, mood: joy ? (Math.sin(t * 6 + i * 2) > 0 ? 'glad' : 'happy') : 'happy', back: '#eaf7fb' }); });
-    K.box(c, 8, 101, TW - 16, 15, 3, '#fff6ea', '#a8713a', 1.8); for (let i = 0; i < 24; i++) if (i % 2) K.box(c, 9 + i * (TW - 18) / 24, 102, (TW - 18) / 24, 13, 0, '#f05a5a', null); seats.forEach((g, i) => { const u = 56 + i * 100; K.box(c, u - 34, 112, 68, 24, 7, on.includes(g) ? '#c4efb4' : '#fff6dc', '#7a4a20', 1.8); K.label(c, GUESTS[g].name, u, 124.5, 18, TEXT); if (on.includes(g)) K.tick(c, u + 31, 42, 11); if (i === bad) K.cross(c, u + 31, 42, 11); if (joy) fruit(c, ['red', 'pear', 'plum', 'green', 'red'][i], u + 26, 96, 22, { r: Math.sin(t * 6 + i) * 0.2 }); });
+    if (!got()) { K.box(c, 8, 101, TW - 16, 15, 3, '#fff6ea', '#a8713a', 1.8); for (let i = 0; i < 24; i++) if (i % 2) K.box(c, 9 + i * (TW - 18) / 24, 102, (TW - 18) / 24, 13, 0, '#f05a5a', null); } seats.forEach((g, i) => { const u = 56 + i * 100; K.box(c, u - 34, 112, 68, 24, 7, on.includes(g) ? '#c4efb4' : '#fff6dc', '#7a4a20', 1.8); K.label(c, GUESTS[g].name, u, 124.5, 18, TEXT); if (on.includes(g)) K.tick(c, u + 31, 42, 11); if (i === bad) K.cross(c, u + 31, 42, 11); if (joy) fruit(c, ['red', 'pear', 'plum', 'green', 'red'][i], u + 26, 96, 22, { r: Math.sin(t * 6 + i) * 0.2 }); });
   }));
 }
 const MAPGROUND = {};
 function mapScene(c, t = 0) {
   if (!MAPGROUND.art) MAPGROUND.art = K.layer(560, 560, (d) => {
+    P.want('b_apple'); if (P.scene(d, 'apple_map')) return;
     K.sky(d, 560, 330); K.sun(d, 492, 118, 24); K.hills(d, 560, 190, 22, '#b4dc92', { seed: 4 }); K.hills(d, 560, 218, 14, '#98cc74', { seed: 9 }); K.meadow(d, 560, 230, 330, '#86c662');
     for (const [x, y, h, k] of [[40, 282, 128, 'red'], [150, 206, 78, 'plum'], [412, 206, 78, 'pear'], [524, 284, 128, 'green'], [282, 184, 58, 'red']]) { K.tree(d, x, y, h); for (const [u, v] of [[-0.2, -0.7], [0.14, -0.78], [0.22, -0.56], [-0.05, -0.55]]) fruit(d, k, x + u * h, y + v * h, h * 0.15); }
     for (const [x, y, k] of [[176, 322, 'red'], [388, 322, 'pear']]) { K.item(d, 'basket', x, y, 58); fruit(d, k, x - 8, y - 14, 22); fruit(d, k, x + 9, y - 15, 22); }
@@ -200,7 +213,7 @@ export class HarvestView {
       else {
         K.box(c, 24, late ? 88 : 90, 512, late ? 52 : 54, 12, '#fff8e2', '#d8b26a', 2); richText(c, h.o.text, 34, late ? 88 : 91, 492, late ? 51 : 52, { max: 18, min: 15, marks: d.marks, align: 'center' }); K.para(c, h.o.why, 30, late ? 142 : 146, 500, late ? 43 : 44, { max: late ? 17 : 18, min: 15, col: '#1f7a34' });
         if (late) { K.label(c, h.o.closed ? 'Đáp án:' : 'Ví dụ:', 28, 200, 15, K.SOFT, { align: 'left', weight: 700 }); { const all = [...KINDS, 'key'].map((k) => [k, k === 'key' ? (h.o.key ? 1 : 0) : h.o.goal[k] || 0]).filter((q) => q[1]), two = all.length > 2; all.forEach(([k, n], i) => groups(c, 22 + (i % 2) * 77, two ? 228 + Math.floor(i / 2) * 36 : 234, { [k]: n }, 27)); } if (h.level === 4) treeMap(c, 200, 186, 336, h.scene, { on: h.o.trees, bad: d.kind === 'tree' ? d.tree : -1, bird: h.o.bird === undefined ? -1 : h.o.bird, t }); else guestRow(c, 200, 186, 336, h.scene.seats, { on: h.o.who[0] === 'hana' ? h.scene.seats : h.o.who, bad: d.kind === 'guest' ? SEATS.indexOf(d.z) : -1, t }); }
-        else if (third) { K.label(c, h.o.closed ? 'Đáp án:' : 'Ví dụ:', 28, 204, 15, K.SOFT, { align: 'left', weight: 700 }); groups(c, 28, 236, h.o.goal, 28); places(c, 240, 192, h.o.place); } else { K.label(c, 'Giỏ của con', 28, 210, 15, K.SOFT, { align: 'left', weight: 700 }); basketRow(c, 120, 192, 330, d.basket, { size: 24, bad: d.counts.rotten ? 'rotten' : '', t }); K.label(c, h.o.closed ? 'Đáp án' : 'Ví dụ', 28, 254, 15, K.SOFT, { align: 'left', weight: 700 }); groups(c, 124, 254, h.o.goal, 32); K.tick(c, 480, 254, 12); }
+        else if (third) { K.label(c, h.o.closed ? 'Đáp án:' : 'Ví dụ:', 28, 204, 15, K.SOFT, { align: 'left', weight: 700 }); groups(c, 28, 236, h.o.goal, 28); places(c, 240, 182, h.o.place); } else { K.label(c, 'Giỏ của con', 28, 210, 15, K.SOFT, { align: 'left', weight: 700 }); basketRow(c, 120, 192, 330, d.basket, { size: 24, bad: d.counts.rotten ? 'rotten' : '', t }); K.label(c, h.o.closed ? 'Đáp án' : 'Ví dụ', 28, 254, 15, K.SOFT, { align: 'left', weight: 700 }); groups(c, 124, 254, h.o.goal, 32); K.tick(c, 480, 254, 12); }
       }
       K.button(c, GO, d.done ? 'Go on' : 'Try again', { key: 'E', tone: 'green', px: 21, state: this.goT > 0 ? 'pressed' : 'normal' });
     }));

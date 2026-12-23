@@ -1,6 +1,7 @@
 // (22/12, turn 142) The pictures of the deeper Seaside Café (ui/deep/cafe.js): the window to the sea with one or two guests, their plates, the menu of the
 // house, the shelf, the grill, the plate check (levels 1 to 3, and 5; the family table and the party are in cafe_art2.js). 560 × 560. Everything that stands still is a kept layer; a frame draws two people, two plates and the grill.
 import * as K from '../art/kit.js';
+import * as P from '../art/pics.js';
 import { food } from '../art/cafe_room.js';
 import { goOn, spring, stepOf } from '../art/shroom.js';
 import { choice, tab, slot, pic } from '../art/shops.js';
@@ -8,6 +9,17 @@ import { sayCard, hearAt, levelEnd, levelMask, richText } from '../levels.js';
 import { gullNews } from './cafe_art2.js';
 import { DISHES, SHELF, HOT, GRILL, COOKED, PLATES, cookedAt, helpMarks } from '../../core/deep/cafe.js';
 
+/** A picture of the atlas b_cafe (its names start with cf_), and whether the atlas is there. */
+export const cf = (c, name, ...a) => P.pic(c, 'cf_' + name, ...a), got = () => P.has('cf_plate');
+/** A soft round spot (shadow, steam, light) with no edge: col is 'r,g,b'. */
+const SPOTS = {}, spotOf = (col) => SPOTS[col] || (SPOTS[col] = K.layer(32, 32, (d) => { const q = d.createRadialGradient(16, 16, 0, 16, 16, 16); q.addColorStop(0, `rgba(${col},1)`); q.addColorStop(0.45, `rgba(${col},.62)`); q.addColorStop(1, `rgba(${col},0)`); d.fillStyle = q; d.fillRect(0, 0, 32, 32); }, 2));
+export function soft(c, col, x, y, rx, ry, a = 1) { if (a <= 0) return; K.at(c, x, y, { sx: rx / 16, sy: ry / 16, a }, () => spotOf(col).draw(c, -16, -16)); }
+/** The shadow under a plate or a cake. */
+export const under = (c, x, y, rx, ry, a = 0.5) => soft(c, '58,28,10', x, y, rx, ry, a);
+/** Steam (or black smoke) over a food on the grill, drawn from the time alone. */
+export function steam(c, x, y, t, dark) { for (let i = 0; i < 3; i++) { const k = (t * (dark ? 0.8 : 0.45) + i / 3) % 1; soft(c, dark ? '58,54,58' : '255,255,255', x + (i - 1) * 9 + Math.sin(t * 2 + i * 2.1) * 4, y - k * 24, 8 + k * 7, 7 + k * 6, Math.sin(Math.PI * k) * (dark ? 0.85 : 0.6)); } }
+/** The small fire under a food (or the last red glow, when the place is empty). */
+export function flames(c, x, y, n, step, t, on) { for (let k = 0; k < n; k++) { const u = x + k * step; if (!on) { soft(c, '255,110,50', u, y, 6, 3.4, 0.45 + Math.sin(t * 2 + k * 1.7) * 0.15); continue; } const s = 0.5 + Math.abs(Math.sin(t * 5 + k * 1.7)) * 0.22; if (!cf(c, 'flame', u, y - 11 * s + 3, s)) K.oval(c, u, y - 3, 3.2, 5, '#ff9a3a', null); } }
 const { C, INK, TEXT, TAU } = K, GREEN = '#4fae4a', SEA = '#2f8fa8', DEEP = '#174f62', PIC = { mushrooms: 'mushroom', peppers: 'pepper' };
 /** Every place a finger can press. Level 1 has big foods; from level 2 the lower part is the grill. */
 export function atOf(level) {
@@ -57,6 +69,7 @@ const spots = Array.from({ length: 30 }, (_, i) => { const r = Math.sqrt((i + 0.
 const COL = { beef: { raw: ['#e27a80', '#c8545e', '#f4aab0'], right: ['#a2592f', '#6e3418', '#c98252'], well: ['#643018', '#34160a', '#8a4c2c'], burnt: ['#2f2622', '#14100e', '#4c423c'] }, chicken: { raw: ['#f8cdbb', '#e8a48e', '#fde6da'], right: ['#e6ac54', '#a8691e', '#fad692'], well: ['#96561f', '#5a2c0c', '#bf8040'], burnt: ['#2f2622', '#14100e', '#4c423c'] }, fish: { raw: ['#cfe0ea', '#8fb0c4', '#eef6fa'], right: ['#efcb82', '#b07c34', '#fdeabc'], well: ['#a3672c', '#643812', '#cc9250'], burnt: ['#2f2622', '#14100e', '#4c423c'] } };
 /** Beef, chicken or fish as it lies on the grill: about 58 wide, the middle at (0, 0). */
 function meat(c, what, done) {
+  if (cf(c, `m_${what}_${done}`)) return;
   const [m, d, l] = COL[what][done], bars = done !== 'raw';
   if (what === 'beef') { K.oval(c, 0, 4, 27, 15, d); K.oval(c, 0, 0, 27, 15, m); if (bars) for (const x of [-15, -4, 7]) K.line(c, [[x - 2, 9 - Math.abs(x + 4) * 0.2], [x + 9, -9 + Math.abs(x + 4) * 0.2]], d, 3.2); K.oval(c, -12, -7, 6, 2, l, null, 1, -0.3); }
   else if (what === 'chicken') { K.limb(c, [[14, 6], [27, 13]], 5, '#fff6e2'); for (const [x, y] of [[29, 11], [27, 17]]) K.oval(c, x, y, 4.2, 4.2, '#fff6e2', INK, 2); K.shape(c, () => { c.moveTo(18, 9); c.bezierCurveTo(4, 22, -24, 18, -26, -2); c.bezierCurveTo(-26, -20, -4, -22, 6, -10); c.quadraticCurveTo(12, -2, 18, 2); }, m); if (bars) for (const x of [-16, -6, 4]) K.line(c, [[x - 4, 9], [x + 3, -8]], d, 3); K.oval(c, -14, -9, 6, 2.6, l, null, 1, -0.5); }
@@ -66,9 +79,26 @@ export const meatPic = (c, what, done, x, y, s = 1, zoom = 1.4) => K.at(c, x, y,
 /** The same food as a layer in bread. */
 function hotLayer(c, { what, done }, y, w) { const [m, d, l] = COL[what][done], h = TALL[what]; K.box(c, -w / 2 + 1, y - h, w - 2, h, what === 'beef' ? 9 : 6, m, INK, 2.2); K.line(c, [[-w / 2 + 10, y - h + 4], [w / 2 - 10, y - h + 4]], l, 2.8); for (let i = 0; i < 6; i++) K.line(c, [[-w / 2 + 14 + i * (w - 26) / 5, y - h + 7], [-w / 2 + 10 + i * (w - 26) / 5, y - 3]], d, 2.6); }
 const hotBit = (c, { what, done }, x, y, r) => K.at(c, x, y, { r }, () => { const [m, d, l] = COL[what][done]; K.box(c, -11, -5.4, 22, 11, 4.4, m, INK, 2); for (const q of [-5, 1, 7]) K.line(c, [[q - 1.4, 3], [q + 1.4, -3]], d, 2); K.line(c, [[-7, -2.8], [-3, -2.8]], l, 1.8); });
+/** (23/12, turn 150) The same plate from the pictures of tools/boards/b_food.py: every layer of bread is a picture that stands on the line `top`. */
+function modelled(c, x, y, { dish, fill, hot }, { last, k, beef, s }) {
+  const fall = K.ease(K.clamp(k)), put = (name, px, py, o = {}) => K.at(c, px, py, o, () => cf(c, name)); K.at(c, x, y, { s }, () => {
+    under(c, 4, 9, 102, 19, 0.5); if (dish !== 'pizza') put('plate', 0, -3);
+    if (!dish) { if (hot) K.at(c, 0, -14 - fall * 40, { s: 1.35 }, () => meat(c, hot.what, hot.done)); return; }
+    const pile = [...fill.map((f) => ({ f })), ...(hot ? [{ hot }] : [])], isLast = (p) => (p.hot ? p.hot.what === last : p.f === last);
+    if (dish === 'sandwich' || dish === 'burger') {
+      const bun = dish === 'burger', sx = bun ? 1 : 1.12; let top = 2; put(bun ? 'bun_under' : 'bread_under', 0, top); top -= bun ? 14 : 13; if (bun && beef) { put('l_beef_right', 0, top); top -= TALL.beef - 1; }
+      pile.sort((a, b) => !!b.hot - !!a.hot); for (const p of pile) { put(p.hot ? `l_${p.hot.what}_${p.hot.done}` : `l_${p.f}`, 0, top - (isLast(p) ? fall * 46 : 0), { sx }); top -= TALL[p.hot ? p.hot.what : p.f] - 1; } put(bun ? 'bun_over' : 'bread_over', 0, top - fall * 56); return;
+    }
+    const all = SHELF[dish], bits = [], pizza = dish === 'pizza'; put(pizza ? 'pizza' : 'bowl', 0, pizza ? -20 : -32);
+    for (const p of pile) { const j = p.hot ? 5.5 : all.indexOf(p.f), drop = (i) => (isLast(p) ? fall * (34 + i * 7) : 0); for (let i = 0; i < 5; i++) { const q = spots[Math.floor(i * 6 + j) % 30], r = Math.hypot(q[0], q[1]), low = p.hot ? 1.2 : p.f === 'cheese' ? -99 : p.f === 'lettuce' && i < 3 ? q[1] - 1 : q[1]; bits.push(pizza ? [p, q[0] * 58, -26 + q[1] * 20 - drop(i), low, i] : [p, q[0] * 48, -37 + q[1] * 9 - (1 - r * r) * (6 + pile.length * 5) - drop(i), low, i]); } }
+    bits.sort((a, b) => a[3] - b[3]); for (const [p, bx, by,, i] of bits) if (p.hot) put(`h_${p.hot.what}_${p.hot.done}`, bx, by, { r: Math.sin(bx) * 0.5 }); else { const f = PIC[p.f] || p.f; put(`b_${f}`, bx, by, pizza ? { s: f === 'cheese' ? 1.05 : 0.94, flip: i % 2 > 0 } : { s: f === 'lettuce' ? 1.2 : 1, r: Math.sin(bx) * 0.4 }); }
+    if (!pizza) put('bowl_front', 0, -32);
+  });
+}
 /** A plate with what is on it; (x, y) its middle on the counter. o: { dish, fill, hot }, beef: a burger that has its beef already (level 1), k: 1 → 0
  *  while the newest food (last) still falls. */
 export function dishOf(c, x, y, { dish, fill = [], hot = null }, { last = null, k = 0, beef = false, s = 1 } = {}) {
+  P.want('b_cafe'); if (got()) { modelled(c, x, y, { dish, fill, hot }, { last, k, beef, s }); return; }
   const fall = K.ease(K.clamp(k)); K.at(c, x, y, { s }, () => {
     K.shadow(c, 2, 8, 90, 13, 0.24); K.oval(c, 0, 1, 86, 15, '#c6d6e0'); K.oval(c, 0, -2, 86, 15, '#ffffff'); K.oval(c, 0, -2, 62, 9.4, '#eaf2f6', '#c2d2dc', 1.6);
     if (!dish) { if (hot) K.at(c, 0, -14 - fall * 40, { s: 1.35 }, () => meat(c, hot.what, hot.done)); return; }
@@ -95,7 +125,12 @@ export function view(c, x, y, w, h) {
   c.fillStyle = '#7fb8a8'; c.beginPath(); c.moveTo(x + w * 0.56, m); c.quadraticCurveTo(x + w * 0.75, m - 34, x + w + 6, m - 18); c.lineTo(x + w + 6, m + 4); c.lineTo(x + w * 0.56, m + 4); c.fill(); const u = x + w * 0.8; K.poly(c, [[u - 6, m - 16], [u - 4, m - 44], [u + 4, m - 44], [u + 6, m - 16]], '#ffffff', INK, 2); c.fillStyle = C.red; c.fillRect(u - 3.4, m - 36, 7, 6); c.fillRect(u - 4.4, m - 24, 9, 6); K.poly(c, [[u - 7, m - 44], [u, m - 53], [u + 7, m - 44]], C.red, INK, 1.8);
   const q = c.createLinearGradient(0, m, 0, m + h * 0.27); q.addColorStop(0, '#3f9fce'); q.addColorStop(1, '#7fd2de'); c.fillStyle = q; c.fillRect(x, m, w, h * 0.27); const b = m + h * 0.22; c.fillStyle = '#f5dca4'; c.beginPath(); c.moveTo(x, b); c.quadraticCurveTo(x + w * 0.3, b + 12, x + w * 0.58, b); c.quadraticCurveTo(x + w * 0.8, b - 8, x + w, b + 4); c.lineTo(x + w, y + h); c.lineTo(x, y + h); c.fill(); K.bend(c, [x, b], [x + w * 0.3, b + 12], [x + w * 0.58, b], '#ffffff', 4); K.bend(c, [x + w * 0.58, b], [x + w * 0.8, b - 8], [x + w, b + 4], '#ffffff', 4);
 }
-function room(c, one) {
+let DONE = false;
+/** Says whether the last room was a whole picture: its posts and its counter need no second painting. */
+export const pictured = () => DONE;
+export const setPictured = (v) => { DONE = v; return v; };
+function room(c, one, level = 1) {
+  P.want('b_cafe'); if (setPictured(P.scene(c, level === 3 || level === 5 ? 'cafe_kitchen_gold' : 'cafe_kitchen'))) { cf(c, 'awning', 113, 130) || K.awning(c, 4, 120, 218, 24, { a: '#3a9ab0', b: '#fffaf0', n: 9 }); return; }
   c.fillStyle = '#d3ecea'; c.fillRect(0, 0, 560, 560); for (let y = 0; y < 480; y += 24) for (let x = 0; x < 576; x += 48) K.box(c, x - ((y / 24) % 2) * 24 + 1, y + 1, 46, 22, 3, (x + y) % 5 === 1 ? '#c4e5e2' : '#e9f7f4', null);
   c.save(); c.beginPath(); c.rect(0, 112, 224, 240); c.clip(); view(c, 0, 112, 224, 240); K.palm(c, 20, 342, 140); K.item(c, 'umbrella', 200, 318, 46, { col: '#f2a03a' }); c.restore();
   for (const x of [-6, 219]) K.box(c, x, 112, 13, 240, 2, '#c98a4a'); K.awning(c, 4, 120, 218, 24, { a: '#3a9ab0', b: '#fffaf0', n: 9 });
@@ -105,7 +140,7 @@ function room(c, one) {
 }
 /** The menu of the house on its black board: the house dish that belongs to the chosen one. */
 export function board(c, g, dish) {
-  K.box(c, 10, 367, 206, 112, 9, '#7a4a24'); K.box(c, 16, 373, 194, 100, 6, '#34564e', '#23403a', 2);
+  if (!cf(c, 'menu', 113, 423)) { K.box(c, 10, 367, 206, 112, 9, '#7a4a24'); K.box(c, 16, 373, 194, 100, 6, '#34564e', '#23403a', 2); }
   if (g.level === 5) { if (g.gone) { foodPic(c, g.gone, 46, 420, 44); K.cross(c, 62, 434, 11); } else K.stampPortrait(c, 'chef', 46, 424, 24, { back: '#ffe9b8', edge: '#fff3cf' }); K.para(c, g.gone ? 'All gone! Tap the feather to ask me.' : 'Press R or tap the guest to read again.', 80, 380, 124, 86, { max: 18, min: 15, col: '#fff6d8', align: 'left' }); return; }
   if (!dish) { K.stampPortrait(c, 'chef', 46, 424, 24, { back: '#ffe9b8', edge: '#fff3cf' }); K.para(c, 'Choose a dish: its house menu is here.', 76, 380, 128, 86, { max: 17, min: 15, col: '#fff6d8', align: 'left' }); return; }
   K.label(c, `House ${dish}`, 113, 387, 18, '#ffe48a'); K.line(c, [[34, 399], [192, 399]], 'rgba(255,246,216,.45)', 1.8); g.menu[dish].forEach((f, i) => { foodPic(c, f, 48, 413 + i * 22, 24); K.label(c, f, 70, 414 + i * 22, 17, '#fff6d8', { align: 'left' }); });
@@ -119,14 +154,14 @@ export function shelf(c, g, p) {
   SHELF[p.dish].forEach((f, i) => { const b = AT.food(i); if (f === g.gone) { K.box(c, b.x, b.y, b.w, b.h - 4, 12, '#e4dccb', '#a89a80', 2); K.at(c, b.x + 53, b.y + 36, { r: 0.5 }, () => { K.oval(c, 0, 0, 9, 24, '#ffffff', INK, 2.2); K.line(c, [[0, -20], [0, 30]], '#8c98a4', 2.4); }); K.label(c, `no ${f}`, b.x + 53, b.y + b.h - 16, 16, '#8a7a5c', { max: 98 }); K.keycap(c, String(i + 1), b.x + 14, b.y + 14, 8.5); return; } choice(c, b.x, b.y, b.w, b.h - 4, p.fill.includes(f)); foodPic(c, f, b.x + 53, b.y + (one ? 66 : small ? 33 : 38), one ? 84 : small ? 46 : 52); K.label(c, f, b.x + 53, b.y + b.h - (one ? 21 : 16), one ? 18 : 16, TEXT, { max: 98 }); K.keycap(c, String(i + 1), b.x + 14, b.y + 14, 8.5); });
 }
 /** The raw food over the grill and the two iron places. */
-export function stove(c, g) { HOT.forEach((h, i) => { const b = g.AT.raw(i); K.box(c, b.x + 2, b.y + 4, b.w - 4, b.h - 3, 10, 'rgba(40,40,50,.35)', null); K.box(c, b.x + 2, b.y + 1, b.w - 4, b.h - 4, 10, '#fffdf6', '#6a4c3c', 2); meatPic(c, h, 'raw', b.x + 24, b.y + 26, 0.55); K.label(c, h, b.x + 73, b.y + 22, 15.5, TEXT, { max: 58 }); K.keycap(c, String(i + 7), b.x + 11, b.y + 10, 7.5); }); [0, 1].forEach((i) => { const b = g.AT.fire(i); K.box(c, b.x, b.y, b.w, b.h, 9, '#3f4048', INK, 2.4); for (let k = 0; k < 7; k++) K.line(c, [[b.x + 10 + k * 10, b.y + 7], [b.x + 10 + k * 10, b.y + b.h - 7]], '#6e707c', 3); }); }
+export function stove(c, g) { const made = cf(c, 'stove', 393, 419); HOT.forEach((h, i) => { const b = g.AT.raw(i); K.box(c, b.x + 2, b.y + 4, b.w - 4, b.h - 3, 10, 'rgba(40,40,50,.35)', null); K.box(c, b.x + 2, b.y + 1, b.w - 4, b.h - 4, 10, '#fffdf6', '#6a4c3c', 2); meatPic(c, h, 'raw', b.x + 24, b.y + 26, 0.55); K.label(c, h, b.x + 73, b.y + 22, 15.5, TEXT, { max: 58 }); K.keycap(c, String(i + 7), b.x + 11, b.y + 10, 7.5); }); if (!made) [0, 1].forEach((i) => { const b = g.AT.fire(i); K.box(c, b.x, b.y, b.w, b.h, 9, '#3f4048', INK, 2.4); for (let k = 0; k < 7; k++) K.line(c, [[b.x + 10 + k * 10, b.y + 7], [b.x + 10 + k * 10, b.y + b.h - 7]], '#6e707c', 3); }); }
 export const ZONES = [['raw', '#ec9aa0', 0, GRILL.right], ['right', '#7cc65a', GRILL.right, GRILL.well], ['well', '#a3602c', GRILL.well, GRILL.burnt]], SAYS = { raw: '#ffd2d4', right: '#c8f2ac', well: '#ffd29a', burnt: '#ff9a80' };
 /** One place of the grill with its food: how it is now, in words, and the bar that shows how it goes on. */
-export function fire(c, g, i, t, A) {
-  const b = g.AT.fire(i), x = g.grill[i], bx = b.x + 80, bw = b.w - 88; for (let k = 0; k < 6; k++) K.oval(c, b.x + 13 + k * 10, b.y + b.h - 5 - Math.abs(Math.sin(t * 5 + k * 1.7 + i)) * (x ? 5 : 1.5), 3.2, x ? 5 : 2, x ? '#ff9a3a' : '#a8502a', null);
+export function fire(c, g, i, t) {
+  const b = g.AT.fire(i), x = g.grill[i], bx = b.x + 80, bw = b.w - 88; flames(c, b.x + 13, b.y + b.h - 6, 6, 11, t + i, !!x);
   if (!x) { K.label(c, 'empty', b.x + 114, b.y + 34, 16, '#c8cad6'); return; }
   const how = cookedAt(x.s), smoke = x.s > GRILL.smoke, sink = spring(x.age, 0.3); meatPic(c, x.what, how, b.x + 40 + (smoke ? Math.sin(t * 40) * 0.8 : 0), b.y + 30 - (1 - K.clamp(x.age / 0.2)) * 26, 1.12 + sink * 0.3);
-  if (x.age - (A.steam[i] || 0) > (smoke ? 0.16 : 0.55)) { A.steam[i] = x.age; A.fx.puff(b.x + 26 + (x.age * 37) % 28, b.y + 16, 1, how === 'burnt' || smoke ? '#4a4a52' : '#f2f4f8', 24); }
+  steam(c, b.x + 40, b.y + 16, t + i * 0.4, how === 'burnt' || smoke);
   K.label(c, COOKED[how], b.x + 111, b.y + 21, 16.5, SAYS[how], { max: 86 }); K.keycap(c, 'ZX'[i], b.x + 13, b.y + 13, 8.5, how === 'raw'); K.box(c, bx, b.y + 40, bw, 13, 5, '#1c1410', INK, 2); const px = (s) => bx + 1.5 + K.clamp(s / GRILL.burnt) * (bw - 3); for (const [, col, u, v] of ZONES) { c.fillStyle = col; c.fillRect(px(u), b.y + 42, px(v) - px(u) - 1, 9); }
   const q = px(x.s); K.poly(c, [[q - 6, b.y + 61], [q + 6, b.y + 61], [q, b.y + 48]], smoke && Math.sin(t * 14) > 0 ? '#ff5a3a' : '#ffffff', INK, 2);
 }
@@ -144,14 +179,14 @@ export function report(c, g, u, t) {
 
 // ---------------------------------------------------------------- the painter
 export function painter(g) {
-  const one = g.level < 2, AT = g.AT, A = { last: 0, sh: null, shT: 0, steam: [], fx: new K.Fx(), over: K.layer(560, 560, (c) => room(c, one)), bread: slot(240, 200), n: 0, end: 0, gull: null, bin: 0 }, plates = [slot(240, 200), slot(240, 200)], menuAt = slot(230, 122), right = slot(336, 372), still = slot(346, 332), says = slot(560, 116), row6 = slot(226, 56), feet = [0, 1].map(() => slot(110, 70)), stoveAt = one ? null : K.layer(336, 130, (c) => K.at(c, -226, -354, {}, () => stove(c, g))), btn = slot(340, 80), W1 = one ? 1 : 0.62, mid = (i) => (one ? 113 : 60 + i * 108);
+  const one = g.level < 2, AT = g.AT, A = { last: 0, sh: null, shT: 0, fx: new K.Fx(), over: K.layer(560, 560, (c) => room(c, one, g.level)), bread: slot(240, 200), n: 0, end: 0, gull: null, bin: 0 }, plates = [slot(240, 200), slot(240, 200)], menuAt = slot(230, 122), right = slot(336, 372), still = slot(346, 332), says = slot(560, 116), row6 = slot(226, 56), feet = [0, 1].map(() => slot(110, 70)), stoveAt = one ? null : K.layer(336, 130, (c) => K.at(c, -226, -354, {}, () => stove(c, g))), btn = slot(340, 80), W1 = one ? 1 : 0.62, mid = (i) => (one ? 113 : 60 + i * 108);
   /** A guest behind the counter. */
   function guest(c, i, t) {
     const s = g.seats[i]; if (!s) return; const sh = g.shown && g.shown.seat === i ? g.shown : null, on = i === g.cur, inX = K.ease(K.clamp(s.age / 0.4)), x = mid(i), bad = sh && !sh.ok, f = bad ? sh.bad[0] : null, u = A.shT, tears = f && f.id === 'onion' && f.kind === 'extra';
-    if (on && !one) K.oval(c, x, 344, 54, 12, 'rgba(255,226,110,.75)', null);
+    if (on && !one) soft(c, '255,240,170', x, 280, 74, 96, 0.8);
     const mood = s.yawn > 0 ? 'oh' : sh ? (sh.ok ? 'glad' : tears ? 'sad' : f.kind === 'dish' || f.kind === 'done' ? 'oh' : 'sorry') : on ? 'happy' : 'calm', arm = s.yawn > 0 ? 'cover' : sh ? (sh.ok ? 'up' : f.kind === 'missing' || f.kind === 'nohot' ? 'think' : 'stop') : on && !s.started && s.age < 3 ? 'wave' : 'down';
-    K.stampPerson(c, s.who, x - (1 - inX) * 60 + (bad ? K.shake(u / 0.5, 5) : 0), 356 + (1 - inX) * 40, one ? 206 : 164, { mood, arm, hop: sh && sh.ok ? Math.abs(Math.sin(u * 7)) * 0.18 : 0, lean: s.yawn > 0 ? -0.06 : Math.sin(t * 1.3 + i * 2) * 0.012 });
-    if (tears) for (const k of [-1, 1]) for (let q = 0; q < 2; q++) { const v = (u * 0.9 + q / 2 + (k > 0 ? 0.2 : 0)) % 1; K.item(c, 'drop', x + k * (13 + v * 12) * (one ? 1.3 : 1), (one ? 208 : 238) + v * 46, 15); }
+    K.stampPerson(c, s.who, x - (1 - inX) * 60 + (bad ? K.shake(u / 0.5, 5) : 0), (one ? 372 : 378) + (1 - inX) * 40, one ? 206 : 164, { mood, arm, hop: sh && sh.ok ? Math.abs(Math.sin(u * 7)) * 0.18 : 0, lean: s.yawn > 0 ? -0.06 : Math.sin(t * 1.3 + i * 2) * 0.012 });
+    if (tears) for (const k of [-1, 1]) for (let q = 0; q < 2; q++) { const v = (u * 0.9 + q / 2 + (k > 0 ? 0.2 : 0)) % 1; K.item(c, 'drop', x + k * (13 + v * 12) * (one ? 1.3 : 1), (one ? 224 : 260) + v * 46, 15); }
   }
   /** Over the heads: who still waits with an order, a closed order, a yawn. */
   function signs(c, i, t) {
@@ -172,7 +207,7 @@ export function painter(g) {
     const dt = stepOf(A, t); if (g.shown !== A.sh) { A.sh = g.shown; A.shT = 0; if (A.sh && A.sh.ok) { const x = mid(A.sh.seat); A.fx.confetti(x, 300, 14, 0.6); A.fx.love(x - 30, 200, 2); A.fx.love(x + 30, 200, 2); } } A.shT += dt; A.fx.update(dt);
     if (g.over && !A.done) { A.done = true; if (g.result.goal) { A.fx.confetti(40, 330, 20, 0.7); A.fx.confetti(190, 330, 20, 0.7); } } if ((g.binned || 0) > A.bin) { A.bin = g.binned; A.fx.puff(284, 500, 12, '#4a4a52', 40); }
     A.over.draw(c); for (let i = 0; i < 4; i++) { const x = (i * 53 + t * 5) % 226 - 6, y = 258 + (i * 17) % 34; if (x > 8 && x < 208) K.bend(c, [x, y], [x + 6, y - 3 - Math.sin(t * 2 + i)], [x + 12, y], 'rgba(255,255,255,.75)', 2); } K.stamp(c, 'boat', 70 + Math.sin(t * 0.12) * 40, 246 + Math.sin(t * 1.6) * 1.2, 32, { r: Math.sin(t * 1.3) * 0.04 });
-    c.save(); c.beginPath(); c.rect(7, 146, 212, 191); c.clip(); g.seats.forEach((_, i) => guest(c, i, t)); gull(c, t); c.restore(); for (const x of [-6, 219]) K.box(c, x, 146, 13, 192, 2, '#c98a4a');
+    c.save(); c.beginPath(); c.rect(7, 146, 212, 191); c.clip(); g.seats.forEach((_, i) => guest(c, i, t)); gull(c, t); c.restore(); if (!pictured()) for (const x of [-6, 219]) K.box(c, x, 146, 13, 192, 2, '#c98a4a');
     g.seats.forEach((s, i) => {
       if (!s) return; const sh = g.shown && g.shown.seat === i ? g.shown : null, q = sh && !sh.ok && sh.last && A.shT > 1.5 ? { dish: s.q.dish, fill: s.q.fill, hot: s.q.hot } : sh ? sh.made : s.plate, d = g.drop && g.drop.seat === i && !sh ? g.drop : null, y = i === g.cur || one ? 350 : 347, o = { beef: one, s: W1 };
       if (d) dishOf(c, mid(i), y, q, { ...o, last: d.id, k: d.t / 0.26 }); else plates[i](c, `${q.dish}|${q.fill.join()}|${hotIn(q.hot)}`, Math.round(mid(i) - 120), y - 190, (b) => dishOf(b, 120, 190, q, o));
@@ -183,7 +218,7 @@ export function painter(g) {
     if (g.tip) { K.card(c, 6, 488, 214, 58, { tone: g.tip.good ? 'good' : 'sun', r: 12, lw: 2.6, lift: 2 }); K.para(c, g.tip.line, 14, 490, 198, 54, { max: 19, min: 15 }); } else row6(c, `${g.marks.join()}|${g.seats.map((x) => x && x.no).join()}`, 0, 494, (d) => K.at(d, 0, -494, {}, () => line6(d)));
     if (g.shown && A.shT > 1.4) still(c, `${g.n}|${g.seats[g.shown.seat].no}|${g.shown.line}|${g.shown.made.fill.join()}`, 214, 156, (d) => K.at(d, -214, -156, {}, () => report(d, g, 9, 0))); else if (g.shown) report(c, g, A.shT, t);
     else if (!g.over) {
-      right(c, `${p.dish}|${p.fill.join()}|${g.gone || ''}`, 226, 112, (d) => K.at(d, -226, -112, {}, () => shelf(d, g, p))); if (!one) { stoveAt.draw(c, 226, 354); for (const i of [0, 1]) fire(c, g, i, t, A); if (g.grill.some(Boolean)) A.fx.draw(c); }
+      right(c, `${p.dish}|${p.fill.join()}|${g.gone || ''}`, 226, 112, (d) => K.at(d, -226, -112, {}, () => shelf(d, g, p))); if (!one) { stoveAt.draw(c, 226, 354); for (const i of [0, 1]) fire(c, g, i, t); if (g.grill.some(Boolean)) A.fx.draw(c); }
       if (s && s.kind === 'trial') pointer(c, g, s, t);
     }
     const ready = p.dish && (p.fill.length || p.hot) && !g.shown && !g.over; btn(c, `${ready}`, 226, 482, (d) => K.at(d, -226, -482, {}, () => { K.button(d, AT.bin, 'Empty', { key: 'Backspace', tone: 'cream', px: 18, state: ready ? 'normal' : 'off' }); K.button(d, AT.serve, 'SERVE', { key: 'Enter', tone: 'orange', px: 26, state: ready ? 'normal' : 'off' }); }));
@@ -201,14 +236,14 @@ function pointer(c, g, s, t) {
 // ---------------------------------------------------------------- the card of a new idea, and the map
 /** The picture on the card of the idea: 420 × 168. */
 export function idea(level, c, t) {
-  c.fillStyle = '#e9f7f4'; c.fillRect(0, 0, 420, 168); for (let y = 0; y < 7; y++) for (let x = 0; x < 10; x++) K.box(c, x * 48 - (y % 2) * 24 + 1, y * 24 + 1, 46, 22, 3, (x + y) % 5 ? '#e9f7f4' : '#c4e5e2', null); K.box(c, -6, 138, 432, 40, 4, '#f2cf9a', INK, 3); const u = t % 4;
+  P.want('b_cafe'); if (!P.scene(c, 'cafe_idea', 0, 0, 420, 168)) { c.fillStyle = '#e9f7f4'; c.fillRect(0, 0, 420, 168); for (let y = 0; y < 7; y++) for (let x = 0; x < 10; x++) K.box(c, x * 48 - (y % 2) * 24 + 1, y * 24 + 1, 46, 22, 3, (x + y) % 5 ? '#e9f7f4' : '#c4e5e2', null); K.box(c, -6, 138, 432, 40, 4, '#f2cf9a', INK, 3); } const u = t % 4;
   if (level === 1) { K.stampPortrait(c, 'lily', 40, 60, 28, { t, mood: 'talk' }); K.bubble(c, 78, 18, 176, 66, 66, 62, {}); K.para(c, 'with cheese, but no onion!', 86, 20, 160, 62, { max: 21, min: 17 }); dishOf(c, 324, 140, { dish: 'burger', fill: u > 1 ? ['cheese'] : [] }, { s: 0.84, last: 'cheese', k: K.clamp(1 - (u - 1) * 3), beef: true }); foodPic(c, 'onion', 142, 118, 42); K.cross(c, 162, 132, 11); foodPic(c, 'cheese', 74, 118, 42); K.tick(c, 94, 132, 11); return; }
-  if (level === 2) { K.box(c, 18, 58, 384, 84, 10, '#3f4048', INK, 2.6); ['raw', 'right', 'well', 'burnt'].forEach((h, i) => { const x = 66 + i * 96, on = Math.floor(u) === i; for (let k = 0; k < 6; k++) K.line(c, [[x - 28 + k * 11, 66], [x - 28 + k * 11, 134]], '#6e707c', 3); meatPic(c, 'beef', h, x, 98, on ? 1.3 : 1.1); K.label(c, COOKED[h], x, 38, 19, TEXT); if (i === 1 || i === 2) K.tick(c, x + 28, 116, 9); else K.cross(c, x + 28, 116, 9); }); return; }
+  if (level === 2) { const iron = cf(c, 'griddle', 210, 100); if (!iron) K.box(c, 18, 58, 384, 84, 10, '#3f4048', INK, 2.6); ['raw', 'right', 'well', 'burnt'].forEach((h, i) => { const x = 66 + i * 96, on = Math.floor(u) === i; if (!iron) for (let k = 0; k < 6; k++) K.line(c, [[x - 28 + k * 11, 66], [x - 28 + k * 11, 134]], '#6e707c', 3); meatPic(c, 'beef', h, x, 98, on ? 1.3 : 1.1); K.label(c, COOKED[h], x, 38, 19, TEXT); if (i === 1 || i === 2) K.tick(c, x + 28, 116, 9); else K.cross(c, x + 28, 116, 9); }); return; }
   const shut = u > 1.6; K.stampPortrait(c, 'zoe', 44, 72, 32, { t, mood: shut ? 'happy' : 'talk' }); K.bubble(c, 92, 26, 176, 72, 76, 74, {}); if (shut) K.label(c, '?', 180, 64, 44, '#a8521a'); else K.para(c, 'a pizza with ham and olives', 100, 28, 160, 68, { max: 21, min: 17 }); K.stampPortrait(c, 'nam', 356, 78, 34, { t, mood: 'happy' }); if (shut) { K.bubble(c, 278, 6, 136, 34, 350, 52, {}); foodPic(c, 'ham', 318, 23, 26); foodPic(c, 'olives', 366, 23, 26); } dishOf(c, 190, 142, { dish: 'pizza', fill: shut ? ['ham', 'olives'] : [] }, { s: 0.5 });
 }
 let MAPPED = null;
 /** The ground of the level map: the terrace over the sea. */
 export function scene(c, t = 0) {
-  if (!MAPPED) MAPPED = K.layer(560, 560, (d) => { view(d, 0, 0, 560, 340); d.fillStyle = '#f5dca4'; d.fillRect(0, 300, 560, 260); K.palm(d, 36, 350, 170); K.palm(d, 532, 356, 150); for (const [x, y, col] of [[120, 338, '#e5482f'], [430, 336, '#3a9ab0']]) { K.item(d, 'umbrella', x, y - 24, 64, { col }); } for (let i = 0; i < 7; i++) K.box(d, -6, 470 + i * 15, 572, 16, 0, i % 2 ? '#d99e64' : '#e2ab72', '#a8683a', 1.6); for (const x of [90, 470]) { K.box(d, x - 5, 470, 10, 56, 3, '#8a4f26', INK, 2.4); K.oval(d, x, 526, 24, 6, '#8a4f26', INK, 2.4); K.oval(d, x, 470, 56, 13, '#fffaf0', INK, 2.6); } dishOf(d, 90, 466, { dish: 'pizza', fill: ['cheese', 'olives'] }, { s: 0.42 }); dishOf(d, 470, 466, { dish: 'burger', fill: ['tomato', 'cheese'] }, { s: 0.42, beef: true }); K.awning(d, 0, 96, 560, 22, { a: '#3a9ab0', b: '#fffaf0', n: 16 }); });
+  if (!MAPPED) MAPPED = K.layer(560, 560, (d) => { if (P.scene(d, 'cafe_map')) return; view(d, 0, 0, 560, 340); d.fillStyle = '#f5dca4'; d.fillRect(0, 300, 560, 260); K.palm(d, 36, 350, 170); K.palm(d, 532, 356, 150); for (const [x, y, col] of [[120, 338, '#e5482f'], [430, 336, '#3a9ab0']]) { K.item(d, 'umbrella', x, y - 24, 64, { col }); } for (let i = 0; i < 7; i++) K.box(d, -6, 470 + i * 15, 572, 16, 0, i % 2 ? '#d99e64' : '#e2ab72', '#a8683a', 1.6); for (const x of [90, 470]) { K.box(d, x - 5, 470, 10, 56, 3, '#8a4f26', INK, 2.4); K.oval(d, x, 526, 24, 6, '#8a4f26', INK, 2.4); K.oval(d, x, 470, 56, 13, '#fffaf0', INK, 2.6); } dishOf(d, 90, 466, { dish: 'pizza', fill: ['cheese', 'olives'] }, { s: 0.42 }); dishOf(d, 470, 466, { dish: 'burger', fill: ['tomato', 'cheese'] }, { s: 0.42, beef: true }); K.awning(d, 0, 96, 560, 22, { a: '#3a9ab0', b: '#fffaf0', n: 16 }); });
   MAPPED.draw(c); for (let i = 0; i < 6; i++) { const x = (i * 97 + t * 8) % 560, y = 208 + (i * 17) % 40; K.bend(c, [x, y], [x + 8, y - 3 - Math.sin(t * 2 + i)], [x + 16, y], 'rgba(255,255,255,.75)', 2); } K.stamp(c, 'boat', 200 + Math.sin(t * 0.12) * 80, 214 + Math.sin(t * 1.6) * 1.4, 44, { r: Math.sin(t * 1.3) * 0.04 });
 }

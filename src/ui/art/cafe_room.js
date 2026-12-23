@@ -1,6 +1,7 @@
 // (22/12) Seaside Café: the kitchen with its window to the sea, the customers at the counter, the foods, the drinks and the dishes that build
 // up layer by layer. Food units: a food is about 60 across, its middle at (0, 0); a layer of a sandwich lies on the line y with its width w.
 import * as K from './kit.js';
+import * as P from './pics.js';
 import { choice, tab, orderCard, reply, buttons, halfBoard, slot, pic } from './shops.js';
 
 const { INK, TAU } = K, TONE = ['#f7fdff', '#22708a'], GREEN = '#4fae4a';
@@ -29,7 +30,9 @@ export const FOOD = {
   corn: (c) => K.at(c, 0, 1, { r: 0.5 }, () => { const cob = () => { c.moveTo(-12, 18); c.bezierCurveTo(-16, -12, -8, -29, 0, -29); c.bezierCurveTo(8, -29, 16, -12, 12, 18); }; K.shape(c, cob, '#ffd23c'); K.inside(c, cob, () => { for (let r = 0; r < 9; r++) for (let q = -2; q <= 2; q++) K.oval(c, q * 5.4 + (r % 2) * 2.7 - 1.3, -26 + r * 5, 2.5, 2.3, '#ffe88a', '#dba01e', 1); }); K.shape(c, cob, null); for (const k of [-1, 1]) K.shape(c, () => { c.moveTo(0, 27); c.quadraticCurveTo(k * 21, 20, k * 17, -10); c.quadraticCurveTo(k * 7, 4, 0, 27); }, k < 0 ? '#5cb84e' : '#7ccb5e'); }),
 };
 const mushroomCut = (c) => { K.shape(c, () => { c.moveTo(-6, 2); c.lineTo(-7, 18); c.quadraticCurveTo(0, 22, 7, 18); c.lineTo(6, 2); c.quadraticCurveTo(20, 6, 21, -2); c.bezierCurveTo(18, -24, -18, -24, -21, -2); c.quadraticCurveTo(-20, 6, -6, 2); }, '#fff4dc', INK, 3); K.arc(c, 0, -1, 16, Math.PI * 1.12, Math.PI * 1.88, '#c98e5c', 5); };
-export const food = (c, id, x, y, size) => pic(`food|${id}|${size}`, size * 1.3, size * 1.3, (d) => K.at(d, size * 0.65, size * 0.65, { s: size / 62 }, () => FOOD[id](d))).draw(c, x - size * 0.65, y - size * 0.65);
+/** The modelled foods (b_cafe; three of them are in the atlas of all boards): the picture and how big it is beside the old drawing. */
+const MODEL = { cheese: ['cheese', 0.62], tomato: ['tomato', 0.66], carrot: ['carrot', 0.62], beef: ['cf_m_beef_right', 1.08], chicken: ['cf_m_chicken_right', 1.08], fish: ['cf_m_fish_right', 1.08] }, modelled = (d, id) => { P.want('b_cafe'); const [n, s] = MODEL[id] || ['cf_f_' + id, 0.94]; return P.pic(d, n, 0, 0, s); };
+export const food = (c, id, x, y, size) => pic(`food|${id}|${size}`, size * 1.3, size * 1.3, (d) => K.at(d, size * 0.65, size * 0.65, { s: size / 62 }, () => modelled(d, id) || FOOD[id](d))).draw(c, x - size * 0.65, y - size * 0.65);
 
 // ---------------------------------------------------------------- chopped foods: on a pizza, in a salad
 const BIT = {
@@ -64,8 +67,24 @@ function breadOver(c, y, w, bun) {
 }
 /** The golden spiral: spots spread evenly over a round dish. */
 const spots = Array.from({ length: 30 }, (_, i) => { const r = Math.sqrt((i + 0.6) / 30), a = i * 2.39996; return [Math.cos(a) * r, Math.sin(a) * r]; });
+/** (turn 150) The same dish from the pictures of tools/boards/b_food.py, as ui/deep/cafe_art.js draws it. */
+function modelledDish(c, x, y, { dish, fill, drink: glass }, all, last, k) {
+  const fall = K.ease(K.clamp(k)), put = (name, px, py, o = {}) => K.at(c, px, py, o, () => P.pic(c, 'cf_' + name)); K.shadow(c, x + 3, y + 7, 90, 13, 0.24);
+  K.at(c, x, y, {}, () => {
+    if (dish !== 'pizza') put('plate', 0, -3);
+    if (dish === 'sandwich' || dish === 'burger') {
+      const bun = dish === 'burger', sx = bun ? 1 : 1.12; let top = 2; put(bun ? 'bun_under' : 'bread_under', 0, top); top -= bun ? 14 : 13;
+      fill.forEach((f, i) => { put(f === 'beef' ? 'l_beef_right' : 'l_' + f, 0, top - (f === last && i === fill.length - 1 ? fall * 46 : 0), { sx }); top -= TALL[f] - 1; }); put(bun ? 'bun_over' : 'bread_over', 0, top - fall * 60); return;
+    }
+    const pizza = dish === 'pizza', bits = []; put(pizza ? 'pizza' : 'bowl', 0, pizza ? -20 : -32);
+    for (const f of fill) { const j = all.indexOf(f); for (let i = 0; i < 5; i++) { const p = spots[(i * 6 + j) % 30], r2 = Math.hypot(p[0], p[1]), drop = f === last ? fall * (34 + i * 7) : 0; bits.push(pizza ? [f, p[0] * 58, -26 + p[1] * 20 - drop, f === 'cheese' ? -99 : p[1], i] : [f, p[0] * 48, -37 + p[1] * 9 - (1 - r2 * r2) * (6 + fill.length * 5) - drop, f === 'lettuce' && i < 3 ? p[1] - 1 : p[1], i]); } }
+    bits.sort((a, b) => a[3] - b[3]); for (const [f, bx, by,, i] of bits) put('b_' + f, bx, by, pizza ? { s: f === 'cheese' ? 1.05 : 0.94, flip: i % 2 > 0 } : { s: f === 'lettuce' ? 1.2 : 1, r: Math.sin(bx) * 0.4 }); if (!pizza) put('bowl_front', 0, -32);
+  });
+  if (glass) { K.shadow(c, x + 109, y - 2, 20, 6, 0.24); K.at(c, 203, y - 28, { s: 0.98 }, () => drink(c, glass)); }
+}
 /** The dish on the counter; k: 1 → 0 while the newest food still falls, last: which one it is. all: the shelf of this dish (each food keeps its spots). */
 function dishOf(c, x, y, { dish, fill, drink: glass }, all, last, k) {
+  P.want('b_cafe'); if (P.has('cf_plate')) { modelledDish(c, x, y, { dish, fill, drink: glass }, all, last, k); return; }
   const fall = K.ease(K.clamp(k)); K.shadow(c, x + 2, y + 7, 92, 13, 0.24); K.oval(c, x, y + 1, 86, 15, '#c6d6e0'); K.oval(c, x, y - 2, 86, 15, '#ffffff'); K.oval(c, x, y - 2, 62, 9.4, '#eaf2f6', '#c2d2dc', 1.6);
   K.at(c, x, y - 3, {}, () => {
     if (dish === 'sandwich' || dish === 'burger') {
@@ -86,6 +105,7 @@ function dishOf(c, x, y, { dish, fill, drink: glass }, all, last, k) {
 const POUR = { 'orange juice': '#ff9a2a', 'apple juice': '#dcae34', milk: '#ffffff', tea: '#b0642a', lemonade: '#fbf08a', water: '#c4ebff' };
 /** A drink, its middle at (0, 0), about 60 tall. Each has its own sign beside the colour: orange slice, apple, plain white, steam and tea bag, lemon and bubbles, ice. */
 export function drink(c, id) {
+  P.want('b_cafe'); if (P.pic(c, 'cf_d_' + id.split(' ')[0], 0, 0)) return;
   if (id === 'tea') { K.oval(c, 0, 22, 26, 6, '#ffffff'); K.arc(c, 19, 4, 8.6, -1.4, 1.5, INK, 7); K.arc(c, 19, 4, 8.6, -1.4, 1.5, '#ffffff', 3); K.shape(c, () => { c.moveTo(-20, -11); c.lineTo(20, -11); c.bezierCurveTo(20, 14, 12, 21, 0, 21); c.bezierCurveTo(-12, 21, -20, 14, -20, -11); }, '#ffffff'); K.bend(c, [-17, 0], [0, 6], [17, 0], '#6ab4c8', 3); K.oval(c, 0, -11, 20, 5, '#ffffff'); K.oval(c, 0, -10.6, 16, 3.4, POUR.tea, null); K.bend(c, [-9, -10], [-14, -4], [-12, 5], INK, 1.8); K.box(c, -17, 4, 9, 9, 1.5, '#f2c23a', INK, 1.7); for (const k of [-5, 6]) { K.bend(c, [k, -16], [k - 5, -22], [k, -27], 'rgba(160,140,130,.7)', 2.4); } return; }
   const milk = id === 'milk', glass = () => { c.moveTo(-15, -20); c.lineTo(15, -20); c.lineTo(11.6, 26); c.quadraticCurveTo(0, 29, -11.6, 26); };
   if (!milk) { K.line(c, [[3, 4], [10, -33], [18, -35]], INK, 5.6); K.line(c, [[3, 4], [10, -33], [18, -35]], id === 'water' ? '#6ab4e0' : K.C.red, 3); }
@@ -98,7 +118,15 @@ export function drink(c, id) {
 }
 
 // ---------------------------------------------------------------- the room
+let WHOLE = false;
+/** (turn 150) The kitchen of the levels stands 7 units higher here. */
+function modelledRoom(c) {
+  P.want('b_cafe'); WHOLE = P.scene(c, 'cafe_kitchen', 0, -7, 560, 588); if (!WHOLE) return false; P.scene(c, 'cafe_kitchen', 0, -7); if (!P.pic(c, 'cf_awning', 113, 103)) K.awning(c, 4, 92, 218, 27, { a: '#3a9ab0', b: '#fffaf0', n: 9 });
+  K.at(c, 113, 404, { sy: 0.7 }, () => P.pic(c, 'cf_menu')); K.stampPortrait(c, 'chef', 45, 404, 21, { back: '#ffe9b8', edge: '#fff3cf' }); K.label(c, 'Chef Leo’s Kitchen', 138, 387, 14, '#fff6d8', { max: 128 });
+  for (const [x, name] of [[18, 'lemon'], [118, 'orange']]) { for (let i = 0; i < 4; i++) K.item(c, name, x + 14 + i * 21, 492 + (i % 2) * 3, 27); K.box(c, x + 1, 501, 90, 38, 4, '#7a4a26', null); for (const y of [498, 519]) { K.box(c, x, y, 92, 18, 4, '#c98a4c', null); K.box(c, x, y, 92, 15, 4, '#e6b274', null); } for (const q of [x + 4, x + 80]) K.box(c, q, 495, 8, 44, 3, '#b87a40', null); } return true;
+}
 function room(c) {
+  if (modelledRoom(c)) return;
   // the kitchen wall with small tiles
   c.fillStyle = '#d3ecea'; c.fillRect(0, 0, 560, 560); for (let y = 0; y < 480; y += 24) for (let x = 0; x < 576; x += 48) K.box(c, x - ((y / 24) % 2) * 24 + 1, y + 1, 46, 22, 3, (x + y) % 5 === 1 ? '#c4e5e2' : '#e9f7f4', null);
   // the open window: sky, sea, sand
@@ -129,8 +157,8 @@ export function cafe(g, { DISHES, DISH_IDS, DRINKS, total, big }) {
     const F = g.folk, v = F.view(), open = g.n < total, glad = v.ok === 1, sad = v.ok !== null && v.ok < 1; back.draw(c);
     // glints on the sea, a boat that sails past, the customer behind the counter
     for (let i = 0; i < 5; i++) { const x = (i * 53 + t * 5) % 250 - 12, y = 246 + (i * 17) % 36; if (x > 10 && x < 206) K.bend(c, [x, y], [x + 6, y - 3 - Math.sin(t * 2 + i)], [x + 12, y], 'rgba(255,255,255,.75)', 2); } const bx = 70 + Math.sin(t * 0.12) * 40; K.stamp(c, 'boat', bx, 232 + Math.sin(t * 1.6) * 1.2, 34, { r: Math.sin(t * 1.3) * 0.04 });
-    c.save(); c.beginPath(); c.rect(7, 119, 212, 214); c.clip(); K.person(c, v.who, 115 + v.dx + (sad ? K.shake(v.k / 0.5, 5) : 0), 350, 212, { t, walk: v.walk * 0.6, shade: false, mood: glad ? 'glad' : sad ? (v.ok < 0 ? 'sad' : 'sorry') : g.dropT > 0 ? 'oh' : 'happy', arm: glad ? 'up' : sad ? 'think' : 'down', hop: glad && !v.walk ? Math.abs(Math.sin(v.k * 7)) * 0.16 : 0 }); c.restore();
-    for (const x of [-6, 219]) K.box(c, x, 119, 13, 212, 2, '#c98a4a'); const made = v.show || g, all = DISHES[made.dish].fill;
+    c.save(); c.beginPath(); c.rect(7, 119, 212, 214); c.clip(); K.person(c, v.who, 115 + v.dx + (sad ? K.shake(v.k / 0.5, 5) : 0), 368, 212, { t, walk: v.walk * 0.6, shade: false, mood: glad ? 'glad' : sad ? (v.ok < 0 ? 'sad' : 'sorry') : g.dropT > 0 ? 'oh' : 'happy', arm: glad ? 'up' : sad ? 'think' : 'down', hop: glad && !v.walk ? Math.abs(Math.sin(v.k * 7)) * 0.16 : 0 }); c.restore();
+    if (!WHOLE) for (const x of [-6, 219]) K.box(c, x, 119, 13, 212, 2, '#c98a4a'); const made = v.show || g, all = DISHES[made.dish].fill;
     if (!v.show && g.dropT > 0) dishOf(c, 96, 342, made, all, g.dropF, g.dropT / 0.26); else plate(c, `${made.dish}|${made.fill.join()}|${made.drink}`, 0, 180, (d) => K.at(d, 0, -180, {}, () => dishOf(d, 96, 342, made, all, null, 0)));
     right(c, `${g.dish}|${g.fill.join()}|${g.drink}`); K.para(c, hint(), 74, 394, 128, 38, { max: 14, min: 13, col: '#dff2e6' });
     // the line of customers: those who were served carry a tick or a cross
