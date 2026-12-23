@@ -3,6 +3,7 @@
 // Only drawing: the rules, the hit zones and the clock stay in the game. The painter keeps its own small state (where Bluebell is) and reads
 // the rest from the game: g.q, g.got, g.at, g.fly, g.landed, g.shown, g.pause, g.over.
 import * as K from './kit.js';
+import * as P from './pics.js';
 import { mushroom, topOf, spring, goOn, glow, starsFor, stepOf } from './shroom.js';
 
 const PLUM = '#7a3aa0', LILAC = ['#fffaff', '#8a4cb4'];
@@ -125,12 +126,13 @@ function peg(c, colour, x, y, h) { const id = colour + h; let l = PEGS.get(id); 
 function ring(c, x, y, r, part = 'all', flat = 0.36) { const [a, b] = part === 'far' ? [Math.PI, K.TAU] : part === 'near' ? [0, Math.PI] : [0, K.TAU]; for (const [q, w] of [[K.INK, 9.6], ['#f7bf2e', 5.8], ['#fff0a8', 1.6]]) { c.beginPath(); c.ellipse(x, y - (w < 3 ? 1.2 : 0), r, r * flat, 0, a, b); c.strokeStyle = q; c.lineWidth = w * Math.min(1, r / 24); c.lineCap = part === 'all' ? 'butt' : 'round'; c.stroke(); } }
 
 // ---------------------------------------------------------------- the board
+const SCENES = ['fairy_track', 'fairy_fair', 'fairy_pond', 'fairy_picnic'];      // the same places made with Blender; the flat ones below are drawn while they are not there
 const PLACE = [track, fair, pond, picnic], HOP_CAPS = ['red', 'blue', 'yellow', 'purple'], BASE = { x: 280, y: 424, s: 1 }, GIRL = 88, BANK = { x: 280, y: 512 };
 const NEAR = 306, FAR = 209, plain = (s) => s.replace(/^\S+\s+/, ''), DIR = { left: 'left', jump: 'up', crawl: 'down', right: 'right' };
 /** The painter of one game. v: move(i), shroom(i), opt(i) → the hit zones, order: the four moves of the buttons, moves: FAIRY_MOVES, pegX, pegW, phases, hear, off() → no English voice,
  *  total, win: the points for the medal, guest: the game is a guest in the village. */
 export function fairyArt(v) {
-  const base = K.layer(560, 560, island), stage = PLACE.map((f) => K.layer(560, 560, (c) => { base.draw(c); f(c); })), roads = K.layer(560, 560, crossing), fx = new K.Fx();
+  const base = K.layer(560, 560, island), stage = PLACE.map((f, i) => K.layer(560, 560, (c) => { if (P.scene(c, SCENES[i])) return; base.draw(c); f(c); })), roads = K.layer(560, 560, (c) => { P.want('b_dreamland'); if (!P.pic(c, 'dl_cross', 280, 262)) crossing(c); }), fx = new K.Fx();
   const A = { last: 0, q: null, sh: null, qT: 0, shT: 9, ph: -1, phT: 0, done: 0, cur: null, adv: 0, girl: { x: 280, y: 424, s: 1 }, hopAt: -1, from: null, hopT: 9, hopN: 0, tosses: [], told: [], endT: 0, thrown: 9 };
   const cheer = (x, y) => { fx.sparkle(x, y, 12, 52); fx.confetti(x, y, 14, 0.85); };
 

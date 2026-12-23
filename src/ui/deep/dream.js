@@ -3,6 +3,7 @@
 // (23/12, turn 148) Levels 4 and 5: who says what, the message, the child's own dream with its loose thread and its film (pictures: dream_art2.js).
 // Nothing here has a clock: a story is read at the child's own speed. A wrong thread becomes a ball of wool for Nell's kitten.
 import * as K from '../art/kit.js';
+import * as P from '../art/pics.js';
 import { dreamArt } from '../art/story.js';
 import { skipNote } from '../art/rescue.js';
 import { SCENES as FIRST, SIGNS as FIRSTSIGNS, PICTURE, plain, wool, doorway, ELLA, NICO, dino, mouse } from './dream_art.js';
@@ -312,4 +313,4 @@ function painter(g) {
 
 /** The level map: the night sky over the clouds. */
 const MAPGROUND = { sky: null };
-export const MAP = { title: '🌙 Dream Weaver', look: 'weaver', music: 'lofi', scene(c) { if (!MAPGROUND.sky) MAPGROUND.sky = K.layer(560, 560, (d) => { K.sky(d, 560, 560, '#2a3270', '#5a4ca4', '#b88ac8'); K.stars(d, 560, 320, 60); K.moon(d, 494, 124, 24); K.hills(d, 560, 236, 22, '#7a62b4', { seed: 4, deep: 120 }); K.hills(d, 560, 276, 14, '#947ac8', { seed: 7, deep: 320 }); for (let i = 0; i < 8; i++) K.cloud(d, i * 80 + 4, 352 + (i % 2) * 8, 1.5, '#cdb4ec', '#a78ad6', 1); K.stamp(d, 'castle', 64, 214, 78); K.item(d, 'moonboat', 158, 128, 50); }); MAPGROUND.sky.draw(c); } };
+export const MAP = { title: '🌙 Dream Weaver', look: 'weaver', music: 'lofi', scene(c) { if (!MAPGROUND.sky) MAPGROUND.sky = K.layer(560, 560, (d) => { if (P.scene(d, 'candy_party_dream', -84, 0, 728, 560)) return; K.sky(d, 560, 560, '#2a3270', '#5a4ca4', '#b88ac8'); K.stars(d, 560, 320, 60); K.moon(d, 494, 124, 24); K.hills(d, 560, 236, 22, '#7a62b4', { seed: 4, deep: 120 }); K.hills(d, 560, 276, 14, '#947ac8', { seed: 7, deep: 320 }); for (let i = 0; i < 8; i++) K.cloud(d, i * 80 + 4, 352 + (i % 2) * 8, 1.5, '#cdb4ec', '#a78ad6', 1); K.stamp(d, 'castle', 64, 214, 78); K.item(d, 'moonboat', 158, 128, 50); }); MAPGROUND.sky.draw(c); } };

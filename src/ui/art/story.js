@@ -1,12 +1,20 @@
 // (22/12) The board of Dream Weaver (ui/landgames.js dreamGame): an open storybook in a night sky. The story is written on the left page, the right
 // page holds a picture that is woven a little further with every sentence (ui/art/story_pictures.js). Only drawing: the rules stay in dreamGame.
 import * as K from './kit.js';
+import * as P from './pics.js';
 import { skipNote } from './rescue.js';
 import { PICTURE, PICTURES } from './story_pictures.js';
 
 const { C, INK } = K, W = 560, MID = 300, PIC = { x: 311, y: 60, ...PICTURE }, NELL = K.LOOKS.weaver, PLUM = '#4a2a78', LEFT = { x: 34, w: 248, top: 60 };
+/** A sea of clouds made with Blender, w wide, its top at y, in the colour tint. False while the picture is not there. */
+const SEAS = new Map();
+export function cloudSea(c, y, w = 560, tint = '', k = 0.5) {
+  const id = [w, tint, k].join(), h = Math.round(w * 0.365); let l = SEAS.get(id);
+  if (!l) { l = { there: false }; l.pic = K.layer(w, h, (d) => { l.there = P.scene(d, 'balloon_clouds', 0, 0, w, h); if (l.there && tint) { d.globalCompositeOperation = 'source-atop'; d.globalAlpha = k; d.fillStyle = tint; d.fillRect(0, 0, w, h); d.globalAlpha = 1; d.globalCompositeOperation = 'source-over'; } }); SEAS.set(id, l); }
+  l.pic.draw(c, 0, y); return l.there;
+}
 const paintSky = (c) => {
-  K.sky(c, W, W, '#1f2656', '#4d419a', '#b47ac4'); K.stars(c, W, 540, 90);
+  K.sky(c, W, W, '#1f2656', '#4d419a', '#b47ac4'); K.stars(c, W, 540, 90); if (cloudSea(c, 452, 560, '#8a62cc', 0.62)) return;
   for (let i = 0; i < 8; i++) K.cloud(c, i * 84 - 12, 548 + (i % 2) * 8, 1.7 + (i % 3) * 0.25, '#a78ad6', '#8468ba', 1); for (let i = 0; i < 7; i++) K.cloud(c, i * 96 + 20, 566 + (i % 2) * 4, 1.7, '#cdb4ec', '#a78ad6', 1);
 };
 /** The open book, h high from the top of the board: a leather cover with gold corners, a stack of leaves, two pages. */

@@ -11,3 +11,10 @@ Target: a polished toy world, as in a good commercial game for children: rounded
 - States and movement (chest open, candle lit, coin that turns, flag, steam): separate pictures named `chest~open`, put together in `src/ui/art/live/<group>.js`; steam, sparks, flames, water that moves are drawn over the picture with the canvas
   (soft shapes with a gradient, no thick outline).
 - Python: `/workspace/.bpyenv/bin/python`. Quick look: `SAMPLES=10 PX=1.5` (2 seconds a picture); final: the defaults. `B.look(folder, names, 'sheet.jpg')` makes a sheet to look at; `node tests/art_sheet.mjs <folder> things,small,animals` shows them as the game draws them.
+
+## Rebuilding an atlas: what is easy to forget
+- `pack.py` writes the whole atlas from ONE folder: the folder must hold all pictures of that atlas (run its `b_*.py` completely first), or the missing ones drop out of the game.
+- `b_dreamland`: `dl_cross` is not made by `b_dreamland.py`. It is the clear render `fairy_cross` of `scenes_dreamland.py`, saved as `dl_cross.png` with the json `{"box":[-280,-84,280,0],"px":2,"zones":[],"tints":{}}`; then `pack.py <folder> b_dreamland 2048 .85`.
+- `b_robot`: seven figures of the old robot board come from `scenes_works3.py parts <folder>`; put them into the same folder.
+- If a fish changes its shape, set `LONG3` in `src/ui/deep/fishing_art.js` again (nose and tail for the ruler).
+- `b_blocks` gets bigger, not smaller, when it is packed with a scale below 1.
