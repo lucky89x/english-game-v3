@@ -8,6 +8,7 @@ Game học tiếng Anh lớp 6–9 bằng Three.js, JavaScript thuần, không b
 - Xong mỗi lượt: cập nhật mục **Tiến độ** cuối file này rồi mới commit (người dùng hay chuyển sang hội thoại mới); cách làm ở mục "Quy tắc cập nhật CLAUDE.md" ngay dưới.
 - Chỉ push khi người dùng nói "đẩy đi" (mỗi lần nói chỉ áp dụng cho phần việc lúc đó). Đẩy lên `fable/web-rebuild`. Không tạo pull request.
 - (22/12 anh dặn) **Quota 5 giờ còn dưới 5% thì tạm dừng ở vị trí an toàn** (đã commit, ghi rõ việc dở ở "VIỆC TIẾP THEO") rồi hẹn giờ chạy tiếp khi quota mở lại. Cách xem: `get_session` có `rate_limit_info` (`resetsAt`, `status`; không cho số phần trăm khi còn nhiều); đặt hẹn bằng `send_later` ngay từ đầu, phòng khi bị ngắt đột ngột.
+- (23/12 anh dặn) **"bạn tiếp tục làm sau khi kết thúc chỉ đến khi nào tôi bảo ngừng thì ngừng nhé"**: xong một lượt thì tự chọn việc kế theo "VIỆC TIẾP THEO" và làm luôn, không dừng lại hỏi; vẫn commit từng lượt, vẫn theo luật quota 5 giờ. Câu này KHÔNG phải lời cho đẩy: đẩy vẫn chờ anh nói "đẩy đi".
 - Không dùng `git add -A`, `reset --hard`, `clean`, force push. Luôn `git add` từng đường dẫn.
 - Nội dung có bản quyền (sách, đề thi): chỉ lấy khung từ vựng, ngữ pháp. Bài đọc, câu hỏi, lời thoại phải tự viết.
 - Lớp chưa có nội dung thì game nói "chưa được soạn"; không mượn nội dung lớp khác.
