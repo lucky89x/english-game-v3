@@ -1,4 +1,4 @@
-// Quick browser checks (3–5 min) for small changes: node tests/quick.mjs [--only boot,combat,unit,owl,exam,arcade,map2,harbor,extras,forest,bag,shop,intro,admin,voice,world,lands,residents,sam,friends,touch,home,review1] [--lands desert,sky]
+// Quick browser checks (3–5 min) for small changes: node tests/quick.mjs [--only boot,combat,unit,owl,exam,arcade,map2,harbor,extras,forest,bag,shop,intro,admin,voice,world,lands,residents,sam,friends,touch,home,review1,eyes] [--lands desert,sky]
 // Each group sets up the state it needs through the debug API, so groups run on their own. The full story
 // (Chapter I, bridge, forest quest, reload) stays in tests/e2e.mjs, run once per batch of changes.
 import { serve, open } from './shot.mjs';
@@ -931,6 +931,31 @@ await run('review1', async () => {
     await ev(() => __eq.ui.close()); await wait(500);
   }
   check(await ev(() => __eq.errors.length === 0), 'Review fixes: no script errors ' + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
+});
+
+await run('eyes', async () => {        // (23/12, turn 149) what the review "with the eyes of the two children" repaired (docs/RA_SOAT_MAT_TRE_EM.md), with real keys; SHOTS=<dir> takes pictures
+  const shot = async (n) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/eyes_${n}.png` }); }, until = (f, a) => page.waitForFunction(f, a, { timeout: 120000 }).then(() => true, () => false), clue = () => page.textContent('#clue');
+  await closeDialogs(); await ev(() => { const p = __eq.profile; __eq.friendsStay = true; __eq.dayNight.force = 13; p.god = true; p.flags = { arrived: true, taught: true }; p.quests = {}; p.stats.level = 1; p.stats.gold = 0; p.mainClaimed = {}; delete p.toldMain; p.lessonDay = {}; p.seen = {}; if (__eq.region !== 'village') return __eq.enterRegion('village'); });
+  await until(() => __eq.region === 'village' && __eq.started); await ev(() => __eq.refresh()); await wait(600);
+  check(/bác Tom ở quảng trường/.test(await clue()) && await until(() => __eq.goal && Math.hypot(__eq.goal.x - __eq.tom.x, __eq.goal.z - __eq.tom.z) < 1), 'First minute: the card has its Vietnamese line, the arrow leads to Tom');
+  await ev(() => { __eq.profile.quests.village = { step: 'gather', items: [] }; __eq.refresh(); }); check(/dây thừng/.test(await clue()) && await until(() => !__eq.goal || !/Lv/.test(__eq.goal.text)), 'While she looks for the rope no arrow leads to a monster ground');
+  await ev(() => { const p = __eq.profile; p.quests.village = { step: 'done', items: [] }; Object.assign(p.flags, { bridge_fixed: true, forest_open: true, badge1: true }); p.toldMain = {}; __eq.refresh(); }); await closeDialogs();
+  check(await until(() => /Con làm xong nhiệm vụ/.test(document.getElementById('toast').textContent)), 'A finished quest is announced: ' + (await page.textContent('#toast')));
+  const sam = await ev(() => [__eq.sam.x, __eq.sam.z]); check(await until(([x, z]) => __eq.goal && Math.hypot(__eq.goal.x - x, __eq.goal.z - z) < 1, sam), 'The arrow leads to Sam: a lesson that pays waits there');
+  let boat = 0; for (const [dx, dz] of [[1.8, 0], [-1.8, 0], [0, 1.8], [0, -1.8], [1.4, 1.4]]) { await ev(([x, z]) => __eq.teleport(x, z), [sam[0] + dx, sam[1] + dz]); if (!await until(() => /Sam/.test(document.getElementById('prompt').textContent) && !document.getElementById('prompt').classList.contains('hidden'))) boat++; }
+  check(!boat, 'On every side of him E is Sam'); await ev(([x, z]) => { __eq.cam.yaw = __eq.cam.tYaw = 0.5; __eq.cam.pitch = __eq.cam.tPitch = 0.25; }, sam); await wait(1500); await shot('sam');
+  await page.keyboard.press('KeyE'); await wait(600); check(/Today's lesson/.test(await page.textContent('#dialog')), 'He offers the lesson'); await closeDialogs(); for (let k = 0; k < 4 && await page.isVisible('#dialog'); k++) { await page.keyboard.press('Digit4'); await wait(300); await page.keyboard.press('Digit3'); await wait(300); await closeDialogs(); }
+  await ev(() => { __eq.profile.lessonDay = { village: Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000) }; __eq.refresh(); }); check(await until(([x, z]) => !__eq.goal || Math.hypot(__eq.goal.x - x, __eq.goal.z - z) > 1 || __eq.goal.text !== 'Nhiệm vụ', sam) , 'After the lesson the arrow goes on');
+  await page.keyboard.press('KeyB'); await wait(600); check(await page.isVisible('#dialog') && await ev(() => Object.keys(__eq.profile.seen).length === 0), 'Looking into the word book does not count as taught'); await page.keyboard.press('Escape'); await wait(400);
+  check(await page.isVisible('#xb-bag') && await page.isVisible('#xb-book'), 'The bag and the word book have buttons'); await page.click('#xb-bag'); await wait(600); await shot('bag'); await page.keyboard.press('Escape'); await wait(400);
+  await page.keyboard.press('KeyN'); await wait(500); await ev(() => __eq.journal.show('main')); await shot('journal'); await page.keyboard.press('Escape'); await wait(400);
+  await ev(() => { const p = __eq.profile; p.stats.level = 12; p.element = p.element || ''; }); await page.keyboard.press('KeyT'); await wait(600); await shot('skills'); await page.keyboard.press('Escape'); await wait(300);
+  await ev(() => { const p = __eq.profile; p.gates = { 5: true, 10: true }; p.flags.map2 = p.flags.boss1 = p.flags.harbor_seen = p.flags.boss4 = true; p.hunt2 = { i: 0, got: 0, active: false, done: 0 }; return __eq.enterRegion('forest'); });
+  await until(() => __eq.region === 'forest' && __eq.started); await closeDialogs(); await wait(500);
+  const list = await ev(async () => (await import('./src/core/rules.js')).huntsOf('forest').map((h) => h.type || '')), i = list.findIndex((t) => t);
+  await ev((i) => { const p = __eq.profile; p.quests.forest = { ...(p.quests.forest || {}), step: 'done' }; p.hunt2 = { i, got: 0, active: true, done: 0 }; p.lessonDay = { ...p.lessonDay, forest: p.lessonDay.village }; }, i);
+  check(await until(() => !__eq.goal), 'A reading job of the board: no arrow gives the answer away ' + JSON.stringify(await ev(() => __eq.goal)));
+  check(await ev(() => __eq.errors.length === 0), 'Eyes: no script errors ' + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
 });
 
 check(await ev(() => __eq.errors.length === 0), 'No script errors at the end');
