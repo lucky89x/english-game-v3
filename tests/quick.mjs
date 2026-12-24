@@ -228,6 +228,8 @@ await run('arcade', async () => {        // (24/11) a mini game costs gold, asks
 await run('guest', async () => {        // (22/12, turn 138) the guest game of the week in the village square: a real E, all four weeks, no prize here
   await ev(() => { const p = __eq.profile; p.region = 'village'; p.stats.gold = 900; p.stats.level = 4; p.home = { items: [] }; __eq.dayNight.force = 13; }); await closeDialogs();
   const G = await import('../src/core/landgames.js'), week = G.weekNo(), seen = new Set();
+  await wait(25000); check(await ev((w) => __eq.profile.guestSeen !== w, week), 'While the first story of the village is on, nothing is said about the guest game');
+  await ev(() => { const p = __eq.profile; p.quests.village = { step: 'done', items: [] }; Object.assign(p.flags, { bridge_fixed: true, forest_open: true, badge1: true }); __eq.refresh(); }); await closeDialogs();
   await page.waitForFunction((w) => __eq.profile.guestSeen === w, week, { timeout: 240000 }).catch(() => {}); check(await ev((w) => __eq.profile.guestSeen === w, week), 'The child is told once about the guest of this week');
   for (let k = 1; k <= 4; k++) {
     const id = G.guestOf(week + k); await ev(async (w) => { __eq.guestWeek = w; await __eq.mini.newGuest(w); __eq.teleport(-3.2, 20.6); __eq.cam.yaw = __eq.cam.tYaw = Math.atan2(1.5, 1.4); }, week + k);
