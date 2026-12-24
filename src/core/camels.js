@@ -26,7 +26,7 @@ export function makeSign(kind, dir, x = null) {
   else { s.parts = [`Go past the ${x}.`, `Take the first turning on the ${dir}.`]; s.plank = [`past the ${x},`, `first ${dir}`]; }
   s.text = s.parts.join(' '); return s;
 }
-const turn = (h, dir, flip) => (h + ((dir === 'right') !== flip ? 1 : 3)) % 4;
+export const turn = (h, dir, flip = false) => (dir === 'back' ? (h + 2) % 4 : (h + ((dir === 'right') !== flip ? 1 : 3)) % 4);      // 'back': only the signs of core/deep/camels.js
 
 // ---------------------------------------------------------------- walking
 /** The place a street runs to: 'T0'… top, 'L0'… left, 'R0'… right, 'B0'… bottom. */

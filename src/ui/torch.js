@@ -7,7 +7,7 @@ import * as M3 from './art/pics.js';
 import { sfx } from '../audio.js';
 import { PRIZES } from '../core/landgames.js';
 import { rr, text, wrap, inBox, prizeNote, hold, skip, wane, rest, say, again, HEAR_HIT, drawHear } from './landgames.js';
-import { CLUES, HALF, SPOTS, SIDE, JOIN, torchHalf, wrongLine, homesFor, level, quiet, stay, BATTERY, LEAST, FLY, LATE, OUT, IN, STILL, CHASE } from '../core/torch.js';
+import { CLUES, HALF, SPOTS, SIDE, JOIN, traps, torchHalf, wrongLine, homesFor, level, quiet, stay, BATTERY, LEAST, FLY, LATE, OUT, IN, STILL, CHASE } from '../core/torch.js';
 
 const W = 560, H = 500, R = 76, R_LOW = 46, FIRE = { x: 280, y: 474 }, STEP = 1 / 60, FIRST = 0.4, SECOND = 0.72, TAU = Math.PI * 2;
 const TOP = 96, LIT = 54, TALL = 42, INTRO = 5.8, MOVE = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
@@ -254,11 +254,12 @@ let best = 0;
 const makeLayer = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; };
 
 // ================================================================ the game
-export function torchGame(rnd = Math.random, grade = 6, guest = false) {
+/** opt: for the game with levels (ui/deep/torch.js): first: one easy try before the night, slow: the battery lasts longer (1 = as always), end(c, t): another card at the end, ear(c): another loudspeaker button. */
+export function torchGame(rnd = Math.random, grade = 6, guest = false, opt = {}) {
   const hard = grade >= 8;
   const g = { title: '🔦 Torchlight Tag', music: 'forest', learn: 'reading', aspect: W / H, big: true, tap: true, directTouch: true,
     help: 'Đọc gợi ý, soi đèn tìm đúng bạn: rê chuột, kéo ngón tay, hoặc phím mũi tên / WASD. Đúng bạn thì ĐUỔI THEO cho đầy vòng tròn; nhầm bạn thì thôi, đừng đuổi. ' + (hard ? 'Lá che cuối câu: đoán nhờ từ nối. ' : '') + 'Bắt đom đóm để thêm pin. Phím R: nghe lại, Space: đi tiếp. ' + prizeNote('torch', guest),
-    n: 0, right: 0, q: null, phase: 'intro', pt: 0, half: 0, friends: [], fire: [], beam: { x: FIRE.x, y: 436, r: R }, battery: 1, quiet: 0, late: LATE, dark: 0, chase: null, shown: null, over: false, endT: 0, missed: [], seen: [], used: [], flies: [], pops: [], owl: null, owlDone: false, acc: 0, clock: 0, found: 0, calm: 0, seats: [40, 40], turns: 0, moved: false, light: [], again: null, coach: '' };
+    n: 0, right: 0, q: null, phase: 'intro', pt: 0, half: 0, friends: [], fire: [], beam: { x: FIRE.x, y: 436, r: R }, battery: 1, quiet: 0, late: LATE, dark: 0, chase: null, shown: null, over: false, endT: 0, missed: [], seen: [], used: [], flies: [], pops: [], owl: null, owlDone: false, acc: 0, clock: 0, found: 0, calm: 0, seats: [40, 40], turns: 0, moved: false, light: [], again: null, coach: '', trial: !!opt.first, chased: 0 };
   let clues = [], ptr = null, hover = null, finger = false, runUp = 0, downAt = null, base = null, layer = null, from = null, leafAt = null;
   const mid = (fr) => [fr.x, fr.y - TALL], away = (fr) => Math.hypot(fr.x - g.beam.x, fr.y - TALL - g.beam.y), between = ([a, b]) => a + rnd() * (b - a);
   const place = (fr, i, side = fr.side) => [clamp(SPOTS[i][0] + side * (SIDE + (fr.f.pair ? 14 : 0)), fr.f.pair ? 48 : 34, W - (fr.f.pair ? 48 : 34)), SPOTS[i][1] + 5];
@@ -272,18 +273,20 @@ export function torchGame(rnd = Math.random, grade = 6, guest = false) {
   const pop = (x, y, kind, n = 10) => { for (let i = 0; i < n; i++) { const a = rnd() * TAU, s = 40 + rnd() * 110; g.pops.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, t: 0.5 + rnd() * 0.5, kind }); } };
 
   // ---------------- the parts of a night
+  /** The first try: four friends, one of them fits; the whole clue is shown and the battery waits. */
+  const easy = (h) => { const q = h.clues.find((x) => !x.pair) || h.clues[0], me = h.cast.find((f) => f.id === q.target), trap = traps(q, h.cast).slice(0, 1); h.clues = [{ ...q, head: null }]; h.cast = [me, ...trap, ...h.cast.filter((f) => f !== me && !trap.includes(f))].slice(0, 4).sort((a, b) => a.id - b.id); };
   const newHalf = () => {
-    const h = torchHalf(g.half, grade, rnd, { missed: g.missed, used: g.used, seen: g.seen, ...(g.half ? { turns: 3 - g.turns } : {}) }), homes = homesFor(h.cast.length, rnd); clues = h.clues; g.turns = h.turns || 0; g.battery = 1; if (!ptr) Object.assign(g.beam, { x: FIRE.x, y: 436 }); if (hard) g.seen.push(...h.clues.map((q) => q.scene));
+    const h = torchHalf(g.half, grade, rnd, { missed: g.missed, used: g.used, seen: g.seen, ...(g.half ? { turns: 3 - g.turns } : {}) }), homes = homesFor(h.cast.length, rnd); if (g.trial) easy(h); clues = h.clues; g.turns = h.turns || 0; g.battery = 1; if (!ptr) Object.assign(g.beam, { x: FIRE.x, y: 436 }); if (hard) g.seen.push(...h.clues.map((q) => q.scene));
     for (const fr of g.friends) { fr.mode = 'leave'; fr.to = [fr.x < W / 2 ? -60 : W + 60, fr.y]; fr.out = 1; }
     g.leavers = g.friends; g.friends = h.cast.map((f, k) => { const i = homes[k], fr = { f, home: i, spot: i, side: EDGE(i) || 1, face: 1, ring: 0, dashes: 0, lost: 9, out: 1, show: true, timer: between(OUT) * rnd(), mode: 'arrive', shake: 0 }; const a = (k + 0.5) / h.cast.length * Math.PI; fr.from = [FIRE.x + Math.cos(a) * 150, FIRE.y - 10 - Math.sin(a) * 26]; [fr.x, fr.y] = fr.from; return fr; });
     g.friends.forEach((fr, k) => { fr.side = sideAt(fr.home, fr, g.friends.filter((o, j) => j < k || EDGE(o.home))); }); for (let k = 0; k < 3; k++) for (const fr of g.friends) fr.side = roomy(fr);
-    g.phase = 'intro'; g.pt = 0; g.q = null; g.chase = null; say(g, g.half ? 'New friends are hiding now!' : 'Eight are hiding. Look where they go!');
+    g.phase = 'intro'; g.pt = 0; g.q = null; g.chase = null; say(g, g.trial ? 'Try it once. Four are hiding!' : g.half ? 'New friends are hiding now!' : 'Eight are hiding. Look where they go!');
   };
   const nextClue = () => {
     if (g.n === HALF && !g.half) { g.light.push(g.battery); g.half = 1; newHalf(); return; }
     if (g.n >= CLUES) { finish(); return; }
     if (g.phase === 'intro') for (const fr of g.friends) { fr.show = rnd() < 0.6; fr.timer = between(fr.show ? OUT : IN) * rnd(); }
-    g.q = clues[g.n - (g.half ? HALF : 0)]; g.phase = 'seek'; g.pt = 0; g.shown = null; g.battery = Math.max(LEAST, g.battery); g.late = LATE; g.chase = null; g.moved = false; from = hover; g.lv = level(g.n, grade); g.quiet = quiet(g.q.text, readTime(g.q.text)); g.look = g.q.lure && !g.q.trait ? 2.1 : hard || g.q.pair ? 1.9 : STILL;
+    g.q = clues[g.n - (g.half ? HALF : 0)]; g.phase = 'seek'; g.pt = 0; g.shown = null; g.battery = Math.max(LEAST, g.battery); g.late = LATE; g.chase = null; g.moved = false; from = hover; g.lv = level(g.n, grade); g.quiet = g.trial ? 1e6 : quiet(g.q.text, readTime(g.q.text)); g.look = g.q.lure && !g.q.trait ? 2.1 : hard || g.q.pair ? 1.9 : STILL;
     for (const fr of g.friends) { fr.ring = 0; fr.dashes = 0; fr.slips = 0; fr.mark = null; if (fr.mode === 'away') { fr.lost = 9; } } g.owlDone = !g.lv.owl; g.owl = null; say(g, g.q.head ? `${g.q.head.replace(/,$/, '')}...` : g.q.text);
   };
   const seats2 = [205, 355, 150, 410, 95, 465];
@@ -293,7 +296,7 @@ export function torchGame(rnd = Math.random, grade = 6, guest = false) {
   };
   const toFire = (fr, star) => { g.friends = g.friends.filter((x) => x !== fr); fr.mode = 'toFire'; fr.star = star; fr.ring = 0; fr.out = 1; const d = g.seats[0] <= g.seats[1] ? 0 : 1, w = fr.f.pair ? 56 : 39; fr.to = [FIRE.x + (d ? 1 : -1) * (g.seats[d] + w / 2), FIRE.y + 8 - (g.fire.length % 4 > 1 ? 3 : 0)]; g.seats[d] += w; g.fire.push(fr); g.used.push(...(fr.f.pair || [fr.f]).map((p) => p.name)); };
   const target = () => g.friends.find((fr) => fr.f.id === g.q.target);
-  const miss = () => { g.missed.push(g.q.kind); g.again = g.again || g.q; };
+  const miss = () => { if (g.trial) return; g.missed.push(g.q.kind); g.again = g.again || g.q; };
   const reveal = () => { if (g.q.head && leafAt) for (let i = 0; i < 12; i++) g.pops.push({ x: leafAt[0] + rnd() * leafAt[2], y: leafAt[1], vx: (rnd() - 0.4) * 190, vy: -30 - rnd() * 60, t: 0.9 + rnd() * 0.5, kind: 'leaf', a: rnd() * 6, col: ['#e07a2a', '#c8442e', '#e8b030', '#8a9a3a'][i % 4] }); };
   /** After a mistake the two friends are compared, so nobody may stand in front of the right one. */
   const apart = (who, right) => {
@@ -304,7 +307,7 @@ export function torchGame(rnd = Math.random, grade = 6, guest = false) {
   const ending = (q) => 1.4 + (q.text.split(' ').length - q.head.split(' ').length) * 0.5;
   const judge = (fr) => {
     const ok = fr.f.id === g.q.target, right = target(); fr.ring = 0; g.chase = null; g.phase = 'shown'; g.shownAt = g.clock; reveal();
-    if (ok) { g.right += 1; const l = fr.f.pair ? `You found us! We're ${fr.f.name}.` : `You found me! I'm ${fr.f.name}.`; g.shown = { ok, who: fr, ...hold(g.q.head ? 2.6 : 1.9, l) }; if (g.q.head) g.shown.t = Math.max(g.shown.t, ending(g.q)); say(g, l); sfx('correct'); pop(fr.x, fr.y - TALL, 'star', 16); toFire(fr, true); return; }
+    if (ok) { if (!g.trial) g.right += 1; const l = fr.f.pair ? `You found us! We're ${fr.f.name}.` : `You found me! I'm ${fr.f.name}.`; g.shown = { ok, who: fr, ...hold(g.q.head ? 2.6 : 1.9, l) }; if (g.q.head) g.shown.t = Math.max(g.shown.t, ending(g.q)); say(g, l); sfx('correct'); pop(fr.x, fr.y - TALL, 'star', 16); toFire(fr, true); return; }
     miss(); const l = wrongLine(g.q, fr.f); g.shown = { ok, who: fr, right, min: 2.2, t: stay(l, readTime(l)) }; say(g, l); sfx('wrong'); pop(fr.x, fr.y - TALL, 'dust', 8); stepOut(right); apart(fr, right);
   };
   const stepOut = (fr) => { fr.mode = 'wave'; fr.show = true; fr.pause = 0; fr.out = 1; fr.spot = fr.home; [fr.x, fr.y] = place(fr, fr.home); };
@@ -315,7 +318,7 @@ export function torchGame(rnd = Math.random, grade = 6, guest = false) {
     // a free place 130 to 300 away and outside the still beam; when all are taken, the free one farthest from the light
     const list = SPOTS.map((_, i) => i).filter((i) => i !== fr.spot && (!busy(i, fr) || i === fr.home)).map((i) => { const side = sideAt(i, fr, g.friends), [x, y] = place(fr, i, side); return { i, side, d: Math.hypot(x - fr.x, y - fr.y), b: Math.hypot(x - g.beam.x, y - TALL - g.beam.y) }; });
     const good = list.filter((o) => o.d >= 130 && o.d <= 300 && o.b >= 115), { i, side } = good.length ? good[Math.floor(rnd() * good.length)] : list.reduce((a, o) => (o.b > a.b ? o : a));
-    fr.dashes += 1; fr.spot = i; fr.mark = [g.beam.x, g.beam.y]; fr.to = place(fr, i, side); fr.path = [fr.to]; fr.next = side; fr.mode = 'dash'; twist(fr, (fr.slips || 0) < 2 && g.lv.twist[fr.dashes - 1], good.length ? good : list, i); fr.giggle = 0.9; sfx('swish'); pop(fr.x, fr.y - 4, 'dust', 6);
+    fr.dashes += 1; if (fr.dashes === 1 && !g.trial && g.q && fr.f.id !== g.q.target && fr.chasedAt !== g.n) { fr.chasedAt = g.n; g.chased += 1; } fr.spot = i; fr.mark = [g.beam.x, g.beam.y]; fr.to = place(fr, i, side); fr.path = [fr.to]; fr.next = side; fr.mode = 'dash'; twist(fr, (fr.slips || 0) < 2 && g.lv.twist[fr.dashes - 1], good.length ? good : list, i); fr.giggle = 0.9; sfx('swish'); pop(fr.x, fr.y - 4, 'dust', 6);
   };
   /** A friend who got away runs a little slower the next time, so nobody is stuck on one clue. */
   const gentle = (fr) => Math.max(0.55, 1 - 0.15 * (fr.slips || 0));
@@ -362,10 +365,10 @@ export function torchGame(rnd = Math.random, grade = 6, guest = false) {
     if (g.over) { g.endT += h; g.dark = Math.max(0.28, g.dark - h * 0.6); return; }
     if (g.phase === 'intro') {
       if (g.pt > 0.9) for (const fr of g.friends) { const to = place(fr, fr.home); if (fr.mode === 'arrive') { fr.v = fr.v || Math.hypot(to[0] - fr.x, to[1] - fr.y) / (1.1 + rnd() * 0.6); if (run(fr, to, fr.v, h)) { fr.mode = 'home'; fr.face = fr.side; fr.show = true; fr.shake = 1; } } else live(fr, h); }
-      g.dark = g.half && g.pt < 0.7 ? Math.max(0, g.dark - h * 1.6) : g.pt > INTRO - 1.1 ? Math.min(1, g.dark + h) : Math.max(0, g.dark - h); if (g.pt > INTRO) { for (const fr of g.friends) if (fr.mode === 'arrive') { fr.mode = 'home'; [fr.x, fr.y] = place(fr, fr.home); } g.leavers = []; g.dark = 1; nextClue(); } return;
+      g.dark = g.half && g.pt < 0.7 ? Math.max(0, g.dark - h * 1.6) : g.pt > INTRO - 1.1 ? Math.min(1, g.dark + h) : Math.max(0, g.dark - h); if (g.pt > INTRO) { for (const fr of g.friends) if (fr.mode === 'arrive') { fr.mode = 'home'; [fr.x, fr.y] = place(fr, fr.home); } g.leavers = []; g.dark = g.trial ? 0.6 : 1; nextClue(); } return;
     }
     for (const fr of g.friends) live(fr, h);
-    if (g.phase === 'shown') { if (!wane(g, h)) return; const s = g.shown; g.shown = null; if (s.right) toFire(s.right, false); if (!s.ok && s.who !== s.right && s.who.mode !== 'home') { s.who.mode = 'back'; s.who.spot = s.who.home; } g.n += 1; nextClue(); return; }
+    if (g.phase === 'shown') { if (!wane(g, h)) return; const s = g.shown; g.shown = null; if (s.right) toFire(s.right, false); if (!s.ok && s.who !== s.right && s.who.mode !== 'home') { s.who.mode = 'back'; s.who.spot = s.who.home; } if (g.trial) { Object.assign(g, { trial: false, seen: [], used: [], turns: 0, seats: [40, 40] }); newHalf(); g.leavers = [...g.leavers, ...g.fire]; for (const x of g.fire) { x.mode = 'leave'; x.to = [x.x < W / 2 ? -60 : W + 60, x.y]; } g.fire = []; return; } g.n += 1; nextClue(); return; }
     // whose ring fills: the friend being chased keeps the light while near it, else the nearest one who is out
     if (g.owl) owlStep(h); let near = null; if (!taken && g.moved) { let close = LIT; for (const fr of g.friends) if (fr.out > 0.6 && fr.mode !== 'back') { const d = away(fr); if (d < close) { close = d; near = fr; } } const old = g.chase; if (old && old.dashes && old.mode !== 'back' && away(old) < Math.min((g.lv.keep + 5 * Math.min(3, old.slips || 0)) * (g.beam.r / R), near ? close + 24 : W)) near = old; } g.chase = near;
     if (near) {
@@ -374,7 +377,7 @@ export function torchGame(rnd = Math.random, grade = 6, guest = false) {
       if (near.dashes === 1 && g.lv.dashes > 1) near.ring = Math.min(near.ring, 0.9); if (near.mode === 'dash') near.ring = Math.min(near.ring, 0.97); if (near.mark && Math.hypot(g.beam.x - near.mark[0], g.beam.y - near.mark[1]) < 55) near.ring = Math.min(near.ring, 0.95);      // only a light that FOLLOWS answers
       if (near.ring >= 1) { judge(near); return; }
     }
-    if (g.quiet > 0) g.quiet -= h; if ((g.quiet <= 0 || (near && near.dashes)) && !g.owl) { g.battery = Math.max(0, g.battery - h / BATTERY); if (!g.owlDone && g.quiet <= 0 && g.pt > 1.5 && !(near && near.dashes)) { g.owlDone = true; const path = [[g.beam.x, g.beam.y]]; for (let k = 0; k < 3; k++) { const s = SPOTS[Math.floor(rnd() * SPOTS.length)]; path.push([s[0], s[1] - TALL]); } g.owl = { t: 0, x: -40, y: 120, from: [-40, 120], path, back: path[0] }; sfx('swish'); } }
+    if (g.quiet > 0) g.quiet -= h; if ((g.quiet <= 0 || (near && near.dashes)) && !g.owl && !g.trial) { g.battery = Math.max(0, g.battery - h / (BATTERY * (opt.slow || 1))); if (!g.owlDone && g.quiet <= 0 && g.pt > 1.5 && !(near && near.dashes)) { g.owlDone = true; const path = [[g.beam.x, g.beam.y]]; for (let k = 0; k < 3; k++) { const s = SPOTS[Math.floor(rnd() * SPOTS.length)]; path.push([s[0], s[1] - TALL]); } g.owl = { t: 0, x: -40, y: 120, from: [-40, 120], path, back: path[0] }; sfx('swish'); } }
     if (g.battery <= 0 && !(near && near.dashes)) { g.late -= h; if (g.late <= 0) tooLate(); }
     for (const f of g.flies) { if (f.wait > 0) { f.wait -= h; if (f.wait <= 0) { f.x = 40 + rnd() * 480; f.y = 130 + rnd() * 270; } continue; } f.a += (rnd() - 0.5) * 6 * h; f.x += Math.cos(f.a) * 26 * h; f.y += Math.sin(f.a) * 18 * h; if (f.x < 24 || f.x > W - 24 || f.y < 116 || f.y > 410) f.a += Math.PI * h * 2.4; f.x = clamp(f.x, 20, W - 20); f.y = clamp(f.y, 112, 414);
       if (g.quiet <= 0 && g.battery < 0.97 && !taken && Math.hypot(f.x - g.beam.x, f.y - g.beam.y) < 40) { g.battery = Math.min(1, g.battery + FLY); g.gain = 1; f.wait = 5 + rnd() * 4; sfx('pickup'); pop(f.x, f.y, 'star', 8); } }
@@ -414,13 +417,14 @@ export function torchGame(rnd = Math.random, grade = 6, guest = false) {
   };
   const lamp = (d, x, y, r, a = 1, core = 0.55) => { const s = d.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, `rgba(0,0,0,${a})`); s.addColorStop(core, `rgba(0,0,0,${a * 0.98})`); s.addColorStop(0.86, `rgba(0,0,0,${a * 0.45})`); s.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = s; d.fillRect(x - r, y - r, r * 2, r * 2); };
   const night = (c, t) => {
+    if (typeof document === 'undefined') return;
     layer = layer || makeLayer(W, H); const d = layer.getContext('2d'); d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, W, H); d.fillStyle = `rgba(9,14,42,${0.9 * g.dark})`; d.fillRect(0, 0, W, H); d.globalCompositeOperation = 'destination-out';
     const hearth = hearthOf() + Math.sin(t * 7) * 3; d.save(); d.translate(FIRE.x, FIRE.y - 14); d.scale(1.9, 0.72); lamp(d, 0, 0, hearth, 0.95, 0.3); d.restore(); for (const f of g.flies) if (!(f.wait > 0)) lamp(d, f.x, f.y, 20, 0.5, 0.1);
     if (!g.over && g.phase !== 'intro') lamp(d, g.beam.x, g.beam.y, g.beam.r * 1.22, 1, 0.62); const s = g.shown; if (s) for (const fr of new Set([s.right, s.who])) if (fr) lamp(d, fr.x, fr.y - TALL, fr === s.right ? 74 : 62, fr === s.right || s.ok ? 1 : 0.85, 0.6);
     c.drawImage(layer, 0, 0, W, H);
   };
   g.draw = (c, w, h, t) => {
-    M3.want('b_torch'); base = base || kept(W, H, (d) => { if (!M3.scene(d, 'wood_torch', 0, 0, W, H)) d.drawImage(ground(), 0, 0, W, H); }); base.draw(c); const list = [];
+    M3.want('b_torch'); base = base || kept(W, H, (d) => { if (!M3.scene(d, 'wood_torch', 0, 0, W, H) && typeof document !== 'undefined') d.drawImage(ground(), 0, 0, W, H); }); base.draw(c); const list = [];
     SPOTS.forEach(([x, y, kind], i) => { const fr = g.friends.find((f) => f.home === i), shake = Math.max(0, ...g.friends.map((f) => (f.pause > 0 && f.via === i ? 0.8 : f.spot === i ? f.shake : 0))); list.push({ y, f: () => hide(c, kind, x, y, t, shake, i) }); if (fr && fr.mode === 'home' && fr.out > 0.04 && seen(fr)) list.push({ y: fr.out < 0.55 ? y - 1 : y + 6, f: () => drawFr(c, fr, t) }); });
     for (const fr of [...g.friends.filter((x) => x.mode !== 'home'), ...g.fire, ...(g.leavers || [])]) if (seen(fr) && fr.out > 0.04) list.push({ y: fr.mode === 'seat' ? (fr.back ? FIRE.y - 20 : FIRE.y + 6) : fr.out < 0.55 ? fr.y - 1 : fr.y + 6, f: () => (fr.mode === 'seat' ? (c.save(), c.translate(fr.x, fr.y), c.scale(0.6, 0.6), figure(c, { ...fr.f, act: 'idle' }, t + fr.f.id, { face: fr.face, happy: fr.star, sit: !g.over, wave: g.over && fr.star }), c.restore()) : drawFr(c, fr, t)) });
     list.push({ y: FIRE.y, f: () => drawFire(c, t, clamp(g.found / CLUES, 0, 1)) }); list.sort((a, b) => a.y - b.y); for (const o of list) o.f();
@@ -435,13 +439,13 @@ export function torchGame(rnd = Math.random, grade = 6, guest = false) {
     for (const fr of g.friends) if (fr.bye > 0 && seen(fr)) label(c, 'Bye!', fr.x, fr.y - 104, 16, [fr.x, fr.y - 80]);
     const bits = (leafy) => { for (const p of g.pops) if ((p.kind === 'leaf') === leafy) { c.globalAlpha = Math.min(1, p.t * 2.4); if (p.kind === 'star') star(c, p.x, p.y, 7, '#ffe67a'); else if (p.kind === 'leaf') at(c, p.x, p.y, (p.a || 0) + p.t * 5, 1, () => leaf(c, p.col || '#6cb860', p.col ? 1 : 0.6)); else blob(c, p.x, p.y, 5 * (1.2 - p.t), 4 * (1.2 - p.t), '#cbb890', 0); } c.globalAlpha = 1; }; bits(false);
     if (g.owl) { const o = g.owl, k = Math.sin(t * 16); c.save(); c.translate(o.x, o.y); for (const s of [-1, 1]) { c.save(); c.scale(s, 1); c.rotate(k * 0.5); poly(c, [[6, -12], [40, -26], [36, -8], [22, -2], [8, -4]], '#a87a48'); c.restore(); } owl(c, 0, 6, t, 1.25); c.restore(); if (o.t > 0.5 && o.t < 3.5) label(c, 'Can I borrow your light?', o.x, b.y > 320 ? o.y - 52 : b.y + 74, 16, [o.x, b.y > 320 ? o.y - 20 : b.y + 40]); }
-    drawJar(c, 522, 492, g.right, PRIZES.torch.score, t); panel(c, t); bits(true); talk(c, t); coach(c, t); if (g.over) card(c, t);
+    drawJar(c, 522, 492, g.right, PRIZES.torch.score, t); panel(c, t); bits(true); talk(c, t); coach(c, t); if (g.over) (opt.end || card)(c, t);
   };
   const words = (c, x0, list, font, size, hot, y, mark) => { let x = x0; for (const word of list) { const key = word.replace(/[^a-z']/gi, '').toLowerCase(), on = hot.includes(key) && !mark.has(key); c.font = font; const wd = c.measureText(word).width; if (on) { if (hot.length === 1) mark.add(key); rr(c, x - 3, y - 12, wd + 6, 24, 6); c.fillStyle = '#ffd86a'; c.fill(); } text(c, word, x, y, font, on ? '#b03a1a' : '#2a1a08', 'left'); x += wd + size * 0.28; } return x; };
   const panel = (c, t) => {
-    box(c, 8, 6, 544, 86, 14, '#fff8e2', 3); drawHear(c, '#8a5a20'); const q = g.q || (g.over && g.again), low = g.quiet <= 0 && g.battery < 0.25, seek = g.phase === 'seek' && !g.over, small = '800 15px sans-serif';
-    text(c, g.over ? (q ? '🌙 Look again at this one:' : '🌙 The night is over') : q ? `🔎 ${q.head && seek ? 'Who finishes the sentence?' : q.pair ? 'Find two friends' : 'Find this friend'}` : '🌙 Hide-and-seek', 22, 22, small, '#7a4a1a', 'left');
-    if (!q) { text(c, g.over ? 'You found all of your friends!' : g.pt > 2.9 ? 'Remember who is where!' : g.half ? 'New friends are hiding now!' : 'Eight are hiding. Look where they go!', 22, 58, '800 21px sans-serif', '#2a1a08', 'left'); return; }
+    box(c, 8, 6, 544, 86, 14, '#fff8e2', 3); (opt.ear || drawHear)(c, opt.ear ? undefined : '#8a5a20'); const pic = (s) => (opt.ear ? '' : s); const q = g.q || (g.over && g.again), low = g.quiet <= 0 && g.battery < 0.25, seek = g.phase === 'seek' && !g.over, small = '800 15px sans-serif';
+    text(c, g.over ? (q ? pic('🌙 ') + 'Look again at this one:' : pic('🌙 ') + 'The night is over') : q ? `${pic('🔎 ')}${q.head && seek ? 'Who finishes the sentence?' : q.pair ? 'Find two friends' : 'Find this friend'}` : pic('🌙 ') + 'Hide-and-seek', 22, 22, small, '#7a4a1a', 'left');
+    if (!q) { text(c, g.over ? 'You found all of your friends!' : g.pt > 2.9 ? 'Remember who is where!' : g.trial ? 'Try it once. Four are hiding!' : g.half ? 'New friends are hiding now!' : 'Eight are hiding. Look where they go!', 22, 58, '800 21px sans-serif', '#2a1a08', 'left'); return; }
     if (seek) {      // the battery: it waits while the clue is read
       const bx = 262, k = g.battery; box(c, bx, 14, 92, 16, 5, '#4a3a2a', 1.6); c.fillStyle = '#4a3a2a'; c.fillRect(bx + 93, 18, 4, 8); if (k > 0 && (!low || (t * 3) % 1 < 0.7)) { rr(c, bx + 3, 17, Math.max(6, 86 * k), 10, 3); c.fillStyle = low ? '#ff6a4a' : k < 0.5 ? '#ffb83a' : '#7ad05a'; c.fill(); }
       if (g.gain > 0) text(c, '+', bx + 112, 22, '900 20px sans-serif', '#3a9a3a'); else if (g.quiet > 0) text(c, 'read first…', bx + 104, 23, '700 15px sans-serif', '#8a6a40', 'left'); else if (k <= 0) text(c, 'low light!', bx + 104, 23, small, '#c8402a', 'left');
@@ -453,7 +457,7 @@ export function torchGame(rnd = Math.random, grade = 6, guest = false) {
     const s = g.shown; if (!s) return; const l = g.line; if (s.ok) { const top = s.who.mode === 'seat' ? 66 : 96; label(c, l, s.who.x, Math.max(TOP + 20, s.who.y - top - 14), 17, [s.who.x, s.who.y - top + 14], '#e4f8d8'); return; }
     const font = '800 17px sans-serif', lines = wrap(c, l, font, 386), hh = 26 + lines.length * 22, y = H - 8 - hh; box(c, 12, y, 478, hh, 14, '#fff1dc', 3);
     c.save(); rr(c, 18, y + 4, 64, hh - 8, 10); c.fillStyle = '#ffd8b0'; c.fill(); c.clip(); { const k = s.who.f.pair ? 0.6 : 0.78; c.translate(50, y + hh / 2 + 64 * k); c.scale(k, k); } figure(c, { ...s.who.f, act: 'idle' }, t, { face: 1 }); c.restore();
-    lines.forEach((ln, i) => text(c, ln, 94, y + hh / 2 + (i - (lines.length - 1) / 2) * 22, font, '#2a1a08', 'left')); if (s.min <= 0 && s.t > 0.3) text(c, 'Space or tap ▶', 486, y - 12, '800 15px sans-serif', '#fff6c0', 'right');
+    lines.forEach((ln, i) => text(c, ln, 94, y + hh / 2 + (i - (lines.length - 1) / 2) * 22, font, '#2a1a08', 'left')); if (s.min <= 0 && s.t > 0.3) text(c, opt.ear ? 'Space or tap to go on' : 'Space or tap ▶', 486, y - 12, '800 15px sans-serif', '#fff6c0', 'right');
   };
   /** The first two clues: one short line that says what to do at this very moment. */
   const coach = (c, t) => {

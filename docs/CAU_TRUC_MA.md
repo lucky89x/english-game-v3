@@ -165,7 +165,13 @@ Báo cáo: `docs/RA_SOAT_MAT_TRE_EM.md` (40 mục). Đã sửa mục 1–23, 24 
 
 ## Bốn trò Hội Đèn thành trò có màn (lượt 151, từ 23/12)
 - Kế hoạch `docs/KE_HOACH_TRO_DEN_LONG.md`. Xong: `core/deep/courier.js` + `ui/deep/courier{,_art,_art2}.js` (Night Mail; bảng thư × cửa sổ, cặp mơ hồ bị tách khỏi cùng một phố; `TONE` là các cặp bạn bè/lịch sự), `core/deep/workshop.js` + `ui/deep/workshop{,_art,_art2}.js` (Clock Workshop; `caseMaker` sinh vụ, thử hết để chỉ có một đáp án). `core/deep/vault.js` + `ui/deep/vault{,_art,_art2}.js` (phòng được giải hết và lọc theo người chơi giả; sinh từng lát 3 ms trong lúc con chơi phòng trước), `core/deep/fireflies.js` + `ui/deep/fireflies{,_art,_art2}.js` (ngữ pháp nhỏ + sự thật của tranh; thêm mẫu câu thì thêm vào đây và bài thử "sentences of a second tester"). Trò cũ ở `ui/lantern/` vẫn là đường lùi.
+- Mặt và tên chủ trò trên bản đồ màn: `MAP.faceOf(theme)` trả `{ name, look }` khi trò có nhiều chủ (Hầm thẻ: Leo, Jade; Thư đêm: bác Postie; Xưởng đồng hồ: Pixel ở Thành phố). `main.js playLevels` ghi tên vào `g.host`, nên bàn chơi giữ mặt ở `g.keeper`.
 - Thử: `tests/game_courier.test.mjs`, `tests/game_workshop.test.mjs`, `tests/game_vault.test.mjs`, `tests/game_fireflies.test.mjs` (`VISITS=2000 SHOW=1 ONLY=<màn>` để in tỉ lệ); in câu không đáp án `node tests/deep_print.mjs`.
 
 ## Thông báo khi bảng trò chơi đang mở (23/12)
 - `index.html` (`body:has(#arcade:not(.hidden)) #toast`): thông báo hiện nhỏ ở góc trái, không đè lên bảng. Trò có bàn chơi không còn lời chào bằng thông báo (`minigames.js start`).
+
+## Ba trò của vùng 2, 3, 4 thành trò có màn (lượt 154, từ 24/12)
+- Kế hoạch `docs/KE_HOACH_BA_TRO_234.md`. Màn 1 là trò cũ (`core/<id>.js`, `ui/<id>.js`, vẫn là đường lùi); màn mới ở `core/deep/<id>.js`, `ui/deep/<id>{,_art,_art2}.js` với `<id>` là `crane`, `torch`, `camels`. Thêm màn: một dòng trong `ROWS`/`LEVELS`, một hàm sinh đề, một thẻ ý tưởng.
+- Hình: `tools/boards/b_<id>2.py` (atlas `b_<id>2`), `tools/boards/scenes_deep_<id>.py`.
+- Thử: `tests/game_<id>_levels.test.mjs` (có người đọc thứ hai giải lại từ câu chữ; `VISITS=2000`); trong game thật: `LAST=crane,torch,camels node tests/quick.mjs --only last` và nhóm `three`.

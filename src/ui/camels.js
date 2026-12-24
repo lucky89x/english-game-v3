@@ -273,7 +273,10 @@ const INTRO = [
   { lines: ['A camel remembers only the last sign.', 'And be careful: sand has closed one street!'], xs: [-100, 20], signs: [[0, makeSign('at', 'right', 'well')], [1, makeSign('now', 'left')]], up: 1, tell: { 0: 'OK, the well!', 1: 'A new sign. Left!' }, well: 140 },
 ];
 const READ_MIN = 2.6;      // a key does not close a page with a reason before this
-export function camelsGame(rnd = Math.random, grade = 6, guest = false) {
+// for the levels (ui/deep/camels.js): the same camels and houses
+export { camel, building, mark, person, villager, TEAM, COAT };
+/** opt.end(c, t): draws the end of the visit instead of the card of today (level 1 of ui/deep/camels.js). */
+export function camelsGame(rnd = Math.random, grade = 6, guest = false, opt = {}) {
   const g = { title: '🐪 Camels Can Read', help: HELP[0] + prizeNote('camels', guest), music: 'desert', learn: 'reading', aspect: W / H, big: true, directTouch: true,
     n: 0, go: 1, state: 'intro', t: 0, wait: 0, town: null, at: {}, sel: 0, cur: [0, 0], who: 0, best: [0, 0, 0], home: [0, 0, 0], past: { said: new Set(), types: [] }, fast: false, tell: null, groups: [], gi: 0, missed: [], runs: null, walkers: [], bits: [], endT: 0, over: false, right: 0, press: null, mark: {}, line: '', ready: false };
   let make = townMaker(0, grade, rnd, [], g.past), L = null;
@@ -522,7 +525,7 @@ export function camelsGame(rnd = Math.random, grade = 6, guest = false) {
   };
   P.want('b_camels'); P.want('b_camels_jokes');
   g.draw = (c, w, h, t) => {
-    if (g.over) { drawEnd(c, t); return; } ground(c, w, h); birds(c, t);
+    if (g.over) { if (opt.end) opt.end(c, t); else drawEnd(c, t); return; } ground(c, w, h); birds(c, t);
     if (!g.town) { box(c, 90, 150, 380, 120, 18, '#fffaf0', '#a8743c', 4); text(c, `Town ${g.n + 1}`, 280, 210, F(36), INK); return; }
     const T = g.town; drawTown(c, t);
     // crossings: a ring where a sign can go, and the cursor

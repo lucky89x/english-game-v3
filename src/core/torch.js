@@ -33,7 +33,7 @@ const PLAIN = ['read', 'eatS', 'eatA', 'violin', 'guitar', 'paint', 'photo', 'dr
 export const PLANS = ['violin', 'guitar', 'paint', 'photo', 'cake'];
 const VERBS = { read: 'reading', eat: 'eating', sleep: 'sleeping', paint: 'painting' };
 export const PAIR_ACTS = { shareS: { ing: 'sharing a sandwich', verb: 'eat' }, shareU: { ing: 'sharing an umbrella' }, sing: { ing: 'singing together' }, map: { ing: 'reading a map together', verb: 'read' } };
-const LOOKS = {
+export const LOOKS = {
   curly: { has: 'has curly hair', one: 'with curly hair', I: 'I have curly hair', hair: true }, straight: { has: 'has long straight hair', one: 'with long straight hair', I: 'I have long straight hair', hair: true, girl: true },
   plaits: { has: 'has two plaits', one: 'with two plaits', I: 'I have two plaits', hair: true, girl: true }, short: { has: 'has short hair', one: 'with short hair', I: 'I have short hair', hair: true },
   glasses: { has: 'is wearing glasses', one: 'with glasses', I: "I'm wearing glasses", not: "I'm not wearing glasses" }, cap: { has: 'is wearing a cap', one: 'in a cap', I: "I'm wearing a cap", not: "I'm not wearing a cap" },
@@ -78,7 +78,7 @@ export function traps(clue, present) {
 const SKIN = ['#ffd9b8', '#f3c39a', '#d99a6c', '#a86c44'], HAIRC = ['#4a2c18', '#2a201c', '#c8622a', '#e8b84a', '#7a4a26'], SHIRT = ['#e8574a', '#3f8fd8', '#4fae5a', '#f0a030', '#9a62c8', '#e070a0', '#2fa8a0'];
 /** The parts nobody tests: colours only. */
 const paint = (rnd) => ({ skin: pick(SKIN, rnd), hairCol: pick(HAIRC, rnd), shirt: pick(SHIRT, rnd) });
-const looksOf = (sex, rnd, given = {}) => {
+export const looksOf = (sex, rnd, given = {}) => {
   const f = { sex, hair: sex === 'girl' ? pick(['straight', 'straight', 'curly', 'curly', 'plaits', 'plaits', 'short'], rnd) : pick(['short', 'curly'], rnd), glasses: rnd() < 0.35, head: rnd() < 0.42 ? pick(['cap', 'hat'], rnd) : null, scarf: rnd() < 0.42 ? pick(['stripes', 'spots'], rnd) : null, ...paint(rnd), ...given };
   if (f.act === 'photo' || f.act === 'shy') f.glasses = false;
   if (f.act === 'brush') f.head = null;

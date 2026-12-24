@@ -1,3 +1,157 @@
-// (24/12, turn 154) camels with levels: not written yet, today's game (ui/camels.js) opens. Plan: docs/KE_HOACH_BA_TRO_234.md.
-export const deepGame = null;
-export const MAP = {};
+// (24/12, turn 154) Camels Can Read with levels (docs/KE_HOACH_BA_TRO_234.md, section 3). Level 1 is the board of ui/camels.js in the frame of the levels.
+// Levels 2 and 3: read what the riders say (or how the camels are), put signs on the crossings, open the gate, watch them obey. Rules and English: core/deep/camels.js,
+// pictures: camels_art.js, camels_art2.js. A visit: an easy try, then six towns with nine camels. Nothing runs on a clock.
+// ph: 'make' (the town is not ready yet), 'plan', 'event' (the storm / the news at the gate), 'walk', 'result', 'show' (one good way), 'over'.
+import * as K from '../art/kit.js';
+import * as P from '../art/pics.js';
+import { inBox, prizeNote, rest, say, again } from '../landgames.js';
+import { pickIndex } from '../../core/keys.js';
+import { sfx } from '../../audio.js';
+import { camelsGame } from '../camels.js';
+import * as S from '../../core/deep/camels.js';
+import * as A from './camels_art.js';
+import { IDEAS, finish, mapGround } from './camels_art2.js';
+
+const { clamp } = K, SPEED = 92, ENTER = ['Enter', 'NumpadEnter'], TITLE = '🐪 Camels Can Read';
+const MOVES = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
+const HELPS = ['', '', 'Đọc hết câu của khách: ghé đâu TRƯỚC, tránh cái gì, cuối cùng tới đâu. ', 'Xem lạc đà: ly nước là khát, cỏ là đói; có tấm chăn đỏ, có bình nước không? Biển chỉ dành cho con nào ĐÚNG như câu trên biển. '];
+const KEYS = 'Phím 1–4 chọn biển, ← ↑ ↓ → chọn ngã tư, Space cắm/lấy lại, Enter mở cổng, R nghe lại. Chuột: bấm biển rồi bấm ngã tư. ';
+
+/** Level 1: today's board. The card of the idea is drawn for a square board, so it is made a little smaller here. */
+function first(rnd, grade, { helper, guest, row, level }) {
+  const g = camelsGame(rnd, grade, guest, { end: (c) => { c.fillStyle = '#efca8e'; c.fillRect(0, 0, 560, 448); K.sky(c, 560, 448, '#7ac8ea', '#d4ecea', '#f6dca4'); finish(c, g, g.endT, 448); } }), { update, done, info } = g; let card = null, given = null;
+  Object.assign(g, { look: A.HOST, hostName: A.HOST_NAME, levelRow: row, level, helper, ideaPic: IDEAS[0] }); const score = () => g.best.reduce((a, b) => a + b, 0);
+  Object.defineProperty(g, 'card', { configurable: true, enumerable: true, get: () => card, set: (v) => { if (v) { const { draw, click } = v; v.draw = (c, t) => { c.fillStyle = `rgba(46,24,10,${0.42 * clamp((v.t ?? 1) / 0.2)})`; c.fillRect(0, 0, 56, 448); c.fillRect(504, 0, 56, 448); K.at(c, 56, 0, { s: 0.8 }, () => draw(c, t)); }; v.click = (x, y) => click((x - 56) / 0.8, y / 0.8); } card = v; } });
+  g.update = (dt, held) => { update(dt, held); if (helper && g.town && g.town !== given && g.state === 'plan') { given = g.town; const [k, i] = Object.entries(g.town.answer)[0]; if (!Object.keys(g.at).length) { g.at[k] = i; g.sel = g.town.signs.findIndex((_, j) => j !== i); } } if (g.over && !g.result) { const goal = score() >= S.NEED; g.result = { goal, clean: score() === S.TOTAL && !g.missed.length, skill: goal && g.best[2] === 4 && !helper, helper }; g.pts = score() * 10; } };
+  g.info = info; g.done = () => { if (!g.over) return null; const e = g.endT; if (e < 5) return null; const r = done(); return r ? { ...r, asked: S.TOTAL, ...g.result, pts: g.pts, study: 'reading', seen: [...new Set(g.past.types)].map((x) => 'o_' + x), miss: g.missed.map((x) => 'o_' + x) } : null; };
+  return g;
+}
+
+export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, helper = false, first: trial = false, guest = false } = {}) {
+  P.want('b_camels'); P.want('b_camels2'); const row = S.ROWS[level - 1]; if (level === 1) return first(rnd, grade, { helper, guest, row, level });
+  const plan = S.townsOf(level), last = plan.length, past = new Set(), old = ((st && st.miss) || []).filter((x) => /^[wc]_/.test(x)), seen = new Set(), missed = new Set(); let maker = null, coming = null, still = null;
+  const g = {
+    title: TITLE, help: HELPS[level] + KEYS + prizeNote('camels', guest), music: 'desert', learn: 'reading', aspect: 1, big: true, tap: true, directTouch: true, look: A.HOST, hostName: A.HOST_NAME, ideaPic: IDEAS[level - 1], levelRow: row, level, helper,
+    no: trial ? -1 : 0, ph: 'make', T: null, at: new Int8Array(9).fill(-1), sel: -1, cur: 7, own: null, who: 0, go: 1, best: plan.map(() => 0), first: 0, few: 0, fewest: false, runs: null, walkers: [], flags: [], note: null, news: null, asked: false, storm: 0, fresh: null, found: false, fast: false, t: 0, age: 0, pt: 0, calm: 0, tip: null, keys: false, press: null, eat: 0, mouse: null, line: '', fx: new K.Fx(), over: false, endT: 0, pts: 0, result: null, missed,
+  };
+  const score = () => g.best.reduce((a, b) => a + b, 0), used = (i) => g.at.includes(i), go = (ph) => { g.ph = ph; g.pt = 0; }, tell = (s) => { g.tip = { s, t: 2.6 }; };
+  // ---- towns: the next one is made while this one is played
+  const order = (no) => { if (no >= last) { maker = null; return; } maker = S.townMaker(level, no, grade, rnd, [...missed, ...old], past); }, work = (ms) => { if (!maker || coming) return; const t0 = performance.now(); do { if (maker.tick(1)) { coming = maker.now(); maker = null; } } while (maker && performance.now() - t0 < ms); };
+  const start = (T) => {
+    g.T = T; g.at = new Int8Array(9).fill(-1); g.own = null; g.go = 1; g.first = 0; g.runs = null; g.walkers = []; g.flags = T.camels.map(() => null); g.note = null; g.news = null; g.asked = false; g.fewest = false; g.found = false; g.who = 0; g.fresh = null; g.cur = 6 + T.camels[0].gate; still = K.layer(A.W, A.H, (c) => A.still(c, T));
+    if (helper && !T.trial) { const b = T.best[0], free = [...b.keys()].filter((x) => b[x] >= 0), x = free[free.length - 1]; g.at[x] = b[x]; g.own = [x, b[x]]; } g.sel = T.signs.findIndex((_, i) => !used(i)); if (!T.trial) for (const k of T.camels) if (k.q) seen.add(k.q.id); if (T.main) seen.add('c_' + T.main);
+    go('plan'); g.calm = 0.3; if (T.kind === 'way') hearCamel(0); else say(g, T.trial ? 'Look at the camels. Who is thirsty?' : `Camel 1 goes to the ${T.camels[0].house}.`);
+  };
+  const next = () => { g.no += 1; g.T = null; if (g.no >= last) { close(); return; } go('make'); };
+  const close = () => { const s = score(), goal = s >= S.NEED; g.over = true; g.endT = 0; g.result = { goal, clean: s === S.TOTAL && !missed.size, skill: goal && g.few >= row.few && !helper, helper }; g.pts = s * 10 + g.few * 5; go('over'); sfx(goal ? 'fanfare' : 'pickup'); if (goal) { g.fx.confetti(90, 420, 14); g.fx.confetti(470, 420, 14); } say(g, goal ? 'Well done!' : 'Good try! Come back soon.'); };
+  const hearCamel = (i) => { g.who = i; const k = g.T.camels[i]; say(g, g.T.kind === 'way' ? k.q.text : `Camel ${i + 1} goes to the ${k.house}.`); };
+  // ---- the hands of the child
+  const fixed = (x) => g.own && g.own[0] === x;
+  const put = (i, x) => {
+    if (i < 0) { tell('Choose a sign first!'); return; } if (g.T.kind === 'if' && g.T.marks[x]) { tell('No signs here, please!'); sfx('wrong'); return; } if (fixed(x) || (g.own && g.own[1] === i)) { tell('That sign is from me. It is right!'); return; }
+    for (let y = 0; y < 9; y++) if (g.at[y] === i) g.at[y] = -1; const was = g.at[x]; g.at[x] = i; g.cur = x; sfx('pickup'); const [px, py] = A.spot(x); g.fx.puff(px, py + 8, 5, '#f0d8a4', 20); g.sel = was >= 0 ? was : g.T.signs.findIndex((_, j) => !used(j)); g.drop = { x, t: 0 };
+  };
+  const take = (x) => { if (fixed(x)) { tell('That sign is from me. It is right!'); return; } g.sel = g.at[x]; g.at[x] = -1; g.cur = x; sfx('tick'); };
+  const touch = (x) => { if (g.at[x] >= 0 && (g.sel < 0 || used(g.sel))) take(x); else if (g.at[x] >= 0) take(x); else put(g.sel, x); };
+  const choose = (i) => { if (g.own && g.own[1] === i) { tell('That sign is from me. It is right!'); return; } g.sel = i; say(g, g.T.signs[i].text); sfx('tick'); };
+  const open = () => {
+    if (g.pt < 1.2 && (g.go > 1 || g.asked)) return; if (g.go > 1 && g.at.join() === g.tried) { tell('Change your signs first!'); sfx('wrong'); return; }
+    if (!S.countOf(g.at)) { tell('Put a sign on a crossing first!'); sfx('wrong'); return; }
+    if (!g.asked && !g.T.trial && (g.T.closing || g.T.changes)) { g.asked = true; const ev = g.T.closing ? S.stormFor(g.T, g.at, rnd, g.own) : S.newsFor(g.T, g.at, rnd, g.own); g.news = ev; go('event'); g.calm = 0.5; sfx('cutin'); say(g, ev.text); return; }
+    march(g.at);
+  };
+  const heard = () => { const ev = g.news; if (ev.e === undefined) g.fresh = { i: ev.i, t: 3 }; g.T = S.after(g.T, ev); go('plan'); g.calm = 0.4; tell('Change your signs, or open the gate.'); };
+  // ---- the walk
+  const march = (at) => {
+    g.runs = S.runTown(g.T, at); g.tried = at.join(); g.note = null; g.fast = false; go(g.ph === 'result' && g.showing ? 'show' : 'walk'); sfx('swish'); const same = {}; g.walkers = g.runs.map((run, i) => {
+      const k = g.T.camels[i], n = same[k.gate] = (same[k.gate] || 0) + 1, pts = [[...home(i), 0, null]]; for (const s of run.steps) pts.push([A.spot(s.x)[0], A.spot(s.x)[1] + 9, s.h, s]); const e = run.steps[run.steps.length - 1];
+      if (run.end < 12) { if (run.end < 3) pts.push([A.TOWN.xs[run.end], A.TOWN.top + 13, e.out, 0]); pts.push([...A.doorSpot(run.end), run.end < 3 ? 1 : e.out, null]); } else if (run.end === S.SAND) { const [a, b, c, d] = A.street(g.T.sand), [px, py] = pts[pts.length - 1]; pts.push([px + ((a + c) / 2 - px) * 0.5, py + ((b + d) / 2 + 9 - py) * 0.5, e.out, null]); }
+      return { i, run, pts, seg: 0, k: 0, x: pts[0][0], y: pts[0][1], dir: 0, step: 0, wait: (i ? 0.5 : 0.2) + (n - 1) * 1.1 + i * 0.35, say: null, st: k.st ? { ...k.st } : null, done: false, t: 0 };
+    });
+  };
+  const home = (i) => { const k = g.T.camels[i], same = g.T.camels.map((o, j) => j).filter((j) => g.T.camels[j].gate === k.gate), n = same.indexOf(i) - (same.length - 1) / 2; return [A.TOWN.xs[k.gate] + n * 60, A.TOWN.foot + 50]; };
+  const speech = (w, s, tone = 'paper') => { w.say = { s, t: 0, tone }; };
+  const reach = (w, p) => {
+    const s = p[3], T = g.T; if (s === 0) return; if (!s) { w.done = true; w.t = 0; if (w.run.ok) { sfx('correct'); g.fx.sparkle(w.x, w.y - 24, 9); } else sfx('wrong'); if (w.run.end === S.SAND) g.found = true; speech(w, w.run.ok ? 'Yes!' : w.run.end === S.SAND ? 'Sand!' : 'Oh no!', w.run.ok ? 'good' : 'bad'); return; }
+    if (s.st) w.st = { ...s.st }; if (s.change) { speech(w, s.change === 'dry' ? 'Slurp! Not thirsty now!' : 'Yum! Not hungry now!', 'sky'); w.wait = 1.5; w.then = s; sfx('pickup'); g.fx.splash(w.x, w.y - 20, 6, s.change === 'dry' ? '#8fd2f2' : '#ecc552', 0.6); return; } sign(w, s);
+  };
+  const sign = (w, s) => {
+    const T = g.T, q = T.camels[w.i].q; if (T.kind === 'way') { if (s.mark && (s.mark === q.z || s.mark === q.w)) { speech(w, s.mark === 'lion' ? 'Help! A lion!' : 'Help! A snake!', 'bad'); w.wait = 0.9; sfx('wrong'); } else if (s.mark && q.order && s.mark === q.y && !(w.got || []).includes(q.x)) { speech(w, 'Not yet!'); w.wait = 0.8; if (s.act || s.read >= 0) w.lit = s.from; return; } else if (s.mark && (s.mark === q.x || s.mark === q.y) && !(w.got || []).includes(s.mark)) { w.got = [...(w.got || []), s.mark]; speech(w, S.THINGS[s.mark].got, 'good'); w.wait = 0.8; sfx('coin'); if (s.act || s.read >= 0) w.lit = s.from; return; } }
+    if (s.from >= 0 && (s.read >= 0 || s.act || s.count)) { w.lit = s.from; const turnTo = s.act && cap(s.act) + '!'; if (!w.say || w.say.tone !== 'bad' || w.say.t > 0.6) speech(w, T.kind === 'if' ? (s.fit ? turnTo : T.signs[s.read].cond ? (s.act ? `Not me. ${turnTo}` : 'Not me!') : turnTo) : turnTo || (s.count ? ['', 'One…', 'Two…'][s.count] : 'OK!')); w.wait = Math.max(w.wait, 0.75); sfx('tick'); }
+  };
+  const cap = (s) => s[0].toUpperCase() + s.slice(1);
+  const walkOne = (w, dt) => {
+    if (w.say) { w.say.t += dt; if (w.say.t > 1.5 && !w.done) w.say = null; } w.t += dt; if (w.done) return; if (w.wait > 0) { w.wait -= dt; if (w.wait <= 0) { w.lit = -1; if (w.then) { const s = w.then; w.then = null; sign(w, s); } } return; }
+    const a = w.pts[w.seg], b = w.pts[w.seg + 1]; if (!b) { w.done = true; w.t = 0; speech(w, 'I feel dizzy!', 'bad'); sfx('wrong'); return; } w.dir = b[2]; const len = Math.max(1, Math.hypot(b[0] - a[0], b[1] - a[1])); w.k += dt * SPEED / len; w.step += dt * 11; const k = Math.min(1, w.k); w.x = a[0] + (b[0] - a[0]) * k; w.y = a[1] + (b[1] - a[1]) * k; if (w.k >= 1) { w.seg += 1; w.k = 0; reach(w, b); }
+  };
+  const judge = () => {
+    const T = g.T, n = T.camels.length, ok = g.runs.filter((r) => r.ok).length, all = ok === n; g.flags = g.runs.map((r) => r.ok); if (g.showing) { go('result'); g.note = { text: `One good way: ${T.min} ${T.min === 1 ? 'sign' : 'signs'}.`, marks: [], ok: true, end: true }; say(g, g.note.text); return; }
+    if (g.go === 1) g.first = ok; if (!T.trial) { const p = S.points(g.no, g.go, ok, n, g.first); if (p > g.best[g.no]) { g.fx.word(`+${p - g.best[g.no]}`, 484, 420, K.C.good, 26); g.best[g.no] = p; } if (!all) { g.runs.forEach((r, i) => { if (!r.ok) missed.add(T.kind === 'way' ? T.camels[i].q.id : 'c_' + T.main); }); } }
+    go('result'); const few = all && S.countOf(g.at) <= T.min; if (all) { if (few && !T.trial) { g.few += 1; g.fewest = true; } g.note = { text: few && !T.trial ? 'All right, and with the fewest signs. Brilliant!' : g.go > 1 ? 'You put it right! All the camels are there.' : T.trial ? 'Yes! That is how the signs work. Now the real towns!' : 'All right! Every camel is at the right place.', marks: [], ok: true, end: true }; sfx('fanfare'); g.fx.confetti(280, 380, 12, 0.7); }
+    else { const i = g.runs.findIndex((r) => !r.ok), w = S.why(T, i, g.runs[i]); g.who = i; g.note = { text: w.text, marks: w.marks, i, sign: w.sign, ok: false, end: !T.trial && g.go >= 2 }; } say(g, g.note.text);
+  };
+  const retry = () => { g.go += 1; g.walkers = []; g.runs = null; g.note = null; g.showing = false; go('plan'); g.calm = 0.4; g.sel = g.T.signs.findIndex((_, i) => !used(i)); };
+  const show = () => { const l = g.own ? g.T.best.filter((w) => w[g.own[0]] === g.own[1]) : g.T.best; g.at = Int8Array.from((l.length ? l : g.T.best)[0]); g.sel = -1; g.showing = true; g.flags = g.T.camels.map(() => null); march(g.at); go('show'); say(g, 'Watch! This is one good way.'); };
+  const leave = () => { g.showing = false; next(); };
+  const buttons = () => { if (g.ph !== 'result') return []; const n = g.note, end = g.no + 1 >= last ? 'Finish' : 'Next town'; if (n.ok) return [['next', A.ONE, end, 'Enter', 'green']]; if (n.end) return [['show', A.TWO[0], 'Show me', 'N', 'cream'], ['next', A.TWO[1], end, 'Enter', 'green']]; return g.T.trial ? [['retry', A.ONE, 'Try again', 'Enter', 'green']] : [['show', A.TWO[0], 'Show me', 'N', 'cream'], ['retry', A.TWO[1], 'Try again', 'Enter', 'green']]; };
+  const act = (what) => { if (g.pt < (g.note.ok ? 0.7 : 1.2)) return; g.calm = 0.4; ({ next: leave, retry, show })[what](); };
+
+  // ---- what the board asks for
+  g.hear = () => again(g); g.score = score; g.buttons = buttons;
+  g.info = () => `${g.no < 0 ? 'Chơi thử' : `${Math.min(g.no + 1, last)}/${last}`} · 🐪 ${score()}/9`;
+  g.key = (code) => {
+    const enter = ENTER.includes(code); if (g.over || g.calm > 0) return; if (code === 'KeyR') { again(g); return; }
+    if (g.ph === 'event') { if (enter && g.pt > 1.2) heard(); return; } if (g.ph === 'walk' || g.ph === 'show') { if ((enter || code === 'Space') && g.pt > 0.5) g.fast = !g.fast; return; }
+    if (g.ph === 'result') { const b = buttons().find((q) => (enter ? q[3] === 'Enter' : code === 'KeyN' && q[3] === 'N')); if (b) act(b[0]); return; } if (g.ph !== 'plan') return;
+    if (code === 'KeyQ' || code === 'Tab') { hearCamel((g.who + 1) % g.T.camels.length); return; } const i = pickIndex(code, g.T.signs.length); if (i >= 0) { g.keys = true; choose(i); return; }
+    const d = MOVES[code]; if (d) { g.keys = true; const c = g.cur % 3, r = Math.floor(g.cur / 3); g.cur = clamp(c + d[0], 0, 2) + 3 * clamp(r + d[1], 0, 2); return; } if (code === 'Space') { g.keys = true; touch(g.cur); return; } if (enter) open();
+  };
+  const crossing = (x, y) => { let best = -1, far = 36; for (let k = 0; k < 9; k++) { const [a, b] = A.spot(k), d = Math.hypot((x - a) * 0.72, y - b + 6); if (d < far) { far = d; best = k; } } return best; };
+  g.down = (x, y) => { g.keys = false; g.press = { x, y, drag: false, sign: -1, from: -1 }; g.mouse = [x, y]; if (g.ph !== 'plan' || g.calm > 0) return; const i = A.slots(g.T).findIndex((b) => inBox(x, y, b)); if (i >= 0) { g.press.sign = i; return; } const k = crossing(x, y); if (k >= 0 && g.at[k] >= 0) { g.press.sign = g.at[k]; g.press.from = k; } };
+  g.drag = (x, y) => { g.mouse = [x, y]; const p = g.press; if (p && !p.drag && Math.hypot(x - p.x, y - p.y) > 9) p.drag = true; };
+  g.up = (x, y) => { const p = g.press; g.press = null; if (!p) return; g.eat = 0.5; if (p.drag && p.sign >= 0 && g.ph === 'plan') { const k = crossing(x, y); if (k >= 0) put(p.sign, k); else if (p.from >= 0) take(p.from); return; } tap(p.x, p.y); };
+  g.click = (x, y) => { if (g.eat > 0) { g.eat = 0; return; } tap(x, y); };
+  const tap = (x, y) => {
+    if (g.over || g.calm > 0) return; if (g.ph === 'event') { if (g.pt > 1.2 && inBox(x, y, A.ONE)) heard(); else again(g); return; } if (g.ph === 'walk' || g.ph === 'show') { if (g.pt > 0.5) g.fast = !g.fast; return; } if (!g.T) return;
+    const c = A.cards(g.T).findIndex((b) => inBox(x, y, b)); if (c >= 0) { hearCamel(c); return; } if (y < 98 && g.news) { say(g, g.news.text); return; } if (g.ph === 'result') { const b = buttons().find((q) => inBox(x, y, q[1])); if (b) act(b[0]); return; } if (g.ph !== 'plan') return;
+    const i = A.slots(g.T).findIndex((b) => inBox(x, y, b)); if (i >= 0) { choose(i); return; } if (inBox(x, y, A.GATE)) { open(); return; } const k = crossing(x, y); if (k >= 0) touch(k);
+  };
+  g.update = (dt) => {
+    g.t += dt; g.age += dt; rest(g, dt); g.fx.update(dt); if (g.eat > 0) g.eat -= dt; if (g.over) { g.endT += dt; return; } g.pt += dt; if (g.tip) { g.tip.t -= dt; if (g.tip.t <= 0) g.tip = null; } if (g.fresh) { g.fresh.t -= dt; if (g.fresh.t <= 0) g.fresh = null; } if (g.drop) { g.drop.t += dt; if (g.drop.t > 0.4) g.drop = null; }
+    const want = g.ph === 'event' && g.news.e !== undefined ? 1 : 0; g.storm += clamp(want - g.storm, -dt * 1.6, dt * 1.6);
+    if (g.ph === 'make') { if (g.no < 0) { start(S.trial(level, grade)); order(0); return; } if (!coming && !maker) order(g.no); work(12); if (coming) { const T = coming; coming = null; start(T); order(g.no + 1); } return; } work(3);
+    if (g.ph === 'walk' || g.ph === 'show') { for (let left = Math.min(dt, 0.5) * (g.fast ? 2.6 : 1); left > 1e-6; left -= 1 / 60) for (const w of g.walkers) walkOne(w, Math.min(1 / 60, left)); if (g.walkers.every((w) => w.done && w.t > 0.9)) judge(); }
+  };
+  g.done = () => (g.over && g.endT > 5 ? { id: 'camels', score: score(), right: score(), asked: S.TOTAL, study: 'reading', ...g.result, pts: g.pts, seen: [...seen], miss: [...missed], text: `Camels Can Read: ${score()} of ${S.TOTAL} camels!` } : null);
+
+  // ---------------------------------------------------------------- drawing
+  const flagOf = (i) => (g.ph === 'result' || (g.ph === 'plan' && g.go > 1) ? g.flags[i] : null);
+  g.draw = (c, w, h, t) => {
+    const T = g.T; if (!T) { A.ground(c); K.card(c, 120, 236, 320, 76, {}); K.stampPortrait(c, A.HOST, 162, 274, 25, { t }); K.label(c, 'The next town…', 292, 275, 22); return; } if (g.over) return; if (!still) still = K.layer(A.W, A.H, (d) => A.still(d, T)); still.draw(c);
+    if (g.ph === 'plan') for (let x = 0; x < 9; x++) if (g.at[x] < 0 && g.sel >= 0 && !(T.kind === 'if' && T.marks[x])) { const [a, b] = A.spot(x); K.oval(c, a, b, 21, 14.5, 'rgba(255,214,90,.34)', 'rgba(200,120,30,.75)', 1.8); }
+    A.things(c, T, g.age); A.names(c, T); const lit = new Set(g.walkers.map((o) => (o.lit === undefined ? -1 : o.lit)).filter((x) => x >= 0)); if (g.note && g.note.sign >= 0) lit.add(g.note.sign);
+    if (T.sand >= 0 && (g.found || g.ph === 'show')) A.closed(c, T.sand);
+    for (let x = 0; x < 9; x++) if (g.at[x] >= 0) { const [a, b] = A.postSpot(x, T); A.post(c, g.at[x] + 1, a, b - (g.drop && g.drop.x === x ? Math.max(0, 0.25 - g.drop.t) * 60 : 0), { lit: lit.has(g.at[x]), own: !!fixed(x), t: g.age }); }
+    if (g.ph === 'plan' && g.keys) { const [a, b] = A.spot(g.cur); K.oval(c, a, b, 29, 21, null, '#d8402e', 3.4); if (g.sel >= 0 && g.at[g.cur] < 0) { const [p, q] = A.postSpot(g.cur, T); A.post(c, g.sel + 1, p, q - 3 + Math.sin(g.age * 5) * 2, { a: 0.62 }); } }
+    drawCamels(c, g.age); if (g.storm > 0) A.storm(c, g.storm, g.age); g.fx.draw(c);
+    A.cards(T).forEach((b, i) => { const on = g.ph === 'plan' && g.who === i, k = T.camels[i], live = g.walkers[i] && g.ph !== 'plan' ? g.walkers[i].st : k.st; if (T.kind === 'way') A.riderCard(c, b, i, k.q, { on, t: g.age, flag: flagOf(i), marks: g.note && g.note.i === i ? g.note.marks : [] }); else A.camelCard(c, b, i, k, live, { on, t: g.age, flag: flagOf(i), fresh: g.fresh && g.fresh.i === i ? g.fresh.t : 0 }); });
+    if (T.camels.length === 1 && g.ph !== 'event') { if (g.news) A.sideCard(c, g.news.text, g.age); else if (A.half(T)) A.sideCard(c, T.trial ? 'Your first town! Choose the sign and put it on a crossing.' : T.kind === 'if' ? (T.marks.some(Boolean) ? `Only one camel, but look at the ${T.marks.find(Boolean)}!` : 'Only one camel. Which signs must it obey?') : 'Only one camel. Is it as easy as it looks?', g.age); }
+    bottom(c, g.age);
+  };
+  const drawCamels = (c, t) => {
+    const T = g.T, list = g.walkers.length ? [...g.walkers].sort((a, b) => a.y - b.y) : T.camels.map((k, i) => { const [x, y] = home(i); return { i, x, y, dir: 0, step: null, st: k.st, idle: true }; });
+    for (const w of list) { const s = 0.86, o = { dir: w.dir, step: w.done || w.wait > 0 || w.idle ? null : w.step, glasses: w.lit >= 0 ? 1 : 0.25, nod: w.lit >= 0 ? Math.max(0, Math.sin(w.wait * 9)) : 0, tags: w.idle && g.no <= 0 && w.i === g.who, blink: (t + w.i) % 3.1 < 0.12 }, x = w.done && !w.run.ok ? w.x + K.shake(w.t / 0.6, 4) : w.x; if (T.kind === 'way') A.riderCamel(c, w.i, x, w.y, s, t, o); else A.plainCamel(c, w.i, x, w.y, s, t, w.st, o); if (!(w.idle && g.no <= 0 && w.i === g.who)) A.tag(c, w.i, x + (w.dir === 3 ? 15 : -15), w.y - 6, 8.5); else A.tag(c, w.i, x - 17, w.y - 34, 8.5); if (w.done && !w.idle && g.ph === 'result') (w.run.ok ? K.tick : K.cross)(c, x, w.y - 58, 9); }
+    for (const w of g.walkers) if (w.say && g.ph !== 'result') A.bubble(c, w.say.s, w.x, w.y - 50, w.say.tone);
+  };
+  const bottom = (c, t) => {
+    const T = g.T; if (g.ph === 'event') { panel(c, g.news.text, t, 'talk', []); K.button(c, A.ONE, 'I see!', { key: 'Enter', tone: 'green', px: 20, state: g.pt > 1.2 ? 'normal' : 'off' }); return; }
+    if (g.ph === 'result') { panel(c, g.note.text, t, g.note.ok ? 'happy' : 'think', []); for (const [, b, s, key, tone] of buttons()) K.button(c, b, s, { key, tone, px: 18 }); if (g.fewest) { for (let i = 0; i < 1; i++) K.star(c, 36, 432, 15 * K.pop(clamp(g.pt / 0.4)), K.C.yellow); } return; }
+    c.fillStyle = 'rgba(122,74,32,.92)'; c.fillRect(0, 431, 560, 129); c.fillStyle = '#a8743c'; c.fillRect(0, 431, 560, 3); const lit = new Set(g.walkers.map((o) => o.lit)); A.slots(T).forEach((b, i) => A.sign(c, b, i + 1, T.signs[i].text, { sel: g.ph === 'plan' && g.sel === i, used: used(i), own: !!g.own && g.own[1] === i, lit: lit.has(i), t }));
+    if (g.ph === 'plan') K.button(c, A.GATE, 'Open the gate', { key: 'Enter', tone: 'green', px: 18 }); else K.button(c, A.GATE, g.fast ? 'Slower' : 'Faster', { key: 'Space', tone: 'sun', px: 18 }); if (!T.trial) A.starHint(c, T.min, S.countOf(g.at), t); else if (g.ph === 'plan') K.label(c, S.countOf(g.at) ? 'Now open the gate!' : 'Press a crossing, or use ← ↑ ↓ → and Space.', 206, 527, 17, '#ffeccb', { max: 392 }); if (g.tip) { K.card(c, 110, 99, 340, 32, { tone: 'sun', r: 10 }); K.label(c, g.tip.s, 280, 115, 17, K.TEXT, { max: 326 }); }
+  };
+  const panel = (c, s, t, mood) => { K.card(c, A.NOTE.x, A.NOTE.y, A.NOTE.w, A.NOTE.h, { tone: g.note && !g.note.ok ? 'bad' : 'paper', r: 16 }); K.stampPortrait(c, A.HOST, 46, 495, 29, { mood, t }); K.para(c, s, 86, 440, 456, 56, { max: 20, min: 16, align: 'left' }); };
+  const draw = g.draw; g.draw = (c, w, h, t) => { if (g.over) { A.ground(c); finish(c, g, g.endT); g.fx.draw(c); return; } draw(c, w, h, t); };
+  return g;
+}
+
+export const MAP = { title: TITLE, look: A.HOST, music: 'desert', scene(c, t) { if (!MAP.ground) Object.defineProperty(MAP, 'ground', { value: K.layer(560, 560, mapGround), enumerable: false }); MAP.ground.draw(c); } };

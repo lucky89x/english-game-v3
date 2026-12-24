@@ -22,14 +22,14 @@ function star(c, x, y, r, fill, edge) { const p = []; for (let i = 0; i < 10; i+
 // ---------------------------------------------------------------- the family
 const LOOK = { Mum: 'mum', Dad: 'dad', Grandma: 'grandma', Grandpa: 'grandpa', Nam: 'nam', Vy: 'vy', Captain: 'captain', Driver: 'builder' }, HEADS = new Map();
 /** A head of radius r at (x, y), kept as a finished picture (two of them: eyes open and closed). t makes it blink. */
-function face(c, who, x, y, r, t = 0, happy = true) {
+export function face(c, who, x, y, r, t = 0, happy = true) {
   const blink = t > 0 && (t + who.length * 1.3) % 3.7 < 0.13, id = `${who}|${r}|${+blink}|${+happy}`, h = r * 1.9; let l = HEADS.get(id);
   if (!l) { l = K.layer(h * 2, h * 2, (d) => K.face(d, LOOK[who], h, h, r * 0.94, { mood: happy ? 'happy' : 'sad', wink: blink }), 1.2); HEADS.set(id, l); } l.draw(c, x - h, y - h);
 }
 /** A whole person standing with the feet at (x, y). h: height. */
 function person(c, who, x, y, h, t, walk = 0) { K.person(c, LOOK[who], x, y, h, { t, walk, mood: 'glad' }); }
 /** What a person loves, on the bedroom wall and on the first card. */
-function likes(c, what, x, y, s = 1) {
+export function likes(c, what, x, y, s = 1) {
   c.save(); c.translate(x, y); c.scale(s, s);
   if (what === 'football') { oval(c, 0, 0, 11, 11, '#fff', '#333', 1.5); path(c, [0, 1, 2, 3, 4].map((i) => { const a = -Math.PI / 2 + i * TAU / 5; return [Math.cos(a) * 4.5, Math.sin(a) * 4.5]; }), '#333'); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * TAU / 5; line(c, Math.cos(a) * 4.5, Math.sin(a) * 4.5, Math.cos(a) * 10, Math.sin(a) * 10, '#333', 1.4); } }
   else if (what === 'guitar') { c.rotate(0.5); box(c, -2, -24, 4, 22, 1, '#7a4a20'); box(c, -3.5, -29, 7, 7, 2, '#4a2a10'); oval(c, 0, 8, 9, 8, '#e08a34', '#7a4210', 1.5); oval(c, 0, -1, 6.5, 6, '#e08a34'); oval(c, 0, 4, 3, 3, '#4a2a10'); line(c, -1, -22, -1, 12, '#fff3d8', 0.7); line(c, 1, -22, 1, 12, '#fff3d8', 0.7); }
@@ -81,9 +81,9 @@ function model(c, kind, t, mood) {
   if (!P.has('cr_' + kind)) return false; const k = ALIVE[kind] ? Math.sin(t * ALIVE[kind]) * 0.022 : 0, name = kind === 'pig' && mood === 'awake' ? 'cr_pig~awake' : 'cr_' + kind; if (k) c.scale(1 - k * 0.6, 1 + k); P.pic(c, name, 0, 0, 1);
   if (kind === 'pig' && mood !== 'awake') for (let i = 0; i < 2; i++) { const q = (t * 0.5 + i * 0.5) % 1; text(c, 'z', 3 + q * 9, -28 - q * 13, `800 ${8 + q * 5}px sans-serif`, `rgba(60,60,120,${1 - q})`); } return true;
 }
-function thing(c, kind, x, y, t = 0, mood = null, sx = 1, sy = 1) { c.save(); c.translate(x, y); if (sx !== 1 || sy !== 1) c.scale(sx, sy); if (!model(c, kind, t, mood)) DRAW[kind](c, t, mood); c.restore(); }
+export function thing(c, kind, x, y, t = 0, mood = null, sx = 1, sy = 1) { c.save(); c.translate(x, y); if (sx !== 1 || sy !== 1) c.scale(sx, sy); if (!model(c, kind, t, mood)) DRAW[kind](c, t, mood); c.restore(); }
 /** A piece that repeats (its left end is its 0) from x0 to x1; from, to: what can be seen. */
-function row(c, name, x0, x1, y, len, from = -1e4, to = 1e4) {
+export function row(c, name, x0, x1, y, len, from = -1e4, to = 1e4) {
   const n = Math.max(1, Math.round((x1 - x0) / len)), w = (x1 - x0) / n; for (let i = 0; i < n; i++) { const x = x0 + i * w; if (x > to || x + w < from) continue; c.save(); c.translate(x, y); c.scale(w / len, 1); P.pic(c, name, 0, 0, 1); c.restore(); }
 }
 const sizeOf = (kind) => THINGS[kind] || CARGO[kind] || { w: 30, h: 28 };
@@ -91,9 +91,9 @@ const sizeOf = (kind) => THINGS[kind] || CARGO[kind] || { w: 30, h: 28 };
 // ---------------------------------------------------------------- the house
 const ROOMS = { kitchen: ['#ffe2a8', '#f6cf84'], living: ['#f8cbb0', '#f0b898'], bathroom: ['#bfe6f0', '#a4d6e6'], bedroom: ['#d9cdf2', '#c8b8ea'], bedroom2: ['#cfe8c4', '#b9dcac'] };
 const TOP = 222;
-function wall(c, house, r, t, named) {
+export function wall(c, house, r, t, named) {
   const q = house.rooms[r], x0 = q.x0, x1 = q.x1, w = x1 - x0, m = (x0 + x1) / 2, second = q.owner && q.owner === house.owners[1], [a, b] = ROOMS[second ? 'bedroom2' : q.id];
-  const tag = () => { if (named) { box(c, m - 40, TOP - 14, 80, 20, 6, '#fffbea', '#6a4a20', 2); text(c, q.owner, m, TOP - 3.5, '800 14px sans-serif'); } };
+  const tag = () => { if (named) { box(c, m - 40, TOP - 14, 80, 20, 6, '#fffbea', '#6a4a20', 2); text(c, q.owner, m, TOP - 3.5, '800 15px sans-serif'); } };
   if (P.has('cr_wall_' + (second ? 'bedroom2' : q.id))) {
     c.save(); c.beginPath(); c.rect(x0, TOP, w, FLOOR - TOP); c.clip(); P.pic(c, 'cr_wall_' + (second ? 'bedroom2' : q.id), m, FLOOR, 1); if (q.owner) { face(c, q.owner, m - 27, TOP + 31, 12, t); likes(c, FAMILY[q.owner].likes, m + 26, TOP + 32, 1.1); } c.restore(); tag(); return;
   }
@@ -131,7 +131,7 @@ const HULL = { red: ['#e0503c', '#8a2214', '#ffd8cc'], blue: ['#3f8ad0', '#174a8
 const crateX = (b, p) => b.x0 + 34 + p * 26, sackAt = (b, n) => [b.x0 + 31 + (n % 3) * 21 + (Math.floor(n / 3) % 2) * 5 - 4, DECK - Math.floor(n / 3) * 13], loadX = (b, i) => b.x0 + 114 + i * 42;
 const heapX = (b, good) => (good === 'crate' ? crateX(b, 0) : b.x0 + 50);
 const sway = (b, t) => Math.sin(t * 1.3 + b.x0 * 0.02) * 1.7;
-function drawBoat(c, b, good, t, o = {}) {
+export function drawBoat(c, b, good, t, o = {}) {
   const x0 = b.x0, x1 = x0 + b.len, [col, dark, mark] = HULL[b.id]; c.save(); c.translate(b.dx || 0, sway(b, t) + (o.dy || 0));
   if (b.id === 'ferry') { box(c, x1 - 20, DECK - 34, 11, 36, 2, '#f0a030', dark); box(c, x1 - 21, DECK - 34, 13, 7, 2, '#5a4a40'); } else { line(c, x1 - 13, DECK, x1 - 13, DECK - 34, '#7a5a38', 2.6); const f = Math.sin(t * 5 + x0) * 2; path(c, [[x1 - 13, DECK - 34], [x1 + 5, DECK - 30 + f], [x1 - 13, DECK - 23]], col, dark, 1.2); }
   const hull = () => { c.beginPath(); c.moveTo(x0, DECK - 3); c.lineTo(x1 + 7, DECK - 7); c.quadraticCurveTo(x1 + 1, DECK + 28, x1 - 20, DECK + 38); c.lineTo(x0 + 12, DECK + 38); c.quadraticCurveTo(x0 + 1, DECK + 26, x0, DECK - 3); c.closePath(); };
@@ -154,7 +154,7 @@ function drawBoat(c, b, good, t, o = {}) {
   }
   c.restore();
 }
-function water(c, x0, x1, y, h, t, lift = null) {
+export function water(c, x0, x1, y, h, t, lift = null) {
   const top = (x, k) => y + k * 9 + Math.sin(x * 0.045 + t * (1.5 - k * 0.3) + k * 2) * 2.4 - (lift ? lift(x) : 0);
   const wave = (k, d) => { c.beginPath(); c.moveTo(x0, d ? top(x0, k) : y + h); for (let x = x0; x <= x1 + 8; x += 8) c.lineTo(x, top(x, k)); if (!d) { c.lineTo(x1 + 8, y + h); c.closePath(); } };
   const deep = c.createLinearGradient(0, y, 0, y + Math.max(60, h * 0.7)); deep.addColorStop(0, '#3db4d6'); deep.addColorStop(0.45, '#2590c0'); deep.addColorStop(1, '#17659a');
@@ -164,14 +164,15 @@ function water(c, x0, x1, y, h, t, lift = null) {
 }
 
 // ---------------------------------------------------------------- the game
-export function craneGame(rnd = Math.random, grade = 6, guest = false) {
+/** opt (level 1 of ui/deep/crane.js): { hear: a drawn loudspeaker, plain: no end card of its own, calm: more time and no wind }. */
+export function craneGame(rnd = Math.random, grade = 6, guest = false, opt = {}) {
   P.want('b_crane');
   const hard = grade >= 8, plan = cranePlan(grade, rnd), back = new Map(), said = new Set();
   // the board of the boats is a little higher: a band for the timetable (or the needle) between the water and the small map
   const H = hard ? 452 : 420, LOW = H - 62, DROP = { x: 428, y: LOW, w: 124, h: 56 }, DROP2 = { x: 428, y: LOW, w: 60, h: 56 }, DONE = { x: 492, y: LOW, w: 60, h: 56 }, STRIP = { x: 8, y: LOW, w: 412, h: 56 }, BAND = { x: 6, y: 344, w: 548, h: 42 }, SCALE = { x: 20, w: 520 };
   const g = { title: '🏗️ Quayside Crane', help: (hard ? 'Phím ⬅ ➡ (A, D) lái cần cẩu, Space thả hàng. Chất bao, thùng: thả từng cái, đủ thì bấm Enter (DONE). Bấm giữ gần xe cẩu thì chạy chậm, giữ xa thì chạy nhanh. ' : 'Phím ⬅ ➡ (A, D) lái cần cẩu, Space thả đồ. ') + 'Phanh sớm, chờ đồ bớt đung đưa rồi thả. Chuột hoặc ngón tay: bấm giữ chỗ muốn tới, nút DROP để thả. R: nghe lại. ' + prizeNote('crane', guest),
     music: 'harbor', learn: 'reading', aspect: W / H, big: true, directTouch: true,
-    ph: 'meet', k: -1, right: 0, stars: 0, over: false, endT: 0, q: null, shown: null, calm: 0, line: '', left: 0, limit: 1, cam: 0, s: { x: HOME, v: 0, a: 0, w: 0 }, plan, named: [], parts: [], misses: [], results: [], n: 0, clear: true, wait: 0, tries: 0, gear: 0.55, hands: false, spots: { DROP, DROP2, DONE, STRIP, BAND } };
+    ph: 'meet', k: -1, right: 0, stars: 0, rough: 0, over: false, endT: 0, q: null, shown: null, calm: 0, line: '', left: 0, limit: 1, cam: 0, s: { x: HOME, v: 0, a: 0, w: 0 }, plan, named: [], parts: [], misses: [], results: [], n: 0, clear: true, wait: 0, tries: 0, gear: 0.55, hands: false, spots: { DROP, DROP2, DONE, STRIP, BAND } };
   let fleet = null, house = null, t0 = 0; const fleets = [], cargo = Object.keys(CARGO).map((k) => [rnd(), k]).sort((a, b) => a[0] - b[0]).map((a) => a[1]);
   if (hard) { fleet = newFleet(goodFor(plan.slice(0, 3), rnd), rnd); fleets.push(fleet); } else house = newHouse(rnd);
   g.house = house; Object.defineProperty(g, 'fleet', { get: () => fleet });
@@ -193,7 +194,7 @@ export function craneGame(rnd = Math.random, grade = 6, guest = false) {
       const kind = g.plan[g.k]; g.q = fleetOrder(fleet, kind, g.k, cargo[g.cargo = (g.cargo || 0) % cargo.length], rnd); g.q.by = 'Captain'; if (g.q.load) g.cargo += 1; else g.q.load = fleet.good;
     } else { g.q = houseOrder(house, g.plan[g.k], g.k, rnd); house.used.push(g.q.load); }
     const T = g.k < 0 ? 40 : hard ? 30 + (g.q.count ? 12 : 0) + (g.q.m ? 8 : 0) : 32;
-    g.left = g.limit = Math.max(room(T, g.q.text), readTime(g.q.text) + 16); g.ph = 'drive'; g.s = { x: HOME, v: 0, a: 0, w: 0 }; g.hookT = 0; g.wait = 0; say(g, g.q.text);
+    g.left = g.limit = Math.max(room(T, g.q.text), readTime(g.q.text) + 16) * (opt.calm ? 1.5 : 1); g.ph = 'drive'; g.s = { x: HOME, v: 0, a: 0, w: 0 }; g.hookT = 0; g.wait = 0; say(g, g.q.text);
   };
   /** Praise stays long enough to be read without the voice too; a press after `min` still moves on. */
   const reply = (ok, lineText, min, more = {}) => {
@@ -220,7 +221,7 @@ export function craneGame(rnd = Math.random, grade = 6, guest = false) {
     if (fleet.good === 'crate') return { x: crateX(b, 0), y: DECK - 3 - b.piles[0] * 17, boat: b }; const [sx, sy] = sackAt(b, b.piles[0]); return { x: sx, y: sy - 3, boat: b };
   };
   const landed = () => {
-    const f = g.fall, at = f.land; puff(at.x, at.y, 10, hard && g.k >= 0 ? '#fff3d0' : '#e8d8b8'); sfx(hard ? 'hit' : 'hit_heavy');
+    const f = g.fall, at = f.land; if (g.k >= 0 && (!g.q.count || g.n === 1) && !(g.drop.swing < 7 && Math.abs(g.drop.v) < 45)) g.rough += 1; puff(at.x, at.y, 10, hard && g.k >= 0 ? '#fff3d0' : '#e8d8b8'); sfx(hard ? 'hit' : 'hit_heavy');
     if (g.k < 0) {      // the practice box comes back until it lands near the cross, three times at the most
       const near = at.x === CROSS, short = f.from < CROSS; g.boxAt = at.x; g.tries += 1; g.fall = null; const redo = !near && g.tries < 3;
       reply(near, near ? 'Well done! Now the real work starts.' : !redo ? 'Good try! Now the real work starts.' : short ? 'Drive a little further!' : 'Brake a little earlier!', 1.2, { x: at.x, redo, way: near ? 0 : short ? 1 : -1 }); return;
@@ -332,7 +333,7 @@ export function craneGame(rnd = Math.random, grade = 6, guest = false) {
     }
     // driving
     if (dir) { g.goal = null; g.hold = null; } if (g.hold) g.hold.t += dt; g.hookT += dt; if (g.wait > 0) g.wait -= dt;
-    const wind = ROPE[g.k < 0 ? 0 : stage()].wind, u = g.gust; g.blow = 0; if (wind) { u.t -= dt; if (u.t < -1.6) { u.t = 3 + rnd() * 2.4; u.dir = rnd() < 0.5 ? -1 : 1; } if (u.t < 0) g.blow = u.dir * wind; }
+    const wind = opt.calm ? 0 : ROPE[g.k < 0 ? 0 : stage()].wind, u = g.gust; g.blow = 0; if (wind) { u.t -= dt; if (u.t < -1.6) { u.t = 3 + rnd() * 2.4; u.dir = rnd() < 0.5 ? -1 : 1; } if (u.t < 0) g.blow = u.dir * wind; }
     physics(dt, dir);
     if (g.fall) {
       const f = g.fall; let left = dt;
@@ -419,7 +420,7 @@ export function craneGame(rnd = Math.random, grade = 6, guest = false) {
     if (sh.ok) { oval(c, s.x, TOP - 26, 15, 15, '#2aa84a', '#fff', 3); path(c, [[s.x - 7, TOP - 26], [s.x - 2, TOP - 20], [s.x + 8, TOP - 33]], null, '#fff', 4, true); }
   };
   const card = (c, t) => {
-    const sh = g.ph === 'shown' ? g.shown : null, by = g.q ? g.q.by : hard ? 'Captain' : 'Mum', order = g.q ? g.q.text : g.line; box(c, 6, 4, 548, 72, 13, '#fffbea', '#6a4a20', 3); face(c, by, 36, 42, 19, t); drawHear(c, '#6a4a20');
+    const sh = g.ph === 'shown' ? g.shown : null, by = g.q ? g.q.by : hard ? 'Captain' : 'Mum', order = g.q ? g.q.text : g.line; box(c, 6, 4, 548, 72, 13, '#fffbea', '#6a4a20', 3); face(c, by, 36, 42, 19, t); if (opt.hear) opt.hear(c); else drawHear(c, '#6a4a20');
     let font = '', lines = [], gap = 21; for (const px of [18, 17, 16, 15]) { font = `800 ${px}px sans-serif`; lines = wrap(c, order, font, 408); gap = px + (lines.length > 2 ? 1 : 3); if (lines.length < 3) break; } const long = lines.length > 2; if (!long) text(c, by === 'Captain' ? 'The captain says…' : `${by} says…`, 66, 18, '800 13px sans-serif', '#8a5a20', 'left'); lines.forEach((ln, i) => text(c, ln, 66, (long ? 38 : 47) + (i - (lines.length - 1) / 2) * (long ? 18 : gap), font, '#2a1808', 'left'));
     if (g.ph === 'drive' && g.k >= 0) { const k = clamp(g.left / g.limit, 0, 1); box(c, 66, 69, 476, 4, 2, '#ecdcb4'); if (k > 0.01) box(c, 66, 69, 476 * k, 4, 2, k < 0.25 ? '#e0502e' : '#e8a83a'); }
     if (sh) { let f = '800 17px sans-serif', ls = wrap(c, g.lineOf, f, 426); if (ls.length > 1) { f = '800 15px sans-serif'; ls = wrap(c, g.lineOf, f, 430); } const h = 18 + ls.length * 21, y = 126; box(c, 34, y, 492, h, 12, sh.ok ? '#e4f8dc' : '#fff0dc', sh.ok ? '#2a8a3e' : '#c0501e', 3); if (sh.ok && sh.who) face(c, sh.who, 62, y + h / 2, 14, t); else if (sh.ok) path(c, [[54, y + h / 2], [60, y + h / 2 + 7], [72, y + h / 2 - 8]], null, '#2a8a3e', 5, true); else if (sh.way) { const m = y + h / 2; line(c, 62 - sh.way * 11, m, 62 + sh.way * 9, m, '#c0701e', 5); path(c, [[62 + sh.way * 4, m - 8], [62 + sh.way * 13, m], [62 + sh.way * 4, m + 8]], null, '#c0701e', 5, true); } else { line(c, 55, y + h / 2 - 7, 69, y + h / 2 + 7, '#c0501e', 5); line(c, 69, y + h / 2 - 7, 55, y + h / 2 + 7, '#c0501e', 5); } ls.forEach((ln, i) => text(c, ln, 88, y + 9 + 11 + i * 21, f, sh.ok ? '#17502a' : '#7a2a0a', 'left')); }
@@ -450,7 +451,7 @@ export function craneGame(rnd = Math.random, grade = 6, guest = false) {
     if (g.broke) { const bx = at(g.broke); c.fillStyle = Math.sin(t * 8) > 0 ? '#d0201a' : '#a8140e'; c.fillRect(bx, y - 5, x0 + full - bx, 11); for (let x = bx; x < x0 + full; x += 14) line(c, x, y + 7, x + 9, y - 7, '#fff', 3); } c.restore();
     for (const who of ['Grandpa', 'Dad']) { const x = at(who); line(c, x, y - 9, x, y + 9, '#3a2008', 3.4); text(c, who, x + 13, BAND.y + 12, '800 13px sans-serif', '#3a2008', 'left'); face(c, who, x, BAND.y + 12, 9, t); }
     if (speed && g.peak > 0.03) { const x = x0 + full * Math.min(1, g.peak); path(c, [[x - 5, y + 11], [x + 5, y + 11], [x, y + 3]], '#7a5ab0', '#fff', 1); }
-    if (speed && g.hands && g.ph === 'drive') { const x = x0 + full * g.gear; oval(c, x, y, 9, 9, '#ffffff', '#6a4a20', 3); oval(c, x, y, 3.6, 3.6, '#e0702a'); if (!g.slid && g.s.x < 300 && !g.broke) { box(c, 128, 306, 268, 26, 9, '#fff3c8', '#a8702a', 2); path(c, [[252, 331], [272, 331], [262, 342]], '#fff3c8', '#a8702a', 2); text(c, 'Press the scale to choose a speed.', 262, 320, '800 14px sans-serif', '#5a3208'); } }
+    if (speed && g.hands && g.ph === 'drive') { const x = x0 + full * g.gear; oval(c, x, y, 9, 9, '#ffffff', '#6a4a20', 3); oval(c, x, y, 3.6, 3.6, '#e0702a'); if (!g.slid && g.s.x < 300 && !g.broke) { box(c, 128, 306, 268, 26, 9, '#fff3c8', '#a8702a', 2); path(c, [[252, 331], [272, 331], [262, 342]], '#fff3c8', '#a8702a', 2); text(c, 'Press the scale to choose a speed.', 262, 320, '800 15px sans-serif', '#5a3208'); } }
     const x = x0 + full * now; path(c, [[x - 8, y - 9], [x + 8, y - 9], [x, y + 6]], '#e0302e', '#fff', 2);
   };
   /** The timetable: the leaving times of all four boats, also of those that are off the screen. */
@@ -471,8 +472,8 @@ export function craneGame(rnd = Math.random, grade = 6, guest = false) {
   const meetCard = (c, t) => {
     box(c, 40, 88, 480, 262, 18, 'rgba(255,251,234,.98)', '#6a4a20', 4); text(c, hard ? 'The crane drivers' : 'Our new house by the sea', 280, 114, '800 23px sans-serif', '#7a3a10');
     if (hard) { [['Grandpa', 'Grandpa is slow', 'and gentle.'], ['Dad', 'Dad is fast.', '']].forEach(([who, a, b], i) => { const x = 160 + i * 240; oval(c, x, 172, 40, 40, i ? '#ffe0c0' : '#dcf0d8'); face(c, who, x, 176, 27, t); text(c, a, x, 226, '800 16px sans-serif'); if (b) text(c, b, x, 246, '800 16px sans-serif'); }); line(c, 100, 262, 460, 262, '#e0c890', 2); }
-    else { house.owners.forEach((who, i) => { const x = 160 + i * 238; oval(c, x - 26, 176, 36, 36, i ? '#cfe8c4' : '#d9cdf2'); face(c, who, x - 26, 180, 26, t); box(c, x + 18, 152, 46, 46, 5, '#fffaf0', '#8a6a48', 2); likes(c, FAMILY[who].likes, x + 41, 176, 1.4); text(c, FAMILY[who].line, x, 230, '800 14px sans-serif'); }); line(c, 100, 254, 460, 254, '#e0c890', 2); }
-    keyCap(c, 96, 278, 34, '←'); keyCap(c, 136, 278, 34, '→'); text(c, 'drive', 133, 326, '800 14px sans-serif', '#7a5a38'); keyCap(c, 208, 278, 86, 'Space'); text(c, 'drop', 251, 326, '800 14px sans-serif', '#7a5a38'); if (hard) { keyCap(c, 326, 278, 70, 'Enter'); text(c, 'done', 361, 326, '800 14px sans-serif', '#7a5a38'); }
+    else { house.owners.forEach((who, i) => { const x = 160 + i * 238; oval(c, x - 26, 176, 36, 36, i ? '#cfe8c4' : '#d9cdf2'); face(c, who, x - 26, 180, 26, t); box(c, x + 18, 152, 46, 46, 5, '#fffaf0', '#8a6a48', 2); likes(c, FAMILY[who].likes, x + 41, 176, 1.4); text(c, FAMILY[who].line, x, 238, '800 15px sans-serif'); }); line(c, 100, 254, 460, 254, '#e0c890', 2); }
+    keyCap(c, 96, 278, 34, '←'); keyCap(c, 136, 278, 34, '→'); text(c, 'drive', 133, 326, '800 15px sans-serif', '#7a5a38'); keyCap(c, 208, 278, 86, 'Space'); text(c, 'drop', 251, 326, '800 15px sans-serif', '#7a5a38'); if (hard) { keyCap(c, 326, 278, 70, 'Enter'); text(c, 'done', 361, 326, '800 15px sans-serif', '#7a5a38'); }
     if (g.shown && g.shown.min <= 0) { const w = 100, x = 410; box(c, x, 276, w, 38, 11, '#e8743a', '#8a3410', 2.4); text(c, 'START', x + w / 2, 296, '800 18px sans-serif', '#fff'); }
   };
   const endCard = (c, t) => {
@@ -508,7 +509,7 @@ export function craneGame(rnd = Math.random, grade = 6, guest = false) {
     if (g.ph === 'finale' || g.ph === 'end') {
       if (hard && g.f) { convoy(c, t); }
       else { sky(c, t); c.save(); c.translate(-g.cam, 0); quay(c, t, house.width + 20); stock(c, t); drawHouse(c, house, t, { named: g.named }); const f = g.f, now = f.facts && f.facts[f.i]; if (now && f.t > 1.1) for (const i of now.slots) { const s = house.slots[i], z = THINGS[s.top || s.item], y = s.top ? FLOOR - THINGS[s.item].seat : FLOOR; box(c, s.x - z.w / 2 - 6, y - z.h - 8, z.w + 12, z.h + 12, 9, null, '#ffd23a', 4 + Math.sin(t * 7)); } ['Mum', 'Nam', 'Vy', 'Grandma', 'Dad'].forEach((who, i) => person(c, who, f.x + 44 - i * 30, FLOOR + 80, ['Nam', 'Vy'].includes(who) ? 54 : 66, t + i * 0.13, f.walk || 0)); c.restore(); }      // on the quay in front, so the work of the child stays in sight
-      if (g.ph === 'finale' && g.line) card(c, t); if (g.ph === 'end') { album(c, t); endCard(c, t); } c.restore(); return;
+      if (g.ph === 'finale' && g.line) card(c, t); if (g.ph === 'end') { album(c, t); if (!opt.plain) endCard(c, t); } c.restore(); return;
     }
     sky(c, t); const wide = width(); c.save(); c.translate(-Math.round(g.cam * 2) / 2, 0);
     const o = { named: g.named, squash: g.squash, ids: [] };
