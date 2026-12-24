@@ -57,7 +57,17 @@ def glade():
     [W.toadstool(x, line(y), h, '#ff8a3a', '#ffeec0', lit=.7) for x, y, h in ((22, 326, 30), (44, 336, 20), (540, 330, 32), (516, 338, 20))]; [W.fern(x, line(y), 1., '#3f9a78', seed=int(x)) for x, y in ((8, 290), (552, 290))]
 
 
-ALL = {'wide': (wide, 560, 190, 24, 82), 'half': (half, 272, 186, 24, 84), 'rock': (rock, 560, 190, 24, 84), 'board': (board, 560, 560, 62, 78), 'map': (glade, 560, 560, 26, 78)}
+def queen():
+    """The end of level 5: a round stump in a clearing where the Queen stands, a ring of lit toadstools and lanterns. The card with the score covers the upper half."""
+    night(('#152a66', '#5a4a9a', .5)); D.star_field(40, 0, 560, 330, 556, 9); L = line(250); far_wood(L, 170, range(4, 570, 56)); W.hedge(-20, 580, L, 26, '#1c5a4e', '#48a07c', seed=5); W.fog(L, '#6a6ac0', .25); grass(L, seed=6, n=3600, keep=lambda x, l: 0 if ((x - 280) / 150) ** 2 + ((l - 40) / 46) ** 2 < 1 else 1)
+    y = S.y_of(line(520)); B.cyl(280, y, 16, 128, 32, B.mat('#8e5c38', .85, bump=.8, bump_size=7, second='#6a4228'), bevel=5); B.cyl(280, y, 33, 118, 4, B.mat('#ecc890', .7, bump=.2, bump_size=3), bevel=1.5); [B.ring(280, y, 35.4, r, .9, B.mat('#c8985c', .8)) for r in (28, 56, 84, 106)]
+    for s in (-1, 1):
+        tree(280 + s * 262, 300, 40, 17, 280 + s * 196, 110, [(-s * 20, 70, 66), (-s * 74, 54, 44), (s * 10, 130, 50)])
+        [W.toadstool(280 + s * x, line(q), h, c, '#ffeec0', lit=.8) for x, q, h, c in ((150, 548, 40, '#ff6a8a'), (186, 530, 56, '#ff8a3a'), (222, 552, 44, '#c07aff'), (252, 536, 62, '#ff8a3a'), (176, 470, 30, '#ff6a8a'))]; [W.fern(280 + s * x, line(q), 1.2, '#3f9a78', seed=int(q)) for x, q in ((262, 470), (214, 440))]
+        [W.paper_lantern(280 + s * x, line(q), h, c, z=6) for x, q, h, c in ((120, 420, 22, '#ffb84a'), (168, 404, 18, '#ff9a5a'), (228, 398, 20, '#ffb84a'))]
+
+
+ALL = {'queen': (queen, 560, 560, 26, 78), 'wide': (wide, 560, 190, 24, 82), 'half': (half, 272, 186, 24, 84), 'rock': (rock, 560, 190, 24, 84), 'board': (board, 560, 560, 62, 78), 'map': (glade, 560, 560, 26, 78)}
 if __name__ == '__main__':
     import traceback
     from PIL import Image

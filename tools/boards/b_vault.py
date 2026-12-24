@@ -57,6 +57,37 @@ def wax():      # one piece: from z 0 to 15, 19 wide each side; a little drop ru
 def stick(cold=False):      # the candle stands on (0, -6): the top of the small plate
     g = gold('#e2a040') if not cold else B.mat('#7fd0d8', .14, coat=1, glow=.12); d = gold('#b87428') if not cold else B.mat('#4a98ac', .2, coat=.8); B.lathe([(0, -17), (34, -16), (37, -12), (36, -10), (30, -12), (10, -12), (9, -9), (22, -7.4), (23, -5.6), (0, -5.4)], g, curve=False); B.ring(35, 0, -10, 6.6, 2, d, rot=FACE)
 
+# levels 4 and 5: the cards that change cards, the Warden and what he lost
+def broom():
+    w = B.mat('#a9683a', .55, coat=.3, bump=.2, bump_size=4); st = [B.mat(c, .8) for c in ('#f2c45a', '#e6b044', '#f8d47a')]; a = .5; g = lambda x, z: (x * cos(a) + z * sin(a), -x * sin(a) + z * cos(a))
+    T = lambda pts, r, m: B.tube([(g(x, z)[0] - 2, y, g(x, z)[1] + 2) for x, y, z in pts], r, m); T([(0, 0, 44), (0, 0, 0), (0, 0, -10)], 3.6, w)
+    for i in range(26): u = (i % 13 - 6) / 6; y = -5 if i < 13 else 4; T([(u * 6, y * .6, -6), (u * 12, y, -22), (u * 21, y * 1.2, -43 + abs(u) * 5)], [2.4, 3, 1.7], st[i % 3])
+    T([(-9, -7, -14), (0, -10, -14.6), (9, -7, -14)], 2.6, B.mat('#d8405a', .5, coat=.4)); T([(-10.6, -7.4, -20), (0, -11, -20.6), (10.6, -7.4, -20)], 2.6, B.mat('#d8405a', .5, coat=.4))
+    [B.ball(x, -6, z, r, B.mat('#e4dcee', .8, soft=.3)) for x, z, r in ((24, -31, 7), (33, -34, 5), (30, -25, 4.4), (39, -37, 3))]
+def wand():
+    B.tube([(-28, 0, -34), (10, 0, 6)], 4.6, B.mat('#5a3a8c', .25, coat=1)); g = gold(); [B.tube([(x, 0, z), (x + 5, 0, z + 5.2)], 5.8, g) for x, z in ((-30, -36), (3, -1.4))]
+    B.star(17, -3, 15, 22, gold('#ffcf3a', .22), 10, .5, 5, 3, rot=(0, .3, 0)); s = B.mat('#ffffff', .2, glow=1.2); [B.star(x, -7, z, r, s, 2, .3, 4, .5) for x, z, r in ((-16, 27, 9), (36, -14, 8), (-4, 39, 5), (39, 37, 5), (-32, 8, 5))]
+def moon():
+    n = 24; A = [1.0 + i * (2 * pi - 2.0) / n for i in range(n + 1)]; B.tube([(cos(t) * 25 - 2, 0, sin(t) * 29) for t in A], [1.6 + 11.4 * math.sin(pi * i / n) ** .8 for i in range(n + 1)], B.mat('#ffd866', .35, coat=.5, glow=.12))
+    B.tube([(-32, -11.6, 4), (-28, -13, 1), (-24, -12.4, 4)], 1.4, ink()); B.ball(-32, -10, -5, 3, B.mat('#f4a08a', .7), 1, .4, .7); B.tube([(-27, -12.6, -8), (-24, -12.6, -10.4), (-21, -11, -8.6)], 1.3, B.mat('#a8603a', .5))
+    b = B.mat('#8fb0ff', .3, coat=.6, glow=.15)
+    for x, z, r in ((7, -6, 5), (21, 7, 7), (33, 24, 7.4)): B.tube([(x - r, -4, z + r), (x + r, -4, z + r), (x - r, -4, z - r), (x + r, -4, z - r)], r * .27, b, smooth=False)
+def copycat():
+    c, d, w = B.mat('#f09a4a', .7, soft=.2, bump=.25, bump_size=14), B.mat('#c86c26', .7), B.mat('#fff2dc', .7, soft=.2); B.blob([(0, 2, 6, 25), (-9, 0, -2, 18), (9, 0, -2, 18), (0, 6, -26, 19), (-10, 2, -34, 11), (10, 2, -34, 11)], c, res=1.5)
+    for q in (-1, 1): B.lathe([(11, 0), (7, 12), (0, 22)], c, q * 17, 1, 22, rot=(0, q * .32, 0)); B.lathe([(6, 0), (3.6, 8), (0, 14)], B.mat('#f7b8a8', .7), q * 17.4, -7, 23, rot=(0, q * .32, 0)); B.ball(q * 6, -21, -5.4, 7.4, w, 1, .6, .8); [B.tube([(q * 13, -22, -4 + k), (q * 32, -20, -6 + k * 2.4)], .8, B.mat('#fffaf0', .4)) for k in (0, 3)]; B.tube([(q * 15, -17, -20), (q * 20, -20, -30), (q * 12, -24, -34)], 5, c)
+    [B.tube([(x, -18, 29 - abs(x) * .3), (x * .9, -22.6, 20)], 1.9, d) for x in (-7, 0, 7)]; eyes(9.6, 6, -20.6, 6.4, 1.8); B.ball(0, -25.4, -1.4, 2.4, B.mat('#e0607a', .4, coat=.6), 1.3, .7, .9); [B.tube([(0, -26.4, -4.6), (q * 2.6, -26.6, -7), (q * 6.4, -25, -5.4)], 1.1, ink()) for q in (-1, 1)]
+    B.box(0, -27, -35, 22, 1.6, 15, B.mat('#fffbee', .6), .8); B.box(5.6, -28.2, -35, 6.4, .6, 9, B.mat('#8a6cc8', .5), .5); B.box(-5.6, -28.2, -35, 6.4, .6, 9, B.mat('#8a6cc8', .5), .5)
+def warden():
+    s, d, g = B.mat('#a9b6cc', .28, coat=.5, metal=.45), B.mat('#6d7a94', .35, coat=.4, metal=.45), gold(); B.lathe([(27, -40), (28, -36), (25, -30), (25, 4), (23, 18), (15, 29), (0, 34)], s); B.lathe([(29, -44), (30, -40), (27, -34)], g, curve=False); B.box(0, -23, 3, 40, 8, 13, B.mat('#1c1626', .8), 4)
+    [B.ball(q * 9, -27.6, 3, 4, B.mat('#ffe27a', .2, glow=1.2), 1, .5, 1.1) for q in (-1, 1)]; B.tube([(-22, -17, 12), (0, -27, 12), (22, -17, 12)], 2.6, d); B.tube([(-22, -17, -6), (0, -27, -6), (22, -17, -6)], 2.6, d); B.tube([(0, -26, 12), (0, -17, 27), (0, 2, 35)], 2.2, g)
+    [B.box(x, -25 + abs(x) * .34, -20, 2.6, 3, 13, B.mat('#2a2234', .8), 1) for x in (-14, -7, 0, 7, 14)]; m = B.mat('#e4e0ee', .75, soft=.2, bump=.3, bump_size=14); B.blob([(q * x, -26 + x * .4, -9 - x * .12, r) for q in (-1, 1) for x, r in ((4, 4.8), (10, 5), (16, 4), (21, 2.8))], m, res=1.2)
+    B.tube([(0, 2, 34), (6, 5, 44), (20, 8, 45), (32, 9, 35), (35, 9, 25)], [4.4, 7, 7.6, 6.4, 2.6], B.mat('#d8385a', .7, soft=.2, bump=.4, bump_size=12))
+def eraser():
+    a = (0, -.42, 0); u, v = (cos(.42), sin(.42)), (-sin(.42), cos(.42)); at = lambda t, h=0: (t * u[0] + h * v[0], t * u[1] + h * v[1])
+    for t, w, m in ((-20, 30, B.mat('#f08aa4', .7, soft=.35)), (14, 42, B.mat('#4a7fd8', .5, coat=.3))): x, z = at(t); B.box(x, 0, z, w, 28 if t > 0 else 26, 27 if t > 0 else 25, m, 5 if t < 0 else 2.6, rot=a)
+    x, z = at(6); B.box(x, -.4, z, 6, 28.6, 27.6, B.mat('#fff6e4', .5), 1, rot=a); [B.ball(x, -8, z, r, B.mat('#f08aa4', .8), 1.3, 1, .8) for x, z, r in ((-34, -31, 3.2), (-24, -35, 2.4), (-14, -32, 2.8), (-40, -25, 2))]
+
+
 R = 88
 def lockplate(m, d): B.box(0, -13, -44, 104, 7, 36, m, 5); [B.ball(x, -17.4, z, 1.8, d) for x in (-47, 47) for z in (-58, -30)]
 def door():
@@ -78,6 +109,7 @@ def door_c():
 
 Q = (-46, -48, 46, 48)
 ALL = {'vt_key': (V.key, Q, 8), 'vt_bat': (V.bat, (-48, -46, 48, 46), 8), 'vt_shield': (V.shield2, Q, 8), 'vt_potion': (V.potion, Q, 8), 'vt_ghost': (ghost, Q, 8), 'vt_doctor': (doctor, Q, 6), 'vt_thief': (thief, Q, 6), 'vt_wind': (wind, Q, 8), 'vt_cloak': (cloak, (-46, -44, 46, 54), 6), 'vt_mirror': (mirror, Q, 6), 'vt_bell': (bell, Q, 10), 'vt_gold': (star_, Q, 6),
+       'vt_broom': (broom, (-48, -48, 48, 50), 8), 'vt_wand': (wand, Q, 6), 'vt_moon': (moon, Q, 6), 'vt_copycat': (copycat, (-46, -48, 46, 50), 6), 'vt_warden': (warden, (-46, -48, 46, 54), 6), 'vt_eraser': (eraser, Q, 14),
        'vt_wax': (wax, (-22, -6, 22, 22), 14), 'vt_stick': (stick, (-46, -28, 46, 4), 14), 'vt_stick_c': (lambda: stick(True), (-46, -28, 46, 4), 14), 'vt_door': (door, (-92, -92, 92, 92), 0), 'vt_door_c': (door_c, (-92, -92, 92, 92), 0)}
 if __name__ == '__main__':
     out = sys.argv[1]

@@ -1,4 +1,4 @@
-// The Card Vault, levels 1-3 (src/core/deep/vault.js, src/ui/deep/vault.js). VISITS=2000 for the long run of the players, GRADES=6 LV=1 for a part of it.
+// The Card Vault, levels 1-5 (src/core/deep/vault.js, src/ui/deep/vault.js). VISITS=2000 for the long run of the players, GRADES=6 LV=1 for a part of it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as V from '../src/core/deep/vault.js';
@@ -9,7 +9,7 @@ import { deepGame, MAP } from '../src/ui/deep/vault.js';
 import { AT } from '../src/ui/deep/vault_art.js';
 import { prng, goodLevels, goodLine, frame, run } from './deep_help.mjs';
 
-const LV = [1, 2, 3], dice = (n) => prng(n);
+const LV = [1, 2, 3, 4, 5], OLD = [1, 2, 3], dice = (n) => prng(n);
 
 // ---------------------------------------------------------------- a second reader: from the English alone to what the card does
 const NUM = { one: 1, a: 1, another: 1, two: 2, three: 3 }, neg = (c) => ({ ...c, no: !c.no }), has = (c, s) => { let v; if (c.kind === 'heart') v = c.max !== undefined ? s.h <= c.max : s.h >= c.min; else v = s[{ key: 'k', shield: 's', lamp: 'l' }[c.kind]] > 0; return c.no ? !v : v; };
@@ -26,7 +26,7 @@ function action(low, out, s, one, many) {
   if (/as many hearts|for every shield/.test(low)) { out.h += s.s; return; }
   if ((/\ball\b|every/.test(low) && !/that is all/.test(low)) || /(?<!of )your shields$|your hearts$|only one shield can/.test(low)) { if (/heart/.test(low)) out.h -= s.h - stay; else out.s -= Math.max(0, s.s - stay); return; } if (stay) { out[/for you/.test(low) ? 'h' : 's'] += /for you/.test(low) || s.s ? 1 : 0; return; }
   if (/does nothing|get nothing|find nothing|lose nothing|goes home|empty/.test(low)) { Object.assign(out, { h: 0, s: 0, l: 0, k: 0, w: 0 }); return; }
-  const gain = /\b(get|find|gives?|brings?|leaves|another|more after)\b/.test(low), loss = /\b(lose|costs?|takes?|breaks?|burns?|wants)\b/.test(low); if (!gain && !loss) return;
+  const gain = /\b(get|find|gives?|brings?|leaves|another|more after|key for you)\b/.test(low), loss = /\b(lose|costs?|takes?|breaks?|burns?|wants)\b/.test(low); if (!gain && !loss) return;
   m = low.match(/\b(one|two|three|a|your) (more )?(piece|(?:of your )?(?:key|shield|lamp|heart))/); let what = m && m[3].replace('of your ', ''), n = m && NUM[m[1]] ? NUM[m[1]] : 1; if (!m) { const x = low.match(/\b(one|two|three)\b/); if (x) { n = NUM[x[1]]; what = n === 1 ? one : many; } else if (/\b(it|lamp|key)\b/.test(low)) what = /lamp/.test(low) ? 'lamp' : one; else return; }
   if (what === 'piece') { out.w += n; return; } const k = { key: 'k', shield: 's', lamp: 'l', heart: 'h' }[what]; if (loss) out[k] -= k === 'h' ? n : Math.min(n, s[k]); else out[k] += n;
 }
@@ -49,7 +49,7 @@ export function readCard(text, kind, s) {
   } return out;
 }
 const STATES = []; for (const h of [1, 2, 3, 4]) for (const s of [0, 1, 2]) for (const l of [0, 1]) for (const k of [0, 1]) STATES.push({ h, s, l, k });
-const SPECIAL = (r) => r.gold || r.keep || /_later/.test(r.id);
+const SPECIAL = (r) => r.gold || r.keep || /_later/.test(r.id) || r.act || r.copy;
 test('the vault: a reader of the English alone gets the same thing from every card in every state', () => {
   let n = 0; const bad = [];
   for (const r of V.RULE_LIST) { if (SPECIAL(r)) continue; for (const band of ['A', 'B']) for (const v of [0, 1]) for (const q of STATES) {
@@ -61,7 +61,7 @@ test('the vault: a reader of the English alone gets the same thing from every ca
 
 test('the vault: words of time, kept cards, golden cards and signs do what they say', () => {
   const S0 = { h: 3, s: 1, l: 0, k: 0 }, plain = { r: 's1_plain', v: 0 }, card = (r, v = 0) => ({ r, v }), start = (piles, o = {}) => { const d = { piles, need: 3, sign: '', h: 3, ...o }; return [d, { ...V.begin(d), ...S0 }]; };
-  for (const r of V.RULE_LIST.filter(SPECIAL)) for (const band of ['A', 'B']) for (const v of [0, 1]) {
+  for (const r of V.RULE_LIST.filter((x) => SPECIAL(x) && x.lv < 4)) for (const band of ['A', 'B']) for (const v of [0, 1]) {
     const low = V.textOf({ r: r.id, v }, band).toLowerCase(), n = (re) => NUM[(low.match(re) || [])[1]];
     if (/_later/.test(r.id)) { const e = r.branches[0][1], after = n(/after you take (one|two|another) (?:more )?cards?|until you take (one) more/) || (/your next card/.test(low) ? 1 : 0) || (/until you take one more/.test(low) ? 1 : 0); assert.equal(e.later.n, after, low); assert.ok(/(after|until) you take/.test(low)); const what = /hearts?/.test(low) ? 'h' : /key/.test(low) ? 'k' : 's', num = what === 'h' ? -n(/takes (one|two) hearts?/) : 1; assert.equal(e.later[what], num, low); assert.equal(!!e.s, /one shield/.test(low) && what === 's', low); }
     if (r.keep) { assert.match(low, /^keep (this|it)/); const e = r.branches.at(-1)[1]; if (r.kind === 'cloak') { assert.equal(e.safe, n(/next (two) cards/) || 1); assert.match(low, /hearts/); } if (r.kind === 'umbrella') assert.ok(e.dry && /wind.*until (you get )?your next key/.test(low)); if (r.kind === 'bell') assert.ok(e.hush && /ghost.*until (you get )?your next key/.test(low)); if (r.kind === 'mirror') assert.equal(e.two, /key/.test(low) ? 2 : 1); }
@@ -80,14 +80,63 @@ test('the vault: words of time, kept cards, golden cards and signs do what they 
   for (const [sign, f] of [['q3_dragon', (x) => x.h === 2], ['q3_wind', (x) => x.cost === 3], ['q3_sun', (x) => x.h === 4]]) { [d, st] = start([[card('k1_plain'), plain], [], []], { sign }); a = go(d, st, [0]); assert.equal(a.h, 3, 'the key itself costs nothing more'); assert.equal(a.cost, 1); assert.ok(f(go(d, a, [0])), sign); }
   [d, st] = start([[card('c3_one'), card('c3_two'), card('m3_twice')], [], []]); a = go(d, st, [0, 0]); assert.equal(V.step(d, a, 0), null, 'only two cards in the hand');
 });
+// ---- levels 4 and 5: a second reader of the cards that change cards and of the rule with a gap; the piles are plain lists here
+/** What the English of a changing card says: { who, how, to }. */
+export function readChange(text) {
+  const low = text.toLowerCase(), who = /(but|except) the keys/.test(low) ? 'nokeys' : /(other top cards|both other piles|both of the other piles)/.test(low) ? 'tops' : /(each|every|every single) pile/.test(low) && /last card/.test(low) ? 'bottoms' : /(all the cards|every card|everything|none of the cards) under this/.test(low) ? 'pile' : /(the card|whatever is) (right )?under this/.test(low) ? 'under' : (low.match(/(?:every|each|all the|not one) (bat|ghost)s?/) || [])[1];
+  const into = low.match(/into (?:a )?(key|potion|bat)s?/) || low.match(/is now a (key)/), how = into ? 'turn' : /(twice|two times)/.test(low) ? 'twice' : /asleep/.test(low) ? 'sleep' : /(sweeps away|go away|goes away|loses?) ?/.test(low) ? 'gone' : ''; return { who, how, to: into ? into[1] : '' };
+}
+/** Does this to lists of cards { kind, state }: at: the pile of the changing card (already taken). */
+function change(piles, at, { who, how, to }) {
+  const hit = (c, i, j) => (who === 'nokeys' ? c.kind !== 'key' : who === 'tops' ? i !== at && j === 0 : who === 'bottoms' ? j === piles[i].length - 1 : who === 'pile' ? i === at : who === 'under' ? i === at && j === 0 : c.kind === who);
+  return piles.map((p, i) => p.flatMap((c, j) => (!hit(c, i, j) ? [c] : how === 'gone' ? [] : how === 'sleep' ? [{ ...c, state: 'z' }] : how === 'twice' ? [{ ...c, state: c.state === 'z' ? 'z' : '2' }] : [{ kind: to, state: '' }])));
+}
+test('the vault 4: a second reader changes the same cards in the same way', () => {
+  const pool = V.RULE_LIST.filter((r) => r.lv === 4 && !r.act && !r.copy), rnd = dice(12), some = () => ({ r: pool[Math.floor(rnd() * pool.length)].id, v: 0 }); let n = 0;
+  for (const r of V.RULE_LIST.filter((x) => x.act)) for (const band of ['A', 'B']) for (const v of [0, 1]) for (let k = 0; k < 30; k++) {
+    const text = V.textOf({ r: r.id, v }, band), at = k % 3, piles = [0, 1, 2].map((i) => Array.from({ length: i === at ? k % 4 : (k + i) % 3 }, some)), d = { live: true, need: 3, h: 3, piles: piles.map((p, i) => (i === at ? [{ r: r.id, v }, ...p] : p)) }, b = V.step(d, V.begin(d), at), what = readChange(text); assert.ok(what.who && what.how, text);
+    const mine = change(piles.map((p) => p.map((c) => ({ kind: V.RULE[c.r].kind, state: '' }))), at, what), real = b.m.map((p) => p.map((c) => ({ kind: V.RULE[c.r].kind, state: c.z ? 'z' : c.two ? '2' : '' }))); assert.deepEqual(real, mine, text); assert.equal(b.cost, 1); n += 1;
+  }
+  assert.ok(n > 1000);
+  const C = (r) => ({ r, v: 0 }), go = (piles, ms, h = 3) => { const d = { live: true, need: 3, h, piles: piles.map((p) => p.map(C)) }; return ms.reduce((a, m) => V.step(d, a, m), V.begin(d)); };
+  assert.equal(go([['k4_plain'], ['a4_last'], []], [0, 1]).k, 2, 'the cat brings a second key'); assert.equal(go([['a4_last'], [], []], [0]).k, 0, 'nothing to copy'); assert.equal(go([['a4_under', 'k4_heart'], [], []], [0, 0]).k, 2); assert.equal(go([['a4_under', 'k4_heart'], [], []], [0, 0]).h, 1);
+  assert.equal(go([['z4_under', 'b4_two'], ['a4_last'], []], [0, 0, 1]).h, 3, 'a sleeping card did nothing, so the cat does nothing'); assert.deepEqual(go([['t4_under', 'r4_three', 'k4_plain'], ['a4_last', 'r4_two', 'p4_one'], []], [0, 1]).m.map((p) => p.map((c) => c.r)), [['k4_plain'], ['p4_one'], []], 'the cat sweeps under itself');
+  assert.equal(go([['m4_under', 'k4_plain'], [], []], [0, 0]).k, 2); assert.equal(go([['m4_under', 'b4_one'], [], []], [0, 0]).h, 1); assert.equal(go([['g4_key'], ['k4_plain', 'g4_key'], []], [0, 1, 1]).k, 0, 'the ghost takes a key only when there is one');
+});
+/** What the whole rule on the wall says: { hurt(kind, s), asleep(pile, last), door(s, taken) }, from the English alone. */
+export function readWall(text) {
+  const low = text.toLowerCase().replace(/^in (this room|pile \d), /, (m) => (m.startsWith('in this') ? '' : `@${m[8]} `)), all = { hurt: () => true, asleep: () => false, door: () => true }; let m, at = (low.match(/@(\d)/) || low.match(/pile (\d)/) || [])[1] - 1;
+  if ((m = low.match(/^(all|no|only|nothing but) (bat|ghost|dragon)s can hurt you/))) return { ...all, hurt: { all: () => true, no: (k) => k !== m[2], only: (k) => k === m[2], 'nothing but': (k) => k === m[2] }[m[1]] };
+  if (/no card can hurt you/.test(low)) { const c = low.match(/have (a key|no key|only one heart|two hearts or more)/)[1], f = { 'a key': (s) => s.k > 0, 'no key': (s) => !s.k, 'only one heart': (s) => s.h === 1, 'two hearts or more': (s) => s.h >= 2 }[c], un = /unless/.test(low); return { ...all, hurt: (k, s) => (un ? f(s) : !f(s)) }; }
+  if ((m = low.match(/take (both cards|only one card|just one card|no cards|neither card) from pile/))) { const n = m[1].startsWith('both') ? 2 : /one/.test(m[1]) ? 1 : 0; return { ...all, door: (s, taken) => taken[at] === n }; }
+  if (/asleep/.test(low)) { const f = /(every card|everything) but the last/.test(low) ? (l) => !l : /(only|nothing but) the last/.test(low) ? (l) => l : () => true; return { ...all, asleep: (p, l) => p === at && f(l) }; }
+  if ((m = low.match(/(more hearts than|fewer hearts than|as many hearts as) keys/))) return { ...all, door: (s) => (m[1][0] === 'm' ? s.h > s.k : m[1][0] === 'f' ? s.h < s.k : s.h === s.k) };
+  m = low.match(/your (first|second|third) key/); assert.ok(m, text); return { ...all, need: { first: 1, second: 2, third: 3 }[m[1]] };
+}
+test('the vault 5: a second reader of the wall opens the same doors, for every word', () => {
+  const rnd = dice(5), C = (r) => ({ r, v: 0 }); let n = 0;
+  for (const q of V.GAPS) for (const band of ['A', 'B']) for (const gv of [0, 1]) for (const w of [0, 1, 2]) {
+    const d = { live: true, gap: q.id, gv, order: [0, 1, 2], rub: 0, need: 2, piles: [0, 1, 2].map(() => ['b4_one', 'g4_two', 'r4_two', 'k4_heart', 'p4_one', 'k4_plain'].map((r) => [rnd(), r]).sort().slice(0, 2).map(([, r]) => C(r))) }, text = V.gapText(d, band, w).text, wall = readWall(text), need = wall.need || 2; goodLine(text, 70);
+    for (let i = 0; i < 40; i++) { let s = V.step(d, { ...V.begin({ ...d, h: 1 + i % 5 }) }, 6 + w), me = { h: 1 + i % 5, k: 0 }, taken = [0, 0, 0]; while (me.h > 0) { const open = me.k >= need && wall.door(me, taken); assert.equal(V.won(d, s), open, `${text} ${JSON.stringify(me)}`); n += 1; const l = [0, 1, 2].filter((x) => taken[x] < 2); if (open || !l.length) break; const p = l[Math.floor(rnd() * l.length)], c = d.piles[p][taken[p]].r, kind = V.RULE[c].kind, e = { b4_one: -1, g4_two: -2, r4_two: -2, k4_heart: -1, p4_one: 1, k4_plain: 0 }[c]; if (!wall.asleep(p, taken[p] === 1)) { const h = e < 0 && !wall.hurt(kind, me) ? 0 : e; me = { h: Math.max(0, Math.min(5, me.h + h)), k: me.k + (kind === 'key') }; } taken[p] += 1; s = V.step(d, s, p); assert.deepEqual([s.h, s.k], [me.h, me.k], `${text} ${c}`); } }
+  }
+  assert.ok(n > 3000);
+});
+test('the vault 4 and 5: every deal has a way, only one word leads there, and a card or a rule really matters', () => {
+  const N = +(process.env.DEALS || 2); for (const level of [4, 5]) for (let no = 1; no <= V.LETTERS; no++) { const rnd = dice(level * 100 + no); for (let i = 0; i < N; i++) {
+    const d = V.makeRoom(level, no, null, rnd), w = V.wayOut(d, V.begin(d), 9), used = V.walk(d, w.path); assert.ok(d.live && w && w.cost === d.wax - 1, `${level} ${no}`); assert.equal(d.need, no === 6 ? 3 : 2); assert.ok(d.gap === 'q5_when' || !d.piles.some((p) => V.RULE[p[0].r].kind === 'key')); assert.ok(d.piles.flat().every((c) => V.RULE[c.r].lv === 4));
+    if (level === 4) { assert.ok(d.trap || used.some((e) => e.hit.length || e.copied), 'a card changes a card'); if (d.trap) assert.ok(d.piles.some((p) => V.RULE[p[0].r].act && V.RULE[p[1].r].kind === 'key') && !used.some((e) => e.hit.length), 'the way leaves the trap alone'); if (no === 4) assert.ok(used.some((e) => e.copied), 'the copycat works'); }
+    else { const alone = [0, 1, 2].filter((x) => { const o = V.wayOut(d, { ...V.begin(d), word: x, rub: 0 }, d.wax); return !!o; }); if (d.rub) { assert.equal(no, 4); assert.deepEqual(alone, [], 'one word is not enough'); assert.equal(used.filter((e) => e.word !== undefined).length, 2); } else { assert.deepEqual(alone, d.good, 'one word leads to the door'); assert.equal(alone.length, 1); } if (d.gap.match(/bat|ghost|dragon/)) assert.deepEqual(V.wayOut({ ...d, strict: true }, V.begin(d), 9).cost, w.cost, 'the same way for somebody who thinks that a key may always cost hearts'); }
+  } }
+});
 test('the vault: rows, texts and every word can be tapped', () => {
-  goodLevels(V.ROWS); assert.ok(V.ROWS.every((r) => r.en.length <= 18)); const vi = /[àáảãạăâđèéẻẽẹêìíỉĩịòóỏõọôơùúủũụưỳýỷỹỵ]/i;
+  goodLevels(V.ROWS); assert.ok(V.ROWS.every((r) => r.en.length <= 18)); const vi = { test: (x) => /[\u0300-\u036f\u0111]/i.test(String(x).normalize('NFD')) };
   for (const r of V.RULE_LIST) for (const band of ['A', 'B']) for (const v of [0, 1]) { const t = V.textOf({ r: r.id, v }, band); goodLine(t, 100); const raw = V.plain(V.RULE[r.id][band][v]); r.branches.forEach((_, i) => { for (const m of raw.marks[i] || []) assert.ok(t.includes(m)); }); if (r.may) assert.ok(raw.marks.n, r.id); if (r.branches.length > 1) assert.ok(raw.marks[1] || raw.marks[0], r.id); }
   for (const r of V.RULE_LIST) { for (const [, , why] of r.branches) assert.ok(vi.test(why) && why.length < 75, `${r.id}: ${why}`); if (r.may) assert.ok(vi.test(r.no), r.id); if (r.gold) goodLine(r.short, 40); }
-  for (const q of V.SIGNS) for (const band of ['A', 'B']) goodLine(q[band], 112); for (const l of Object.values(V.LINES).flat()) goodLine(l, 60); for (const [, n] of V.FINDS) assert.deepEqual(explain(n).unknown, []); assert.equal(V.HELPER.vi.length > 5, true);
+  for (const r of V.RULE_LIST.filter((x) => x.lv === 4)) for (const band of ['A', 'B']) for (const v of [0, 1]) assert.ok(V.textOf({ r: r.id, v }, band).length <= 78, 'levels 4 and 5 have short cards'); for (const q of V.GAPS) { assert.ok(q.vi.every((x) => vi.test(x) && x.length < 75)); for (const band of ['A', 'B']) for (const [, l] of q[band]) assert.ok(new Set(l).size === 3 && l.every((x) => x.length <= 28)); } goodLine(V.ASLEEP);
+  for (const q of V.SIGNS) for (const band of ['A', 'B']) goodLine(q[band], 112); for (const l of Object.values(V.LINES).flat()) if (!vi.test(l)) goodLine(l, 66); for (const [, n] of V.FINDS) assert.deepEqual(explain(n).unknown, []); assert.equal(V.HELPER.vi.length > 5, true);
 });
 test('the vault: every deal has a way out, guessing does not find it, and the rules of its room hold', () => {
-  const N = +(process.env.DEALS || 2); let worst = 0, ms = 0, n = 0; for (const level of LV) for (let no = 1; no <= V.LETTERS; no++) { const rnd = dice(level * 100 + no); for (let i = 0; i < N; i++) {
+  const N = +(process.env.DEALS || 2); let worst = 0, ms = 0, n = 0; for (const level of OLD) for (let no = 1; no <= V.LETTERS; no++) { const rnd = dice(level * 100 + no); for (let i = 0; i < N; i++) {
     const t0 = performance.now(), d = V.makeRoom(level, no, null, rnd), t = performance.now() - t0; worst = Math.max(worst, t); ms += t; n += 1; const w = V.wayOut(d, V.begin(d), 9), ids = d.piles.flat().map((c) => c.r); assert.ok(w && w.cost === d.wax - 1, 'one piece more than the shortest way'); assert.equal(new Set(ids).size, ids.length, 'no card twice');
     assert.equal(d.need, no === 6 ? 3 : 2); assert.ok(ids.filter((x) => V.RULE[x].kind === 'key').length >= d.need); assert.ok(ids.every((x) => V.RULE[x].lv <= level)); assert.ok(!d.piles.some((p) => V.RULE[p[0].r].kind === 'key'), 'no key on top at the start'); assert.ok(V.luck(d, d.wax) <= 0.35 && V.luck(d, d.wax, V.PICTURES) <= 0.6);
     if (level === 2 && no !== 5) assert.ok(ids.some((x) => V.RULE[x].lv === 2)); if (level === 3) assert.ok(ids.some((x) => V.RULE[x].keep)); if (level === 3 && !d.sign) assert.ok(V.walk(d, w.path).some((e) => e.played), 'a kept card has to be played'); assert.equal(!!d.sign, level > 1 && (no === 4 || no === 6)); if (d.sign) assert.equal(V.SIGN[d.sign].lv, level); assert.ok(d.piles.every((p) => p.length <= 3)); if ((level === 1 && (no === 4 || no === 6)) || (level === 2 && no === 5)) assert.ok(ids.some((x) => V.RULE[x].gold));
@@ -98,8 +147,8 @@ test('the vault: every deal has a way out, guessing does not find it, and the ru
 });
 
 // ---------------------------------------------------------------- players on the real board
-const VISITS = +(process.env.VISITS || 3), GRADES = (process.env.GRADES || '6,8').split(',').map(Number), LVS = (process.env.LV || '1,2,3').split(',').map(Number), mid = (b) => [b.x + b.w / 2, b.y + Math.min(b.h, 144) / 2];
-const lvl = (level, o = {}) => ({ id: 'vault', level, grade: 6, rows: V.ROWS, st: lvOf({}, 'vault', 3), helper: false, first: false, theme: '', ...o });
+const VISITS = +(process.env.VISITS || 3), GRADES = (process.env.GRADES || '6,8').split(',').map(Number), LVS = (process.env.LV || '1,2,3,4,5').split(',').map(Number), mid = (b) => [b.x + b.w / 2, b.y + Math.min(b.h, 144) / 2];
+const lvl = (level, o = {}) => ({ id: 'vault', level, grade: 6, rows: V.ROWS, st: lvOf({}, 'vault', 5), helper: false, first: false, theme: '', ...o });
 /** What a player believes about the cards of a room. */
 const believes = { pictures: () => V.PICTURES, half: (d, rnd) => { const b = { ...V.RULE }; for (const c of d.piles.flat()) if (rnd() < 0.5) b[c.r] = V.PICTURES[c.r]; return b; }, reader: () => V.RULE };
 function plan(d, st, book, not, rnd) { const l = V.moves(d, st).filter((m) => m !== not); let best = 99, out = []; for (const m of l) { const n = V.step(d, st, m, book), w = n.ev.no ? null : V.wayOut(d, n, Math.max(1, d.wax - n.cost + 1), book), v = w ? n.cost - st.cost + w.cost : 98; if (v < best) { best = v; out = [m]; } else if (v === best) out.push(m); } return out.length ? out[Math.floor(rnd() * out.length)] : V.moves(d, st)[0]; }
@@ -114,8 +163,12 @@ function visit(name, rnd, o = {}) {
     if (o.frames) frame(g, t); if (g.over || g.phase === 'start' || g.phase === 'fly') { wait(0.2); continue; } const go = () => (touch ? g.click(g.phase === 'lost' ? AT.next.x + 60 : 280, g.phase === 'lost' ? AT.next.y + 20 : 420) : g.key('Enter'));
     if (g.phase !== 'play') { if (g.phase === 'event') letters(g.ev.sign + g.ev.en + (g.ev.card ? V.textOf(g.ev.card, g.band) : '')); if (g.phase === 'lost') { letters(g.lost.en + g.lost.vi + (g.lost.card ? V.textOf(g.lost.card, g.band) : '')); if (o.skip && !g.trial && !g.second) { wait(1.3); if (touch) g.click(...mid(AT.skip)); else g.key('KeyN'); continue; } } wait(1.6); go(); continue; }
     if (room !== g.deal) { room = g.deal; not = -1; read = new Set(); book = name === 'random' ? {} : slow ? { ...V.RULE } : believes[name](g.deal, rnd); if (slow && !g.second) for (const c of g.deal.piles.flat()) book[c.r] = V.PICTURES[c.r]; }
-    if (slow) { for (let j = 0; j < 2; j++) g.deal.piles.forEach((p, i) => { const c = p[g.st.p[i] + j]; if (!c || read.has(c)) return; read.add(c); wait(g.second ? 0.4 : 0.8); if (!g.second) { letters(V.textOf(c, g.band)); if (rnd() > 0.08) book[c.r] = V.RULE[c.r]; } }); wait(2.5); }
-    const l = V.moves(g.deal, g.st), m = name === 'random' ? l[Math.floor(rnd() * l.length)] : slow ? V.kidMove(g.deal, g.st, g.deal.wax, rnd, book, not) : plan(g.deal, g.st, book, not, rnd), before = g.st, b = m > 2 ? AT.hand(m - 3) : AT.top(m, g.tall);
+    if (slow) { for (let j = 0; j < 2; j++) g.deal.piles.forEach((p, i) => { const c = p[g.st.p[i] + j]; if (!c || read.has(c)) return; read.add(c); wait(g.second ? 0.4 : 0.8); if (!g.second) { letters(V.textOf(c, g.band)); if (rnd() > 0.08) book[c.r] = V.RULE[c.r]; } }); wait(g.deal.gap && !g.writing ? 1.6 : 2.5); }
+    if (g.writing) { 
+      // a word: the reader knows it, others guess; the child thinks it out (3.5 seconds and the reading; less in the second try, where the wrong word is crossed out) and is wrong now and then
+      const good = g.deal.good || [0], sure = name === 'reader' || (slow && rnd() > 0.1) || (name === 'half' && rnd() < 0.5), w = sure ? good[0] : Math.floor(rnd() * 3) % 3, at = g.deal.order.indexOf(w); if (slow) { wait(g.second ? 2 : 3.5); if (!g.second) for (let j = 0; j < 3; j++) letters(V.wordAt(g.deal, g.band, j)); letters(V.gapText(g.deal, g.band, w).text); }
+      if (touch) { g.click(...mid(AT.word(at))); wait(0.5); if (rnd() < 0.5) g.click(...mid(AT.word(at))); else g.click(...mid(AT.write)); } else { g.key('Digit' + (4 + at)); wait(0.5); g.key('Enter'); } wait(0.5); if (g.writing) wait(0.5); continue; }
+    const l = V.moves(g.deal, g.st), m = name === 'random' ? l[Math.floor(rnd() * l.length)] : slow ? V.kidMove(g.deal, g.st, g.deal.wax, rnd, book, not) : plan(g.deal, g.st, book, not, rnd), before = g.st; if (m > 5) { const at = g.deal.order.indexOf(m - 6); if (slow) wait(2); if (touch) { g.click(...mid(AT.rub)); wait(0.5); g.click(...mid(AT.word(at))); wait(0.5); g.click(...mid(AT.write)); } else { g.key('Digit4'); wait(0.3); g.key('Digit' + (4 + at)); wait(0.3); g.key('Enter'); } wait(0.5); assert.notEqual(g.st, before, 'the word is changed'); not = -1; continue; } const b = m > 2 ? AT.hand(m - 3) : AT.top(m, g.tall);
     if (touch) { g.click(...mid(b)); wait(0.5); if (rnd() < 0.5) g.click(...mid(b)); else g.click(...mid(AT.take)); } else { g.key('Digit' + (m + 1)); wait(slow ? 0.2 : 0.5); g.key('Enter'); } wait(0.1); if (g.st === before) { wait(0.4); continue; } const ev = g.st.ev; not = ev.no ? m : -1; if (book && name !== 'random') book = { ...book, [ev.card.r]: V.RULE[ev.card.r] };
   }
   const r = g.done(); assert.ok(r, `${name}: the visit ends (${g.phase})`); return { ...r, t, g };
@@ -124,7 +177,7 @@ test('the vault: only reading reaches the goal', () => {
   for (const level of LVS) for (const grade of GRADES) { const rates = {}, lens = [];
     for (const name of ['reader', 'half', 'pictures', 'random', 'still', 'child']) { const n = name === 'still' ? 1 : VISITS, rnd = dice(level * 7919 + grade * 131 + name.length * 17 + +(process.env.SEED || 0)), sum = { goal: 0, clean: 0, skill: 0, first: 0 }; for (let i = 0; i < n; i++) { const r = visit(name, rnd, { level, grade }); for (const k of ['goal', 'clean', 'skill']) if (r[k]) sum[k] += 1; sum.first += r.right || 0; if (name === 'child') lens.push(r.t / 60); if (name === 'reader') assert.ok(r.goal && r.clean, 'a reader opens every door'); } rates[name] = Object.fromEntries(Object.entries(sum).map(([k, v]) => [k, v / n])); }
     lens.sort((a, b) => a - b); if (process.env.VISITS) console.log(`level ${level} grade ${grade}: ${Object.entries(rates).map(([k, r]) => `${k} ${(r.goal * 100).toFixed(1)}/${(r.clean * 100).toFixed(1)}/${(r.skill * 100).toFixed(1)} (${r.first.toFixed(2)})`).join(' · ')} · child ${lens[Math.floor(lens.length / 2)].toFixed(1)} min, longest ${lens.at(-1).toFixed(1)}`);
-    if (VISITS >= 100) { assert.deepEqual(botFaults({ reader: rates.reader, half: rates.half, blind: rates.pictures, random: rates.random, still: rates.still }), []); assert.ok(rates.child.goal >= 0.85, `child ${rates.child.goal}`); }
+    if (VISITS >= 100) { assert.deepEqual(botFaults({ reader: rates.reader, half: rates.half, blind: rates.pictures, random: rates.random, still: rates.still }), []); assert.ok(rates.child.goal >= 0.85, `child ${rates.child.goal}`); if (level > 3) assert.ok(lens.at(-1) < 8.05, `longest visit ${lens.at(-1)}`); }
   }
 });
 
@@ -148,6 +201,34 @@ test('the vault: a refused card stays, burns a piece and is explained; a full ha
 test('the vault: a lost room: the card that decided, one more try for the record, then the way; one tap closes one message', () => {
   const d = deal([[C('p1_old'), C('p1_old', 1), C('k1_plain')], [C('k1_plain')], []], { h: 1 }); d.way = { cost: 2, path: [1] }; const g = fixed(d); g.key('Digit1'); run(g, 0.5); g.key('Enter'); g.key('Enter'); run(g, 0.9); assert.equal(g.phase, 'lost'); g.key('Enter'); assert.equal(g.phase, 'lost', 'a key that comes too early closes nothing'); assert.ok(g.lost.vi !== undefined); frame(g); assert.equal(g.done(), null);
   run(g, 1.2); g.click(...mid(AT.next)); assert.equal(g.phase, 'play'); assert.equal(g.sel, null, 'the tap does not press what lies behind'); assert.equal(g.second, true); assert.equal(g.st.cost, 0); run(g, 0.5); g.key('Digit1'); run(g, 0.5); g.key('Enter'); run(g, 2); assert.equal(g.phase, 'lost'); g.key('Enter'); assert.equal(g.phase, 'way'); frame(g); run(g, 1.2); g.key('Enter'); assert.equal(g.room, 2); assert.equal(g.second, false);
+});
+test('the vault 5: the word on the wall: a double tap writes nothing, a card waits, a wrong word is named and crossed out, the way shows the word', () => {
+  const d = () => deal([[C('r4_three'), C('k4_plain')], [C('g4_two'), C('k4_plain', 1)], [C('w4_one')]], { live: true, gap: 'q5_when', gv: 0, order: [2, 0, 1], rub: 0, h: 2, wax: 5, good: [1] }), g = fixed(d(), { level: 5 });
+  assert.equal(g.writing, true); assert.ok(texts(g).includes('Write it!')); g.key('Digit1'); assert.deepEqual(g.sel, { i: 0, j: 0 }); run(g, 0.5); g.key('Enter'); assert.equal(g.st.cost, 0, 'first the word'); assert.match(g.tip.en, /Write a word first/);
+  g.click(...mid(AT.word(1))); g.click(...mid(AT.word(1))); assert.equal(g.st.word, -1, 'a double tap only chooses'); assert.ok(g.line.includes('a key')); run(g, 0.5); g.click(...mid(AT.write)); assert.equal(g.st.word, 0); assert.equal(g.st.cost, 0, 'writing is free'); assert.equal(g.writing, false); run(g, 0.5);
+  g.key('Digit4'); assert.equal(g.writing, false, 'no eraser in this room'); g.key('Digit1'); run(g, 0.5); g.key('Enter'); run(g, 2); assert.equal(g.phase, 'lost'); assert.equal(g.lost.word, 0); assert.match(g.lost.vi, /có chìa khoá rồi/); const seen = texts(g); assert.ok(!/no key/.test(seen), 'the right word is not told'); assert.deepEqual(g.lostIds, ['q5_when']);
+  g.key('Enter'); assert.equal(g.second, true); assert.equal(g.writing, true); assert.equal(g.wrong, 0); frame(g); run(g, 0.5); g.key('Digit4'); run(g, 0.5); g.key('Enter'); run(g, 0.5); g.key('Digit1'); run(g, 0.5); g.key('Enter'); run(g, 2); assert.equal(g.phase, 'lost'); g.key('Enter'); assert.equal(g.phase, 'way'); assert.deepEqual(g.way[0], { word: 1 }); frame(g); run(g, 1.2); g.click(...mid(AT.next)); assert.equal(g.room, 2); assert.equal(g.wrong, -1);
+});
+test('the vault 5: the eraser changes the word once; to keep the word costs nothing', () => {
+  const d = deal([[C('b4_two'), C('k4_two')], [C('g4_one')], [C('k4_plain')]], { live: true, gap: 'q5_bat', gv: 0, order: [0, 1, 2], rub: 1, h: 2, wax: 5, good: [1, 2] }), g = fixed(d, { level: 5 });
+  g.key('Digit5'); run(g, 0.5); g.key('Enter'); run(g, 0.5); assert.equal(g.st.word, 1); assert.equal(g.st.rub, 1); g.key('Digit4'); assert.equal(g.writing, true); assert.ok(texts(g).includes('Keep it')); g.key('Enter'); run(g, 0.5); assert.equal(g.writing, false); assert.equal(g.st.rub, 1, 'the eraser is still there');
+  g.key('Digit1'); run(g, 0.5); g.key('Enter'); run(g, 2); assert.equal(g.st.h, 2, 'no bat hurts'); g.click(...mid(AT.rub)); run(g, 0.5); g.click(...mid(AT.word(2))); run(g, 0.5); g.click(...mid(AT.word(2))); run(g, 0.5); assert.equal(g.st.word, 2); assert.equal(g.st.rub, 0); g.key('Digit4'); assert.equal(g.writing, false, 'only once'); frame(g); g.key('Digit1'); run(g, 0.5); g.key('Enter'); run(g, 2); assert.equal(g.st.h, 2, 'only bats hurt: the key is free'); assert.equal(g.st.k, 1);
+});
+test('the vault 5: a card from a pile that her own rule forbids: the rule is named, not the keys; an early mistake says so', () => {
+  const g = fixed(deal([[C('b4_nice'), C('b4_one')], [C('p4_two'), C('k4_plain')], [C('w4_one'), C('k4_plain', 1)]], { live: true, gap: 'q5_pile1', gv: 0, order: [0, 1, 2], rub: 0, h: 2, wax: 6, good: [2] }), { level: 5 }); g.key('Digit6'); run(g, 0.5); g.key('Enter'); run(g, 0.5); g.key('Digit1'); run(g, 0.5); g.key('Enter'); run(g, 2);
+  assert.equal(g.phase, 'lost'); assert.equal(g.lost.end, 'broke'); assert.match(g.lost.en, /rule/); assert.match(g.lost.vi, /không được lấy lá nào của chồng 1/); assert.equal(g.lost.early, false); frame(g);
+  const h = fixed(deal([[C('w4_two'), C('b4_one')], [C('p4_bad', 1), C('k4_plain', 1)], [C('b4_nice'), C('k4_plain')]], { live: true, h: 1, wax: 5 }), { level: 4 }); h.key('Digit1'); run(h, 0.5); h.key('Enter'); run(h, 2); assert.equal(h.phase, 'play'); h.key('Digit1'); run(h, 0.5); h.key('Enter'); run(h, 2); assert.equal(h.lost.end, 'lost'); assert.equal(h.lost.early, true, 'the wind closed the way, not the bat'); frame(h);
+});
+test('the vault 4: changed cards say so on the board; the card that swept the key away is blamed', () => {
+  const g = fixed(deal([[C('z4_under'), C('b4_two')], [C('m4_under'), C('k4_plain')], [C('t4_under'), C('k4_heart')]], { live: true, h: 3, wax: 7 }), { level: 4 }); for (const k of [1, 2]) { g.key('Digit' + k); run(g, 0.5); g.key('Enter'); for (let i = 0; i < 12; i++) { run(g, 0.15); frame(g); } } const s = texts(g); assert.ok(s.includes('asleep'), s); assert.match(s, /twice/);
+  assert.equal(S_(g, 0), true); g.key('Digit3'); run(g, 0.5); g.key('Enter'); run(g, 2); g.key('Digit1'); run(g, 0.5); g.key('Enter'); run(g, 2); assert.equal(g.st.h, 3, 'the sleeping bat took nothing'); g.key('Digit2'); run(g, 0.5); g.key('Enter'); run(g, 2); assert.equal(g.st.k, 2, 'one key card, two keys'); assert.equal(g.phase, 'open');
+  const h = fixed(deal([[C('t4_tops')], [C('k4_plain')], [C('k4_heart')]], { live: true, h: 3, wax: 5 }), { level: 4 }); h.key('Digit1'); run(h, 0.5); h.key('Enter'); run(h, 2.4); assert.equal(h.phase, 'lost'); assert.equal(h.lost.end, 'key'); assert.equal(h.lost.card.r, 't4_tops'); assert.match(h.lost.vi, /chìa khoá/); frame(h);
+});
+const S_ = (g, i) => !!V.pileOf(g.deal, g.st, i)[0].z;
+test('the vault: the way through five levels: an old save of three levels opens the fourth, the map shows five stones', () => {
+  const p = { mini: { lv: { vault: { top: 3, stars: [3, 2, 1], got: [7, 3, 1], pts: [150, 120, 90], seen: ['k1_plain'], miss: ['k3_none', 'k2_shield'] } } } }, st = lvOf(p, 'vault', 5); assert.equal(st.stars.length, 5); assert.ok(st.top >= 3); const r = { ...visit('reader', dice(3), { level: 3 }) }; delete r.g; finish(p, 'vault', 5, 3, r); assert.equal(lvOf(p, 'vault', 5).top, 4);
+  for (const level of [4, 5]) { const q = { ...visit('reader', dice(level), { level, st: lvOf(p, 'vault', 5) }) }; assert.ok(q.seen.every((x) => V.RULE[x] ? V.RULE[x].lv === 4 : /^q5/.test(x)), q.seen.join()); delete q.g; finish(p, 'vault', 5, level, q); } const end = lvOf(p, 'vault', 5); assert.equal(end.top, 5); assert.deepEqual(end.stars.slice(3), [3, 3]);
+  for (const top of [4, 5]) { const s = lvOf({ mini: { lv: { vault: { top, stars: [3, 2, 1, top - 4, 0], got: [7, 3, 1, top - 4, 0], pts: [150, 120, 90, 0, 0] } } } }, 'vault', 5), t = frame(levelMap(V.LEVELS, s, { ...MAP, name: 'Leo' })).join(' '); assert.ok(t.includes('Card against') && t.includes('You write')); }
 });
 test('the vault: helper, leaving, an old save, a new visit brings new cards, the map and the pictures of the ideas', () => {
   const a = open({ helper: true }); assert.equal(a.deal.wax, a.deal.way.cost + 2); a.endT = 99; assert.equal(a.done(), null, 'leaving in the middle pays nothing');

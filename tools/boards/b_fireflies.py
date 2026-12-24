@@ -1,4 +1,4 @@
-"""The small things of Firefly Path (src/ui/deep/fireflies_art2.js): the duck, the hat, the scarf, the open book and the moth.
+"""The small things of Firefly Path (src/ui/deep/fireflies_art2.js): the duck, the hat, the scarf, the open book and the moth; for levels 4 and 5 the lanterns, the Queen (body, one wing, her crown).
   tools/boards/blend.sh tools/boards/b_fireflies.py <folder> [name,…]      then: python tools/boards/pack.py <folder> b_fireflies
 Units: the box of 100 of an animal, feet of the duck at z = 0; the middle of the brim of the hat and the middle of the scarf are at 0. Zones: col (the colour in the sentence), dark (its shade)."""
 import math, os, sys
@@ -30,7 +30,43 @@ def moth():
     B.blob([(0, -2, 13, 10), (0, -1, 0, 8.6), (0, 0, -12, 7), (0, 0, -22, 4.4)], b, res=.9, stiff=2); [B.ring(0, -1, z, r, 1.2, w) for z, r in ((-7, 7.8), (-15, 6.6))]; B.ball(0, -11.6, 7.4, 2.4, B.mat('#7a2f2a', .5), 1.3, .5, 1)
 
 
-ALL = {'ff_duck': (duck, 8, (-50, -6, 54, 90)), 'ff_hat': (hat, 12, (-28, -10, 28, 28)), 'ff_scarf': (scarf, 14, (-28, -36, 28, 14)), 'ff_book': (book, 10, (-28, -16, 28, 18)), 'ff_moth': (moth, 6, (-54, -34, 54, 42))}
+def lamp(on=False):
+    """A paper lantern, its middle at 0, 100 high with the cord and the tassel."""
+    p = B.tint('lit', '#ffc24a', .5, coat=.2) if on else B.mat('#5468a4', .7, bump=.15, bump_size=14); w, r = B.mat('#8a5a2c', .5, coat=.3), B.mat('#e0503a', .7)
+    B.lathe([(11, -31), (20, -25), (26, -9), (26.6, 0), (26, 9), (20, 25), (11, 31)], p); [B.ring(0, 0, z, R, .8, B.mat('#e8902a', .6) if on else B.mat('#3c4c84', .7)) for z, R in ((-22, 22), (-11, 25.6), (0, 26.6), (11, 25.6), (22, 22))]
+    B.cyl(0, 0, 33.6, 12.6, 6, w); B.cyl(0, 0, -33.6, 11.6, 6, w); B.tube([(0, 0, 36), (0, 0, 52)], 1.5, B.mat('#c79a4a', .7)); B.ball(0, 0, -38.6, 3.2, r); B.tube([(0, 0, -39), (0, 0, -51)], 2.6, r, r2=3.6)
+def queen(glad=False):
+    """The Firefly Queen without wings and crown: feet at 0, about 130 high. Her skirt is made of petals and shines like the light of a firefly."""
+    skin, hair, gold, violet = B.mat('#ffd6b4', .55, soft=.25), B.mat('#e8823a', .6, bump=.12, bump_size=16), B.mat('#f7b92c', .5, coat=.3), B.mat('#8258cc', .5, coat=.4); dark = B.mat('#3a2010', .2, coat=1)
+    B.lathe([(0, 2), (30, 2), (35, 6), (31, 22), (21, 42), (12.6, 58), (0, 60)], B.mat('#ffe27a', .5, glow=.5))
+    for k, (n, R, z, h, w, m) in enumerate(((10, 29, 15, 17, 11.4, gold), (8, 25.6, 31, 14, 9.6, B.mat('#ffeaa0', .5, coat=.3))), ):
+        for i in range(n): a = 2 * pi * (i + k * .5) / n - pi / 2; B.ball(cos(a) * R, sin(a) * R, z, h, m, w / h, .3, 1, (-.38, 0, a + pi / 2))
+    for i in range(7): a = 2 * pi * i / 7 - pi / 2; B.ball(cos(a) * 18.4, sin(a) * 18.4, 46, 12, gold, .6, .3, 1, (-.38, 0, a + pi / 2))
+    [B.ball(cos(a) * 32, sin(a) * 32, 3.6, 2.6, B.mat('#fff6b0', .3, glow=1.6)) for a in [2 * pi * (i + .5) / 11 - pi / 2 for i in range(11)]]
+    B.lathe([(0, 50), (11, 52), (10.4, 60), (12.6, 70), (12, 77), (6, 81), (0, 82)], violet); B.ring(0, 0, 54, 11, 2, gold); B.ball(0, -12.6, 68, 2.8, B.mat('#7af0c0', .1, coat=1, glow=.6), 1, .6, 1.1); [B.ball(s * 13, 0, 75, 5.4, violet, 1.1, 1, .9) for s in (-1, 1)]
+    B.tube([(-13, 0, 73), (-24, -7, 62), (-20, -13, 52)], [4, 3.6, 3.2], skin); B.ball(-19.4, -13.6, 51, 4.4, skin); B.tube([(13, 0, 73), (26, -7, 66), (33, -10, 76)], [4, 3.6, 3.2], skin); B.ball(33.6, -10.6, 77.6, 4.4, skin)
+    B.tube([(31, -12, 48), (36.4, -12, 104)], 1.3, B.mat('#c79a4a', .3, coat=.6)); B.star(37, -12, 109, 10, B.mat('#ffe76a', .3, glow=.7), 5)
+    B.cyl(0, 0, 83, 4.6, 8, skin); B.ball(0, 5, 105, 26.4, hair, 1.04, .92, 1.02); B.ball(0, -5, 101, 22, skin, 1.03, .86, .96); [B.ball(s * 22.4, -3, 98, 4, skin, .7, .8, 1.2) for s in (-1, 1)]
+    B.tube([(-3, -20, 122), (-14, -21, 115), (-22.6, -12, 101)], [7, 7.4, 3], hair); B.tube([(3, -20, 122), (14, -21, 115), (22.6, -12, 101)], [7, 7.4, 3], hair); [B.tube([(s * 21, 2, 100), (s * 27, -2, 84), (s * 22, -6, 68), (s * 26, -8, 60)], [6.4, 6, 4.6, 1.6], hair) for s in (-1, 1)]
+    for s in (-1, 1):
+        if glad: B.tube([(s * 9 - 4, -23.6, 100), (s * 9, -24.4, 104), (s * 9 + 4, -23.6, 100)], 1.2, dark)
+        else: B.ball(s * 9, -22.4, 101, 4.4, dark, .82, .4, 1.14); B.ball(s * 9 + 1.3, -24.4, 103, 1.5, B.mat('#ffffff', .2, glow=.6), 1, .5, 1)
+        B.ball(s * 14.6, -20.4, 93.4, 3.6, B.mat('#ff9c98', .7), 1.2, .3, .7); B.tube([(s * 7, -4, 128), (s * 13, -7, 143), (s * 22, -9, 147)], 1.3, B.mat('#8a4a20', .5)); B.ball(s * 23, -9, 147.4, 3.8, B.mat('#fff2a0', .3, glow=1.8))
+    B.ball(0, -24.6, 96.6, 1.7, B.mat('#f2b08c', .6)); (B.ball(0, -23.4, 89.6, 4, B.mat('#a83a3a', .5), 1.2, .3, .9) if glad else B.tube([(-4.4, -23.6, 91.4), (0, -24.2, 89.2), (4.4, -23.6, 91.4)], 1.1, B.mat('#a04030', .5)))
+def wing():
+    """Her right wing, the root at 0: two clear leaves with veins and a light at each tip."""
+    g, g2, v = B.mat('#8fd0f4', .3, coat=.6), B.mat('#b8a4ec', .3, coat=.6), B.mat('#e8fbff', .4)
+    B.flat([(0, 0), (12, 34), (36, 56), (56, 54), (62, 34), (48, 12), (22, 0)], 1.6, g, bevel=.7, curve=True); B.flat([(0, -2), (22, -4), (44, -12), (48, -26), (36, -36), (18, -26)], 1.6, g2, y=2, bevel=.7, curve=True)
+    for q in ([(2, 1), (24, 26), (48, 48)], [(2, 1), (30, 16), (56, 34)], [(14, 13), (22, 34), (36, 50)]): B.tube([(x, -1.4, z) for x, z in q], .8, v, r2=.5)
+    B.tube([(2, .4, -2), (22, .4, -14), (40, .4, -28)], .8, v, r2=.5); [B.ball(x, -1.6, z, r, B.mat('#fff6b0', .3, glow=1.4)) for x, z, r in ((50, 47, 3.2), (55, 34, 2.4), (39, -27, 2.6))]
+def crown():
+    """Her crown, 100 wide, the band at 0: the game puts the stones on the band."""
+    g = B.mat('#ffc930', .28, coat=.8, soft=.1); B.lathe([(44, -9), (47, -7), (47, 5), (44, 8)], g).scale = (1, .55, 1)
+    for i, (x, h) in enumerate(((-41, 30), (-22, 34), (0, 48), (22, 34), (41, 30))): B.flat([(x - 11, 2), (x + (x * .1), h), (x + 11, 2)], 5, g, y=-(1 - (x / 47) ** 2) ** .5 * 23, bevel=1.6); B.ball(x + x * .1, -(1 - (x / 47) ** 2) ** .5 * 23, h + 3, 5, B.mat('#fff2b0', .2, coat=1, glow=.5))
+
+
+ALL = {'ff_duck': (duck, 8, (-50, -6, 54, 90)), 'ff_hat': (hat, 12, (-28, -10, 28, 28)), 'ff_scarf': (scarf, 14, (-28, -36, 28, 14)), 'ff_book': (book, 10, (-28, -16, 28, 18)), 'ff_moth': (moth, 6, (-54, -34, 54, 42)),
+       'ff_lamp': (lamp, 6, (-30, -56, 30, 54)), 'ff_lamp_on': (lambda: lamp(True), 6, (-30, -56, 30, 54)), 'ff_queen': (queen, 8, (-42, -10, 52, 154)), 'ff_queen_glad': (lambda: queen(True), 8, (-42, -10, 52, 154)), 'ff_wing': (wing, 4, (-6, -44, 68, 64)), 'ff_crown': (crown, 10, (-56, -18, 56, 60))}
 if __name__ == '__main__':
     out = sys.argv[1]
     for n in (sys.argv[2].split(',') if len(sys.argv) > 2 else ALL): f, p, b = ALL[n]; B.render(n, f, out, box=b, pitch=p, px=float(os.environ.get('PX', 2.4)), light=1.05); print(n, flush=True)

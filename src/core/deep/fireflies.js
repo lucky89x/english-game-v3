@@ -9,6 +9,8 @@ const ROWS = [
   { en: 'Make it true', vi: 'Nói cho đúng tranh', idea: { en: 'Draw a path through the words. Make a sentence that is true in the picture!', vi: 'Nối các từ cạnh nhau thành một câu đúng với tranh!' }, goal: 'Đúng 5 trên 6 câu ngay lần đầu', clean: 'Đúng cả 6 câu ngay lần đầu', skill: 'Hai câu dài từ 8 từ trở lên' },
   { en: 'One more light', vi: 'Thêm một vế', idea: { en: 'A star word joins two sentences. A longer sentence gives more light!', vi: 'Từ có ngôi sao (and, but…) nối thêm một vế, đèn sáng hơn.' }, goal: 'Đúng 5 trên 6 câu ngay lần đầu', clean: 'Đúng cả 6 câu ngay lần đầu', skill: 'Hai câu dài từ 10 từ trở lên' },
   { en: 'Then and now', vi: 'Đêm qua, đêm nay', idea: { en: 'There are two pictures now. Last night it was. Tonight it is!', vi: 'Có hai tranh: đêm qua thì dùng was, were; đêm nay thì dùng is, are.' }, goal: 'Đúng 5 trên 6 câu ngay lần đầu', clean: 'Đúng cả 6 câu ngay lần đầu', skill: 'Ba câu nối đêm qua với đêm nay' },
+  { en: 'Six lanterns', vi: 'Sáu chiếc đèn số', idea: { en: 'Seven words light lantern 7. Each lantern can only be lit once!', vi: 'Câu có mấy từ thì đèn mang số đó sáng. Mỗi đèn chỉ thắp một lần!' }, goal: 'Đúng 5 trên 6 câu ngay lần đầu', clean: 'Đúng cả 6 câu ngay lần đầu', skill: 'Thắp lần lượt từ đèn to xuống đèn nhỏ' },
+  { en: 'The Firefly Queen', vi: 'Nữ hoàng Đom Đóm', idea: { en: "Each thing you name is a jewel for the Queen's crown. Never name a thing twice!", vi: 'Mỗi thứ con gọi tên là một viên ngọc cho Nữ hoàng. Không gọi tên thứ nào hai lần!' }, goal: 'Đúng 5 trên 6 câu ngay lần đầu', clean: 'Đúng cả 6 câu ngay lần đầu', skill: 'Vương miện có từ 14 viên ngọc' },
 ];
 export const LEVELS = ROWS;
 export { ROWS };
@@ -80,8 +82,11 @@ const pp = (deep = 0) => (i, k) => [
 /** One thing or two: a hat, a hat and a scarf, a hat but not a scarf. */
 const things = (deep, o = {}) => (i, k) => np(deep, { ...o, need: 'thing' })(i, (a, j) => { const more = (z, not_) => np(0, { need: 'thing', bare: true })(z, (b, y) => k({ list: [a, not_ ? { ...b, not: true } : b], num: 'pl', i, j: y }, y)); return [...k(a, j), ...word('and')(j, (_, z) => more(z, false)), ...word('but')(j, (_, z) => word('not')(z, (_n, y) => more(y, true)))]; });
 /** What hangs on a noun: on the log, with a hat, that is wearing a hat, holding a lantern. */
+/** More good English that levels 1 to 3 do not use on their boards: "a cat sleeping in the tree", "on the log there is a frog", "is now on the rock", "that is a big dog". It is
+ *  switched on for levels 4 and 5 (judge5, feed5) and in knows(): levels 1 to 3 never call such a sentence wrong, their boards stay as they are. */
+const wide = { on: false }, widely = (fn) => { const was = wide.on; wide.on = true; try { return fn(); } finally { wide.on = was; } }, nowOr = (go) => (z) => [...go(z, false), ...(wide.on ? word(...NOWS)(z, (_, y) => go(y, true)) : [])];
 const mods = (deep, num) => (i, k) => {
-  const one = alt((a, q) => pp(0)(a, q), (a, q) => word('with')(a, (_, j) => np(0, { need: 'thing', bare: true })(j, (x, z) => q({ k: 'have', x, i: a, j: z }, z))), (a, q) => ing(a, (v, z) => q(v, z)),
+  const one = alt((a, q) => pp(0)(a, q), (a, q) => word('with')(a, (_, j) => np(0, { need: 'thing', bare: true })(j, (x, z) => q({ k: 'have', x, i: a, j: z }, z))), (a, q) => ing(a, (v, z) => [...q(v, z), ...(wide.on ? pp(0)(z, (l, y) => q({ k: 'all', list: [v, l], i: a, j: y }, y)) : [])]),
     (a, q) => tok((w) => (w === 'that' || w === 'who' ? w : null))(a, (_, j) => be(num, 'now')(j, (b, z) => pred(1)(z, (p, y) => q({ ...p, neg: b.neg, i: a, j: y }, y)))));
   return [...k([], i), ...one(i, (m, j) => [...k([m], j), ...(m.k === 'pp' && deep >= 0 ? one(j, (m2, z) => k([m, m2], z)) : [])])];
 };
@@ -112,11 +117,11 @@ const late = (c, k) => (j) => (c.timed ? k(c, j) : [...k(c, j), ...time(c.past)(
 const core = (first, past, prev = null, share = false) => (i, k) => {
   const okTime = (b) => past === null || b.past === past, fin = (c, j) => (past === null ? late(c, k)(j) : k({ ...c, timed: true }, j));
   const there = word('there')(i, (_, j) => be('')(j, (b, z) => {
-    if (!okTime(b)) return []; const done = (x, y) => fin({ k: 'there', x, neg: b.neg, past: b.past, i, j: y }, y), two = (x, y) => [...done(x, y), ...pps(1)(y, (l, q) => done({ ...x, mods: l }, q))];
-    return [...np(1, { indef: true, agree: b.num })(z, (x, y) => [...done(x, y), ...(x.mods.length ? word('and')(y, (_a, q) => np(1, { indef: true })(q, (x2, r) => (x2.mods.length ? done({ list: [x, x2], num: 'pl' }, r) : []))) : word('and')(y, (_a, q) => np(0, { indef: true, bare: true })(q, (x2, r) => two({ list: [x, x2], num: 'pl' }, r))))]), ...(b.num === 'pl' ? np(0, { indef: true, bare: true, agree: 'sg' })(z, (x, y) => word('and')(y, (_a, q) => np(0, { indef: true, bare: true })(q, (x2, r) => two({ list: [x, x2], num: 'pl' }, r)))) : [])];
+    if (!okTime(b)) return []; const at_ = z, after = (z, late_) => { const done = late_ ? (x, y) => k({ k: 'there', x, neg: b.neg, past: b.past, timed: true, i, j: y }, y) : (x, y) => fin({ k: 'there', x, neg: b.neg, past: b.past, i, j: y }, y), two = (x, y) => [...done(x, y), ...pps(1)(y, (l, q) => done({ ...x, mods: l }, q))];
+    return [...np(1, { indef: true, agree: b.num })(z, (x, y) => [...done(x, y), ...(wide.on ? word('there')(y, (_t, q) => done(x, q)) : []), ...(x.mods.length ? word('and')(y, (_a, q) => np(1, { indef: true })(q, (x2, r) => (x2.mods.length ? done({ list: [x, x2], num: 'pl' }, r) : []))) : word('and')(y, (_a, q) => np(0, { indef: true, bare: true })(q, (x2, r) => two({ list: [x, x2], num: 'pl' }, r))))]), ...(b.num === 'pl' ? np(0, { indef: true, bare: true, agree: 'sg' })(z, (x, y) => word('and')(y, (_a, q) => np(0, { indef: true, bare: true })(q, (x2, r) => two({ list: [x, x2], num: 'pl' }, r)))) : [])]; }; return b.past || past !== null ? after(at_, false) : nowOr(after)(at_);
   }));
   const verb = (s, j) => [
-    ...be(s.num === '' ? '' : s.num)(j, (b, z) => (!okTime(b) ? [] : [...pred()(z, (p, y) => fin({ k: 'be', s, p, neg: b.neg, past: b.past, i, j: y, b }, y)), ...np(0, { bare: true, need: 'animal' })(z, (x, y) => (x.num && s.num && x.num !== s.num ? [] : fin({ k: 'isa', s, x, neg: b.neg, past: b.past, i, j: y }, y))), ...(first ? [] : b.neg ? fin({ k: 'same', s, neg: true, past: b.past, i, j: z }, z) : prev && prev.k === 'be' && prev.neg ? (s.det !== 'it' || prev.past !== b.past ? fin({ k: 'same', s, neg: false, contrast: true, past: b.past, i, j: z }, z) : []) : s.det === 'it' ? [] : word('too')(z, (_, y) => fin({ k: 'same', s, neg: false, past: b.past, i, j: y }, y)))])),
+    ...be(s.num === '' ? '' : s.num)(j, (b, z) => (!okTime(b) ? [] : [...pred()(z, (p, y) => fin({ k: 'be', s, p, neg: b.neg, past: b.past, i, j: y, b }, y)), ...(wide.on && past === null && !b.past ? word(...NOWS)(z, (_w, z2) => pred()(z2, (p, y) => k({ k: 'be', s, p, neg: b.neg, past: false, timed: true, i, j: y, b }, y))) : []), ...np(0, { bare: true, need: 'animal' })(z, (x, y) => (x.num && s.num && x.num !== s.num ? [] : fin({ k: 'isa', s, x, neg: b.neg, past: b.past, i, j: y }, y))), ...(first ? [] : b.neg ? fin({ k: 'same', s, neg: true, past: b.past, i, j: z }, z) : prev && prev.k === 'be' && prev.neg ? (s.det !== 'it' || prev.past !== b.past ? fin({ k: 'same', s, neg: false, contrast: true, past: b.past, i, j: z }, z) : []) : s.det === 'it' ? [] : word('too')(z, (_, y) => fin({ k: 'same', s, neg: false, past: b.past, i, j: y }, y)))])),
     ...(past === true ? [] : [...tok((w) => (w === 'has' && s.num !== 'pl') || (w === 'have' && s.num !== 'sg') ? w : null)(j, (_, z) => things(1)(z, (x, y) => fin({ k: 'have', s, x, i, j: y }, y))), ...tok((w) => ((w === 'looks' && s.num !== 'pl') || (w === 'look' && s.num !== 'sg') ? w : null))(j, (_, z) => adj(z, (p, y) => { const c = { k: 'be', s, neg: false, i }; return [...fin({ ...c, p, j: y }, y), ...(p.k === 'adj' ? pps(1)(y, (l, q) => fin({ ...c, p: { ...all([p, ...l], z, q), looks: true }, j: q }, q)) : [])]; })),
       ...tok((w) => (w === 'has moved' && s.num !== 'pl') || (w === 'have moved' && s.num !== 'sg') ? w : null)(j, (_, z) => [...k({ k: 'moved', s, i, j: z, timed: true }, z), ...word('from')(z, (_f, y) => np(0, { bare: true, need: 'place' })(y, (a, x) => [...k({ k: 'moved', s, from: a, i, j: x, timed: true }, x), ...word('to')(x, (_t, v) => np(0, { bare: true, need: 'place' })(v, (b, u) => k({ k: 'moved', s, from: a, to: b, i, j: u, timed: true }, u)))])), ...word('to')(z, (_t, y) => np(0, { bare: true, need: 'place' })(y, (b, x) => k({ k: 'moved', s, to: b, i, j: x, timed: true }, x)))])]),
     ...(past !== null ? [] : word('used to')(j, (_, z) => word('be')(z, (_b, y) => pred()(y, (p, x) => k({ k: 'used', s, p, past: true, i, j: x, timed: true }, x))))),
@@ -132,12 +137,19 @@ const sentence = (i, k) => {
   }) : [])];
   return [...clause(true)(i, (c, j) => more([c], [], j)), ...tok((w) => (['although', 'while', 'because'].includes(w) ? w : null))(i, (w, j) => clause(true)(j, (a, z) => clause(false, a)(z, (b, y) => k({ list: [a, b], joins: [w], front: true }, y))))];
 };
+/** "on the log there is a frog", "under the tree is a cat": the same as "there is a frog on the log". "that is a big dog", "that dog is big": good, but nobody can point here ({ free }). */
+const fronted = (i, k) => (wide.on ? [...pp(0)(i, (l, j) => { const say_ = (z) => be('sg')(z, (b, y) => (b.past || b.neg ? [] : np(0, { indef: true, agree: 'sg', bare: true })(y, (x, q) => (x.what === 'animal' && !(l.x.list) ? k({ list: [{ k: 'there', x: { ...x, mods: [l] }, neg: false, past: false, i, j: q }], joins: [], turned: true }, q) : [])))); return [...word('there')(j, (_, z) => say_(z)), ...say_(j)]; }),
+  ...word('that')(i, (_, j) => [...be('sg')(j, (_b, z) => np(1, { bare: false })(z, (_x, y) => k({ free: true }, y))), ...nounGroup('sg', null)(j, (_g, z) => be('sg')(z, (_b, y) => pred()(y, (_p, q) => k({ free: true }, q))))])] : []);
 /** Good English in other shapes: a question. */
 const question = (i, k) => tok((w) => (BE[w] && !BE[w][2] ? BE[w] : null))(i, (b, j) => nps(0, { pron: 'subj', join: true })(j, (s, z) => (s.num && s.num !== b[0] ? [] : pred()(z, (_, y) => k({ question: true }, y)))));
-const FIRST = [...sentence(0, (v) => [{ ok: v }]), ...question(0, (v) => [{ ok: v }])];
+const FIRST = [...sentence(0, (v) => [{ ok: v }]), ...question(0, (v) => [{ ok: v }])], WIDE = widely(() => [...FIRST, ...fronted(0, (v) => [{ ok: v }])]);
 /** The state before the first word. A state is a list of what may come next; feed() gives the next state, an empty list when the word cannot stand there. */
-export const start = () => FIRST;
+export const start = () => (wide.on ? WIDE : FIRST);
 export function feed(state, w) { const out = []; for (const p of state) if (!p.ok) { const v = p.t(w); if (v !== null && v !== undefined) out.push(...p.k(v, p.i + 1)); } return out; }
+/** feed() with the wider grammar, for the boards of levels 4 and 5. */
+export const feed5 = (state, w) => widely(() => feed(state, w));
+/** Good English that the levels 1 to 3 do not know: it costs nothing there. */
+export const knows = (tiles) => widely(() => read(tiles).trees.length > 0);
 export const trees = (state) => state.filter((p) => p.ok).map((p) => p.ok);
 /** Reads a sentence: { trees } when it is good English, { open: true } when it could go on but may not end yet, { broken: i } the first word that cannot follow. */
 export function read(tiles) { let s = start(); for (let i = 0; i < tiles.length; i++) { s = feed(s, tiles[i]); if (!s.length) return { broken: i, trees: [] }; } const t = trees(s); if (!t.length && tiles[0] === 'there' && BE[tiles[1]] && BE[tiles[1]][0] === 'pl' && ['a', 'an', 'one'].includes(tiles[2]) && !tiles.includes('and')) return { broken: 2, trees: [] }; return t.length ? { trees: t, open: s.some((p) => !p.ok) } : { trees: [], open: true, unfinished: true }; }
@@ -157,6 +169,9 @@ const COLOUR_OF = { pond: ['blue'], log: ['brown', 'orange'], rock: ['blue', 'pu
 const SITS = ['frog', 'owl', 'rabbit', 'cat', 'dragon'];
 const sizeOf = (f) => KIND[f.kind].big * (f.size === 'big' ? 1.35 : f.size === 'small' ? 0.68 : 1);
 export { sizeOf };
+/** Up in the tree there is little room: how tall (in points) somebody can be drawn there, with the hat and the jump. Levels 4 and 5 compare the sizes the child sees. */
+export const roomFor = (f) => (f.pl === 'branch' || (f.pl === 'free' && f.y < 90) ? f.y / (1 + ((f.wear || []).some((q) => q.thing === 'hat') ? 0.14 : 0) + (f.doing === 'jumping' ? 0.12 : 0)) : Infinity);
+const seenSize = (f) => (soft.on ? Math.min(sizeOf(f), roomFor(f) / 63) : sizeOf(f));
 function placeRel(f, p, n, sc) {
   const g = GEO[sc.geo].box[n], gap = f.x < g[0] ? g[0] - f.x : f.x > g[1] ? f.x - g[1] : 0, close = f.pl === 'sky' ? F : gap < 40 ? M : F, near = f.pl === 'sky' ? (gap < 30 ? M : F) : gap < 45 ? T : gap < 90 ? M : F;
   if (n === 'pond') return p === 'in' ? (f.pl === 'pond' ? T : F) : p === 'on' ? (f.pl === 'pond' ? (f.kind === 'duck' ? T : M) : F) : p === 'over' || p === 'above' ? (f.pl === 'sky' ? T : F) : p === 'next to' ? (f.pl === 'pond' ? F : close) : p === 'near' ? (f.pl === 'pond' ? M : near) : F;
@@ -164,14 +179,16 @@ function placeRel(f, p, n, sc) {
   if (n === 'rock') return p === 'on' ? (f.pl === 'rock' ? T : F) : p === 'behind' ? (f.pl === 'behind' ? T : F) : p === 'next to' ? (f.pl === 'rock' ? F : f.pl === 'behind' ? M : close) : p === 'near' ? (f.pl === 'rock' ? M : near) : F;
   return p === 'in' ? (f.pl === 'branch' ? T : F) : p === 'on' ? (f.pl === 'branch' ? M : F) : p === 'under' ? (f.pl === 'under' ? T : F) : p === 'next to' ? (f.pl === 'under' ? T : close) : p === 'near' ? (f.pl === 'branch' ? M : near) : p === 'behind' ? F : F;
 }
+/** Levels 4 and 5: where a kind person would not be sure (almost the same size, near but not side by side) nobody is wrong. soft.on is set by judge5 only; soft.hit says what it was. */
+const soft = { on: false, hit: '' }, unsure = (what) => { soft.hit = what; return U; };
 const row = (f) => ({ pond: 2, log: 1, rock: 1, behind: 1, under: 2, branch: 0, sky: 0 })[f.pl];
 function animalRel(f, p, o) {
   if (f === o) return F; const dx = Math.abs(f.x - o.x), dy = Math.abs(f.y - o.y);
-  if (p === 'next to') return f.pl === o.pl && dx <= 92 ? T : dx <= 100 && dy < 60 ? M : F; if (p === 'near') return f.pl === o.pl && dx <= 92 ? T : dx <= 130 ? M : F;
+  if (p === 'next to') return f.pl === o.pl && dx <= 92 ? T : dx <= 100 && dy < 60 ? M : soft.on && dx <= 112 && dy < 60 ? unsure('gap') : F; if (p === 'near') return f.pl === o.pl && dx <= 92 ? T : dx <= 130 ? M : F;
   if (p === 'under') return row(f) > row(o) && dx < 80 ? M : F; if (p === 'over' || p === 'above') return row(f) < row(o) && dx < 80 ? M : F; return F;
 }
-/** Does this thing fit what is said of it? (a red hat) */
-const thingFits = (x, q) => (x.n !== q.thing ? F : min(x.adjs.map((a) => (a.kind === 'colour' ? (q.col ? (q.col === a.w ? T : F) : COLOUR_OF[q.thing].includes(a.w) ? M : F) : a.kind === 'size' ? M : F))));
+/** Does this thing fit what is said of it? (a red hat) A thing without a colour of its own comes only from imagine(): the owl that eats a blue scarf. */
+const thingFits = (x, q) => (x.n !== q.thing ? F : min(x.adjs.map((a) => (a.kind === 'colour' ? (q.col ? (q.col === a.w ? T : F) : !COLOUR_OF[q.thing] || COLOUR_OF[q.thing].includes(a.w) ? M : F) : a.kind === 'size' ? M : F))));
 function hasThing(x, l, many) { if (x.list) return min(x.list.map((q) => hasThing(q, l, many))); if (x.not) return not(hasThing({ ...x, not: false }, l, many)); const hit = l.map((q) => thingFits(x, q)).filter((v) => v > F), n = hit.length; if (x.mods && x.mods.length) return U; return x.det === 'no' ? (n ? F : T) : !n ? F : x.det === 'num' ? (n === x.count || (many && x.count === 1) ? min(hit) : F) : x.num === 'pl' && !many ? (n > 1 ? min(hit) : F) : min(hit); }
 /** How true is "he is NOT …"? Not asleep but singing: the second part is so. Not flying and singing: neither of them is so (one of them: nobody knows what is meant). */
 function deny(p, f, sc) { if (p.k !== 'all' || !p.joint) return not(holds(p, f, sc)); const [a, b] = p.list; if (p.joint === 'but' || b.neg) return min([not(holds(a, f, sc)), holds(b, f, sc)]); const l = [holds(a, f, sc), holds(b, f, sc)]; return max(l) < M ? min(l.map(not)) : min(l) >= M ? F : U; }
@@ -181,7 +198,7 @@ function holds(p, f, sc) {
   if (p.k === 'adj') return adjHolds(p.w, f); if (p.k === 'have') return hasThing(p.x, thingsOf(f));
   if (p.k === 'ing') { const l = thingsOf(f); if (p.w === 'wearing') return hasThing(p.x, l.filter((q) => q.how === 'wear'), true); if (p.w === 'holding') { const v = hasThing(p.x, l.filter((q) => q.how === 'hold'), true); return v ? v : min([hasThing(p.x, l.filter((q) => q.how !== 'wear' && q.how !== 'hold'), true), M]); }
     const v = doing(p.w, f); return p.x ? min([v, hasThing(p.x, l.filter((q) => q.how === (p.w === 'reading' ? 'read' : 'eat')), true)]) : v; }
-  if (p.k === 'than') { const l = refs(p.x, sc).filter((o) => o !== f); if ((p.x.what && p.x.what !== 'animal') || (!l.length && refs(p.x, sc).length)) return U; return max(l.map((o) => { const q = sizeOf(f) / sizeOf(o) * (p.w === 'bigger' ? 1 : -1); const big = p.w === 'bigger' ? q > 1.25 : -q < 0.8, no = p.w === 'bigger' ? q < 1.02 : -q > 0.98; return big ? T : no ? F : M; })); }
+  if (p.k === 'than') { const l = refs(p.x, sc).filter((o) => o !== f); if ((p.x.what && p.x.what !== 'animal') || (!l.length && refs(p.x, sc).length)) return U; return max(l.map((o) => { const q = seenSize(f) / seenSize(o) * (p.w === 'bigger' ? 1 : -1); const big = p.w === 'bigger' ? q > 1.25 : -q < 0.8, no = p.w === 'bigger' ? q < 1.02 : -q > 0.98; return big ? T : no ? (soft.on && Math.abs(q) > 0.8 && Math.abs(q) < 1.25 ? unsure('size') : F) : M; })); }
   if (p.k === 'pp') return ppHolds(p, f, sc); return U;
 }
 const adjHolds = (w, f) => { const k = adjKind(w); if (k === 'colour') return f.col ? (f.col === w ? T : F) : M; if (k === 'size') return f.size ? (f.size === w ? T : F) : M; if (w === 'asleep') return f.doing === 'sleeping' ? T : F; if (w === 'awake') return f.doing === 'sleeping' ? F : T; if (w === 'sad') return f.mood === 'sad' ? T : F; if (w === 'happy') return f.mood === 'sad' ? F : f.mood === 'happy' ? T : M; return U; };
@@ -218,12 +235,12 @@ function judgeClause(c, w, it, before) {
     const one = (x) => { if (x.soft) return { v: U }; if (x.what === 'place') return { v: x.mods.length || x.adjs.length ? U : x.det === 'no' || x.num === 'pl' ? F : T, bad: 'count' }; if (x.what === 'thing') { if (x.mods.length) return { v: U }; const n = sc.figs.flatMap(thingsOf).filter((q) => thingFits(x, q) >= M).length, want = x.det === 'num' ? x.count : 1; return { v: x.det === 'no' ? (n ? F : T) : x.det === 'num' ? (n === want ? T : F) : n >= (x.num === 'pl' ? 2 : 1) ? T : F, bad: 'count' }; } return about(x, x.num, sc, (f) => min([...x.adjs.map((a) => (a.kind === 'ing' ? doing(a.w, f) : adjHolds(a.w, f))), ...x.mods.map((m) => holds(m, f, sc))])); };
     const parts = c.x.list ? c.x.list.map((x) => one({ ...x, mods: c.x.mods || x.mods })) : [one(c.x)], v = min(parts.map((q) => q.v)), q = parts.find((z) => z.v === v), x = c.x.list ? c.x.list[parts.indexOf(q)] : c.x, v2 = c.neg ? not(v) : v;
     // the noun is there, but not so: blame what hangs on it
-    const f = sc.figs.find((z) => z.kind === x.n), m = v2 === F && !c.neg && f && x.mods && x.mods.find((z) => holds(z, f, sc) === F); return { v: v2, why: { kind: c.neg ? 'not' : m && x.det === 'a' ? partKind(m) : 'count', i: m ? m.i : x.i, j: m ? m.j : x.j, f: f || null, x, p: m || null } };
+    const f = sc.figs.find((z) => z.kind === x.n), m_ = v2 === F && !c.neg && f && x.mods && x.mods.find((z) => holds(z, f, sc) === F), m = m_ && m_.k === 'all' ? smallest(m_, f, sc) : m_, other = soft.on && !m && v2 === F && !c.neg && x.det === 'a'; return { v: v2, why: { kind: c.neg ? 'not' : m && x.det === 'a' ? partKind(m) : other ? 'who' : 'count', i: m ? m.i : x.i, j: m ? m.j : x.j, f: f || null, x, p: m || null } };
   }
   const s = c.s, num = c.b ? c.b.num : s.num, f0 = () => who(s, sc)[0] || sc.figs.find((z) => z.kind === (s.list ? s.list[0].n : s.n)) || null;
   if (c.k === 'moved') { if (!w.past) return { v: U }; const r = about(s, num, sc, (f) => { const o = w.past.figs.find((z) => z.id === f.id); if (!o) return F; const a = PLACE_OF[o.pl], b = PLACE_OF[f.pl]; if (c.from && c.from.n !== a) return F; if (c.to && c.to.n !== b) return F; return o.pl === f.pl ? F : a === b ? M : T; }); return { ...r, why: { kind: r.bad || 'moved', i: c.i, j: c.j, f: f0(), x: s } }; }
   if (c.k === 'used') { if (!w.past) return { v: U }; const old = in_(w.past), r = about(s, num, old, (f) => holds(c.p, f, old)); if (r.v < M) return { ...r, why: { kind: r.bad || 'usedF', i: c.p.i, j: c.p.j, f: f0(), p: c.p, x: s } }; const n = about(s, num, in_(w.now), (f) => holds(c.p, f, w.now)); return { v: n.v === T ? F : n.v === F ? r.v : M, why: { kind: 'still', i: c.p.i, j: c.p.j, f: f0(), p: c.p, x: s } }; }
-  if (s.what === 'thing' && c.k === 'be' && c.p.k === 'adj' && adjKind(c.p.w) === 'colour') { const l = sc.figs.flatMap(thingsOf).filter((q) => thingFits(s, q) >= M), v = l.length ? max(l.map((q) => (q.col === c.p.w ? T : q.col ? F : M))) : F; return { v: c.neg ? not(v) : v, why: { kind: 'colour', i: c.p.i, j: c.p.j } }; }
+  if (s.what === 'thing' && c.k === 'be' && c.p.k === 'adj' && adjKind(c.p.w) === 'colour') { const l = sc.figs.flatMap(thingsOf).filter((q) => thingFits(s, q) >= M), v = l.length ? max(l.map((q) => (q.col === c.p.w ? T : q.col || (soft.on && COLOUR_OF[q.thing] && !COLOUR_OF[q.thing].includes(c.p.w)) ? F : M))) : F; return { v: c.neg ? not(v) : v, why: { kind: 'colour', i: c.p.i, j: c.p.j } }; }
   let test, p = c.p; if (c.k === 'same') { if (!before || before.k !== 'be') return { v: U }; p = before.p; test = (f) => (c.neg ? deny(p, f, sc) : holds(p, f, sc)); }
   else if (c.k === 'have') test = (f) => hasThing(c.x, thingsOf(f), s.num === 'pl'); else if (c.k === 'isa') test = (f) => { const v = min([f.kind === c.x.n || (c.x.n === 'bird' && KIND[f.kind].bird) ? T : F, ...c.x.adjs.map((a) => adjHolds(a.w, f))]); return c.neg ? not(v) : v; }; else test = (f) => (c.neg ? deny(p, f, sc) : holds(p, f, sc));
   const r = about(s, num, sc, test), f = f0(); if (c.anymore && !p) return { v: U }; if (c.anymore && r.v >= M) { const old = in_(w.past || w.now), q = w.past ? about(s, num, old, (z) => holds(p, z, old)) : { v: U }; if (q.v < M) return { v: q.v, why: { kind: 'never', i: p.i, j: p.j, f, p, x: s } }; }
@@ -231,7 +248,7 @@ function judgeClause(c, w, it, before) {
 }
 /** Is the sentence true? world: { now, past, topic }. Gives { v, why, clauses, funny } for one tree; judge() takes the kindest reading of a sentence. */
 function judgeTree(tree, w) {
-  if (tree.question) return { v: U, question: true }; let it = w.topic ? [w.topic, ...w.now.figs.filter((f) => f.id === w.topic.id && f !== w.topic)] : [], subj = [], before = null; const out = [];
+  if (tree.question) return { v: U, question: true }; if (tree.free) return { v: U, tree }; let it = w.topic ? [w.topic, ...w.now.figs.filter((f) => f.id === w.topic.id && f !== w.topic)] : [], subj = [], before = null; const out = [];
   for (const c of tree.list) { const past = c.past && w.past, from = c.s && c.s.shared ? subj : it, sc = { ...(past ? w.past : w.now), ask: w.ask }, here = from.map((f) => (past || (c.k === 'used' && w.past) ? w.past : w.now).figs.find((z) => z.id === f.id) || f), r = judgeClause(c, w, here, before); out.push(r); const at = { ...sc, it: here }, m = mentioned(c, at); subj = c.s && !c.s.shared ? who(c.s, at) : subj; if (m.length) it = m; before = c.k === 'same' ? before : c; }
   if (odd(tree)) return { v: U, odd: true, tree, why: out[0].why, clause: 0 }; const v = min(out.map((r) => r.v)), bad = out.find((r) => r.v === v), k = out.indexOf(bad), umb = (c) => JSON.stringify(c).includes('"umbrella"'), food = (c) => /cake|apple|carrot/.test(JSON.stringify(c));
   const why = tree.joins.indexOf('because'), funny = why >= 0 && !(tree.list.some((c) => c.k === 'rain' && !c.neg) && tree.list.some(umb)) && !(tree.list.some(food) && /"happy"/.test(JSON.stringify(tree.list)));
@@ -239,7 +256,7 @@ function judgeTree(tree, w) {
 }
 /** Words that only stand in a row to make it longer, or that nobody would put so: not wrong, not counted either ("Can you say it in another way?"). */
 export function odd(tree) {
-  if (tree.question) return false; const same_ = (s) => JSON.stringify([s.adjs, s.mods], (k, v) => (['i', 'j'].includes(k) ? undefined : v)); let bad = false; const seen = new Set();
+  if (tree.question || tree.free) return false; const same_ = (s) => JSON.stringify([s.adjs, s.mods], (k, v) => (['i', 'j'].includes(k) ? undefined : v)); let bad = false; const seen = new Set();
   const each = (x, fn) => { if (!x || typeof x !== 'object') return; if (Array.isArray(x)) { x.forEach((y) => each(y, fn)); return; } fn(x); for (const q of ['list', 's', 'p', 'x', 'y', 'mods']) each(x[q], fn); };
   const group = (l, looks = false) => { const pps_ = l.filter((q) => q.k === 'pp'), place = (q) => q.x && q.x.what === 'place' && !['next to', 'near', 'over', 'above'].includes(q.p); if (pps_.length > 2 || pps_.filter(place).length > 1 || pps_.filter((q) => !place(q)).length > 1) return true; const a = l[0], b = l[1]; if (a.k === 'adj' && b.k === 'pp' && adjKind(a.w) && !looks) return true; const k = l.findIndex((q) => q.k === 'pp'), g = l.findIndex((q) => q.k === 'ing'); return k >= 0 && g > k && !['reading', 'eating', 'wearing', 'holding', 'singing', 'sleeping'].includes(l[g].w); };
   for (const c of tree.list) {
@@ -345,7 +362,7 @@ function tails(f, sc, rnd, band) {
 const PARTS = (x, k, fn) => { if (!x) return; if (Array.isArray(x)) { x.forEach((y) => PARTS(y, k, fn)); return; } if (typeof x !== 'object') return; fn(x); for (const q of ['list', 's', 'p', 'x', 'y', 'mods']) PARTS(x[q], k, fn); };
 /** Does a good sentence answer the wish? '' when it does, else what is missing: 'who', 'where', 'doing', 'have', 'count', 'not', 'join', 'long', 'past', 'now', 'both', 'gold'. */
 export function misses(wish, tiles, tree, w, path = null) {
-  if (!tree || tree.question) return 'who'; const l = tree.list, kindOf = (id) => w.now.figs.find((q) => q.id === id), night = (c) => (c.past && w.past ? w.past : w.now);
+  if (!tree || tree.question || tree.free) return 'who'; const l = tree.list, kindOf = (id) => w.now.figs.find((q) => q.id === id), night = (c) => (c.past && w.past ? w.past : w.now);
   // is x the one that was asked about? "a dog" and "there is a dog" can be the other dog: then the sentence must be so of the right one
   const hits = (c, x, id) => { if (!x || x.what !== 'animal') return false; const sc = night(c), f = kindOf(id), g = sc.figs.find((q) => q.id === id), twins = w.now.figs.filter((q) => q.kind === f.kind).length > 1, size = x.adjs.find((a) => a.kind === 'size'); if (x.n !== f.kind || (twins && size && size.w !== f.size)) return refs(x, sc).some((q) => q.id === id);
     if (!twins || size || x.det !== 'a' || wish.dream || wish.count || !g) return true; return c.k === 'there' ? refs(x, sc).some((q) => q.id === id) : c.k === 'be' ? (c.neg ? deny(c.p, g, sc) : holds(c.p, g, sc)) >= M : c.k === 'have' ? hasThing(c.x, thingsOf(g)) >= M : true; };
@@ -451,6 +468,7 @@ export function makeVisit(level, grade, st = null, rnd = Math.random) {
 }
 /** Three small boards for the try that is not counted: they have few words and one way. */
 export function trialRound(level) {
+  if (level > 3) return trial5(level);
   const fig = (id, kind, geo, n, o = {}) => { const s = GEO[geo].spots[n]; return { id, kind, x: s.x, y: s.y, pl: s.pl, size: null, col: KIND[kind].cols[0], doing: null, food: null, wear: [], hold: [], mood: null, ...o }; }, pack = (rows) => rows.flatMap((r) => r.split(',').map((q) => q.trim()));
   if (level === 3) { const past = { geo: 'half', rain: false, figs: [fig(1, 'frog', 'half', 2), fig(2, 'owl', 'half', 4, { doing: 'sleeping' })] }, now = { ...past, figs: [fig(1, 'frog', 'half', 0), fig(2, 'owl', 'half', 4)] }; return { wish: { id: 't3', ...makeWish('both', now.figs[0]) }, world: { now, past, topic: now.figs[0] }, trial: true, fresh: true, event: '', grid: pack(['the,frog,was,on,', ',,log,the,', ',,but,now,', 'pond,,is,it,', 'the,in,,,']), way: [0, 1, 2, 3, 8, 7, 12, 13, 18, 17, 21, 20, 15] }; }
   const now = { geo: 'wide', rain: false, figs: [fig(1, 'frog', 'wide', 4), fig(2, 'owl', 'wide', 7, { doing: 'sleeping' })] }, w = { now, past: null, topic: now.figs[0] };
@@ -491,6 +509,7 @@ const AT_ = { pond: 'in the pond', log: 'on the log', rock: 'on the rock', behin
 /** The picture in words, for the printed tasks. */
 export const describe = (sc) => sc.figs.map((f) => `${f.size ? f.size + ' ' : ''}${f.col || ''} ${f.kind} ${AT_[f.pl] || 'somewhere'}${f.doing ? ', ' + f.doing + (f.food ? ' ' + f.food : '') : ''}${f.wear.map((q) => `, wears ${q.col} ${q.thing}`).join('')}${f.hold.map((q) => `, holds ${q.col || ''} ${q.thing}`).join('')}${f.mood === 'sad' ? ', sad' : ''}`).join('; ') + (sc.rain ? '; it is raining' : '');
 export function sample(level, grade, rnd) {
+  if (level > 3) return sample5(level, grade, rnd);
   return makeVisit(level, grade, null, rnd).map((q) => { const it = roundMaker(q, level, grade, rnd); let b; do b = it.next(); while (!b.done); b = b.value; const rows = Array.from({ length: SIDE }, (_, i) => b.grid.slice(i * SIDE, i * SIDE + SIDE).map((x) => x.padEnd(11)).join(' ')).join('\n      '), pics = q.world.past ? `BEFORE: ${describe(q.world.past)}\n   NOW: ${describe(q.world.now)}` : describe(q.world.now), l = [...b.good].sort((x, y) => x.tiles.length - y.tiles.length);
     return { id: q.wish.id, ask: `${q.wish.en}${b.gold !== undefined ? ` (golden word: ${b.grid[b.gold]})` : ''}\n   ${pics}\n      ${rows}`, answer: `${b.good.length} right of ${b.all.filter((x) => x.fit).length} that fit: ${[l[0], l[Math.floor(l.length / 2)], l[l.length - 1]].map((x) => written(x.tiles)).join(' / ')}` }; });
 }
@@ -504,10 +523,154 @@ export function trace(grid, tiles, path) { const p = [...path], go = (n) => { if
 /** How far a sentence is from a good example: about seven words, with the name of the animal in it, then before now. */
 const like = (q) => Math.abs(q.tiles.length - 7) + (q.tiles[0] === 'it' ? 6 : 0) + (q.tiles.includes('was') && q.tiles.indexOf('is') >= 0 && q.tiles.indexOf('is') < q.tiles.indexOf('was') ? 5 : 0) + (/\b(because|although|so)\b/.test(q.tiles.join(' ')) ? 4 : 0) + (new Set(q.tiles.filter((w) => NOUN.has(w))).size < q.tiles.filter((w) => NOUN.has(w)).length ? 2 : 0);
 export const example = (good) => good.reduce((a, b) => (like(b) < like(a) ? b : a));
+/** Levels 4 and 5 have more ways to say a thing: the example is a plain sentence, not "on the log is a sheep" or "the owl is brown but awake". */
+const plain = (q) => { const s = q.tiles.join(' '); return like(q) + (/^(on|in|under|behind|next to|over|now) /.test(s) ? 3 : 0) + (/\bis now\b/.test(s) ? 1 : 0) + (/\b(and|but)\b/.test(s) ? 2 : 0) + (/\b(and|but) is\b|(eat|sit|sleep|read|sing|jump|fish)ing$/.test(s) && !/\bis \w+ing$/.test(s) ? 2 : 0) + (/\bon (a|the) (\w+ )?pond\b|\bunder (a|the) (\w+ )?(cat|dog|dragon|owl|bird|sheep|duck|frog|rabbit)\b/.test(s) ? 6 : 0); };
+export const example5 = (good) => good.reduce((a, b) => (plain(b) < plain(a) ? b : a));
 /** The next word that leads on from this path to a right sentence: { i, back } back: how many of the last words must go first; whole: the sentence is ready. Sentences of about seven words first. */
-export function nextWord(good, path, grid) {
-  const words = path.map((i) => grid[i]), list = [...good].sort((a, b) => like(a) - like(b)); if (good.some((q) => q.tiles.join(' ') === words.join(' '))) return { i: -1, back: 0, whole: true };
+export function nextWord(good, path, grid, five = false) {
+  const words = path.map((i) => grid[i]), list = [...good].sort((a, b) => (five ? plain(a) - plain(b) : like(a) - like(b))); if (good.some((q) => q.tiles.join(' ') === words.join(' '))) return { i: -1, back: 0, whole: true };
   for (let n = path.length; n >= 0; n--) for (const q of list) if (q.tiles.length > n && words.slice(0, n).every((w, k) => q.tiles[k] === w)) { const p = trace(grid, q.tiles, path.slice(0, n)); if (p) return { i: p[n], back: path.length - n, whole: false }; } return null;
 }
 /** Does a sentence speak about then AND now? (the star of level 3) */
 export const spans = (tree) => !!tree && !!tree.list && (tree.list.some((c) => c.k === 'used' || c.k === 'moved' || c.anymore) || (tree.list.some((c) => c.past) && tree.list.some((c) => !c.past)));
+
+// ================================================================ 5 levels 4 and 5: the board of a round is made when it is known what has been said before
+//   level 4: six lanterns with the numbers 5 to 10; a sentence of seven words lights lantern 7, each lantern once. The child plans which one to fill while the board is good for it.
+//   level 5: the Firefly Queen: each noun may be named once in the whole visit and is a jewel of her crown. Who names all at once has nothing left to say.
+/** The numbers on the lanterns: A 4 to 9, B 5 to 10. CROWN: so many jewels make the third star of level 5; PAIR: a sentence for the Queen names two things or more. */
+export const lampsOf = (grade) => (bandOf(grade) === 'B' ? [5, 6, 7, 8, 9, 10] : [4, 5, 6, 7, 8, 9]), CROWN = 14, PAIR = 2;
+/** The nouns in a sentence, each once: frogs and frog are the same one. */
+export const nouns = (tiles) => [...new Set(tiles.filter((w) => NOUN.has(w)).map((w) => NOUN.get(w).n))];
+/** Everything in a picture that has a name: animals, places, things. */
+export const allNouns = (sc) => [...new Set([...sc.figs.map((f) => f.kind), ...sc.figs.flatMap(thingsOf).map((q) => q.thing), ...Object.keys(PLACES)])];
+/** Do all words of base stand in these tiles, in the same order? */
+export const keeps = (tiles, base) => { let n = 0; for (const w of tiles) if (w === base[n]) n++; return n === base.length; };
+/** What keeps a sentence from being sent in levels 4 and 5, before anybody looks whether it is true: '' or 'lamp', 'named', 'twice', 'thin' (one name only). st: { left: numbers of the dark lanterns, used: nouns that were named }. */
+export function holdsBack(level, wish, tiles, st) {
+  if (level === 4) return st.left.includes(wordsIn(tiles)) ? '' : 'lamp'; const all_ = tiles.filter((w) => NOUN.has(w)).map((w) => NOUN.get(w).n); return all_.some((n) => st.used.includes(n)) ? 'named' : new Set(all_).size < all_.length ? 'twice' : all_.length < PAIR && !st.one ? 'thin' : '';
+}
+/** As misses(), for levels 4 and 5: 'base' (Twinkle's words are not all there), 'see' (only what can be seen counts for the Queen). */
+export function misses5(level, wish, tiles, tree, w) {
+  if (!tree || tree.question || tree.free) return 'who'; if (level === 4) return wish.base && !keeps(tiles, wish.base) ? 'base' : misses(wish, tiles, tree, w); let no = tree.list.some((c) => c.neg || c.k === 'isa' || c.k === 'rain'); PARTS(tree.list, '', (x) => { if (x.neg || x.not || ['no', 'neither'].includes(x.det)) no = true; }); return no ? 'see' : nouns(tiles).length ? '' : 'who';
+}
+/** "a sleeping green dragon" is as good as "a green sleeping dragon": the second one is what the grammar knows. null: nothing to turn. */
+const turned = (tiles) => { const i = tiles.findIndex((x, n) => DOING[x] && COLOURS.includes(tiles[n + 1]) && KIND[tiles[n + 2]]); if (i < 1) return null; const l = [...tiles]; [l[i], l[i + 1]] = [l[i + 1], l[i]]; if (['a', 'an'].includes(l[i - 1])) l[i - 1] = an(l[i]); return l; };
+/** "the duck is singing and the small duck is yellow" sounds like two ducks when there is one: true, but nobody says it. "There is a duck here and the duck is singing" is good. */
+const sameAgain = (s, w) => { const c = s.split(/ (?:and|but) /); if (c.length < 2 || c[0].startsWith('there')) return false; const [a, b] = c.map((x) => x.split(' ').find((q) => KIND[q])); return !!a && a === b && w.now.figs.filter((q) => q.kind === a).length === 1; };
+/** falseWhy() for levels 4 and 5: "bigger than the swimming dragon" when no dragon swims is not a question of size. */
+export function falseWhy5(res, tiles, w) {
+  const y = res.why, x = y && y.p && (y.p.k === 'than' || y.p.k === 'pp') ? y.p.x : null; if (x && x.what === 'animal' && !refs(x, w.now).length) return { from: x.i, to: x.j, en: "I can't see that here!", vi: `Trong tranh không có “${tiles.slice(x.i, x.j).join(' ')}”.` }; return falseWhy(res, tiles, w);
+}
+/** judge() for levels 4 and 5, a little stricter: "the small dog is big", "is eating and is eating", "is eating but purple" cost nothing and count nothing. */
+const COL = COLOURS.join('|'), STRANGE = [new RegExp(`(but|and) (${COL})( now)?$`), new RegExp(`\\b(is|looks) (${COL}) now\\b`), new RegExp(`^now .*\\bis (${COL})\\b`), /^now .* than |than .* now$/, /\bis (\w+ing)\b.* (and|but) (is )?\1\b/, /\bthere is an? \w+ but\b/, /\bnext to the \w+ next to\b/, /\bnow (and|but) now\b/, new RegExp(`\\bnow (is|looks) (${COL})\\b`), new RegExp(`(^|and |but |now )an? (\\w+ )?(${Object.keys(THINGS).join('|')}) is (${COL})\\b`), new RegExp(`\\bis now (${COL})\\b`), /\bis in (a|the) (\w+ )?(hat|scarf)\b/, /\bnow\b.*\bnow\b/];
+/** One clause: "a rabbit is white" (nobody says that of one rabbit in a picture), "now the cat is black". */
+const GENERAL = new RegExp(`^(now )?an? .*\\bis (very )?(${COL}|big|small)( now)?$`), TURNS = new RegExp(`^now .*\\bis (${COL})\\b`);
+/** the sleeping frog, a sleeping white dog */
+const SLEEPY = new RegExp(`\\bsleeping (\\w+ )?(${Object.entries(KIND).flatMap(([n, k]) => [k.pl, n]).join('|')})\\b.*\\b(asleep|sleeping)\\b`);
+/** "is sitting but under the tree", "is eating but has a carrot": nothing there is against the first half. "but not", "but sad", "but asleep" are good, and so is "but the owl is …". */
+const flatBut = (s) => { const t = s.split(/ but /)[1]; return !!t && new RegExp(`^(is|has|looks|there|${PREP.join('|')}|${Object.keys(DOING).join('|')})\\b`).test(t) && !/^there (is|are)\b/.test(t) && !/\bnot\b|n't\b|\b(happy|sad|asleep|awake|big|small|bigger|smaller)\b/.test(t); };
+export function judge5(tiles, w) { return widely(() => judgeWide(tiles, w)); }
+function judgeWide(tiles, w) {
+  soft.on = true; soft.hit = ''; let r; try { r = judge(tiles, w); if (r.odd) { const l = turned(tiles); if (l) { const q = judge(l, w); if (q.v >= 0) r = q; } } } finally { soft.on = false; } if (!r.odd && soft.hit && (r.v === U || (r.v === F && ['count', 'who'].includes(r.why.kind)))) r = { ...r, v: U, close: soft.hit };
+  if (r.v < 0 || r.odd) return r; const s = tiles.join(' '); let bad = STRANGE.some((x) => x.test(s)); for (const c of s.split(/ (?:and|but) /)) { const m = c.match(/^(?:now )?(?:the|a) (?:\w+ )?(small|big) .*\bis (small|big)( now)?$/); if (m && m[1] !== m[2]) bad = true; if (SLEEPY.test(c) || GENERAL.test(c) || TURNS.test(c)) bad = true; } return bad || flatBut(s) || sameAgain(s, w) ? { ...r, v: U, odd: true } : r;
+}
+const FILL = { where: ['in the pond', 'on the log', 'on the rock', 'behind the rock', 'in the tree', 'under the tree'].map((s) => s.split(' ')) };
+/** Everything that can be said about one animal in many lengths, true and false: long lists of tiles. */
+function* tellings(f, sc, rnd, band, { base = null, free = () => true } = {}) {
+  const plain_ = { frog: 'green', owl: 'brown', sheep: 'white' }[f.kind], ts = mixed(tails(f, sc, rnd, band), rnd).filter((t) => free(t.w) && !(t.w.length === 1 && [plain_, 'sitting', 'awake'].includes(t.w[0]))), where = ts.filter((t) => t.t === 'where'), acts = ts.filter((t) => ['doing', 'have'].includes(t.t) && t.w[0] !== 'flying' && t.w[0] !== 'swimming'), z = f.size ? [f.size] : [], cols = COLOURS.filter((c) => c === f.col || sc.figs.some((q) => q.col === c));
+  const S = () => (rnd() < 0.45 ? ['the', ...z, f.kind] : rnd() < 0.8 ? ['the', ...z, f.col, f.kind] : ['the', ...z, pick(cols, rnd), f.kind]), now = () => (rnd() < 0.3 ? ['now'] : []), others = sc.figs.filter((q) => q !== f && (q.kind !== f.kind) && free([q.kind]));
+  for (;;) {
+    const r = rnd(), t = pick(ts, rnd), a = acts.length ? pick(acts, rnd) : t, p = pick(where.length ? where : ts, rnd); let l;
+    if (r < 0.2) l = [...S(), 'is', ...t.w, ...now()]; else if (r < 0.34) l = [...S(), 'is', 'sitting', ...p.w, ...now()]; else if (r < 0.52) l = [...S(), 'is', ...a.w, ...p.w, ...now()]; else if (r < 0.62) l = a.t === 'have' ? [...S(), 'has', ...a.w.slice(1), ...now()] : [...S(), 'looks', pick(['sad', 'happy', 'very sad', 'very happy'], rnd).split(' ')].flat(); else if (r < 0.8) { const c = rnd() < 0.5 ? [f.col] : []; l = ['there', 'is', ...a_(...z, ...c, f.kind), ...(rnd() < 0.7 ? p.w : a.w), ...(rnd() < 0.2 ? now() : [])]; }
+    else if (r < 0.95 && others.length) { const g = pick(others, rnd), u = tails(g, sc, rnd, band).filter((q) => free(q.w)); if (!u.length) { yield null; continue; } l = [...S(), 'is', ...t.w, pick(['and', 'but'], rnd), ...the(g), 'is', ...pick(u, rnd).w]; } else if (band === 'B' && a.t === 'have') l = ['the', ...z, f.kind, 'that', 'is', ...a.w, 'is', ...pick(ts, rnd).w]; else l = [...S(), 'is', ...t.w];
+    if (base && !keeps(l, base)) { const b = base.slice(), k = b.indexOf(f.kind); if (rnd() < 0.7 && !b.includes(f.col)) b.splice(k, 0, rnd() < 0.5 ? f.col : pick(cols, rnd)); if (rnd() < 0.5) { const q = b.indexOf('is'); if (q > 0 && PREP.includes(b[q + 1])) b.splice(q + 1, 0, pick(['sitting', 'sleeping', 'singing', 'not'], rnd)); } if (rnd() < 0.4) b.push('now'); if (rnd() < 0.4) b.push(...p.w); l = b; } yield l;
+  }
+}
+/** Every short sentence about one animal, true and false. */
+const shortOnes = (f, sc, rnd, band) => { const t = tails(f, sc, rnd, band).filter((q) => q.w.length < 3).map((q) => q.w), out = []; for (const S of [['the', f.kind], a_(f.kind), ...(f.size ? [['the', f.size, f.kind]] : []), ...(f.col ? [['the', f.col, f.kind]] : [])]) { for (const q of [...t, ['white'], ['green'], ['sitting']]) out.push([...S, 'is', ...q]); for (const q of ['happy', 'sad']) out.push([...S, 'looks', q]); } out.push(['there', 'is', ...a_(f.kind)], ['there', 'is', ...a_(f.kind), 'now']); for (const q of [f.col, f.size, 'red', 'small'].filter(Boolean)) out.push(['there', 'is', ...a_(q, f.kind)]); return out; };
+/** search() in small bites, for sentences of at most `cap` words. */
+function* searchSlow(grid, w, ok, { max: most = 10, cap = 10, limit = 26000 } = {}) {
+  const found = new Map(), path = [], on = new Array(grid.length).fill(false); let nodes = 0;
+  const go = function* (state, words) {
+    if (nodes++ > limit) return; if (nodes % 60 === 0) yield null; if (state.some((p) => p.ok)) { const tiles = path.map((i) => grid[i]), id = tiles.join(' '); if (!found.has(id)) { const r = judge5(tiles, w); found.set(id, { path: [...path], tiles, v: r.v, r, fit: r.v !== -1 && !r.odd && ok(tiles, r) }); } }
+    if (path.length >= most) return; const next = path.length ? NEAR[path[path.length - 1]] : grid.map((_, i) => i), tried = new Map(); for (const i of next) { if (on[i] || !grid[i]) continue; const n = words + grid[i].split(' ').length; if (n > cap) continue; let s = tried.get(grid[i]); if (!s) { s = feed5(state, grid[i]); tried.set(grid[i], s); } if (!s.length) continue; on[i] = true; path.push(i); yield* go(s, n); path.pop(); on[i] = false; }
+  }; yield* go(WIDE, 0); const out = [...found.values()]; out.full = nodes > limit; return out;
+}
+/** Twinkle's short sentence for "Make it longer": two or three words less than n, true, and good English. */
+function shorter(long, w, wish, n) {
+  const out = []; for (let i = 1; i < long.length; i++) for (let j = i; j < long.length; j++) for (let k = j; k < long.length; k++) { const l = long.filter((_, q) => q !== i && q !== j && q !== k), m = wordsIn(l); if (n - m < 2 || n - m > 3 || m < 4) continue; const r = judge5(l, w); if (r.v >= M && !r.odd && !misses({ ...wish, base: null }, l, r.tree, w) && !l.includes('now')) out.push(l); } return out;
+}
+/** The board of a round of level 4 or 5. st: { left, used }; q.wish.exact: only this number (level 4). Generator as boardMaker. */
+export function* openMaker(q, level, grade, rnd, st) {
+  const band = bandOf(grade), w = q.world, sc = w.now, wish = q.wish, left = wish.exact ? [wish.exact] : st.left || lampsOf(grade), want = wish.exact ? 4 : 5, used = st.used || [], big = Math.max(...left), free = (l) => !l.some((x) => NOUN.has(x) && used.includes(NOUN.get(x).n)); let best = null;
+  const okFor = (tiles, r) => r.v !== U && !holdsBack(level, wish, tiles, { left, used, one: wish.one }) && !misses5(level, wish, tiles, r.tree, w), cap = level === 4 ? big : 11, tries = 44;
+  for (let n = 0; n < tries; n++) {
+    let open = sc.figs.filter((f) => !used.includes(f.kind)); const guest_ = q.guest && sc.figs.find((z) => z.id === q.guest), f = level === 4 ? sc.figs.find((z) => z.id === wish.who[0]) : null, talk = f ? [f] : mixed(open, rnd).sort((a, b) => (b === guest_) - (a === guest_)).slice(0, 4); if (!talk.length) return null; const T3 = [], F3 = [], had = new Set();
+    if (wish.type === 'longer') { wish.base = null; const it = tellings(f, sc, rnd, band); let tryN = 0; while (!wish.base && tryN++ < 900) { const l = it.next().value; if (tryN % 40 === 0) yield best; if (!l || wordsIn(l) !== big || l.includes('and') || l.includes('but')) continue; const r = judge5(l, w); if (r.v !== T || r.odd || misses(wish, l, r.tree, w)) continue; const s = shorter(l, w, wish, big); if (s.length) { wish.base = pick(s, rnd); T3.push({ tiles: l, n: big }); had.add(l.join(' ')); } } if (!wish.base) continue; }
+    const its = talk.map((x) => tellings(x, sc, rnd, band, { base: wish.base, free })); let quota = 0; while (quota++ < 1100 && (T3.length < 24 || F3.length < 44)) { if (quota % 30 === 0) yield best; const l = its[quota % its.length].next().value; if (!l) continue; const m = wordsIn(l); if (l.length > 12 || m > (level === 4 ? big : 12) || (level === 4 && !left.includes(m)) || had.has(l.join(' '))) continue; had.add(l.join(' ')); const r = judge5(l, w); if (r.v === -1 || r.odd || r.v === U || !okFor(l, r)) continue; if (r.v === T && T3.length < 30) T3.push({ tiles: l, n: m }); else if (r.v === F && F3.length < 60) F3.push({ tiles: l, n: m }); }
+    // a lantern of four or five words has few sentences: then the plain ones are added ("the sheep is white", "there is a sheep")
+    if (level === 4 && T3.length < 3) for (const l of mixed(shortOnes(f, sc, rnd, band), rnd)) { if (!left.includes(wordsIn(l)) || had.has(l.join(' '))) continue; had.add(l.join(' ')); const r = judge5(l, w); if (r.v === -1 || r.odd || r.v === U || !okFor(l, r)) continue; if (r.v >= M) T3.push({ tiles: l, n: wordsIn(l) }); else if (F3.length < 30) F3.push({ tiles: l, n: wordsIn(l) }); }
+    if (T3.length < (n > 20 ? 1 : 2)) continue; const grid = new Array(SIDE * SIDE).fill(''), rich = (z) => nouns(z.tiles).length, order = level === 4 ? [...T3].sort((a, b) => (b.n === big) - (a.n === big)) : [...T3].sort((a, b) => Math.min(3, rich(b)) - Math.min(3, rich(a))), first = pick(order.slice(0, Math.max(1, Math.min(6, order.filter((z) => (level === 4 ? z.n === big : rich(z) >= 3)).length))), rnd); if (!lay(grid, first.tiles, rnd, 25)) continue;
+    const near = (l) => l.map((z) => [z.tiles.filter((x) => grid.includes(x)).length / z.tiles.length + rnd() * 0.35, z]).sort((a, b) => b[0] - a[0]).map((z) => z[1]), room = () => grid.filter((z) => !z).length, about = (z) => NOUN.get(z.tiles.find((x) => KIND[x]) || '') || {}, sizes = new Set([first.n]), kinds = new Set([about(first).n]); let good = 1;
+    for (const z of near(T3)) { if (good >= (level === 4 ? 3 : 4)) break; if (z === first || (level === 4 && !wish.exact && sizes.has(z.n) && left.length > sizes.size) || (level === 5 && kinds.has(about(z).n) && kinds.size < Math.min(open.length, w.dark ? 3 : 2))) continue; if (lay(grid, z.tiles, rnd, Math.min(level === 5 ? 7 : 5, room() - 4))) { good++; sizes.add(z.n); kinds.add(about(z).n); } }
+    let bad = 0; for (const z of near(F3)) { if (bad >= 7 || room() < 1) break; if (lay(grid, z.tiles, rnd, Math.min(3, room()))) bad++; } yield best;
+    const loose = mixed([...F3.flatMap((z) => z.tiles.slice(2)), 'the', 'the', 'is', ...(level === 5 ? used.slice(-3) : ['now'])], rnd), times = (x) => grid.reduce((k, z) => k + (z === x), 0);
+    // the places that are left: of four words the one that is on the board least often, so that it is not "now now dog dog now"
+    grid.forEach((z, i) => { if (z) return; let x = pick(loose, rnd); for (let k = 0; k < 3; k++) { const y = pick(loose, rnd); if (times(y) < times(x)) x = y; } grid[i] = x; }); yield best;
+    const list = yield* searchSlow(grid, w, okFor, { max: Math.min(11, cap), cap }), fits = list.filter((z) => z.fit), ok = fits.filter((z) => z.v >= M), share = ok.length / Math.max(1, fits.length), lens = new Set(ok.map((z) => wordsIn(z.tiles))), who_ = new Set(ok.flatMap((z) => nouns(z.tiles).filter((x) => KIND[x])));
+    const score = Math.max(0, want - ok.length) * 0.7 + Math.max(0, share - (level === 4 ? 0.23 : 0.27)) * 20 + (fits.length < 7 ? 1 : 0) + (list.full ? 2 : 0) + (level === 4 && !wish.exact ? (lens.has(big) ? 0 : 1.6) + (lens.size < Math.min(3, left.length) ? 1 : 0) + (left.some((x) => x > 6) && ![...lens].some((x) => x > 6) ? 2 : 0) : 0) + (level === 5 ? (who_.size < Math.min(w.dark ? 3 : 2, open.length) ? 1.6 : 0) + (ok.some((z) => nouns(z.tiles).length >= 3) ? 0 : 0.8) + (guest_ && !who_.has(guest_.kind) ? 2.4 : 0) : 0);
+    if (ok.length && (!best || score < best.score)) best = { grid, all: list, good: ok, share, score, gold: undefined, tries: n + 1, base: wish.base || null }; if (best && (best.score === 0 || (best.score <= 1 && n > 8) || (best.score < 2.2 && n > 22))) break; yield best;
+  } if (best && wish.type === 'longer') wish.base = best.base; return best;
+}
+/** The board for a round, always: if a wish does not work with this animal, another animal is asked about; in level 5 all names are free again. */
+export function* openRound(q, level, grade, rnd, st) {
+  if (q.grid) { const all_ = yield* searchSlow(q.grid, q.world, (t, r) => !holdsBack(level, q.wish, t, q) && !misses5(level, q.wish, t, r.tree, q.world), { max: 9, cap: 9 }); return { grid: q.grid, gold: undefined, all: all_, good: all_.filter((z) => z.fit && z.v >= M), share: 0 }; }
+  let b = yield* openMaker(q, level, grade, rnd, st); if (b && (level === 5 || b.share <= 0.4)) return b;
+  // level 4: a board with hardly a wrong way to go on is no task: two other animals may be asked about, the best board is taken
+  let best = b, mine = { ...q.wish }, about = [q.world.topic, q.world.ask], n = 0, again = q.wish.type === 'longer';
+  for (const f of mixed(q.world.now.figs, rnd)) {
+    if (best && n++ > 1) break; if (level === 4) { if (again && (f === q.world.topic || f.size)) continue; q.wish = { ...makeWish4(again ? 'longer' : 'about', f, mine.exact), id: again ? 'f4_longer' : 'f4_about' }; again = false; if (q.last) q.wish.en = `The last lantern! ${q.wish.en}`; Object.assign(q.world, { topic: f, ask: [f.id] }); } else if (!q.wish.one) { q.wish.one = true; q.wish.vi = 'Sắp hết thứ mới rồi! Lần này câu chỉ cần gọi tên một thứ mới.'; } else { st.used.length = 0; q.again = true; q.wish.vi = 'Con đã gọi tên hết cả rồi! Giờ được gọi lại từ đầu.'; }
+    b = yield* openMaker(q, level, grade, rnd, st); if (b && (level === 5 || b.share <= 0.4)) return b; if (b && (!best || b.share < best.share)) { best = b; mine = { ...q.wish }; about = [q.world.topic, q.world.ask]; }
+  } if (best) { q.wish = mine; [q.world.topic, q.world.ask] = about; if (best.base) q.wish.base = best.base; } return best;
+}
+const SAY4 = { about: (x) => [`Tell me about the ${x}!`, 'Kể về'], where: (x) => [`Where is the ${x}?`, 'Ở đâu:'], doing: (x) => [`What is the ${x} doing?`, 'Đang làm gì:'], longer: () => ['Make my sentence longer!', 'Giữ đủ các từ của Twinkle, thêm từ cho đủ số. Kể về'], have: (x) => [`What has the ${x} got?`, 'Có gì, mặc gì:'] };
+export function makeWish4(type, f, exact = 0) { const [en, vi] = SAY4[type](nameOf(f)); return { type, en: exact ? `Exactly ${exact} words! ${en}` : en, vi: `${vi} ${KIND[f.kind].vi}${f.size === 'big' ? ' to' : f.size === 'small' ? ' nhỏ' : ''}`, who: [f.id], ...(exact ? { exact } : {}), ...(type === 'where' ? { where: 1 } : type === 'doing' ? { doing: 1 } : type === 'have' ? { have: 1 } : {}) }; }
+export const QUEEN = [['Tell me about my forest!', 'Kể cho Nữ hoàng một điều con thấy trong tranh.'], ['Lovely! What else can you see?', 'Kể điều khác. Thứ đã có ngọc thì không gọi tên nữa.'], ['It is dark! What can you remember?', 'Tối rồi! Kể một điều con còn nhớ trong tranh.'], ['The moon is back! What else can you see?', 'Sáng lại rồi. Kể thêm một điều mới nhé.'], ['A guest is here! What can you see now?', 'Có khách mới! Kể về khách, hoặc về ai chưa có ngọc.'], ['One last sentence for my crown!', 'Câu cuối cùng! Càng gọi tên nhiều thứ mới, càng nhiều ngọc.']];
+/** The six rounds of a visit of level 4 or 5, still without boards; what depends on the child is set by prepare(). */
+export function makeVisit5(level, grade, st = null, rnd = Math.random) {
+  const wet = (sc) => sc.figs.some((f) => f.pl === 'pond'), busy = (f) => f.doing || f.pl === 'pond' || f.wear.length + f.hold.length > 0, round = (type, sc, f, o = {}) => ({ wish: { id: `f${level}_${type}`, ...makeWish4(type, f) }, world: { now: sc, past: null, topic: f, ask: [f.id] }, event: '', fresh: false, ...o });
+  if (level === 4) {
+    const miss = st && Array.isArray(st.miss) ? st.miss : [], one = (l) => l.find((t) => miss.includes(`f4_${t}`) && rnd() < 0.8) || pick(l, rnd), some = () => { let s; do s = makeScene(rnd); while (!wet(s) || s.figs.filter((f) => busy(f)).length < 4); return s; }, a = some(), b = some(), A = mixed(a.figs.filter(busy), rnd), B = mixed(b.figs.filter(busy), rnd).sort((x, y) => !!x.size - !!y.size), t = one(['where', 'doing', 'have']), can = (f) => (t === 'have' ? f.wear.length + f.hold.length > 0 || ['reading', 'eating'].includes(f.doing) : t === 'doing' ? !!f.doing : true), g = A.slice(1).find(can);
+    return [round('about', a, A[0], { fresh: true }), round(g ? t : 'where', a, g || A[1]), round('about', a, A.find((f) => f !== A[0] && f !== (g || A[1])), { event: 'wind', exact: true }), round('longer', b, B[0], { fresh: true, exact: true }), round('about', b, B[1]), round('about', b, B[2], { last: true })];
+  }
+  let s; do s = makeScene(rnd, { n: 6, pair: false }); while (!wet(s) || s.figs.length < 6 || s.figs.filter(busy).length < 5); return QUEEN.map(([en, vi], i) => ({ wish: { id: `f5_${['first', 'more', 'dark', 'back', 'guest', 'last'][i]}`, type: 'queen', en, vi, who: [] }, world: { now: s, past: null, topic: null, ask: [], ...(i === 2 ? { dark: true } : {}) }, event: i === 0 ? 'queen' : i === 2 ? 'dark' : '', fresh: !i }));
+}
+/** Somebody new comes to the pond: another kind of animal that has not been named. When there is no place for him, one who has been named goes home. Gives { scene, who, gone }. */
+export function guest(sc, used, rnd) {
+  const kinds = mixed(Object.keys(KIND).filter((k) => !used.includes(k) && !sc.figs.some((f) => f.kind === k)), rnd).sort((a, b) => (a === 'bird') - (b === 'bird')), old = mixed(sc.figs.filter((f) => used.includes(f.kind)), rnd), clash = (k, f) => KIND[k].bird && KIND[f.kind].bird && (k === 'bird' || f.kind === 'bird');
+  for (const gone of [...(sc.figs.length < 7 ? [null] : []), ...old]) for (const kind of kinds) {
+    const figs = sc.figs.filter((f) => f !== gone && !(gone && used.includes(f.kind) && clash(kind, f))).map(copy); if (figs.some((f) => clash(kind, f))) continue; const s = mixed(GEO[sc.geo].spots.filter((p) => KIND[kind].at.includes(p.pl) && !figs.some((f) => (f.x === p.x && f.pl === p.pl) || (['rock', 'behind'].includes(f.pl) && ['rock', 'behind'].includes(p.pl)))), rnd).sort((a, b) => ['pond', 'sky', 'behind'].includes(a.pl) - ['pond', 'sky', 'behind'].includes(b.pl))[0]; if (!s) continue;
+    const have = figs.flatMap(thingsOf).map((q) => q.thing), t = ['hat', 'scarf', 'balloon', 'lantern'].filter((x) => !used.includes(x)), fresh = t.filter((x) => !have.includes(x)), can = KIND[kind].can && !['pond', 'sky', 'behind'].includes(s.pl), x = can && t.length ? pick(fresh.length ? fresh : t, rnd) : null;
+    const f = { id: Math.max(...sc.figs.map((q) => q.id)) + 1, kind, x: s.x, y: s.y, pl: s.pl, size: null, col: pick(KIND[kind].cols, rnd), doing: s.pl === 'sky' || s.pl === 'pond' ? null : 'singing', food: null, wear: [], hold: [], mood: null }; if (x) f[THINGS[x][2]].push({ thing: x, col: x === 'lantern' ? null : pick(TCOL, rnd) }); figs.push(f); return { scene: { ...sc, figs }, who: f.id, gone };
+  } return null;
+}
+/** Sets what depends on the child: which number is asked for, who comes. st: { left, used, guests }. Changes q and the rounds behind it. */
+export function prepare(rounds, i, level, rnd, st) {
+  const q = rounds[i]; if (level === 4) { if (q.exact || q.last || st.left.length === 1) { const f = q.world.topic, n = Math.max(...st.left); q.wish = { id: q.wish.id, ...makeWish4(q.wish.type, f, n) }; if (q.last) q.wish.en = `The last lantern! ${q.wish.en}`; } return q; }
+  if (q.trial) return q; const open = q.world.now.figs.filter((f) => !st.used.includes(f.kind)).length, late_ = rounds.length - i === 2 && !st.guests; if ((open < 2 || late_) && i > 0) { const g = guest(q.world.now, st.used, rnd); if (g) { st.guests = (st.guests || 0) + 1; q.gone = g.gone ? KIND[g.gone.kind].vi : ''; for (const z of rounds.slice(i)) z.world = { ...z.world, now: g.scene }; q.guest = g.who; if (!q.event) q.event = 'guest'; if (q.event === 'guest') Object.assign(q.wish, i === rounds.length - 1 ? { en: 'A guest is here! One last sentence, please!', vi: 'Câu cuối! Kể về khách mới, hoặc về ai chưa có ngọc.' } : { en: QUEEN[4][0], vi: QUEEN[4][1] }); } } else if (q.wish.id === 'f5_guest') Object.assign(q.wish, { en: QUEEN[1][0], vi: QUEEN[1][1] });
+  return q;
+}
+/** A sentence for the Queen that is not sent yet: too few names, one twice. */
+export const BACK = { thin: ['Only one jewel! Name two things, please!', 'Câu cần gọi tên hai thứ: ai, và ở đâu, cạnh ai, cầm gì? Không mất gì.'], twice: ['You named one thing twice!', 'Trong câu có một thứ được gọi tên hai lần. Đổi một chỗ nhé.'], named: ['One of these has its jewel already!', 'Có thứ đã gọi tên ở câu trước. Đổi sang thứ khác nhé.'] };
+MISSING.base = ['But keep all my words!', 'Đúng rồi! Nhưng phải giữ đủ các từ của Twinkle, đúng thứ tự, rồi mới thêm từ.']; MISSING.see = ['But tell me what you CAN see!', 'Nữ hoàng chỉ muốn nghe điều có trong tranh: không dùng not, no.'];
+const trial5 = (level) => {
+  const fig = (id, kind, n, o = {}) => { const s = GEO.wide.spots[n]; return { id, kind, x: s.x, y: s.y, pl: s.pl, size: null, col: KIND[kind].cols[0], doing: null, food: null, wear: [], hold: [], mood: null, ...o }; }, pack = (rows) => rows.flatMap((r) => r.split(',').map((q) => q.trim())), now = { geo: 'wide', rain: false, figs: [fig(1, 'frog', 4), fig(2, 'owl', 7, { doing: 'sleeping' })] };
+  if (level === 4) return { wish: { id: 't4', ...makeWish4('about', now.figs[0], 7) }, world: { now, past: null, topic: now.figs[0], ask: [1] }, trial: true, fresh: true, event: '', left: [7], used: [], grid: pack(['the,green,frog,is,', ',,,on,', ',,log,the,', ',,,,', ',,,,']), way: [0, 1, 2, 3, 8, 13, 12] };
+  return { wish: { id: 't5', type: 'queen', en: 'Tell me about my forest!', vi: 'Kể về con cú nhé.', who: [] }, world: { now, past: null, topic: null, ask: [] }, trial: true, fresh: true, event: '', left: [], used: ['frog', 'log'], grid: pack([',the,frog,,', ',owl,is,,', ',log,in,,', ',tree,the,,', ',,,,']), way: [1, 6, 7, 12, 17, 16] };
+};
+/** The printed tasks of levels 4 and 5: a visit in which a child says one of the right sentences each time. */
+function sample5(level, grade, rnd) {
+  const rounds = makeVisit5(level, grade, null, rnd), st = { left: lampsOf(grade), used: [], guests: 0 }, out = [];
+  rounds.forEach((_, i) => { const q = prepare(rounds, i, level, rnd, st), it = openRound(q, level, grade, rnd, st); let b; do b = it.next(); while (!b.done); b = b.value; const l = [...b.good].sort((x, y) => x.tiles.length - y.tiles.length), rows = Array.from({ length: SIDE }, (_x, k) => b.grid.slice(k * SIDE, k * SIDE + SIDE).map((x) => x.padEnd(11)).join(' ')).join('\n      '), rule = level === 4 ? `(dark lanterns: ${(q.wish.exact ? [q.wish.exact] : st.left).join(', ')})${q.wish.base ? ` Twinkle: "${written(q.wish.base)}"` : ''}` : `(named already: ${st.used.join(', ') || 'nothing'})`;
+    out.push({ id: q.wish.id, ask: `${q.wish.en} ${rule}\n   ${describe(q.world.now)}\n      ${rows}`, answer: `${b.good.length} right of ${b.all.filter((x) => x.fit).length} that fit: ${[l[0], l[Math.floor(l.length / 2)], l[l.length - 1]].map((x) => written(x.tiles)).join(' / ')}` }); const say = pick(l, rnd); if (level === 4) st.left = st.left.filter((n) => n !== wordsIn(say.tiles)); else st.used.push(...nouns(say.tiles)); }); return out;
+}

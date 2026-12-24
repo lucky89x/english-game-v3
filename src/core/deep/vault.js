@@ -4,6 +4,8 @@
 // candle; it has one piece more than the shortest way out. Pure rules, no DOM.
 // A rule: { id, kind, lv, may, no, A: [text, text], B: [text, text], branches: [[condition, effect, why in Vietnamese], …] }. The first branch whose condition
 // is true happens. In a text the words that decide a branch stand in [0|…], [1|…] (01: both), those of a card that may not be taken in [n|…].
+// Levels 4 and 5 (24/12, second part) are 'live' deals: the state has piles of its own (st.m), because there a card can change other cards, or the child writes one
+// word into the rule on the wall (st.word; every word is good English, one leads to the door; with the eraser one change is needed). See stepLive, CHANGE, GAPS.
 // Another level is one more row in LEVELS and one in ROOMS.
 import { pickFresh } from '../levels.js';
 
@@ -12,6 +14,11 @@ export const ROWS = [
   { en: 'May I take it?', vi: 'Được lấy chưa nhỉ?', idea: { en: 'Some cards say when you may take them. Watch the small words!', vi: 'Có lá chỉ được lấy đúng lúc. Lấy sai lúc thì mất một mẩu nến.' }, goal: 'Mở 4 trên 6 cửa ngay lần đầu', clean: 'Mở cả 6 cửa ngay lần đầu', skill: 'Không lần nào lấy lá chưa được phép' },
   { en: 'Keep it for later', vi: 'Để dành, dùng đúng lúc', idea: { en: 'You can keep two cards and play them later. When is the best time?', vi: 'Con giữ được hai lá. Đọc before, after, until, next để dùng đúng lúc.' }, goal: 'Mở 4 trên 6 cửa ngay lần đầu', clean: 'Mở cả 6 cửa ngay lần đầu', skill: '3 cửa mở xong mà còn thừa nến' },
 ];
+/** Levels 4 and 5 have short cards (hearts, keys and candle only): there the cards change other cards, and the child writes a rule. */
+ROWS.push(
+  { en: 'Card against card', vi: 'Lá này đổi lá kia', idea: { en: 'Some cards change other cards. Which ones? Under it, both, each, every?', vi: 'Có lá làm đổi lá khác. Đọc xem lá NÀO bị đổi rồi hãy lấy!' }, goal: 'Mở 4 trên 6 cửa ngay lần đầu', clean: 'Mở cả 6 cửa ngay lần đầu', skill: '3 cửa mở xong mà còn thừa nến' },
+  { en: 'You write the rule', vi: 'Con viết luật cho phòng', idea: { en: 'One word is missing in the rule on the wall. Write the word that helps you!', vi: 'Luật thiếu một từ. Con viết từ nào để mở được cửa?' }, goal: 'Mở 4 trên 6 cửa ngay lần đầu', clean: 'Mở cả 6 cửa ngay lần đầu', skill: '3 cửa mở xong mà còn thừa nến' },
+);
 export const LEVELS = ROWS;
 export const HELPER = { en: 'One more piece of candle in every room', vi: 'thêm một mẩu nến ở mỗi phòng' };
 export const LETTERS = 6, NEED = 4, MAX_H = 5, HAND = 2;
@@ -19,9 +26,9 @@ export const bandOf = (grade) => (grade >= 8 ? 'B' : 'A');
 export const PAY = { room: 20, late: 8, candle: 5, heart: 1 };
 
 // ---------------------------------------------------------------- the cards
-export const KINDS = { k: 'key', b: 'bat', g: 'ghost', s: 'shield', p: 'potion', d: 'doctor', l: 'lamp', h: 'thief', w: 'wind', r: 'dragon', o: 'gold', c: 'cloak', u: 'umbrella', f: 'cake', m: 'mirror', e: 'bell' };
+export const KINDS = { k: 'key', b: 'bat', g: 'ghost', s: 'shield', p: 'potion', d: 'doctor', l: 'lamp', h: 'thief', w: 'wind', r: 'dragon', o: 'gold', c: 'cloak', u: 'umbrella', f: 'cake', m: 'mirror', e: 'bell', t: 'broom', y: 'wand', z: 'moon', a: 'copycat' };
 /** The English name under the picture. */
-export const NAME = { key: 'Key', bat: 'Bat', ghost: 'Ghost', shield: 'Shield', potion: 'Potion', doctor: 'Doctor', lamp: 'Lamp', thief: 'Thief', wind: 'Wind', dragon: 'Dragon', gold: 'Golden card', cloak: 'Cloak', umbrella: 'Umbrella', cake: 'Cake', mirror: 'Mirror', bell: 'Bell' };
+export const NAME = { key: 'Key', bat: 'Bat', ghost: 'Ghost', shield: 'Shield', potion: 'Potion', doctor: 'Doctor', lamp: 'Lamp', thief: 'Thief', wind: 'Wind', dragon: 'Dragon', gold: 'Golden card', cloak: 'Cloak', umbrella: 'Umbrella', cake: 'Cake', mirror: 'Mirror', bell: 'Bell', broom: 'Broom', wand: 'Wand', moon: 'Moon', copycat: 'Copycat' };
 const has = { k: (s) => s.k > 0, s: (s) => s.s > 0, l: (s) => s.l > 0, many: (s) => s.s > 1, one: (s) => s.h === 1, low: (s) => s.h < 3 }, no = (f) => (s) => !f(s);
 const RULES = [], R = (id, lv, A, B, ...branches) => { RULES.push({ id, lv, kind: KINDS[id[0]], A, B, branches }); }, MAY = (id, lv, may, why, A, B, ...branches) => { R(id, lv, A, B, ...branches); Object.assign(RULES[RULES.length - 1], { may, no: why }); };
 const all = (s) => -s.s;
@@ -110,6 +117,43 @@ GOLD('o_batbad', 1, 'bat', { h: -2 }, 'Từ giờ trong phòng này, lá dơi n�
 GOLD('o_potionbad', 1, 'potion', { h: -1 }, 'Từ giờ trong phòng này, lọ nước nào cũng lấy 1 tim.', ["From now on, [0|forget what the potions say!] Every potion takes one heart.", 'From now on, [0|every potion] takes one heart and does nothing else.'], ['From now on, [0|whatever its card says,] every potion takes one heart.', "From now on, [0|it doesn't matter what the potions say:] each one takes one heart."], 'Every potion takes one heart.');
 GOLD('o_dragonkey', 2, 'dragon', { s: 2 }, 'Từ giờ trong phòng này, con rồng nào cũng tặng 2 khiên.', ["From now on, [0|forget what the dragons say!] Every dragon gives you two shields.", 'From now on, [0|every dragon] gives you two shields and does nothing else.'], ['From now on, [0|whatever its card says,] every dragon gives you two shields.', "From now on, [0|it doesn't matter what the dragons say:] each one gives you two shields."], 'Every dragon gives you two shields.');
 GOLD('o_thiefkey', 2, 'thief', { l: 1 }, 'Từ giờ trong phòng này, tên trộm nào cũng cho con đèn.', ["From now on, [0|forget what the thieves say!] Every thief gives you a lamp.", 'From now on, [0|every thief] gives you a lamp and does nothing else.'], ['From now on, [0|whatever his card says,] every thief gives you a lamp.', "From now on, [0|it doesn't matter what the thieves say:] each one gives you a lamp."], 'Every thief gives you a lamp.');
+// ---- level 4: short cards (hearts, keys, candle), and cards that change other cards. act: { how, who, to }, copy: whose work a copycat does
+const S4 = (id, A, B, ...branches) => R(id, 4, A, B, ...branches);
+S4('k4_plain', ['[0|You get one key.]', '[0|Here is one key for you.]'], ['[0|You get one key.]', '[0|Here is one key for you.]'], [null, { k: 1 }, 'Một chiếc chìa khoá, không mất gì.']);
+S4('k4_heart', ['You get one key, [0|but you lose one heart.]', 'One key for you, [0|but you lose one heart.]'], ['You get one key, [0|but it costs you one heart.]', 'One key for you, [0|but you lose one heart.]'], [null, { k: 1, h: -1 }, 'Được chìa khoá nhưng mất 1 tim.']);
+S4('k4_two', ['You get one key, [0|but you lose two hearts.]', 'One key for you, [0|but you lose two hearts.]'], ['You get one key, [0|but it costs you two hearts.]', 'One key for you, [0|but you lose two hearts.]'], [null, { k: 1, h: -2 }, 'Được chìa khoá nhưng mất 2 tim.']);
+S4('b4_one', ['[0|The bat takes one heart.]', '[0|You lose one heart.]'], ['[0|The bat takes one heart.]', '[0|This bat costs you one heart.]'], [null, { h: -1 }, 'Dơi lấy 1 tim.']);
+S4('b4_two', ['[0|The bat takes two hearts.]', '[0|You lose two hearts.]'], ['[0|The bat takes two hearts.]', '[0|This bat costs you two hearts.]'], [null, { h: -2 }, 'Dơi lấy 2 tim.']);
+S4('b4_nice', ['[0|This bat gives you one heart.]', '[0|A nice bat! You get one heart.]'], ['[0|This bat gives you one heart.]', '[0|A kind bat! You get one heart.]'], [null, { h: 1 }, 'Con dơi này tốt bụng, tặng 1 tim.']);
+S4('g4_one', ['[0|The ghost takes one heart.]', '[0|You lose one heart.]'], ['[0|The ghost takes one heart.]', '[0|This ghost costs you one heart.]'], [null, { h: -1 }, 'Con ma lấy 1 tim.']);
+S4('g4_two', ['[0|The ghost takes two hearts.]', '[0|You lose two hearts.]'], ['[0|The ghost takes two hearts.]', '[0|This ghost costs you two hearts.]'], [null, { h: -2 }, 'Con ma lấy 2 tim.']);
+S4('g4_key', ['The ghost takes one key [0|if you have one.]', '[0|If you have a key,] the ghost takes it.'], ['[0|If you have a key,] the ghost takes one.', 'You lose one key [0|if you have any.]'], [has.k, { k: -1 }, 'Con đã có chìa khoá nên con ma lấy mất một chiếc.'], [null, {}, 'Con chưa có chìa khoá nên con ma không lấy được gì.']);
+S4('p4_one', ['[0|You get one heart.]', '[0|It is sweet! You get one heart.]'], ['[0|You get one heart.]', '[0|It tastes good: you get one heart.]'], [null, { h: 1 }, 'Con được 1 tim.']);
+S4('p4_two', ['[0|You get two hearts.]', '[0|It is sweet! You get two hearts.]'], ['[0|You get two hearts.]', '[0|It tastes good: you get two hearts.]'], [null, { h: 2 }, 'Con được 2 tim.']);
+S4('p4_bad', ['[0|It is bad! You lose one heart.]', '[0|This drink is old. You lose one heart.]'], ['[0|This drink costs you one heart.]', '[0|It is too old: you lose one heart.]'], [null, { h: -1 }, 'Nước này cũ rồi, mất 1 tim.']);
+S4('r4_two', ['[0|The dragon takes two hearts.]', '[0|You lose two hearts.]'], ['[0|The dragon takes two hearts.]', '[0|This dragon costs you two hearts.]'], [null, { h: -2 }, 'Rồng lấy 2 tim.']);
+S4('r4_three', ['[0|The dragon takes three hearts!]', '[0|You lose three hearts!]'], ['[0|The dragon takes three hearts!]', '[0|This dragon costs you three hearts!]'], [null, { h: -3 }, 'Rồng lấy tới 3 tim.']);
+S4('w4_one', ['[0|The wind takes one more piece of your candle.]', '[0|You lose one more piece of your candle.]'], ['[0|The wind takes one more piece of your candle.]', '[0|You lose one more piece of your candle.]'], [null, { w: 1 }, 'Gió làm nến cháy thêm một mẩu.']);
+S4('w4_two', ['[0|The wind takes two more pieces of your candle.]', '[0|You lose two more pieces of your candle.]'], ['[0|The wind takes two more pieces of your candle.]', '[0|You lose two more pieces of your candle.]'], [null, { w: 2 }, 'Gió làm nến cháy thêm hai mẩu.']);
+const ACT = (id, how, who, to, A, B, why) => { S4(id, A, B, [null, {}, why]); RULES[RULES.length - 1].act = { how, who, to }; };
+ACT('t4_under', 'gone', 'under', '', ['The broom sweeps away [0|the card under this one.]', '[0|The card under this one] goes away.'], ['The broom sweeps away [0|the card right under this one.]', '[0|Whatever is right under this card] goes away.'], 'Lá nằm ngay dưới lá này bị quét đi mất.');
+ACT('t4_tops', 'gone', 'tops', '', ['The broom sweeps away [0|both of the other top cards.]', '[0|Both of the other top cards] go away.'], ['[0|Neither of the other top cards] can stay: they both go away.', '[0|Both of the other piles] lose their top card.'], 'Hai lá trên cùng của hai chồng kia đều bị quét đi.');
+ACT('t4_bottoms', 'gone', 'bottoms', '', ['The broom sweeps away the last card of [0|each pile.]', '[0|Each pile] loses its last card.'], ['[0|Every single pile] loses its last card.', 'The last card of [0|each pile] goes away.'], 'Mỗi chồng, kể cả chồng này, mất lá dưới cùng.');
+ACT('t4_bats', 'gone', 'kind:bat', '', ['The broom sweeps away [0|every bat] in this room.', '[0|All the bats] go away.'], ['[0|All the bats] go away, wherever they are.', '[0|Not one bat] can stay in this room: they all go away.'], 'Mọi con dơi trong phòng đều bị quét đi.');
+ACT('y4_underkey', 'turn', 'under', 'k4_plain', ['[0|The card under this one] turns into a key.', 'The wand turns [0|the card under this one] into a key.'], ['[0|The card right under this one] turns into a key.', '[0|Whatever is right under this card] turns into a key.'], 'Lá nằm ngay dưới biến thành chìa khoá.');
+ACT('y4_topspotion', 'turn', 'tops', 'p4_one', ['[0|Both of the other top cards] turn into potions.', 'The wand turns [0|both of the other top cards] into potions.'], ['[0|Neither of the other top cards] stays the same: they both turn into potions.', '[0|Both of the other top cards] turn into potions.'], 'Hai lá trên cùng của hai chồng kia đều biến thành lọ nước.');
+ACT('y4_topsbat', 'turn', 'tops', 'b4_one', ['[0|Both of the other top cards] turn into bats.', 'The wand turns [0|both of the other top cards] into bats.'], ['[0|Neither of the other top cards] stays the same: they both turn into bats.', '[0|Both of the other top cards] turn into bats.'], 'Hai lá trên cùng của hai chồng kia đều biến thành dơi.');
+ACT('y4_ghosts', 'turn', 'kind:ghost', 'p4_one', ['[0|Every ghost] in this room turns into a potion.', '[0|All the ghosts] turn into potions.'], ['[0|Each ghost] in this room turns into a potion.', '[0|All the ghosts] turn into potions, wherever they are.'], 'Mọi con ma trong phòng đều biến thành lọ nước.');
+ACT('y4_bottoms', 'turn', 'bottoms', 'k4_plain', ['The last card of [0|each pile] turns into a key.', 'The wand turns the last card of [0|each pile] into a key.'], ['The last card of [0|every pile] turns into a key.', 'The last card of [0|each pile] is now a key.'], 'Lá dưới cùng của mỗi chồng đều biến thành chìa khoá.');
+ACT('z4_under', 'sleep', 'under', '', ['[0|The card under this one] falls asleep and does nothing.', '[0|The card under this one] falls asleep. It does nothing now.'], ['[0|The card right under this one] falls asleep and does nothing.', '[0|Whatever is right under this card] falls asleep and does nothing.'], 'Lá nằm ngay dưới ngủ mất, không làm gì nữa.');
+ACT('z4_tops', 'sleep', 'tops', '', ['[0|Both of the other top cards] fall asleep and do nothing.', '[0|The top cards of both other piles] fall asleep and do nothing.'], ['[0|Neither of the other top cards] works now: they both fall asleep.', '[0|Both of the other top cards] fall asleep and do nothing.'], 'Hai lá trên cùng của hai chồng kia đều ngủ, không làm gì nữa.');
+ACT('z4_pile', 'sleep', 'pile', '', ['[0|All the cards under this one] fall asleep and do nothing.', '[0|Every card under this one] falls asleep and does nothing.'], ['[0|Everything under this card] falls asleep and does nothing.', '[0|None of the cards under this one] works now: they all fall asleep.'], 'Tất cả các lá nằm dưới lá này đều ngủ.');
+ACT('z4_nokeys', 'sleep', 'nokeys', '', ['[0|All the cards but the keys] fall asleep and do nothing.', '[0|Every card but the keys] falls asleep and does nothing.'], ['[0|Everything except the keys] falls asleep and does nothing.', '[0|Nothing but the keys] stays awake: all the other cards fall asleep.'], 'Mọi lá đều ngủ, chỉ trừ các lá chìa khoá.');
+ACT('m4_under', 'twice', 'under', '', ['[0|The card under this one] works twice.', '[0|The card under this one] works two times.'], ['[0|The card right under this one] works twice.', '[0|Whatever is right under this card] works twice.'], 'Lá nằm ngay dưới có tác dụng hai lần.');
+ACT('m4_tops', 'twice', 'tops', '', ['[0|Both of the other top cards] work twice.', '[0|Both of the other top cards] work two times.'], ['[0|Each of the other top cards] works twice.', '[0|Both of the other top cards] work twice.'], 'Hai lá trên cùng của hai chồng kia đều có tác dụng hai lần.');
+const CAT = (id, copy, A, B, why) => { S4(id, A, B, [null, {}, why]); RULES[RULES.length - 1].copy = copy; };
+CAT('a4_last', 'last', ['This cat does the same as [0|the last card you took.]', 'This cat copies [0|the last card you took.]'], ['This cat does exactly what [0|your last card] did.', 'Whatever [0|your last card] did, the cat does it again.'], 'Mèo làm y như lá con vừa lấy ngay trước đó.');
+CAT('a4_under', 'under', ['This cat does the same as [0|the card under it.]', 'This cat copies [0|the card under it.]'], ['This cat does exactly what [0|the card right under it] says.', 'This cat copies [0|whatever is right under it.]'], 'Mèo làm y như lá nằm ngay dưới nó.');
 export const RULE = Object.fromEntries(RULES.map((r) => [r.id, r]));
 export const RULE_LIST = RULES;
 
@@ -125,13 +169,39 @@ export const SIGNS = [
 ];
 export const SIGN = Object.fromEntries(SIGNS.map((s) => [s.id, s]));
 
+// ---- level 5: a rule with a gap. fam: what the rule is about; kind / pile: for whom. A, B: two wordings each, ['text with ___', [three words]]; the words stand for the
+// meanings 0, 1, 2 of the family (see gapSafe, gapSleeps, gapDoor); vi: what each word means here.
+export const GAPS = []; const GAP_ = (id, fam, o, A, B, vi) => GAPS.push({ id, fam, ...o, A, B, vi });
+for (const [kind, many, name] of [['bat', 'bats', 'dơi'], ['ghost', 'ghosts', 'ma'], ['dragon', 'dragons', 'rồng']]) GAP_('q5_' + kind, 'hurt', { kind }, [[`___ ${many} can hurt you in this room.`, ['All', 'No', 'Only']], [`In this room, ___ ${many} can hurt you.`, ['all', 'no', 'only']]], [[`___ ${many} can hurt you in this room.`, ['All', 'No', 'Nothing but']], [`In this room, ___ ${many} can hurt you.`, ['all', 'no', 'nothing but']]], [`con ${name} nào cũng lấy tim được, các lá khác cũng vậy`, `${name} không lấy tim của con được, nhưng lá khác thì vẫn lấy`, `chỉ có ${name} lấy tim được, các lá khác thì không`]);
+GAP_('q5_when', 'when', {}, [['No card can hurt you if you have ___.', ['a key', 'no key', 'only one heart']], ['If you have ___, no card can hurt you.', ['a key', 'no key', 'only one heart']]], [['No card can hurt you as long as you have ___.', ['a key', 'no key', 'only one heart']], ['No card can hurt you unless you have ___.', ['no key', 'a key', 'two hearts or more']]], ['có chìa khoá rồi thì không lá nào lấy tim được', 'chưa có chìa khoá thì không lá nào lấy tim được', 'chỉ khi còn đúng 1 tim thì mới không bị lấy tim']);
+for (const n of [1, 2, 3]) GAP_('q5_pile' + n, 'pile', { pile: n - 1 }, [[`The door opens only if you take ___ from pile ${n}.`, ['both cards', 'just one card', 'no cards']], [`You must take ___ from pile ${n}, or the door stays shut.`, ['both cards', 'only one card', 'no cards']]], [[`The door opens only if you take ___ from pile ${n}.`, ['both cards', 'just one card', 'neither card']], [`The door stays shut unless you take ___ from pile ${n}.`, ['both cards', 'just one card', 'neither card']]], [`phải lấy cả hai lá của chồng ${n}`, `chỉ được lấy đúng một lá của chồng ${n}`, `không được lấy lá nào của chồng ${n}`]);
+for (const n of [1, 2, 3]) GAP_('q5_sleep' + n, 'sleep', { pile: n - 1 }, [[`Look at pile ${n}: ___ is asleep and does nothing.`, ['every card', 'only the last card', 'every card but the last']], [`In pile ${n}, ___ is asleep and does nothing.`, ['every card', 'only the last card', 'every card but the last']]], [[`Look at pile ${n}: ___ is asleep.`, ['everything', 'nothing but the last card', 'everything but the last card']], [`In pile ${n}, ___ is asleep.`, ['everything', 'nothing but the last card', 'everything but the last card']]], [`mọi lá của chồng ${n} đều ngủ`, `chỉ lá cuối cùng của chồng ${n} ngủ, các lá khác vẫn thức`, `các lá của chồng ${n} đều ngủ, chỉ trừ lá cuối cùng`]);
+GAP_('q5_door', 'door', {}, [['The door opens only if you have ___ keys.', ['more hearts than', 'fewer hearts than', 'as many hearts as']], ['At the door, you must have ___ keys.', ['more hearts than', 'fewer hearts than', 'as many hearts as']]], [['The door opens only if you have ___ keys.', ['more hearts than', 'fewer hearts than', 'as many hearts as']], ['The door stays shut unless you have ___ keys.', ['more hearts than', 'fewer hearts than', 'as many hearts as']]], ['số tim phải nhiều hơn số chìa khoá', 'số tim phải ít hơn số chìa khoá', 'số tim phải bằng số chìa khoá']);
+GAP_('q5_try', 'first', {}, [['The door opens when you have your ___ key.', ['first', 'second', 'third']], ['The door opens after your ___ key.', ['first', 'second', 'third']]], [['The door opens as soon as you have your ___ key.', ['first', 'second', 'third']], ['The door opens after your ___ key.', ['first', 'second', 'third']]], ['một chìa là cửa mở', 'phải có hai chìa', 'phải có ba chìa']);
+export const GAP = Object.fromEntries(GAPS.map((q) => [q.id, q]));
+/** The three words of a room as meanings, in the order in which they stand on the board: wordAt(deal, band, i). */
+export const wordAt = (deal, band, i) => GAP[deal.gap][band][deal.gv || 0][1][deal.order[i]];
+/** The rule of the room: { text, mark }. w: the meaning written into the gap; -1: still a gap. */
+export function gapText(deal, band, w) { const [t, words] = GAP[deal.gap][band][deal.gv || 0]; return w < 0 ? { text: t.replace('___', '_____'), mark: '' } : { text: t.replace('___', words[w]), mark: words[w] }; }
+const gapOf = (deal, st) => (deal.gap && st.word >= 0 ? GAP[deal.gap] : null);
+/** Can this card take no heart now, because of the rule she has written? */
+function gapSafe(deal, st, kind) { const q = gapOf(deal, st); if (!q) return false; if (q.fam === 'hurt') return st.word === 1 ? kind === q.kind : st.word === 2 && kind !== q.kind && !(deal.strict && kind === 'key'); return q.fam === 'when' && [st.k > 0, st.k === 0, st.h === 1][st.word]; }
+/** Does the card lie asleep because of the rule? i: pile, last: nothing lies under it. */
+export function gapSleeps(deal, st, i, last) { const q = gapOf(deal, st); return !!q && q.fam === 'sleep' && q.pile === i && [true, last, !last][st.word]; }
+/** What the rule asks for at the door. dead: it can never come true any more. */
+export function gapDoor(deal, st) { const q = gapOf(deal, st); if (!q) return !deal.gap; if (q.fam === 'pile') return st.p[q.pile] === 2 - st.word; if (q.fam === 'door') return [st.h > st.k, st.h < st.k, st.h === st.k][st.word]; return true; }
+export const gapDead = (deal, st) => { const q = gapOf(deal, st); return !!q && q.fam === 'pile' && !st.rub && st.p[q.pile] > 2 - st.word; };
+/** How many keys the door wants. */
+export const needOf = (deal, st) => { const q = gapOf(deal, st); return q && q.fam === 'first' ? st.word + 1 : deal.need; };
+
 // ---------------------------------------------------------------- texts
 const CUT = new Map();
 /** A text of the table without its marks: { text, marks: { 0: ['If you have a key,'], n: […] } }. */
 export function plain(raw) {
   let r = CUT.get(raw); if (r) return r; const marks = {}; const text = raw.replace(/\[([\dn]+)\|([^\]]*)\]/g, (_, who, s) => { for (const k of who) (marks[k] = marks[k] || []).push(s); return s; }); r = { text, marks }; CUT.set(raw, r); return r;
 }
-export const textOf = (card, band) => plain(RULE[card.r][band][card.v]).text;
+export const textOf = (card, band) => (card.z ? ASLEEP : card.two ? `${plain(RULE[card.r][band][card.v]).text} It works twice!` : plain(RULE[card.r][band][card.v]).text);
+export const ASLEEP = 'This card is asleep. It does nothing.';
 /** The words that decided: branch 0, 1, … or 'n' (not allowed). */
 export const marksOf = (card, band, br) => plain(RULE[card.r][band][card.v]).marks[br] || [];
 export const whyOf = (card, br) => (br === 'n' ? RULE[card.r].no : RULE[card.r].branches[br][2]);
@@ -139,8 +209,10 @@ export const whyOf = (card, br) => (br === 'n' ? RULE[card.r].no : RULE[card.r].
 // ---------------------------------------------------------------- what a card does
 /** A room at the start. p: cards taken from each pile; h hearts, s shields, l lamp, k keys, gold: id of the golden rule, last: the pile of the last card, hand: kept cards
  *  (index of the pile and place), safe / dry / hush / two: what kept cards do, later: [{ n, h, s, k }], cost: pieces of candle burnt. */
-export const begin = (deal) => ({ p: deal.piles.map(() => 0), h: deal.h, s: deal.s || 0, l: deal.l || 0, k: 0, gold: '', last: -1, hand: [], safe: 0, dry: 0, hush: 0, two: 0, later: [], cost: 0 });
-export const topOf = (deal, st, i) => (deal.piles[i] ? deal.piles[i][st.p[i]] : null) || null;
+export const begin = (deal) => ({ p: deal.piles.map(() => 0), h: deal.h, s: deal.s || 0, l: deal.l || 0, k: 0, gold: '', last: -1, hand: [], safe: 0, dry: 0, hush: 0, two: 0, later: [], cost: 0, ...(deal.live ? { m: deal.piles, did: null, word: -1, rub: deal.rub || 0 } : null) });
+/** The cards that are still there, the top one first. */
+export const pileOf = (deal, st, i) => (st.m ? st.m[i] || [] : deal.piles[i] ? deal.piles[i].slice(st.p[i]) : []);
+export const topOf = (deal, st, i) => (st.m ? (st.m[i] || [])[0] : deal.piles[i] ? deal.piles[i][st.p[i]] : null) || null;
 const num = (v, st) => (typeof v === 'function' ? v(st) : v || 0), cap = (n) => Math.max(0, Math.min(MAX_H, n));
 /** What the table of rules says about a card now: { may, br, eff, gold }. book: other beliefs (the players of the tests). */
 export function reads(deal, st, card, book = RULE) {
@@ -149,7 +221,7 @@ export function reads(deal, st, card, book = RULE) {
 }
 /** Does the sign on the wall forbid this card now? */
 export const signSays = (deal, st, i, card) => (deal.sign === 'q2_row' ? st.last === i : deal.sign === 'q2_key' ? RULE[card.r].kind === 'key' && !st.s : deal.sign === 'q2_bat' ? RULE[card.r].kind === 'bat' && st.k > 0 : false);
-export const won = (deal, st) => st.k >= deal.need && st.h > 0, dead = (st) => st.h <= 0;
+export const won = (deal, st) => (deal.live ? st.h > 0 && (!deal.gap || st.word >= 0) && st.k >= needOf(deal, st) && gapDoor(deal, st) : st.k >= deal.need && st.h > 0), dead = (st) => st.h <= 0;
 function add(st, eff, safe) {
   let h = num(eff.h, st), w = num(eff.w, st); const s = num(eff.s, st), l = num(eff.l, st), k = num(eff.k, st); if (h < 0 && safe) h = 0; if (w && st.dry) w = 0;
   st.h = cap(st.h + h); st.s = Math.max(0, Math.min(9, st.s + s)); st.l = Math.max(0, Math.min(1, st.l + l)); if (k) { st.k += k; st.dry = 0; st.hush = 0; } st.cost += w; if (eff.gold) st.gold = eff.gold; return { h, w };
@@ -157,6 +229,7 @@ function add(st, eff, safe) {
 /** One move: 0, 1, 2 the top card of a pile; 3, 4 a card from the hand. Gives the new state with st.ev = { card, br, no: 'card' | 'sign', kept, played, later: […], pay } or null when nothing
  *  can happen (an empty pile, a full hand). */
 export function step(deal, st0, m, book) {
+  if (deal.live) return stepLive(deal, st0, m, book);
   const st = { ...st0, p: [...st0.p], hand: [...st0.hand], later: st0.later.map((q) => ({ ...q })), ev: null };
   if (m >= 3) {
     const card = st.hand[m - 3]; if (!card) return null; st.hand.splice(m - 3, 1); const r = reads(deal, st, card, book), e = r.eff; if (e.safe) st.safe = Math.max(st.safe, e.safe); if (e.dry) st.dry = 1; if (e.hush) st.hush = 1; if (e.two) st.two = e.two; add(st, e, false); st.ev = { card, br: r.br, played: true, later: [] }; return st;
@@ -171,11 +244,35 @@ export function step(deal, st0, m, book) {
   if (awake && deal.sign === 'q3_dragon' && !safe) { st.h = cap(st.h - 1); st.ev.sign = -1; } if (awake && deal.sign === 'q3_sun' && st.h > 0) { st.h = cap(st.h + 1); st.ev.sign = 1; }
   for (const q of st.later) { q.n -= 1; if (!q.n) { st.ev.later.push(q); add(st, q, safe); } } st.later = [...st.later.filter((q) => q.n > 0), ...fresh]; if (safe) st.safe -= 1; st.two = 0; return st;
 }
-export const moves = (deal, st) => { const out = []; for (let i = 0; i < 3; i++) { const c = topOf(deal, st, i); if (c && !(RULE[c.r].keep && st.hand.length >= HAND)) out.push(i); } for (let j = 0; j < st.hand.length; j++) out.push(3 + j); return out; };
+/** Which cards a changing card means. m: the piles after it was taken, i: its own pile. */
+function meant(m, i, who) {
+  const out = [], each = (f) => m.forEach((p, a) => p.forEach((c, j) => { if (f(c, a, j, p)) out.push([a, j]); })), kind = who.slice(5);
+  each({ under: (c, a, j) => a === i && !j, tops: (c, a, j) => a !== i && !j, bottoms: (c, a, j, p) => j === p.length - 1, pile: (c, a) => a === i, nokeys: (c) => RULE[c.r].kind !== 'key' }[who] || ((c) => RULE[c.r].kind === kind)); return out;
+}
+const CHANGE = { gone: () => null, sleep: (c) => ({ ...c, z: true, two: false }), twice: (c) => (c.z ? c : { ...c, two: true }), turn: (c, to) => ({ r: to, v: 0, turned: true }) };
+/** Levels 4 and 5. The piles themselves change (st.m). Moves: 0-2 take the top card, 6-8 write the word with the meaning 0-2 (free; a second time only with the eraser).
+ *  st.ev = { card, br, hit: [{ i, j, how, card, to }] (where the cards lay after this one was taken), copied, asleep, safe, word }. */
+function stepLive(deal, st0, m, book) {
+  if (m >= 6) { const w = m - 6; if (!deal.gap || w > 2 || w === st0.word || (st0.word >= 0 && !st0.rub)) return null; return { ...st0, word: w, rub: st0.word >= 0 ? st0.rub - 1 : st0.rub, ev: { card: null, br: 0, word: w, later: [], hit: [] } }; }
+  if (m > 2 || (deal.gap && st0.word < 0)) return null; const pile = st0.m[m]; if (!pile || !pile.length) return null;
+  const card = pile[0], st = { ...st0, p: st0.p.map((n, i) => n + (i === m)), m: st0.m.map((p, i) => (i === m ? p.slice(1) : p)), cost: st0.cost + 1, last: m }, ev = { card, br: 0, later: [], hit: [] }; st.ev = ev;
+  if (card.z || gapSleeps(deal, st0, m, pile.length === 1)) { ev.asleep = true; st.did = null; return st; }
+  let what = card; const own = (book || RULE)[card.r] || RULE[card.r]; if (own.copy) { what = own.copy === 'last' ? st0.did : st.m[m][0] || null; ev.copied = what ? what.r : ''; if (what && (what.z || RULE[what.r].copy)) what = null; }
+  st.did = what; if (!what) return st;
+  for (let n = 0; n < (card.two ? 2 : 1) * (what !== card && what.two ? 2 : 1); n++) {
+    const r = (book || RULE)[what.r] || RULE[what.r], br = r.branches.findIndex(([when]) => !when || when(st)), e = r.branches[br][1]; if (!n) ev.br = br; let h = e.h || 0; if (h < 0 && gapSafe(deal, n ? st : st0, RULE[card.r].kind)) { h = 0; ev.safe = true; }
+    st.h = cap(st.h + h); st.k = Math.max(0, st.k + (e.k || 0)); st.cost += e.w || 0; if (!r.act) continue;
+    const now = meant(st.m, m, r.act.who).map(([a, j]) => ({ i: a, j, how: r.act.how, card: st.m[a][j], to: CHANGE[r.act.how](st.m[a][j], r.act.to) })); ev.hit.push(...now); st.m = st.m.map((p, a) => p.flatMap((c) => { const q = now.find((x) => x.i === a && x.card === c); return q ? (q.to ? [q.to] : []) : [c]; }));
+  } return st;
+}
+const liveId = (st) => `${st.h}${st.k}${st.word}${st.rub}|${st.p}|${st.did ? st.did.r + (st.did.two ? 2 : '') : ''}|${st.m.map((p) => p.map((c) => c.r + (c.z ? 'z' : c.two ? '2' : '')).join())}`;
+/** The words that can be written now. */
+const words = (deal, st) => (!deal.gap || (st.word >= 0 && !st.rub) ? [] : [6, 7, 8].filter((m) => m - 6 !== st.word));
+export const moves = (deal, st) => { if (deal.live) return deal.gap && st.word < 0 ? words(deal, st) : [...[0, 1, 2].filter((i) => st.m[i] && st.m[i].length), ...words(deal, st)]; const out = []; for (let i = 0; i < 3; i++) { const c = topOf(deal, st, i); if (c && !(RULE[c.r].keep && st.hand.length >= HAND)) out.push(i); } for (let j = 0; j < st.hand.length; j++) out.push(3 + j); return out; };
 /** Two states that are the same for everything that can still happen. */
-const idOf = (st) => `${st.p}|${st.h}${st.s}${st.l}${st.k}|${st.gold}|${st.last}|${st.hand.map((c) => c.r).sort()}|${st.safe}${st.dry}${st.hush}${st.two}|${st.later.map((q) => `${q.n}${q.h || 0}${q.s || 0}${q.k || 0}`)}`;
+const idOf = (st) => st.m ? liveId(st) : `${st.p}|${st.h}${st.s}${st.l}${st.k}|${st.gold}|${st.last}|${st.hand.map((c) => c.r).sort()}|${st.safe}${st.dry}${st.hush}${st.two}|${st.later.map((q) => `${q.n}${q.h || 0}${q.s || 0}${q.k || 0}`)}`;
 /** Enough keys left in this room? */
-export const keysLeft = (deal, st) => st.k + st.later.reduce((a, q) => a + (q.k || 0), 0) + deal.piles.reduce((a, p, i) => a + p.slice(st.p[i]).filter((c) => RULE[c.r].kind === 'key').length, 0) * (st.two === 1 || st.hand.some((c) => c.r === 'm3_twice') || deal.piles.some((p, i) => p.slice(st.p[i]).some((c) => c.r === 'm3_twice')) ? 2 : 1);
+export const keysLeft = (deal, st) => st.m ? (gapDead(deal, st) ? -9 : deal.need - needOf(deal, st) + st.k + st.m.flat().reduce((a, c) => a + (c.z ? 0 : RULE[c.r].kind === 'key' ? (c.two ? 2 : 1) : RULE[c.r].copy || (RULE[c.r].act && (RULE[c.r].act.to === 'k4_plain' || RULE[c.r].act.how === 'twice')) ? 9 : 0), 0)) : st.k + st.later.reduce((a, q) => a + (q.k || 0), 0) + deal.piles.reduce((a, p, i) => a + p.slice(st.p[i]).filter((c) => RULE[c.r].kind === 'key').length, 0) * (st.two === 1 || st.hand.some((c) => c.r === 'm3_twice') || deal.piles.some((p, i) => p.slice(st.p[i]).some((c) => c.r === 'm3_twice')) ? 2 : 1);
 /** The shortest way out from here, in pieces of candle: { cost, path: [moves] } or null. max: pieces of candle that are left. */
 export function wayOut(deal, st0, max = 9, book) {
   const from = { ...st0, cost: 0 }, best = new Map([[idOf(from), 0]]), rows = Array.from({ length: max + 1 }, () => []); rows[0].push([from, []]);
@@ -188,13 +285,13 @@ export function wayOut(deal, st0, max = 9, book) {
 
 // ---------------------------------------------------------------- players made of rules (they choose which deals are good)
 /** What the picture alone seems to say. */
-const LOOKS_LIKE = { key: { k: 1 }, bat: { h: -1 }, ghost: { h: -1 }, shield: { s: 1 }, potion: { h: 1 }, doctor: { h: 2 }, lamp: { l: 1 }, thief: { s: -1 }, wind: { w: 1 }, dragon: { h: -2 }, gold: { h: 1 }, cloak: { safe: 1 }, umbrella: { dry: 1 }, cake: { h: 1 }, mirror: { s: 1 }, bell: { hush: 1 } };
-export const PICTURES = Object.fromEntries(RULES.map((r) => [r.id, { ...r, may: null, gold: r.gold, branches: [[null, LOOKS_LIKE[r.kind], '']] }]));
+const LOOKS_LIKE = { key: { k: 1 }, bat: { h: -1 }, ghost: { h: -1 }, shield: { s: 1 }, potion: { h: 1 }, doctor: { h: 2 }, lamp: { l: 1 }, thief: { s: -1 }, wind: { w: 1 }, dragon: { h: -2 }, gold: { h: 1 }, cloak: { safe: 1 }, umbrella: { dry: 1 }, cake: { h: 1 }, mirror: { s: 1 }, bell: { hush: 1 }, broom: {}, wand: {}, moon: {}, copycat: {} };
+export const PICTURES = Object.fromEntries(RULES.map((r) => [r.id, { ...r, may: null, act: null, copy: null, gold: r.gold, branches: [[null, LOOKS_LIKE[r.kind], '']] }]));
 /** How often somebody opens the door who takes any card (book null) or who plans with a book of beliefs and corrects the plan after every card. */
 export function luck(deal, wax, book = null) {
   const memo = new Map(), go = (st, not) => {
     if (won(deal, st)) return 1; if (dead(st) || st.cost >= wax || keysLeft(deal, st) < deal.need) return 0; const id = `${idOf(st)}|${st.cost}|${not}`; if (memo.has(id)) return memo.get(id); memo.set(id, 0);
-    let l = moves(deal, st); if (book) { l = l.filter((m) => m !== not); let top = 99; const c = l.map((m) => { const n = step(deal, st, m, book); if (!n || n.ev.no) return 99; const w = wayOut(deal, n, Math.max(1, wax - n.cost + 1), book), v = w ? n.cost - st.cost + w.cost : 98; top = Math.min(top, v); return v; }); if (top < 99) l = l.filter((_, i) => c[i] === top); }
+    let l = moves(deal, st); if (book && deal.gap) l = st.word < 0 ? l : l.filter((m) => m < 6); if (book && !(deal.gap && st.word < 0)) { l = l.filter((m) => m !== not); let top = 99; const c = l.map((m) => { const n = step(deal, st, m, book); if (!n || n.ev.no) return 99; const w = wayOut(deal, n, Math.max(1, wax - n.cost + 1), book), v = w ? n.cost - st.cost + w.cost : 98; top = Math.min(top, v); return v; }); if (top < 99) l = l.filter((_, i) => c[i] === top); }
     let sum = 0; for (const m of l) { const n = step(deal, st, m); if (n) sum += go(n, n.ev.no ? m : -1); } const v = l.length ? sum / l.length : 0; memo.set(id, v); return v;
   }; return go(begin(deal), -1);
 }
@@ -203,27 +300,30 @@ export function luck(deal, wax, book = null) {
 export function skim(d, wax, rnd) {
   const book = { ...RULE }; for (const c of d.piles.flat()) if (rnd() < 0.5) book[c.r] = PICTURES[c.r]; let st = begin(d), not = -1;
   for (let n = 0; n < 30 && !won(d, st); n++) {
-    if (dead(st) || st.cost >= wax || keysLeft(d, st) < d.need) return 0; let l = moves(d, st).filter((m) => m !== not), top = 99, best = []; if (!l.length) l = moves(d, st); if (!l.length) return 0;
+    if (dead(st) || st.cost >= wax || keysLeft(d, st) < d.need) return 0; let l = moves(d, st).filter((m) => m !== not), top = 99, best = []; if (d.gap && st.word < 0) { st = step(d, st, 6 + (rnd() < 0.5 && d.good ? d.good[0] : Math.floor(rnd() * 3) % 3)); continue; } if (!l.length) l = moves(d, st); if (!l.length) return 0;
     for (const m of l) { const q = step(d, st, m, book), w = q.ev.no ? null : wayOut(d, q, Math.max(1, wax - q.cost + 1), book), v = w ? q.cost - st.cost + w.cost : 98; if (v < top) { top = v; best = [m]; } else if (v === top) best.push(m); }
-    const m = best[Math.floor(rnd() * best.length)], q = step(d, st, m); not = q.ev.no ? m : -1; book[q.ev.card.r] = RULE[q.ev.card.r]; st = q;
+    const m = best[Math.floor(rnd() * best.length)], q = step(d, st, m); not = q.ev.no ? m : -1; if (q.ev.card) book[q.ev.card.r] = RULE[q.ev.card.r]; st = q;
   } return won(d, st) ? 1 : 0;
 }
 /** How good a place looks to somebody who sees where the keys lie: used by the child below. */
 function hope(d, st, wax) {
   if (won(d, st)) return 100 + wax - st.cost; if (dead(st)) return -100; if (st.cost >= wax) return -90; if (keysLeft(d, st) < d.need) return -80;
-  const dig = d.piles.flatMap((p, i) => p.slice(st.p[i]).flatMap((c, j) => (RULE[c.r].kind === 'key' ? [j + 1] : []))).sort((a, b) => a - b); let far = 0; for (let i = 0; i < d.need - st.k && i < dig.length; i++) far += dig[i];
+  const dig = [0, 1, 2].flatMap((i) => pileOf(d, st, i).flatMap((c, j) => (RULE[c.r].kind === 'key' ? [j + 1] : []))).sort((a, b) => a - b); let far = 0; for (let i = 0; i < d.need - st.k && i < dig.length; i++) far += dig[i];
   const spare = wax - st.cost - far; return 14 * st.k + Math.min(st.h, 4) * 1.6 + Math.min(st.s, 2) * 0.9 + st.l * 0.9 + (spare < 0 ? spare * 5 : Math.min(spare, 2) * 1.2);
 }
-function look(d, st, wax, book, n) { if (won(d, st) || dead(st) || st.cost >= wax || !n) return hope(d, st, wax); let b = -999; for (const m of moves(d, st)) { const q = step(d, st, m, book); if (q && !q.ev.no) b = Math.max(b, look(d, q, wax, book, n - 1)); } return b === -999 ? -95 : b; }
+/** The word has just been written: nobody rubs it out before she has taken a card. */
+const fresh = (st) => st.word >= 0 && (!!st.ev && st.ev.word !== undefined || st.p.every((n) => !n));
+function look(d, st, wax, book, n) { if (won(d, st) || dead(st) || st.cost >= wax || !n) return hope(d, st, wax); let b = -999; for (const m of moves(d, st)) { if (m > 5 && fresh(st)) continue; const q = step(d, st, m, book); if (q && !q.ev.no) b = Math.max(b, look(d, q, wax, book, m > 5 ? n : n - 1)); } return b === -999 ? -95 : b; }
 /** A child: she looks a few cards ahead (deep), misreads some cards (miss), and now and then takes the second best (slip). She learns from what a card did.
  *  o.on(event) hears every move. Gives { ok, left, moves }. */
 export function kid(d, wax, rnd, { deep = 3, miss = 0.08, slip = 0.1, on = null } = {}) {
   const book = { ...RULE }; for (const c of d.piles.flat()) if (rnd() < miss) book[c.r] = PICTURES[c.r]; let st = begin(d), not = -1, n = 0;
-  for (; !won(d, st) && !dead(st) && st.cost < wax && keysLeft(d, st) >= d.need && n < 40; n++) { const m = kidMove(d, st, wax, rnd, book, not, { deep, slip }); if (m < 0) break; const q = step(d, st, m); not = q.ev.no ? m : -1; book[q.ev.card.r] = RULE[q.ev.card.r]; if (on) on(q.ev); st = q; }
+  for (; !won(d, st) && !dead(st) && st.cost < wax && keysLeft(d, st) >= d.need && n < 40; n++) { const m = kidMove(d, st, wax, rnd, book, not, { deep, slip }); if (m < 0) break; const q = step(d, st, m); not = q.ev.no ? m : -1; if (q.ev.card) book[q.ev.card.r] = RULE[q.ev.card.r]; if (on) on(q.ev); st = q; }
   return { ok: won(d, st), left: wax - st.cost, moves: n };
 }
 export function kidMove(d, st, wax, rnd, book, not, { deep = 3, slip = 0.1 } = {}) {
-  let l = moves(d, st).filter((m) => m !== not); if (!l.length) l = moves(d, st); if (!l.length) return -1; const v = l.map((m) => { const q = step(d, st, m, book); return [q.ev.no ? -200 : look(d, q, wax, book, deep - 1) + rnd() * 0.01, m]; }).sort((a, b) => b[0] - a[0]);
+  if (d.gap && st.word < 0) { const w = d.good && rnd() > slip ? d.good[0] : Math.floor(rnd() * 3) % 3; return 6 + w; }
+  let l = moves(d, st).filter((m) => m !== not && !(m > 5 && fresh(st))); if (!l.length) l = moves(d, st); if (!l.length) return -1; const v = l.map((m) => { const q = step(d, st, m, book); return [q.ev.no ? -200 : look(d, q, wax, book, m > 5 ? deep : deep - 1) + rnd() * 0.01, m]; }).sort((a, b) => b[0] - a[0]);
   return rnd() < slip && v[1] && v[1][0] > -150 ? v[1][1] : v[0][1];
 }
 
@@ -233,6 +333,9 @@ export const ROOMS = [
   [{ sizes: [2, 1, 2], way: [3, 4] }, { sizes: [2, 1, 2], way: [3, 5] }, { sizes: [2, 1, 2], way: [3, 5] }, { sizes: [2, 2, 2], way: [4, 5], gold: true }, { sizes: [2, 2, 2], way: [4, 5] }, { sizes: [2, 3, 2], way: [5, 6], need: 3, gold: true }],
   [{ sizes: [2, 1, 2], way: [3, 4], own: 2 }, { sizes: [2, 1, 2], way: [3, 5], own: 3 }, { sizes: [2, 1, 2], way: [3, 5], own: 3 }, { sizes: [2, 2, 2], way: [4, 5], own: 2, sign: true }, { sizes: [2, 2, 2], way: [4, 5], own: 3, gold: true }, { sizes: [2, 3, 2], way: [5, 6], own: 3, need: 3, sign: true }],
   [{ sizes: [2, 1, 2], way: [3, 4], own: 1, keep: 1 }, { sizes: [2, 1, 2], way: [3, 5], own: 2, keep: 1 }, { sizes: [2, 1, 2], way: [3, 5], own: 2, keep: 1 }, { sizes: [2, 2, 2], way: [4, 6], own: 1, keep: 1, sign: true }, { sizes: [2, 1, 2], way: [3, 5], own: 1, keep: 2 }, { sizes: [2, 3, 2], way: [5, 6], own: 1, keep: 1, need: 3, sign: true }],
+  [{ sizes: [2, 1, 2], way: [3, 4], act: 1 }, { sizes: [2, 1, 2], way: [3, 4], act: 1 }, { sizes: [2, 3, 1], way: [3, 5], act: 1, deep: true }, { sizes: [2, 2, 2], way: [3, 5], act: 1, cat: true }, { sizes: [2, 2, 2], way: [3, 5], act: 2 }, { sizes: [2, 3, 2], way: [4, 5], act: 2, need: 3 }],
+  // aims: the word that helps (fam and meaning); the room is made for it, so that no word is right more often than the others
+  [{ sizes: [2, 1, 2], way: [3, 4], aims: ['hurt1', 'hurt2'] }, { sizes: [2, 1, 2], way: [3, 4], aims: ['pile0', 'pile1', 'pile2', 'sleep1', 'sleep2'] }, { sizes: [2, 1, 2], way: [3, 5], aims: ['when0', 'when0', 'when1'] }, { sizes: [2, 1, 2], way: [3, 4], aims: ['hurt1', 'hurt2', 'hurt1', 'hurt2', 'sleep1', 'sleep2'], rub: 1 }, { sizes: [2, 2, 2], way: [3, 5], aims: ['door0', 'door1', 'door2'], act: 1 }, { sizes: [2, 2, 2], way: [4, 6], aims: ['pile0', 'pile1', 'pile2', 'sleep1', 'sleep2'], need: 3 }],
 ];
 /** half: how often somebody may open the door who understands every second card (skim, 24 tries). fair: how many of 16 tries a child has to win (kid, looking three cards ahead); the first rooms are kinder. */
 export const LIMIT = { random: [0.3, 0.28, 0.22, 0.2, 0.2, 0.2], pictures: [0.44, 0.4, 0.32, 0.3, 0.3, 0.32], half: [0.5, 0.46, 0.38, 0.38, 0.38, 0.4], fair: [14, 14, 14, 15, 14, 15] };
@@ -258,18 +361,65 @@ function deal(level, spec, st, want, rnd) {
   const sign = spec.sign ? shuffle(SIGNS.filter((s) => s.lv === level), rnd)[0].id : ''; if (sign === 'q2_bat' && !ids.some((x) => RULE[x].kind === 'bat')) return null; if (sign && level === 3 && ids.some((x) => RULE[x].kind === 'mirror' || (RULE[x].kind === 'umbrella' && sign === 'q3_wind'))) return null;
   return { piles, need, sign, h: rnd() < 0.6 ? 3 : 2, s: 0, l: 0 };
 }
+/** Level 5: rooms made for one word. The first pile is the one the rule speaks about. X takes two hearts or more, h gives some, k key, K any key, ? any card;
+ *  Q a card of the kind the rule speaks about, Z such a card that takes two or more. */
+const SHAPES = { pile1: ['hX', '?K', '?K'], pile2: ['Xk', '?K', '?k'], sleep1: ['hX', '?K', '?K'], sleep2: ['Xk', '?K', '?'], when1: ['Xk', 'Xk', '?'], when0: ['kXk', '??', '?'], hurt1: ['Zk', 'QK', '?'], hurt2: ['Xk', 'XK', 'Q'], rub: ['Zk', 'XK', '?'] };
+const ROLE = { X: (r, q) => r.branches[0][1].h < -1 && r.kind !== 'key' && r.kind !== q.kind, Q: (r, q) => r.kind === q.kind && r.branches[0][1].h < 0, Z: (r, q) => r.kind === q.kind && r.branches[0][1].h < -1, h: (r) => r.branches[0][1].h > 0, k: (r) => r.id === 'k4_plain', K: (r) => r.kind === 'key', '?': (r) => r.kind !== 'key' };
+function shaped(aim, q, need, mine, st, rnd, rub) {
+  const fam = aim.slice(0, -1), used = [], one = (role) => { const l = pickFresh(mine.filter((r) => ROLE[role](r, q)), 99, rnd() < 0.5 ? st : null, rnd), r = l.find((x) => !used.includes(x.id) || x.kind === 'key'); if (!r) return null; used.push(r.id); return { r: r.id, v: rnd() < 0.6 ? SHORT[r.id] : 1 - SHORT[r.id] }; };
+  const rows = [...SHAPES[rub ? 'rub' : aim]]; if (need > 2 && fam !== 'when') rows[1 + Math.floor(rnd() * 2) % 2] = need > 2 && aim === 'sleep2' ? '?k' : '?Kk'; if (need > 2 && aim === 'sleep2') { rows[1] = '?K'; rows[2] = '?k'; } const cards = rows.map((x) => [...x].map(one)); if (cards.flat().some((c) => !c)) return null;
+  let piles; if (q.pile === undefined) piles = shuffle(cards, rnd); else { const rest = shuffle(cards.slice(1), rnd); piles = [0, 1, 2].map((i) => (i === q.pile ? cards[0] : rest.pop())); } return piles;
+}
+/** Level 4, the room with a high pile: a card that changes "the card under this one" lies over a card worth changing; or (trap)
+ *  a moon lies on a key, and she must leave that pile alone (with a broom there the pile is soon empty, which helps a guesser). Gives { piles, trap }. */
+function deepPile(spec, acts, mine, st, rnd) {
+  if (!acts.length) return null; const act = acts[0].id, used = [act], one = (f) => { const l = pickFresh(mine.filter(f), 99, rnd() < 0.5 ? st : null, rnd), c = l.find((x) => !used.includes(x.id)); used.push(c.id); return { r: c.id, v: rnd() < 0.6 ? SHORT[c.id] : 1 - SHORT[c.id] }; }, key = (r) => r.kind === 'key', any = (r) => !key(r);
+  const top = { r: act, v: rnd() < 0.6 ? SHORT[act] : 1 - SHORT[act] }, trap = act === 'z4_under', high = trap ? [one(any), one(key), one(key)] : [top, one(any), act === 'm4_under' || rnd() < 0.5 ? one(key) : one(any)], rest = [trap ? [top, one(key)] : [one(any), one(key)], [one(any)]];
+  return { piles: spec.sizes.map((n) => (n > 2 ? high : rest[2 - n])), trap };
+}
+/** A deal of level 4 or 5: short cards, some of which change others (act, cat), or a rule with a gap (fam). used: rules of this visit. */
+function deal4(level, spec, st, want, rnd, aim = '') {
+  const n = spec.sizes.reduce((a, b) => a + b, 0), need = spec.need || 2, ids = [], mine = RULES.filter((r) => r.lv === 4), take = (r) => { if (r && !ids.includes(r.id)) ids.push(r.id); }; let q = null;
+  if (aim) { q = pickFresh(GAPS.filter((x) => x.fam === aim.slice(0, -1)), 1, st, rnd)[0]; if (want) for (const w of want) if (GAP[w] && GAP[w].fam === q.fam) q = GAP[w]; }
+  const wall = q ? { gap: q.id, gv: Math.floor(rnd() * 2) % 2, order: shuffle([0, 1, 2], rnd), rub: spec.rub || 0, aim: +aim.slice(-1) } : null, plainOk = (r) => !r.act && !r.copy && !(q && (q.fam === 'hurt' || q.fam === 'when') && r.id === 'g4_key') && !(q && q.kind === 'bat' && r.id === 'b4_nice') && !(q && q.fam === 'when' && r.kind === 'key' && r.id !== 'k4_plain'), act = pickFresh(mine.filter((r) => r.act && !(q && r.act.how === 'twice')), 99, st, rnd);
+  if (q && SHAPES[aim] && (!spec.rub || q.fam === 'hurt')) { const piles = shaped(aim, q, need, mine.filter(plainOk), st, rnd, !!spec.rub); return piles && { live: true, piles, need, sign: '', h: rnd() < 0.8 ? 2 : 3, s: 0, l: 0, ...wall }; }
+  if (spec.deep && rnd() < 0.75) { const piles = deepPile(spec, act.filter((r) => ['z4_under', 'y4_underkey', 'm4_under'].includes(r.id)), mine.filter(plainOk), st, rnd); if (piles) return { live: true, ...piles, need, sign: '', h: rnd() < 0.6 ? 3 : 2, s: 0, l: 0 }; }
+  if (want) for (const w of want) if (RULE[w] && (RULE[w].act || RULE[w].copy) && (spec.act || (spec.cat && RULE[w].copy)) && !q) take(RULE[w]); if (spec.cat || (level === 4 && spec.act > 1 && rnd() < 0.3)) if (!ids.some((x) => RULE[x].copy)) take(mine.filter((r) => r.copy)[Math.floor(rnd() * 2) % 2]);
+  for (const r of act) if (ids.filter((x) => RULE[x].act).length < (spec.act || 0) && !ids.some((x) => RULE[x].act && RULE[x].act.how === r.act.how)) take(r); const makes = ids.filter((x) => (RULE[x].act && (RULE[x].act.to === 'k4_plain' || RULE[x].act.how === 'twice')) || RULE[x].copy).length;
+  for (const x of ids.slice()) { const w = RULE[x].act && RULE[x].act.who; if (w && w.startsWith('kind:')) for (const r of shuffle(mine.filter((y) => y.kind === w.slice(5) && plainOk(y)), rnd).slice(0, 2)) take(r); } if (q && q.kind) for (const r of shuffle(mine.filter((y) => y.kind === q.kind && plainOk(y) && y.branches[0][1].h < 0), rnd).slice(0, 1 + (rnd() < 0.5))) take(r);
+  const keys = shuffle(mine.filter((r) => r.kind === 'key' && plainOk(r)), rnd), k = Math.max(1, need - (makes ? 1 : 0)), cards = ids.map((r) => ({ r, v: 0 })); for (let i = 0; i < k; i++) cards.push({ r: (keys[i % keys.length]).id, v: 0 });
+  const rest = pickFresh(mine.filter((r) => r.kind !== 'key' && plainOk(r)), 99, st, rnd); for (const r of rest) if (cards.length < n && !cards.some((c) => c.r === r.id) && cards.filter((c) => RULE[c.r].kind === r.kind).length < 2) cards.push({ r: r.id, v: 0 }); if (cards.length !== n) return null;
+  for (const c of cards) c.v = rnd() < 0.6 ? SHORT[c.r] : 1 - SHORT[c.r]; const mix = shuffle(cards, rnd), top = mix.filter((c) => RULE[c.r].kind !== 'key').slice(0, 3); if (top.length < 3) return null; const low = mix.filter((c) => !top.includes(c)), piles = spec.sizes.map((m, i) => [top[i], ...low.splice(0, m - 1)]); if (q && q.pile !== undefined && piles[q.pile].length !== 2 && !(q.fam === 'sleep' && piles[q.pile].length > 2)) return null;
+  // a cat that copies "the card under this one …" could mean two cards
+  if (piles.some((p) => p.some((c, j) => RULE[c.r].copy === 'under' && p[j + 1] && RULE[p[j + 1].r].act && ['under', 'pile'].includes(RULE[p[j + 1].r].act.who)))) return null;
+  return { live: true, piles, need, sign: '', h: rnd() < 0.6 ? 3 : 2, s: 0, l: 0, ...wall };
+}
+/** Level 5: exactly one word leads to the door in time (with the eraser: none alone, but one with one change). Gives { good: the words to begin with, min: pieces of candle }. */
+function gapWays(d, spec) {
+  const far = spec.way[1] + 1, after = (w, rub) => wayOut(d, { ...begin(d), word: w, rub }, far), cost = (x) => (x ? x.cost : 99), one = [99, 99, 99], order = [0, 1, 2].filter((w) => w !== d.aim); if (d.aim >= 0) order.push(d.aim);
+  for (const w of order) { one[w] = cost(after(w, 0)); if (one[w] <= spec.way[0] + 1 && (d.rub || w !== d.aim)) return null; }
+  if (!d.rub) { const min = Math.min(...one), good = [0, 1, 2].filter((w) => one[w] <= min + 1); return good.length === 1 && min <= spec.way[1] ? { good, min } : null; }
+  const two = [0, 1, 2].map((w) => cost(after(w, 1))), min = Math.min(...two); if (min > spec.way[1] || Math.min(...one) <= min + 1) return null;
+  const good = [0, 1, 2].filter((w) => two[w] <= min + 1); return good.length < 3 ? { good: good.sort((a, b) => two[a] - two[b]), min } : null;
+}
+/** "Only bats can hurt you": is a key that costs a heart free then? It is, but somebody who thinks it is not must come to the same word and the same way out. */
+function gapGood(d, spec) {
+  const a = gapWays(d, spec); if (!a) return null; if (GAP[d.gap].fam === 'hurt' && d.piles.flat().some((c) => RULE[c.r].kind === 'key' && c.r !== 'k4_plain')) { const b = gapWays({ ...d, strict: true }, spec); if (!b || b.min !== a.min || String(b.good) !== String(a.good)) return null; } return a.good;
+}
 /** Is this deal worth playing? Fills in deal.way (the shortest way) and deal.wax (pieces of candle). A generator: it stops now and then, so that a board can go on drawing. */
 function* judging(d, spec, limit, no, soft = {}) {
-  const at = (l) => (l ? l[Math.min(6, no) - 1] : 1);
-  const w = wayOut(d, begin(d), spec.way[1]); if (!w || w.cost < spec.way[0] || w.path.length < spec.way[0]) return null; d.way = w; d.wax = w.cost + 1;
-  const used = walk(d, w.path); if (spec.keep && !spec.sign && !used.some((e) => e.played)) return null; if (spec.sign && !signMatters(d)) return null;
+  const at = (l) => (l ? l[Math.min(l.length, no) - 1] : 1);
+  if (d.gap) { d.good = gapGood(d, spec); if (!d.good || (d.aim >= 0 && !(d.rub ? d.good.includes(d.aim) : d.good[0] === d.aim))) return null; if (d.rub) d.good = [d.aim, ...d.good.filter((w) => w !== d.aim)]; } const w = wayOut(d, begin(d), spec.way[1]); if (!w || w.cost < spec.way[0] || w.path.length < spec.way[0]) return null; d.way = w; d.wax = w.cost + 1;
+  const used = walk(d, w.path); if (spec.keep && !spec.sign && !used.some((e) => e.played)) return null; if (spec.sign && !signMatters(d)) return null; if (spec.act && !d.gap && !d.trap && used.filter((e) => e.hit && e.hit.length).length < Math.min(2, spec.act)) return null; if (spec.cat && !used.some((e) => e.copied)) return null; if (d.gap && spec.act && !used.some((e) => e.hit.length)) return null;
   if (spec.gold) { const id = d.piles.flat().find((c) => RULE[c.r].gold).r, on = used.some((e) => e.card.r === id); if (GOOD_GOLD.includes(id) ? !on || !used.some((e) => e.br === 'g') : !goldHurts(d, id)) return null; }
   d.random = luck(d, d.wax); if (d.random > at(limit.random)) return null; yield;
   const fair = limit.fair ? Math.min(15, at(limit.fair) + (spec.lv === 3 && limit === LIMIT ? 1 : 0)) : 0, rnd = dice([...JSON.stringify(d.piles)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)); let ok = 0; for (let i = 0; i < 16 && i - ok <= 16 - fair && ok < fair; i++) { if (kid(d, d.wax, rnd).ok) ok += 1; if (i % 3 === 2) yield; } if (ok < fair) return null; yield;
   d.pictures = luck(d, d.wax, PICTURES); if (d.pictures > at(limit.pictures)) return null; yield;
-  d.half = 0; for (let i = 0; i < HALVES; i++) { d.half += skim(d, d.wax, rnd) / HALVES; if (d.half > at(limit.half) - (spec.lv === 3 ? 0.06 : 0)) { if (!soft.d || d.half < soft.d.half) soft.d = d; return null; } if (i % 4 === 3) yield; } return d;
+  d.half = 0; const halves = d.live ? 60 : HALVES; for (let i = 0; i < halves; i++) { d.half += skim(d, d.wax, rnd) / halves; if (d.half > at(limit.half) - (spec.lv === 3 ? 0.06 : 0)) { if (!soft.d || d.half < soft.d.half) soft.d = d; return null; } if (i % 4 === 3) yield; } return d;
 }
 const finishAll = (it) => { for (;;) { const r = it.next(); if (r.done) return r.value; } };
+/** The same limits for the rooms of levels 4 and 5. */
+export const LIMIT4 = [{ random: [0.26, 0.25, 0.23, 0.22, 0.2, 0.2], pictures: [0.4, 0.38, 0.34, 0.34, 0.34, 0.3], half: [0.5, 0.48, 0.42, 0.4, 0.38, 0.38], fair: [15, 15, 15, 15, 15, 15] }, { random: [0.25, 0.22, 0.2, 0.2, 0.2, 0.18], pictures: [0.36, 0.36, 0.34, 0.34, 0.34, 0.34], half: [0.52, 0.42, 0.52, 0.36, 0.38, 0.36], fair: [14, 14, 14, 14, 14, 14] }];
 export const judge = (d, spec, limit = LIMIT, no = 6) => finishAll(judging(d, spec, limit, no));
 export function walk(d, path) { let st = begin(d); return path.map((m) => { st = step(d, st, m); return st.ev; }); }
 /** Without the sign another way would be shorter, or the way that ignores it breaks. */
@@ -277,25 +427,33 @@ function signMatters(d) { const free = { ...d, sign: '' }, w = wayOut(free, begi
 /** A bad golden card must be able to spoil something: a card of its kind lies in the room and is on some way. */
 function goldHurts(d, id) { const kind = RULE[id].gold[0], used = walk(d, d.way.path); return used.some((e) => RULE[e.card.r].kind === kind); }
 /** A whole room. st: the save of the game (what was seen and missed). want: rules that should come back. */
-export function* rooms(level, no, st = null, rnd = Math.random, { helper = false, want = null, extra = 0 } = {}) {
-  const row = ROOMS[level - 1], spec = { ...row[Math.min(row.length, no) - 1], lv: level }, soft = {}; let d = null, tries = 0;
-  for (; tries < 2600 && !d; tries++) { const x = deal(level, spec, tries > 600 ? null : st, tries < 30 ? want : null, rnd); if (x) d = yield* judging(x, tries > 700 ? { ...spec, way: [3, 6] } : spec, tries > 1800 ? LOOSE : LIMIT, no, soft); }
-  if (!d) d = soft.d || judge(spare(), { way: [1, 9] }, {}); d.no = no; d.tries = tries; d.wax += (helper ? 1 : 0) + extra; return d;
+export function* rooms(level, no, st = null, rnd = Math.random, { helper = false, want = null, extra = 0, used = [] } = {}) {
+  const row = ROOMS[level - 1], spec = { ...row[Math.min(row.length, no) - 1], lv: level }, soft = {}, open = (spec.aims || []).filter((a) => !used.some((x) => GAP[x] && GAP[x].fam === a.slice(0, -1))), all_ = open.length ? open : spec.aims || ['']; let d = null, tries = 0, aim = spec.aims ? all_[Math.floor(rnd() * all_.length) % all_.length] : '';
+  for (; tries < 2600 && !d; tries++) { if (level > 4 && tries % 700 === 699) aim = all_[Math.floor(rnd() * all_.length) % all_.length]; const x = (level > 3 ? deal4 : deal)(level, spec, tries > 600 ? null : st, tries < 30 ? want : null, rnd, level > 3 ? aim : undefined); if (x) d = yield* judging(x, tries > 700 ? { ...spec, way: [3, 6] } : spec, tries > 1800 ? LOOSE : level > 3 ? LIMIT4[level - 4] : LIMIT, no, soft); }
+  if (!d && level > 3) d = soft.d || spare4(level); if (!d) d = soft.d || judge(spare(), { way: [1, 9] }, {}); d.no = no; d.tries = tries; d.wax += (helper ? 1 : 0) + extra; return d;
 }
 export const makeRoom = (...a) => finishAll(rooms(...a));
 /** Makes a room little by little while something else is on the screen: tick(ms) works for about ms; now() gives the room. */
 export const roomMaker = (...a) => { const it = rooms(...a); let d = null; const go = (ms) => { const end = (globalThis.performance || Date).now() + ms; while (!d && (globalThis.performance || Date).now() < end) { const r = it.next(); if (r.done) d = r.value; } return d; }; return { tick: go, now: () => go(1e9) }; };
 const C = (r, v = 0) => ({ r, v }), spare = () => ({ piles: [[C('s1_plain'), C('k1_thorn')], [C('b1_shield'), C('g1_key')], [C('p1_old'), C('k1_plain'), C('l1_plain')]], need: 2, sign: '', h: 2, s: 0, l: 0 });
+/** Never needed in thousands of tries, but a room there must be. */
+const spare4 = (level) => { const d = { live: true, need: 2, sign: '', h: 2, s: 0, l: 0, ...(level > 4 ? { piles: [[C('r4_two'), C('k4_plain')], [C('g4_one')], [C('b4_nice'), C('k4_two')]], gap: 'q5_dragon', gv: 0, order: [2, 0, 1], good: [1] } : { piles: [[C('t4_under'), C('r4_two'), C('k4_heart')], [C('g4_two')], [C('p4_one'), C('k4_plain', 1)]] }) }; d.way = wayOut(d, begin(d), 9); d.wax = d.way.cost + 1; return d; };
 /** The easy first try of each level, without points. */
 export function trial(level) {
-  const d = level === 1 ? { piles: [[C('s1_plain'), C('k1_plain')], [C('b1_shield'), C('k1_plain', 1)]], h: 1 } : level === 2 ? { piles: [[C('k2_shield')], [C('s1_plain')], [C('g2_pass'), C('k1_plain')]], h: 2 } : { piles: [[C('c3_one'), C('k1_plain')], [C('r1_shield'), C('k1_plain', 1)]], h: 2 };
+  const d = level > 3 ? { live: true, ...(level === 4 ? { piles: [[C('t4_under'), C('r4_three'), C('k4_plain')], [C('p4_one'), C('k4_plain', 1)]], h: 2 } : { piles: [[C('b4_one'), C('k4_plain')], [C('p4_one'), C('k4_plain', 1)]], h: 2, gap: 'q5_try', gv: 0, order: [1, 0, 2], good: [0] }) } : level === 1 ? { piles: [[C('s1_plain'), C('k1_plain')], [C('b1_shield'), C('k1_plain', 1)]], h: 1 } : level === 2 ? { piles: [[C('k2_shield')], [C('s1_plain')], [C('g2_pass'), C('k1_plain')]], h: 2 } : { piles: [[C('c3_one'), C('k1_plain')], [C('r1_shield'), C('k1_plain', 1)]], h: 2 };
   Object.assign(d, { need: 2, sign: '', s: 0, l: 0, no: 0, trial: true }); d.way = wayOut(d, begin(d), 9); d.wax = d.way.cost + 3; return d;
 }
 
 /** Where the room was lost: the last move after which there was no way out any more. history: [{ before, m, after }]. Gives { i, ev, vi, waste } (i: which move). */
 export function lostAt(d, history) {
-  for (let i = history.length - 1; i >= 0; i--) { const { before, after } = history[i]; if (!wayOut(d, before, d.wax - before.cost)) continue; const ev = after.ev, still = !dead(after) && wayOut(d, after, 12), sign = ev.no === 'sign'; return { i, ev, waste: !!still && !ev.no, vi: sign ? SIGN[d.sign].why : ev.sign === -1 || ev.pay === 2 ? SIGN[d.sign].vi : ev.br === 'g' ? 'Con đã lấy lá vàng nên luật của lá này đổi rồi.' : ev.no || still || dead(after) ? (ev.kept ? 'Lá này để dành trên tay.' : whyOf(ev.card, ev.br)) : after.h < before.h || after.s < before.s || after.l < before.l ? whyOf(ev.card, ev.br) + ' Thế là hết đường tới cửa.' : NO_WAY }; }
+  for (let i = history.length - 1; i >= 0; i--) { const { before, after } = history[i]; if (!wayOut(d, before, d.wax - before.cost)) continue; const ev = after.ev, still = !dead(after) && wayOut(d, after, 12), sign = ev.no === 'sign'; if (d.live) return { i, ev, after, waste: !!still, vi: '' }; return { i, ev, waste: !!still && !ev.no, vi: sign ? SIGN[d.sign].why : ev.sign === -1 || ev.pay === 2 ? SIGN[d.sign].vi : ev.br === 'g' ? 'Con đã lấy lá vàng nên luật của lá này đổi rồi.' : ev.no || still || dead(after) ? (ev.kept ? 'Lá này để dành trên tay.' : whyOf(ev.card, ev.br)) : after.h < before.h || after.s < before.s || after.l < before.l ? whyOf(ev.card, ev.br) + ' Thế là hết đường tới cửa.' : NO_WAY }; }
   return null;
+}
+/** Levels 4 and 5: what a card did, in Vietnamese; for a copycat also what the other card says. */
+export const whyLive = (ev) => { const r = RULE[ev.card.r]; if (ev.asleep) return 'Lá này đang ngủ nên không làm gì.'; if (!r.copy) return r.branches[ev.br][2]; return ev.copied && !RULE[ev.copied].copy ? `${r.branches[0][2]} ${RULE[ev.copied].branches[ev.br][2]}` : 'Không có lá nào để mèo bắt chước.'; };
+/** Why the room was lost: w of lostAt. After a wrong word: what this word means (not which one is right). */
+export function lostWhy(d, w) {
+  if (!w) return ''; const ev = w.ev; if (ev.word !== undefined) { const q = GAP[d.gap]; return `Từ con viết có nghĩa là: ${q.vi[ev.word]}. Thế thì không mở được cửa.`; } if (gapDead(d, w.after)) return `Con đã viết luật cho cửa: ${GAP[d.gap].vi[w.after.word]}. Lá này lại ở chồng ${GAP[d.gap].pile + 1}!`; const t = whyLive(ev), hit = ev.hit.find((q) => RULE[q.card.r].kind === 'key' && !q.card.z && (q.how === 'gone' || q.how === 'sleep')); return hit ? `${t} ${RULE[ev.copied || ev.card.r].act.who === 'under' ? 'Lá đó lại là' : 'Trong đó có'} chìa khoá!` : w.waste ? `${t} ${WASTE}` : `${t} Thế là hết đường tới cửa.`;
 }
 /** She is still well, but after this card nothing leads to the door. */
 const NO_WAY = 'Lá này không xấu, nhưng lấy lúc này thì hết đường tới cửa.';
@@ -304,21 +462,22 @@ export const WASTE = 'Lấy lá này xong thì nến không đủ tới chiếc 
 // ---------------------------------------------------------------- what the host says, what lies behind the doors
 export const LINES = {
   start: ['A new room! Read the cards first.', 'Look at every pile. What is under the top cards?', 'Take your time. Reading is free!', 'Which card do you need first?'],
-  gold: ['Look! This card changes a rule.'], sign: ['Stop! Read the rule on the wall.'], last: ['The last door has three locks!'],
+  cat: ['Look! A copycat. What does it copy?'], rub: ['The Warden has lost his eraser. You may change your word once!'], rule: ['You have the keys, but the rule keeps the door shut.'], broke: ['Oh no! Now the rule keeps the door shut.'], notyet: ['You have the keys, but the door is not happy yet. Read the rule!', 'Đủ chìa khoá rồi mà cửa chưa mở: xem lại luật trên tường nhé.'], gold: ['Look! This card changes a rule.'], sign: ['Stop! Read the rule on the wall.'], last: ['The last door has three locks!'],
   won: ['Click, click! The door is open.', 'Well read! The door opens.', 'You did it! Look behind the door.', 'Good plan! Come in.'], lost: ['Oh no! You have no hearts left.', "Oh dear! Don't worry, I'm here."], wax: ['The candle is out. Wait, here is my lamp!'], key: ['Oh no! There are not enough keys now.'], stuck: ['Oh no! You may not take any card now.'],
   one: 'One key! Now find the next one.', two: 'Two keys! Only one more.', low: 'Careful! You have only one heart.',
-  end: ['Every card did what it said. Well read!', 'You know the small words very well!', 'You waited for the right moment. Great plan!'], bad: 'The vault will wait for us. Shall we try again?',
+  end: ['Every card did what it said. Well read!', 'You know the small words very well!', 'You waited for the right moment. Great plan!', 'You know which card changes which. Super!', 'Three little words, and you chose the best. Bravo!'], bad: 'The vault will wait for us. Shall we try again?',
 };
 /** Behind the doors: the picture and the English name (with a / an). */
 export const FINDS = [['teapot', 'a teapot'], ['trophy', 'a trophy'], ['crown', 'a crown'], ['balloon', 'a red balloon'], ['cat', 'a sleeping cat'], ['cake', 'a birthday cake'], ['book', 'a very old book'], ['snowman', 'a snowman'], ['clock', 'a clock'], ['gem', 'a gem'], ['drum', 'a drum'], ['egg', 'a dragon egg'], ['melon', 'a melon'], ['gift', 'a present'], ['boat', 'a small boat'], ['snail', 'a very slow snail'], ['pot', 'a pot of soup'], ['medal', 'a gold medal']].filter(([k]) => k !== 'drum');
 
 /** Rooms for somebody else to solve: what lies there, the question, and at the end the way. */
 export function sample(level, grade, rnd, n = 40) {
-  const band = bandOf(grade), out = []; for (let i = 0; i < n; i++) { const d = makeRoom(level, 1 + i % 6, null, rnd), s = d.sign ? ` On the wall: "${SIGN[d.sign][band]}"` : ''; out.push({ id: `room ${1 + i % 6}`, ask: `You have ${d.h} hearts, no shield, no lamp, no key. ${d.need} keys open the door. The candle has ${d.wax} pieces.${s}\n${d.piles.map((p, k) => `   pile ${'ABC'[k]}: ${p.map((c) => `(${NAME[RULE[c.r].kind]}) ${textOf(c, band)}`).join('\n           ')}`).join('\n')}`, answer: `${wayText(d)}   (${d.way.cost} pieces)` }); }
+  const band = bandOf(grade), out = []; for (let i = 0; i < n; i++) { const d = makeRoom(level, 1 + i % 6, null, rnd), s = d.sign ? ` On the wall: "${SIGN[d.sign][band]}"` : d.gap ? `\n   On the wall: "${gapText(d, band, -1).text}"  Write one of these first: ${[0, 1, 2].map((j) => `"${wordAt(d, band, j)}"`).join(', ')}.${d.rub ? ' You have an eraser: you may change the word once, at any time.' : ''}` : ''; out.push({ id: `room ${1 + i % 6}`, ask: `You have ${d.h} hearts${d.live ? ' and no key' : ', no shield, no lamp, no key'}. ${d.need} keys open the door. The candle has ${d.wax} pieces.${s}\n${d.piles.map((p, k) => `   pile ${'ABC'[k]}: ${p.map((c) => `(${NAME[RULE[c.r].kind]}) ${textOf(c, band)}`).join('\n           ')}`).join('\n')}`, answer: `${wayText(d, d.way.path, band)}   (${d.way.cost} pieces)` }); }
   return out;
 }
 /** The way in letters: A B A; a card from the hand is written with its name. */
-export function wayText(d, path = d.way.path) { let st = begin(d); return path.map((m) => { const c = m > 2 ? st.hand[m - 3] : null; st = step(d, st, m); return c ? `play ${NAME[RULE[c.r].kind]}` : 'ABC'[m]; }).join(', '); }
+export function wayText(d, path = d.way.path, band = 'A') { let st = begin(d); return path.map((m) => { const c = m > 2 && m < 6 ? st.hand[m - 3] : null; st = step(d, st, m); return m > 5 ? `write "${gapText(d, band, m - 6).mark}"` : c ? `play ${NAME[RULE[c.r].kind]}` : 'ABC'[m]; }).join(', '); }
 
 export const NAMES = [];
-export const WORDS = 'matter:quan trọng, thành vấn đề|matters:quan trọng, thành vấn đề';
+export const WORDS = 'broom:cái chổi|wand:đũa thần|wands:đũa thần|copycat:mèo bắt chước, kẻ hay bắt chước|sweep:quét|sweeps:quét|asleep:đang ngủ|awake:đang thức|eraser:cục tẩy|warden:người coi kho|shut:đóng|wherever:bất cứ đâu|fewer:ít hơn|neither:không cái nào trong hai cái|nothing but:chỉ|unless:trừ khi|'+
+  'matter:quan trọng, thành vấn đề|matters:quan trọng, thành vấn đề';
