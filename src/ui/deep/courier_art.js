@@ -24,9 +24,9 @@ const front = K.layer(560, 560, (c) => {
   c.fillStyle = '#46517c'; c.fillRect(0, 266, 560, 24); c.fillStyle = '#7e8cb6'; c.fillRect(0, 266, 560, 4); for (let i = 0; i < 90; i++) K.oval(c, K.chance(i) * 560, 300 + K.chance(i + 200) * 260, 14 + K.chance(i + 50) * 12, 6, 'rgba(126,146,206,.13)', null);
   for (const x of [90, 280, 470]) for (let i = 0; i < 9; i++) K.oval(c, x + (i % 3 - 1) * 10, 300 + i * 22, 38 - i * 2, 4, 'rgba(255,206,120,.16)', null);
 });
-const street = (c) => { if (!P.scene(c, 'lantern_courier_street')) front.draw(c); };
+export const street = (c) => { if (!P.scene(c, 'lantern_courier_street')) front.draw(c); };
 /** The person at a lit window, in the box (x, y, w, h). dark: only a shape. */
-function pane(c, w, x, y, W, H, { t = 0, on = true, dark = false, mood = 'happy', gone = false } = {}) {
+export function pane(c, w, x, y, W, H, { t = 0, on = true, dark = false, mood = 'happy', gone = false } = {}) {
   K.box(c, x - 3, y - 3, W + 6, H + 6, 9, '#5a3420', K.INK, 2.4); K.box(c, x, y, W, H, 6, dark ? '#131a36' : on ? '#ffd47c' : '#3d4a76', null);
   if (!dark && on) { c.save(); c.globalAlpha = 0.9; K.box(c, x + 3, y + 3, W - 6, H * 0.4, 5, '#ffe6a6', null); c.restore(); }
   if (dark) { K.oval(c, x + W / 2, y + H * 0.46, W * 0.24, W * 0.26, '#2b365f', null); K.inside(c, () => c.rect(x, y, W, H), () => K.oval(c, x + W / 2, y + H * 1.02, W * 0.4, H * 0.32, '#2b365f', null)); }
@@ -36,7 +36,7 @@ function pane(c, w, x, y, W, H, { t = 0, on = true, dark = false, mood = 'happy'
 const ROAD_ICON = { cat: (c) => K.animal(c, 'cat', 0, 14, 30, { shade: false }), frogs: (c) => K.animal(c, 'frog', 0, 13, 30, { shade: false }), sheep: (c) => K.animal(c, 'sheep', 0, 14, 32, { shade: false }), pumpkins: (c) => (P.has('co_pumpkin') ? P.pic(c, 'co_pumpkin', 0, 0, 0.5) : K.oval(c, 0, 1, 10, 9, '#f08a2c')), puddles: (c) => (P.has('co_puddle') ? P.pic(c, 'co_puddle', 0, 0, 0.27) : K.oval(c, 0, 1, 12, 7, '#5a86d0')),
   bus: (c) => (P.has('co_bus') ? P.pic(c, 'co_bus', 0, 0, 0.2) : K.box(c, -8, -11, 16, 22, 4, '#e8b02c')), bike: (c) => (P.has('co_bike') ? P.pic(c, 'co_bike', 0, 0, 0.35) : K.box(c, -4, -11, 8, 22, 4, '#4ea05c')), cones: (c) => (P.has('co_cone') ? P.pic(c, 'co_cone', 0, 0, 0.26) : K.poly(c, [[-8, 9], [0, -10], [8, 9]], '#f07a2c')) };
 const pencil = (c, x, y, s, r) => K.at(c, x, y, { s, r: r + 0.6 }, () => { K.box(c, -4, -16, 8, 24, 1, '#f2b434', K.INK, 1.8); K.box(c, -4, -20, 8, 6, 2, '#e88a9a', K.INK, 1.8); K.poly(c, [[-4, 8], [4, 8], [0, 17]], '#ffe8c4', K.INK, 1.8); });
-const roadSign = (c, kind, x, y) => { if (!ROAD_ICON[kind]) return; K.oval(c, x, y, 16, 16, '#e9f0ff', '#2f62a8', 2.6); K.at(c, x, y, {}, () => ROAD_ICON[kind](c)); };
+export const roadSign = (c, kind, x, y) => { if (!ROAD_ICON[kind]) return; K.oval(c, x, y, 16, 16, '#e9f0ff', '#2f62a8', 2.6); K.at(c, x, y, {}, () => ROAD_ICON[kind](c)); };
 
 /** One window with its line. */
 function drawWindow(c, g, i, t) {
@@ -129,14 +129,14 @@ export function scene(c, t) {
   if (!P.scene(c, 'lantern_courier_map')) { village.draw(c); for (const [x, y] of lampsAt) { K.line(c, [[x, y + 40], [x, y - 14]], '#1a2240', 5); lamp(c, x, y - 18, 0.45, 0.9); } }
   K.stars(c, 560, 120, 26, t); const k = (t * 0.045) % 1.25, x = -60 + k * 620; if (x < 620) { const y = 322 - Math.sin(k * 2.2) * 10; vanSide(c, x, y, 46); glowAt(c, x + 34, y + 6, 26, '255,232,160', 0.55); }
 }
-function drawOver(c, g, t, fx) {
-  scene(c, t); K.veil(c, 560, 560, 0.18); const r = g.result, wins = g.streets.flatMap((s) => s.wins).slice(0, 8), happy = wins.filter((w) => w.state === 'right' || w.state === 'late');
+export function drawOver(c, g, t, fx) {
+  scene(c, t); K.veil(c, 560, 560, 0.18); const r = g.result, wins = g.guests ? [] : g.streets.flatMap((s) => s.wins).slice(0, 8), happy = g.guests || wins.filter((w) => w.state === 'right' || w.state === 'late');
   happy.slice(0, 7).forEach((w, i) => { const n = Math.min(7, happy.length), x = 280 + (i - (n - 1) / 2) * 76; K.stampPerson(c, w.who[0], x, 520 + (i % 2) * 12, 104, { mood: 'glad', arm: i % 2 ? 'up' : 'wave', hop: Math.max(0, Math.sin(t * 4 + i * 1.3)) * 0.16 }); }); fx.draw(c);
-  levelEnd(c, g.levelRow, { title: r.goal ? 'Good night, village!' : 'Nearly there!', line: r.goal ? `${g.right} of ${S.LETTERS} letters right the first time!` : `${g.right} of ${S.LETTERS} right the first time. You need ${S.NEED}!`, mask: levelMask(r), pts: g.pts, k: g.endT / 0.35, t });
+  levelEnd(c, g.levelRow, { title: r.goal ? 'Good night, village!' : 'Nearly there!', line: g.endLine || (r.goal ? `${g.right} of ${S.LETTERS} letters right the first time!` : `${g.right} of ${S.LETTERS} right the first time. You need ${S.NEED}!`), mask: levelMask(r), pts: g.pts, k: g.endT / 0.35, t });
 }
-const mini = (c, look, x, y, s) => { K.box(c, x - 34 * s, y - 40 * s, 68 * s, 80 * s, 7, '#5a3420', K.INK, 2.4); K.box(c, x - 29 * s, y - 35 * s, 58 * s, 70 * s, 5, '#ffd98a', null); K.inside(c, () => c.rect(x - 29 * s, y - 35 * s, 58 * s, 70 * s), () => K.stampPerson(c, look, x, y + 84 * s, 106 * s, {})); };
-const note = (c, s, x, y, w, h, { on = true, px = 17, r = 0 } = {}) => K.at(c, x + w / 2, y + h / 2, { r }, () => { K.box(c, -w / 2, -h / 2 + 4, w, h, 7, 'rgba(8,12,34,.4)', null); K.box(c, -w / 2, -h / 2, w, h, 7, '#fffdf4', on ? K.C.good : '#8a5a34', 2.8); K.para(c, s, -w / 2 + 6, -h / 2 + 2, w - 12, h - 4, { max: px, min: 15 }); });
-const dusk = K.layer(420, 168, (c) => { K.sky(c, 420, 168, '#1c2750', '#33447e', '#4a5688'); K.stars(c, 420, 90, 24); c.fillStyle = '#39456e'; c.fillRect(0, 140, 420, 28); });
+export const mini = (c, look, x, y, s) => { K.box(c, x - 34 * s, y - 40 * s, 68 * s, 80 * s, 7, '#5a3420', K.INK, 2.4); K.box(c, x - 29 * s, y - 35 * s, 58 * s, 70 * s, 5, '#ffd98a', null); K.inside(c, () => c.rect(x - 29 * s, y - 35 * s, 58 * s, 70 * s), () => K.stampPerson(c, look, x, y + 84 * s, 106 * s, {})); };
+export const note = (c, s, x, y, w, h, { on = true, px = 17, r = 0 } = {}) => K.at(c, x + w / 2, y + h / 2, { r }, () => { K.box(c, -w / 2, -h / 2 + 4, w, h, 7, 'rgba(8,12,34,.4)', null); K.box(c, -w / 2, -h / 2, w, h, 7, '#fffdf4', on ? K.C.good : '#8a5a34', 2.8); K.para(c, s, -w / 2 + 6, -h / 2 + 2, w - 12, h - 4, { max: px, min: 15 }); });
+export const dusk = K.layer(420, 168, (c) => { K.sky(c, 420, 168, '#1c2750', '#33447e', '#4a5688'); K.stars(c, 420, 90, 24); c.fillStyle = '#39456e'; c.fillRect(0, 140, 420, 28); });
 export const IDEAS = [
   (c, t) => { dusk.draw(c); mini(c, 'lily', 52, 84, 1.12); K.bubble(c, 98, 16, 142, 54, 88, 66); K.para(c, "I'm sorry I broke your cup.", 104, 19, 130, 48, { max: 17, min: 15 }); note(c, 'Never mind.', 260, 26, 142, 40, { r: Math.sin(t * 3) * 0.03 }); K.tick(c, 402, 26, 13); note(c, 'I like tea.', 260, 98, 142, 40, { on: false }); K.cross(c, 402, 98, 12); K.arrow(c, 244, 122, 11, 'left', '#8a93b8'); vanSide(c, 150 + Math.sin(t) * 14, 122, 62); },
   (c, t) => { dusk.draw(c); mini(c, 'tom', 48, 62, 0.95); mini(c, 'zoe', 372, 62, 0.95); note(c, 'Yes, of course.', 138, 20, 144, 38, { r: Math.sin(t * 3) * 0.03 }); K.arrow(c, 112, 40, 12, 'left'); K.arrow(c, 308, 40, 12, 'right'); note(c, "It's on my desk.", 138, 76, 144, 38, { on: false }); K.arrow(c, 112, 96, 12, 'left'); K.cross(c, 308, 96, 12); K.box(c, 8, 114, 92, 40, 8, '#fff4d6', K.INK, 2); K.para(c, 'Your ruler?', 10, 115, 88, 38, { max: 16, min: 15 }); K.box(c, 320, 114, 94, 40, 8, '#fff4d6', K.INK, 2); K.para(c, 'Can I go?', 322, 115, 90, 38, { max: 16, min: 15 }); vanSide(c, 210, 136, 50); },

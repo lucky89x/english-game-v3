@@ -1,5 +1,5 @@
 """The backgrounds of Night Mail (src/ui/deep/courier_art.js): a wet village street at night, blue moonlight and warm lamps.
-  tools/boards/blend.sh tools/boards/scenes_lantern_courier.py street,road,window,map      (SAMPLES=10 PX=1 for a quick look, OUT=<folder>)
+  tools/boards/blend.sh tools/boards/scenes_lantern_courier.py street,road,window,map,two,eve,snow      (SAMPLES=10 PX=1 for a quick look, OUT=<folder>)
 Units of the board; a place on the board (x, y from the top) is a line of 560 - y in scene.py. The road is one piece of a pattern: what leaves at the top comes in at the bottom."""
 import bpy, math, os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -81,7 +81,7 @@ def street():
 
 # ---------------------------------------------------------------- the road from above; a pattern of 560
 PITCH = 60; PER = 560 / sin(math.radians(PITCH))
-def road():
+def road(base='#33426f'):
     def part(o):
         P = lambda line: o + line / sin(math.radians(PITCH)); rnd = random.Random(11)
         for i in range(8): [B.box(x, P(i * 70 + 26 + 19), .7, 7, 42, 1.4, B.mat('#dfe6f8', .4, coat=.4), .6) for x in (215, 345)]
@@ -100,7 +100,7 @@ def road():
         for x, l in ((50, 250), (510, 40)): B.box(x, P(l), 12, 24, 14, 5, wood('#b98050'), 2); [B.box(x + q * 9, P(l), 6, 3, 12, 10, B.mat('#39405e', .5), 1) for q in (-1, 1)]
         B.cyl(504, P(330), 16, 8.5, 32, B.mat('#d8402e', .3, coat=.8), bevel=3); B.ball(504, P(330), 32, 8.5, B.mat('#e8584a', .3, coat=.8), 1, 1, .6); B.box(504, P(330) - 8, 26, 9, 2, 2.4, B.mat('#1a1c30', .5), .4)
         for x, l in ((62, 468), (498, 328 - 0), (62, 188), (498, 48)): lamp_post(x if x < 280 else 498, P(l), 60, 22 if x < 280 else -22, 15, .9)
-    B.box(280, 0, -3, 700, 6000, 6, B.mat('#33426f', .34, coat=.55, bump=.5, bump_size=16), 0)
+    B.box(280, 0, -3, 700, 6000, 6, B.mat(base, .34, coat=.55, bump=.5, bump_size=16), 0)
     for i in (-1, 0, 1, 2): part(i * PER)
 
 
@@ -144,8 +144,48 @@ def village():
     S.fence(420, 104, 110, 20, '#8a7a9a')
 
 
+# ---------------------------------------------------------------- levels 4 and 5 (24/12): two houses that write to each other; the same street and the same road under snow
+SNOW = lambda k=0: B.mat(('#e6eefc', '#d6e2f8', '#f2f6ff')[k], .85, bump=.35, bump_size=5)
+def heap(x, y, z, w, h=.4, k=0, seed=1):
+    rnd = random.Random(seed); R = w * h * .5; n = max(3, int(w * .9 / (R * .85))); o = B.blob([(x + (i / (n - 1) - .5) * w * .88, y + (rnd.random() - .5) * R * .5, z, R * (.8 + rnd.random() * .5) * (1.1 - abs(i / (n - 1) - .5) * .7)) for i in range(n)], SNOW(k), res=max(1.2, R * .16), stiff=1.7); o.name = 'snow'      # blobs of one name melt together and share one colour
+def two():
+    y = F(438); top = S.up(520); G = B.mat('#38568a', .95, bump=.3, bump_size=2, second='#2f4a7c'); B.box(280, S.y_of(236) / 2 - 300, -10, 1400, S.y_of(236) + 600, 20, G, 0)
+    for x, w, h, c in ((150, 420, 66, '#2b3c72'), (420, 460, 86, '#25356a')): S.hill(x, 236, w, h, c, 300)
+    for x, l, h in ((168, 196, 60), (392, 196, 72), (300, 196, 48)): S.pine(x, l, h, '#2f5f70')
+    for q in ((214, 182, 66, 78, '#c98a64', '#5a5fa8'), (346, 184, 62, 72, '#d0a868', '#4f7a8a'), (282, 196, 50, 60, '#b8a0c0', '#a0503e')): house(*q, chim=1 if q[0] % 4 else -1)
+    bricks(-30, 96, 6, top, y, '#a45e4c', 3); bricks(464, 590, 6, top, y, '#7a6aa8', 5)
+    for x, c in ((91, '#c9b7a6'), (469, '#b9b6d2')): B.box(x, y - 4, top / 2, 13, 14, top, B.mat(c, .7, bump=.2), 3)
+    for x, k in ((46, 1), (514, -1)):
+        B.box(x, y - 5, 10, 118, 16, 20, B.mat('#7f86a4', .8, bump=.3), 3); B.box(x, y - 5, 74, 60, 8, 118, wood('#6b4030'), 5); B.box(x, y - 9, 70, 46, 6, 104, wood(('#3f7a6a', '#a8483a')[k > 0]), 4); B.ball(x + k * 15, y - 14, 66, 3.4, B.mat('#e9c05a', .3, metal=.6, coat=.6)); B.box(x, y - 12.4, 98, 18, 2, 5, B.mat('#e9c05a', .35, metal=.5), 1); B.box(x, y - 13, 142, 74, 22, 7, wood('#5a4468'), 3); lantern(x + k * 42, y - 12, 104, 1.1, 14)
+    cobbles(-20, 580, F(700), y + 40, 27, ('#46568e', '#3d4c82', '#51629c', '#445492')); [B.ball(x, F(l), .6, q, B.mat('#6f8ed8', .03, coat=1), 1, .9, .02) for x, l, q in ((200, 500, 40), (400, 520, 46), (300, 450, 36))]
+    for x in (118, 442): bush(x, F(446), 40)
+    B.cyl(150, F(466), 13, 12, 26, wood('#8a5a34'), bevel=3); [B.ring(150, F(466), z, 12.2, 1.4, B.mat('#39405e', .4, metal=.4)) for z in (6, 20)]; B.blob([(144, F(466), 28, 8), (156, F(466), 28, 8), (150, F(466) - 4, 32, 8)], B.mat('#c8505e', .7, bump=.5, bump_size=10), res=1.2).name = 'flower'
+    lamp_post(410, F(462), 104, 0, 20, 1.); light(280, F(560), 120, 26, '#ffb45c'); light(280, S.y_of(150), 80, 10)
+def trail(x0, x1, y, gap, z):
+    """The two lines of a van in the snow."""
+    for k in (0, 1): B.tube([(x0 + (x1 - x0) * i / 12, y - k * gap + sin(i * .7) * 14, z) for i in range(13)], 7, B.mat('#7388c4', .8, bump=.6, bump_size=30))
+def eve():
+    street(); y = F(272)
+    for x, w, z in ((66, 130, 272 - 133), (204, 140, 272 - 133), (356, 140, 272 - 133), (492, 130, 272 - 133)): heap(x, y - 11, S.up(z) + 5, w, .13, 2, int(x))
+    for x in range(20, 560, 74): heap(x, y - 15, 13, 92, .2, x % 3, x)
+    B.box(280, F(600), 1.5, 700, F(286) - F(914), 7, B.mat('#aabce6', .9, bump=.7, bump_size=3, second='#93a8da'), 0); trail(-60, 640, F(400), 90, 4.8)
+    for x, l, w in ((60, 322, 150), (500, 326, 160), (290, 316, 130)): heap(x, F(l), 0, w, .22, 1, x)
+def snow():
+    road('#8fa2d2'); q = lambda line: line / sin(math.radians(PITCH)); rnd = random.Random(5); B.box(280, 0, .3, 392, 6000, .8, B.mat('#a3b5e0', .85, bump=.8, bump_size=5, second='#8a9dcf'), 0); mark = B.mat('#dfe8fb', .7)
+    side = [(x + (i * 13 + int(x)) % 17 - 8, i * 40 + (8 if x < 280 else 24), 58 + (i * 7 + int(x)) % 5 * 8, i) for x in (46, 514) for i in range(14)]; roofs = [(4, 110, 62, 92), (4, 390, 62, 80), (556, 250, 62, 88), (556, 530, 62, 84)]
+    for i in (-1, 0, 1, 2):
+        o = i * PER
+        for x in (215, 345): [B.box(x, o + q(j * 70 + 45), .9, 7, 42, 1.2, mark, .5) for j in range(8)]
+        for x in (150, 280, 410):      # wheel lines in every lane
+            for d in (-15, 15): B.tube([(x + d + sin(j / 7 * 2 * pi) * 4, o + PER * j / 14, .2) for j in range(15)], 4.6, B.mat('#7388c4', .8, bump=.5, bump_size=20), smooth=False)
+        for j in range(16): x, l, w = rnd.random() * 370 + 95, j * 35 + 9, 24 + rnd.random() * 26; rnd2 = random.Random(j); B.flat([(cos(a * pi / 5) * w * (.7 + rnd2.random() * .5), sin(a * pi / 5) * w * .5 * (.7 + rnd2.random() * .5)) for a in range(10)], 2, SNOW(1), curve=True, bevel=.9, rot=(-pi / 2, 0, 0), x=[100, 130, 212, 246, 316, 345, 384, 444, 462, 180, 110, 280, 376, 440, 214, 120][j], z=1.2, y=o + q(l))
+        for x, l, w, k in side: heap(x, o + q(l), 6, w, .34, k % 3, k)
+        for x, l, w, h in roofs: [B.box(x + d * w * .24, o + q(l), 80, w * .5, h * .9, 6, SNOW(2), 3, rot=(0, d * .62, 0)) for d in (-1, 1)]
+
+
 NIGHT = [(0, '#0f1840'), (150, '#263472'), (300, '#5a5fa4'), (560, '#5a5fa4')]
-ALL = {'street': (street, dict(pitch=14, moon=.7, air=.34)), 'road': (road, dict(pitch=PITCH, moon=.8, air=.4, blend=50)), 'window': (window, dict(pitch=8, moon=.6, air=.3)), 'map': (village, dict(pitch=14, sky=NIGHT, moon=1., air=.5))}
+ALL = {'street': (street, dict(pitch=14, moon=.7, air=.34)), 'road': (road, dict(pitch=PITCH, moon=.8, air=.4, blend=50)), 'window': (window, dict(pitch=8, moon=.6, air=.3)), 'map': (village, dict(pitch=14, sky=NIGHT, moon=1., air=.5)),
+       'two': (two, dict(pitch=14, sky=NIGHT, moon=.9, air=.42)), 'eve': (eve, dict(pitch=14, moon=.8, air=.4)), 'snow': (snow, dict(pitch=PITCH, moon=.8, air=.42, blend=50))}
 if __name__ == '__main__':
     for n in (sys.argv[1].split(',') if len(sys.argv) > 1 else ALL):
         try: shot('lantern_courier_' + n, ALL[n][0], **ALL[n][1])
