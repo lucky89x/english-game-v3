@@ -89,7 +89,7 @@ export function levelMap(rows, st, { title = '', name = '', look = 'nam', scene 
     sel: top - 1, over: false, endT: 0, no: 0, noAt: -1, moved: 0, from: top - 1 };
   const choose = (i) => { if (g.over || i < 0 || i >= n) return; if (i + 1 > top) { g.no = 1.8; g.noAt = i; return; } g.no = 0; if (i !== g.sel) { g.from = g.sel; g.sel = i; g.moved = 0; } };
   const go = () => { if (!g.over) { g.over = true; g.endT = 0.01; } };
-  g.info = () => `Màn ${g.sel + 1} · ★ ${st.stars.reduce((a, b) => a + b, 0)}/${n * 3}`;
+  g.info = () => `Màn ${g.sel + 1} · ★ ${st.stars.slice(0, n).reduce((a, b) => a + b, 0)}/${n * 3}`;
   g.key = (code) => { if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') go(); else if (code === 'ArrowLeft' || code === 'KeyA' || code === 'ArrowDown') choose(g.sel - 1); else if (code === 'ArrowRight' || code === 'KeyD' || code === 'ArrowUp') choose(g.sel + 1); else choose(pickIndex(code, n)); };
   g.click = (x, y) => { if (inBox(x, y, start)) { go(); return; } const i = at.findIndex((p) => Math.abs(x - p.x) <= 40 && y >= p.y - 62 && y <= p.y + 44); if (i >= 0) { if (i === g.sel) go(); else choose(i); } };
   g.update = (dt) => { g.moved += dt; g.no = Math.max(0, g.no - dt); if (g.over) g.endT += dt; };

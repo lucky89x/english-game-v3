@@ -164,8 +164,8 @@ Báo cáo: `docs/RA_SOAT_MAT_TRE_EM.md` (40 mục). Đã sửa mục 1–23, 24 
 - Bóng xám trên da được làm nhạt một nửa ở `pics.js soften` (vùng tô `skin`), nếu không mặt sáng thành ngăm.
 
 ## Bốn trò Hội Đèn thành trò có màn (lượt 151, từ 23/12)
-- Kế hoạch `docs/KE_HOACH_TRO_DEN_LONG.md`. Xong: `core/deep/courier.js` + `ui/deep/courier{,_art,_art2}.js` (Night Mail; bảng thư × cửa sổ, cặp mơ hồ bị tách khỏi cùng một phố; `TONE` là các cặp bạn bè/lịch sự), `core/deep/workshop.js` + `ui/deep/workshop{,_art,_art2}.js` (Clock Workshop; `caseMaker` sinh vụ, thử hết để chỉ có một đáp án). `vault`, `fireflies` còn khung rỗng: game tự mở trò cũ ở `ui/lantern/`.
-- Thử: `tests/game_courier.test.mjs`, `tests/game_workshop.test.mjs` (`VISITS=2000 SHOW=1 ONLY=<màn>` để in tỉ lệ); in câu không đáp án `node tests/deep_print.mjs`.
+- Kế hoạch `docs/KE_HOACH_TRO_DEN_LONG.md`. Xong: `core/deep/courier.js` + `ui/deep/courier{,_art,_art2}.js` (Night Mail; bảng thư × cửa sổ, cặp mơ hồ bị tách khỏi cùng một phố; `TONE` là các cặp bạn bè/lịch sự), `core/deep/workshop.js` + `ui/deep/workshop{,_art,_art2}.js` (Clock Workshop; `caseMaker` sinh vụ, thử hết để chỉ có một đáp án). `core/deep/vault.js` + `ui/deep/vault{,_art,_art2}.js` (phòng được giải hết và lọc theo người chơi giả; sinh từng lát 3 ms trong lúc con chơi phòng trước), `core/deep/fireflies.js` + `ui/deep/fireflies{,_art,_art2}.js` (ngữ pháp nhỏ + sự thật của tranh; thêm mẫu câu thì thêm vào đây và bài thử "sentences of a second tester"). Trò cũ ở `ui/lantern/` vẫn là đường lùi.
+- Thử: `tests/game_courier.test.mjs`, `tests/game_workshop.test.mjs`, `tests/game_vault.test.mjs`, `tests/game_fireflies.test.mjs` (`VISITS=2000 SHOW=1 ONLY=<màn>` để in tỉ lệ); in câu không đáp án `node tests/deep_print.mjs`.
 
 ## Thông báo khi bảng trò chơi đang mở (23/12)
 - `index.html` (`body:has(#arcade:not(.hidden)) #toast`): thông báo hiện nhỏ ở góc trái, không đè lên bảng. Trò có bàn chơi không còn lời chào bằng thông báo (`minigames.js start`).
