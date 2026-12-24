@@ -1622,7 +1622,7 @@ function chooseLevel(id, who, feeKey, go, more = {}) {
     ui.choose({ who, en: 'Would you like some help this time?', vi: help.vi }, ['Yes, please!', 'No, thank you.'], (i) => run(i === 0));      // two visits in a row without the goal: one helper, never the answer
   });
   const st = Levels.lvOf(profile, id, n); if (st.top < 2) { begin(1); return; }
-  const map = levelMap(rows, st, { title: more.title || M.title || '', name: who, look: more.look || M.look || 'nam', scene: M.scene ? (c, t) => M.scene(c, t, more.theme || '') : null, music: M.music }); map.onResult = (r) => begin(r.level); arcade.start(map);
+  const face = M.faceOf ? M.faceOf(more.theme || '') : { name: who, look: more.look || M.look || 'nam' }, map = levelMap(rows, st, { title: more.title || M.title || '', name: face.name, look: face.look, scene: M.scene ? (c, t) => M.scene(c, t, more.theme || '') : null, music: M.music }); map.onResult = (r) => begin(r.level); arcade.start(map);
 }
 /** A mini game with levels when they are written, today's game when not. build(lv): makes today's game (or a promise of it; lv is null without
  *  levels). set: what the board gets besides ({ guest: the land a visiting game comes from, theme: the land it is played in }). */

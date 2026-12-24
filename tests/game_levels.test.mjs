@@ -52,6 +52,13 @@ test('levels: every deeper game is in both lists and speaks with known words; a 
     for (const w of m.WORDS.split('|').filter(Boolean)) { const i = w.indexOf(':'); assert.ok(i > 0 && w.slice(i + 1).trim().length > 1, `${id}: ${w}`); assert.ok(DICT.has(w.slice(0, i).trim().toLowerCase()), w); } for (const n of m.NAMES) assert.ok(NAMES.has(n)); }
   assert.deepEqual(explain('The mushroom closes next to the closed one.', new Map()).unknown, []);
 });
+test('levels: the face on the map, on the board and the name beside them belong together, also when main.js adds its own { theme, host }', () => {
+  for (const [id, theme, name] of [['vault', '', 'Leo'], ['vault', 'crystal', 'Jade'], ['workshop', '', 'Leo'], ['workshop', 'city', 'Pixel'], ['courier', '', 'Postie']]) {
+    const f = BOARDS[id].MAP.faceOf(theme), g = Object.assign(BOARDS[id].deepGame(Math.random, { grade: 6, level: 1, theme }), { theme, host: name });
+    assert.equal(f.name, name); assert.equal(g.hostName, name); assert.equal(g.look, f.look, id); assert.equal(typeof f.look, 'object'); if (id === 'vault') assert.equal(g.keeper.look, f.look, 'the board draws the keeper, not the name that main.js puts in host');
+  }
+  for (const id of ['vault', 'workshop', 'courier', 'fireflies']) for (const x of ['', '_art', '_art2', '_art3']) { let s = ''; try { s = file(`src/ui/deep/${id}${x}.js`); } catch { continue; } assert.ok(!/\bg\.host\b/.test(s), `${id}${x}: g.host is a name in the real game`); }
+});
 const ROWS = DEEP.shroom.LEVELS.slice(0, 3), st = (o = {}) => ({ ...EMPTY, ...o });
 test('levels: the map with keys only and with a finger only; locked stones stay locked; looking costs nothing', () => {
   const seen = []; for (const s of [st({ top: 1 }), st({ top: 2, stars: [2, 0, 0], got: [3, 0, 0], pts: [80, 0, 0] }), st({ top: 3, stars: [3, 1, 0], got: [7, 1, 0], pts: [130, 75, 0] })]) {

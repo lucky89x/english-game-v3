@@ -11,6 +11,7 @@ import { HEAR_HIT } from '../levels.js';
 import { inBox, rest, say, again } from '../landgames.js';
 import { pickIndex } from '../../core/keys.js';
 import { readTime } from '../speech.js';
+import * as K from '../art/kit.js';
 import { painter, AT, FILM } from './workshop_art.js';
 import { IDEAS, mapScene } from './workshop_art2.js';
 
@@ -18,12 +19,15 @@ import { IDEAS, mapScene } from './workshop_art2.js';
 const LATE = 270;
 const NONE = -1, ROW = [1, 2, 3], OK = new Set(['Enter', 'NumpadEnter', 'Space']);
 
+/** Who tells the case: Leo at the fair, Pixel (the engineer with the glasses) in the city. */
+const PIXEL = { ...K.LOOKS.tailor, hair: K.HAIR.chestnut, cut: 'bob', top: '#3a86c8', kind: 'coat', extra: '' };
+export const faceOf = (theme) => (theme === 'city' ? { name: 'Pixel', look: PIXEL } : { name: 'Leo', look: K.LOOKS.chef });
 export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, helper = false, first = false, theme = '', cases = [] } = {}) {      // cases: ready ones, for the tests
   const row = W.LEVELS[level - 1], house = W.houseOf(theme), city = theme === 'city', want = W.wanted(st), stories = W.storiesFor(level, theme, st, rnd), made = [...cases], doll = city ? 'con robot' : 'búp bê', people = W.folkOf(theme, level), n = people.length, L4 = level === 4, L5 = level === 5, NINE = () => Array(n * 3).fill(NONE), EACH = people.map((_, i) => i), low = AT.low(n, level);
   const maker = (i) => W.caseMaker({ level, grade, theme, no: i + 1, story: stories[i], want: want.slice(i, i + 2), rnd, given: helper }), makers = stories.map((_, i) => maker(i));
   const g = {
-    title: '🕰 Clock Workshop', help: `Đọc sổ tay rồi xếp ${doll} vào phòng cho từng giờ, mỗi phòng một bạn. Chọn bạn (1–${n}), chọn phòng (${house.rooms.map((r) => r.key).join(', ')} hoặc mũi tên + Enter), đổi giờ (7, 8, 9). Space: xem lại buổi tối. Bấm một câu để đánh dấu và nghe.${level === 3 ? ' H: chỉnh đồng hồ ở sảnh.' : L4 ? ' H: chọn người kể.' : L5 ? ' H: đổi chữ trong thư.' : ''}`,
-    music: 'lofi', tap: true, directTouch: true, look: city ? 'miner' : 'chef', hostName: house.host, levelRow: row, level, helper, theme, city, house, made, people, n, low, hours: 3, page: 0, rooms: house.rooms,
+    title: city ? '🔎 Case Files' : '🕰 Clock Workshop', help: `Đọc sổ tay rồi xếp ${doll} vào phòng cho từng giờ, mỗi phòng một bạn. Chọn bạn (1–${n}), chọn phòng (${house.rooms.map((r) => r.key).join(', ')} hoặc mũi tên + Enter), đổi giờ (7, 8, 9). Space: xem lại buổi tối. Bấm một câu để đánh dấu và nghe.${level === 3 ? ' H: chỉnh đồng hồ ở sảnh.' : L4 ? ' H: chọn người kể.' : L5 ? ' H: đổi chữ trong thư.' : ''}`,
+    music: 'lofi', tap: true, directTouch: true, look: faceOf(theme).look, hostName: house.host, levelRow: row, level, helper, theme, city, house, made, people, n, low, hours: 3, page: 0, rooms: house.rooms,
     phase: 'start', at: first ? -1 : 0, c: null, clues: [], m: { lamp: -1, shift: 0 }, noted: false, b: NINE(), was: NINE(), locked: [], h: 0, sel: 0, room: NONE, ticks: [], clock: 0, right: 0, first: 0, changes: 0, pts: 0, score: 0, marks: [], wrongs: 0, wrongsNow: 0, given: false, slip: 0,
     film: null, brk: null, answer: NONE, good: false, tip: null, hand: null, press: '', pressT: 0, calm: 0, t: 0, open: 0, endT: 0, over: false, trial: false,
   };
@@ -125,4 +129,4 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   g.done = () => (g.over && g.endT > 3 ? { id: 'lantern_case', score: g.right * W.SCORE, right: g.right, asked: W.POINTS, study: 'reading', ...g.result, pts: g.pts, seen: [...new Set(seen)], miss: [...new Set(miss)].slice(0, 6), text: `Clock Workshop: ${g.right} of ${W.POINTS} points!` } : null);
   const art = painter(g); g.draw = (c, w, h, t) => art(c, t); g.ideaPic = (c, t) => IDEAS[level - 1](c, t, city, grade > 7); return g;
 }
-export const MAP = { title: 'Clock Workshop', look: 'chef', music: 'lofi', scene: mapScene };
+export const MAP = { title: 'Clock Workshop', look: 'chef', faceOf, music: 'lofi', scene: mapScene };

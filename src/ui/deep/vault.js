@@ -8,7 +8,7 @@ import { say, again, inBox, rest } from '../landgames.js';
 import { readTime } from '../speech.js';
 import { pickIndex } from '../../core/keys.js';
 import { sfx } from '../../audio.js';
-import { painter, AT, IDEAS, scene, hostOf, KEEPER } from './vault_art.js';
+import { painter, AT, IDEAS, scene, hostOf } from './vault_art.js';
 
 const HELP = 'Mỗi lá làm đúng như câu trên lá. Bấm 1–3 (hoặc chạm) để chọn và đọc, Enter để lấy; mũi tên để đọc các lá nằm dưới. R: nghe đọc. Lấy một lá thì nến cháy một mẩu, đọc thì không mất gì. Đủ chìa khoá là cửa mở.';
 const HELP5 = 'Luật trên tường thiếu một từ. Bấm 1–3 và mũi tên (hoặc chạm) để đọc các lá, 4–6 để thử từng từ, Enter để viết. Chỉ một từ giúp con ra cửa. Hurt là lấy tim của con. Viết xong thì lấy bài như mọi khi. R: nghe đọc.';
@@ -17,7 +17,7 @@ const TRY_VI = ['Cần đủ hai chìa khoá. Đọc hai lá trên cùng rồi h
 const LOOKS = { gold: 'spell_wind', sign: 'swish', last: 'swish', cat: 'spell_wind', rub: 'swish' }, KNOWN = (x) => S.RULE[x] || S.GAP[x], RIBBON = { gone: 'swish', sleep: 'tick', twice: 'spell_wind', turn: 'spell_wind' };
 export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, helper = false, first = false, theme = '', make = null } = {}) {
   const row = S.ROWS[level - 1], band = S.bandOf(grade), host = hostOf(theme), ids = (l) => (Array.isArray(l) ? l.filter(KNOWN) : []), save = { seen: ids(st && st.seen), miss: ids(st && st.miss).filter((x) => (level > 3) === (!S.RULE[x] || S.RULE[x].lv > 3)) }, seen = new Set(), miss = new Set(), again_ = [], finds = pick(S.FINDS, S.LETTERS, rnd);
-  const g = { title: theme === 'crystal' ? '🔐 The Crystal Vault' : '🔐 The Card Vault', help: level > 4 ? HELP5 : HELP, music: 'dream', tap: true, look: host.look, hostName: host.name, host, theme, levelRow: row, level, band, helper, phase: 'start', t: 0,
+  const g = { title: theme === 'crystal' ? '🔐 The Crystal Vault' : '🔐 The Card Vault', help: level > 4 ? HELP5 : HELP, music: 'dream', tap: true, look: host.look, hostName: host.name, keeper: host, theme, levelRow: row, level, band, helper, phase: 'start', t: 0,
     room: 0, deal: null, st: null, history: [], sel: null, read: new Set(), second: false, trial: false, marks: [], finds, found: [], pts: 0, first: 0, left: 0, refused: 0, last: null, tip: null, ev: null, lost: null, way: null, floats: [], queue: [], line: '', over: false, endT: 0, calm: 0, press: '', pressT: 0, result: null, writing: false, used: [], live: level > 3 };
   let maker = null; const go = (phase) => { g.phase = phase; g.t = 0; }, tell = (en, vi, t = 5) => { g.tip = { en, vi, t }; }, press = (s) => { g.press = s; g.pressT = 0.16; }, one = (l) => l[Math.floor(rnd() * l.length) % l.length];
   // ---- the rooms (make: ready rooms, for the tests)
@@ -112,4 +112,4 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
 }
 function pick(l, n, rnd) { const a = [...l], out = []; while (out.length < n) out.push(a.splice(Math.floor(rnd() * a.length) % a.length, 1)[0]); return out; }
 /** The level map: the stairs down to the vault. */
-export const MAP = { title: '🔐 The Card Vault', look: KEEPER, music: 'dream', scene };
+export const MAP = { title: '🔐 The Card Vault', look: hostOf('').look, faceOf: hostOf, music: 'dream', scene };

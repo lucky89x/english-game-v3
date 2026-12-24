@@ -116,7 +116,7 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   const art = painter(g); g.draw = (c, w, h, t) => art(c, t); g.ideaPic = (c, t) => IDEAS[level - 1](c, t); return g;
 }
 /** The level map: the village at night. */
-export const MAP = { title: '✉ Night Mail', look: POSTIE, music: 'lofi', scene };
+export const MAP = { title: '✉ Night Mail', look: POSTIE, faceOf: () => ({ name: 'Postie', look: POSTIE }), music: 'lofi', scene };
 
 // ================================================================ levels 4 and 5 (24/12, turn 153). The tasks are in core/deep/courier.js (makeChats, makeMix), the pictures in courier_art3.js.
 // Level 4, 'half a chat': stage 'choose': notes go on a line between two houses (1-6 hangs a note up or takes it down); 'drive'; 'talk': the two houses read the notes one after the other, and stop where the

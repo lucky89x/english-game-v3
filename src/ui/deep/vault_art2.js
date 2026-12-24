@@ -7,8 +7,6 @@ import * as P from '../art/pics.js';
 export const GOLD = '#ffd46a', NIGHT = '#241c34', PALE = '#fff0cc';
 const LEO = { ...K.LOOKS.chef }, JADE = { skin: K.SKIN[2], hair: K.HAIR.black, cut: 'long', top: '#2fa08c', kind: 'robe', legs: '#1f6a62', shoe: '#2a3a3a', gold: true };
 export const hostOf = (theme) => (theme === 'crystal' ? { name: 'Jade', look: JADE } : { name: 'Leo', look: LEO });
-/** The face on the level map: the scene of the map is drawn first and says who is at home. */
-export const KEEPER = { ...LEO };
 const COLD = new Set(['crystal']), cold = (theme) => COLD.has(theme);
 
 // ---------------------------------------------------------------- the figures of the cards, in a box of about 80 round (0, 0)
@@ -72,6 +70,6 @@ export const IDEAS = [
 const plainMap = (theme) => K.layer(560, 560, (c) => { const cool = cold(theme), g = c.createLinearGradient(0, 0, 0, 560); g.addColorStop(0, cool ? '#28506a' : '#4a3a62'); g.addColorStop(1, cool ? '#3f8a90' : '#8a6248'); c.fillStyle = g; c.fillRect(0, 0, 560, 560); for (let i = 0; i < 7; i++) K.box(c, -10, 120 + i * 34, 580, 32, 6, cool ? `rgba(180,240,240,${0.1 + i * 0.03})` : `rgba(255,220,170,${0.08 + i * 0.03})`, null); });
 const FLOOR = { warm: plainMap(''), cool: plainMap('crystal') };
 export function scene(c, t, theme) {
-  for (const k of Object.keys(KEEPER)) delete KEEPER[k]; Object.assign(KEEPER, hostOf(theme).look); const cool = cold(theme); P.want('b_vault'); if (!P.scene(c, cool ? 'lantern_vault_map_cave' : 'lantern_vault_map', 0, 0, 560, 560)) { (cool ? FLOOR.cool : FLOOR.warm).draw(c); door(c, 280, 128, 40, { theme, locks: 2, on: 0, t }); }
+  const cool = cold(theme); P.want('b_vault'); if (!P.scene(c, cool ? 'lantern_vault_map_cave' : 'lantern_vault_map', 0, 0, 560, 560)) { (cool ? FLOOR.cool : FLOOR.warm).draw(c); door(c, 280, 128, 40, { theme, locks: 2, on: 0, t }); }
   for (const [x, y] of [[52, 150], [508, 150]]) { const g = c.createRadialGradient(x, y, 2, x, y, 46); g.addColorStop(0, `rgba(255,214,120,${0.3 + Math.sin(t * 5 + x) * 0.05})`); g.addColorStop(1, 'rgba(255,190,90,0)'); K.oval(c, x, y, 46, 46, g, null); }
 }
