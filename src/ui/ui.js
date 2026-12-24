@@ -223,6 +223,7 @@ export class UI {
   key(e) {
     if (!this.busy) return false;
     if (this.input) { this.inputKey(e.code, !!e.soft); return true; }
+    if (this.onPick && e.code === 'Escape' && this.pages[0] && this.pages[0].leave) { this.pick(this.options.length - 1); return true; }      // (24/12) Esc shuts the bag, a shop, an offer: the last choice of a page with `leave` is the way out; a question of the lesson has none
     if (this.onPick) { const i = pickIndex(e.code); if (i >= 0) this.pick(i); return true; }
     if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') { this.advance(); return true; }
     if (e.code === 'KeyH') { this.why(); return true; }

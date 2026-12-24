@@ -39,10 +39,10 @@ const lost = Object.keys(o).filter((k) => !(k in n)); check(lost.length === 0, '
 check(await ev((r) => __eq.region === r, o.region || 'village'), `the child is back in the land where the old game stopped (${o.region})`);
 // the panels and places that read the save
 for (const key of ['KeyI', 'KeyO', 'KeyB']) { await page.keyboard.press(key); await wait(2500); await page.keyboard.press('Escape'); await wait(1500); }
-await noErr('bag, world map, word book');
+check(await ev(() => !__eq.ui.busy && !(document.getElementById('worldwin') && !document.getElementById('worldwin').classList.contains('hidden'))), 'Escape shut the bag, the world map and the word book'); await noErr('bag, world map, word book');
 for (const r of ['village', 'harbor', 'forest']) { await ev((r) => __eq.enterRegion(r), r); await page.waitForFunction((r) => __eq.region === r && __eq.started, r, { timeout: 300000 }); await wait(4000); await noErr('land ' + r); }
 await ev(() => __eq.goHome()); await page.waitForFunction(() => __eq.room, null, { timeout: 300000 }); await wait(4000); await noErr('the home');
-await page.keyboard.press('Escape'); await wait(1500); await page.keyboard.press('Escape'); await page.waitForFunction(() => !__eq.room, null, { timeout: 300000 }).catch(() => console.log('  (did not leave the home with Escape)'));
+await page.keyboard.press('Escape'); await wait(1500); await page.keyboard.press('Escape'); await page.waitForFunction(() => !__eq.room, null, { timeout: 300000 }).then(() => check(true, 'Escape leaves the home'), () => check(false, 'Escape leaves the home'));
 // what today's game wrote back, then a restart
 const after = await ev(() => JSON.parse(localStorage.getItem('english-quest-web')));
 check(after.version === 2 && after.profiles.length === oldStore.profiles.length, `today's game saved ${after.profiles.length} profiles, version ${after.version}`);

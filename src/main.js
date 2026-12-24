@@ -1122,7 +1122,7 @@ const loadHomeModels = (items) => Promise.all(items.map((id) => HOME_FILE[id]).f
 /** (21/11) Planting: pick a seed (English name, price, minutes to grow). */
 function plantMenu(i) {
   const ids = Object.keys(Farm.CROPS);
-  ui.choose({ who: 'Garden', en: 'What would you like to plant?', vi: `Vàng: ${profile.stats.gold} ● · rau lớn theo thời gian thật, quay lại thu hoạch rồi mang ra Village Shop bán.` }, [...ids.map((k) => { const c = Farm.CROPS[k]; return `${c.icon} ${c.en} (${c.vi}) · hạt ${c.seed} ● · ${c.grow} phút · được ${c.yield}`; }), 'Not now'], (k) => {
+  ui.choose({ leave: true, who: 'Garden', en: 'What would you like to plant?', vi: `Vàng: ${profile.stats.gold} ● · rau lớn theo thời gian thật, quay lại thu hoạch rồi mang ra Village Shop bán.` }, [...ids.map((k) => { const c = Farm.CROPS[k]; return `${c.icon} ${c.en} (${c.vi}) · hạt ${c.seed} ● · ${c.grow} phút · được ${c.yield}`; }), 'Not now'], (k) => {
     if (k >= ids.length) return; const r = Farm.plant(profile, i, ids[k]);
     if (r.ok) { sfx('tick'); speak(`I planted ${ids[k]} seeds.`, true); save(); refresh(); homes.syncFarm(true); } else ui.toast(r.why === 'gold' ? 'Chưa đủ vàng mua hạt.' : 'Luống này đã có cây.');
   });
@@ -1376,7 +1376,7 @@ function buddyTalk(b) {
   const def = Buddies.BUDDIES[b.id], who = def.who, r = Buddies.record(profile);
   if (why === 'story') {      // (23/12, turn 149) Mai came to read today's page: asked straight out, once a day (it was choice 3 or 4 of her menu)
     r.storyAsk = Review.today(); save(); const n = Serial.pageDue(profile, Review.today());
-    if (n >= 0) { ui.choose({ who, en: 'I wrote a new page of my story. Do you want to hear it?', vi: 'Mai có một trang truyện mới hôm nay: nghe Mai đọc rồi trả lời một câu hỏi.' }, ['Yes, please! · Nghe luôn', 'Maybe later. · Để sau'], (j) => { if (j === 0) storyPage(who, n); }); return; }
+    if (n >= 0) { ui.choose({ leave: true, who, en: 'I wrote a new page of my story. Do you want to hear it?', vi: 'Mai có một trang truyện mới hôm nay: nghe Mai đọc rồi trả lời một câu hỏi.' }, ['Yes, please! · Nghe luôn', 'Maybe later. · Để sau'], (j) => { if (j === 0) storyPage(who, n); }); return; }
   }
   if (!r.met[b.id]) { r.met[b.id] = true; save(); ui.dialogue([{ who, en: def.hello[0], vi: def.vi }, { who, en: def.hello[1] }], () => buddyTalk(b)); return; }
   const st = Buddies.state(profile, b.id), q = st.quest;
@@ -1397,7 +1397,7 @@ function buddyTalk(b) {
   ui.choose({ who, en: hi, vi: st.status === 'later' ? `${who} sẽ có việc mới khi con tới vùng tiếp theo.` : st.status === 'done' ? `Con đã giúp ${who} đủ 12 việc. Cảm ơn con!` : '' }, opts, (i) => {
     const k = i - base - 1;      // 0 chat, 1 walk, 2 bye (after the job line when there is one)
     if (job && i === 0) {
-      if (st.status === 'offer') ui.choose({ who, en: q.en, vi: `Việc ${q.map}/12 của ${who}: ${q.vi}` }, ['OK, I will do it! · Nhận việc', 'Not now. · Để sau'], (j) => { if (j === 1) b.askT = 300; if (j === 0) { Buddies.accept(profile, b.id); save(); sfx('tick'); ui.toast(`Đã nhận việc của ${who}: ${q.vi}`); } });
+      if (st.status === 'offer') ui.choose({ leave: true, who, en: q.en, vi: `Việc ${q.map}/12 của ${who}: ${q.vi}` }, ['OK, I will do it! · Nhận việc', 'Not now. · Để sau'], (j) => { if (j === 1) b.askT = 300; if (j === 0) { Buddies.accept(profile, b.id); save(); sfx('tick'); ui.toast(`Đã nhận việc của ${who}: ${q.vi}`); } });
       else ui.dialogue([{ who, en: q.en, vi: `${q.vi} Đã được ${st.got}/${st.need}.` }]);
     } else if (k === 0) buddyChat(b);
     else if (k === 2 && story) storyPage(who, pageNo);
@@ -1698,7 +1698,7 @@ function openShop(who, seller, hello) {
   const line = (id) => { const it = ITEMS[id], own = it.slot !== 'food' && b.owned.includes(id), on = b[it.slot] === id;
     const stat = [it.atk && `ATK +${it.atk}`, it.def && `DEF +${it.def}`, it.hp && `HP +${it.hp}`, it.heal && `heals ${it.heal}`].filter(Boolean).join(', ');
     return `${it.en} (${stat}) · ${on ? 'wearing' : own ? 'put on' : it.cost + ' ●' + (profile.stats.level < it.level ? ' · Lv ' + it.level : '')}`; };
-  ui.choose({ who, en: hello, vi: `Vàng: ${profile.stats.gold} ● · Bánh trong túi: ${b.food}${seller === 'forge' || seller === 'rose' ? ' · Đồ theo hệ (kiếm, gậy phép, bùa) bày trong Village Shop' : ''}` }, [...ids.map(line), 'Goodbye!'], (i) => {
+  ui.choose({ leave: true, who, en: hello, vi: `Vàng: ${profile.stats.gold} ● · Bánh trong túi: ${b.food}${seller === 'forge' || seller === 'rose' ? ' · Đồ theo hệ (kiếm, gậy phép, bùa) bày trong Village Shop' : ''}` }, [...ids.map(line), 'Goodbye!'], (i) => {
     if (i >= ids.length) return;
     const id = ids[i], it = ITEMS[id], r = buy(profile, id);
     if (r.ok) { sfx('correct'); setSword(); setWear(); save(); refresh(); return openShop(who, seller, r.why === 'owned' ? `You are wearing the ${it.en} now.` : `Here is your ${it.en}! Anything else?`); }
@@ -1750,7 +1750,7 @@ function openBag() {
   const b = bag(profile), ids = b.owned.filter((id) => ITEMS[id]), g = wear(profile);
   const line = (id) => { const it = ITEMS[id], on = b[it.slot] === id, stat = [it.atk && `ATK +${it.atk}`, it.def && `DEF +${it.def}`, it.hp && `HP +${it.hp}`].filter(Boolean).join(', ');
     return `${on ? '✔ ' : ''}${it.en} (${stat}) · ${on ? 'take off' : 'put on'}`; };
-  ui.choose({ who: 'Bag', en: ids.length ? 'What do you want to wear?' : 'Your bag is empty. Visit Bram and Rose to buy gear!',
+  ui.choose({ leave: true, who: 'Bag', en: ids.length ? 'What do you want to wear?' : 'Your bag is empty. Visit Bram and Rose to buy gear!',
     vi: `Tấn công ${playerAtkOf()} · Phòng thủ ${g.def} · Máu tối đa ${Save.maxHp(profile)} · Vàng ${profile.stats.gold} ● · Bánh ${b.food} (phím Q)` },
   [...ids.map(line), 'Close'], (i) => {
     if (i >= ids.length) return;
@@ -2465,7 +2465,7 @@ async function boot() {
       playLevels(k === 'race2' ? 'race' : k, who, k === 'race2' ? 'race' : k, async (lv) => { let g; if (k === 'race2') { try { raceAssets = raceAssets || await loadRaceAssets(gltf); g = raceGame3d({ assets: raceAssets, cards: unitCards, tier: tr, variant: st.variant, lv }); } catch (e) { console.warn('race3d: ' + e.message); g = raceGame(Math.random, [], tr); } } else g = ({ candy: () => candyGame(Math.random, tr), blocks: () => blocksGame(Math.random, unitCards, tr), sling: () => slingGame(Math.random, tr) })[k](); return lv ? g : withTier(g, tr); }, { theme: st.region }, { title: st.sign });      // (22/12, turn 140) theme: the land it is played in, for the drawing (ui/art/classic.js)
       return;
     }
-    if (id === 'lantern_fair') { const activities = [fireflies, vault, courier, workshop]; ui.choose({ who: 'Hội Đèn Làng', en: 'Where shall we go tonight?', vi: 'Chọn một trò để bắt đầu.' }, ['Lối đom đóm · Nối chữ', 'Hầm thẻ đồng · Mở khóa', 'Chuyến thư đêm · Lái xe', 'Hồ sơ xưởng đồng hồ · Điều tra', 'Trở về làng'], (i) => { if (activities[i]) playLevels(['fireflies', 'vault', 'courier', 'workshop'][i], 'Leo', 'lantern_fair', () => activities[i](unitCards), { host: 'Leo' }); }); return; } const t = tierOf(profile.stats.level), go = async (lv) => { let g; if (id.startsWith('race2')) { try { raceAssets = raceAssets || await loadRaceAssets(gltf); g = raceGame3d({ assets: raceAssets, cards: unitCards, tier: t, variant: id === 'race2h' ? 'harbor' : id === 'race2f' ? 'forest' : 'village', lv }); } catch (e) { console.warn('race3d: ' + e.message); g = raceGame(Math.random, [], t); } } else g = ({ candy: () => candyGame(Math.random, t), blocks: () => blocksGame(Math.random, unitCards, t), sling: () => slingGame(Math.random, t) })[id](); return lv ? g : withTier(g, t); }; playLevels(id.startsWith('race2') ? 'race' : id, id === 'candy' ? 'Mimi' : id === 'blocks' ? 'Max' : id === 'sling' ? 'Rex' : id === 'race2h' ? 'Marina' : id === 'race2f' ? 'Rowan' : 'Leo', id.startsWith('race2') ? 'race' : id, go, {}, { title: st && st.sign, ...(id === 'race2h' ? { theme: 'harbor' } : id === 'race2f' ? { theme: 'forest' } : {}) }); } });
+    if (id === 'lantern_fair') { const activities = [fireflies, vault, courier, workshop]; ui.choose({ leave: true, who: 'Hội Đèn Làng', en: 'Where shall we go tonight?', vi: 'Chọn một trò để bắt đầu.' }, ['Lối đom đóm · Nối chữ', 'Hầm thẻ đồng · Mở khóa', 'Chuyến thư đêm · Lái xe', 'Hồ sơ xưởng đồng hồ · Điều tra', 'Trở về làng'], (i) => { if (activities[i]) playLevels(['fireflies', 'vault', 'courier', 'workshop'][i], 'Leo', 'lantern_fair', () => activities[i](unitCards), { host: 'Leo' }); }); return; } const t = tierOf(profile.stats.level), go = async (lv) => { let g; if (id.startsWith('race2')) { try { raceAssets = raceAssets || await loadRaceAssets(gltf); g = raceGame3d({ assets: raceAssets, cards: unitCards, tier: t, variant: id === 'race2h' ? 'harbor' : id === 'race2f' ? 'forest' : 'village', lv }); } catch (e) { console.warn('race3d: ' + e.message); g = raceGame(Math.random, [], t); } } else g = ({ candy: () => candyGame(Math.random, t), blocks: () => blocksGame(Math.random, unitCards, t), sling: () => slingGame(Math.random, t) })[id](); return lv ? g : withTier(g, t); }; playLevels(id.startsWith('race2') ? 'race' : id, id === 'candy' ? 'Mimi' : id === 'blocks' ? 'Max' : id === 'sling' ? 'Rex' : id === 'race2h' ? 'Marina' : id === 'race2f' ? 'Rowan' : 'Leo', id.startsWith('race2') ? 'race' : id, go, {}, { title: st && st.sign, ...(id === 'race2h' ? { theme: 'harbor' } : id === 'race2f' ? { theme: 'forest' } : {}) }); } });
   await mini.addHosts(ownLook);      // a host by each mini game
   notesUI = new NotesPanel({ allowed: () => !!(profile && profile.admin), guard: (on) => { if (!profile) return; if (on) { noteGod = !!profile.god; profile.god = true; } else profile.god = noteGod; }, context: noteContext, capture: noteCapture, pickWorld: notePick, go: noteGo, marks: noteMarks, toast: (t) => ui.toast(t), sfx,
     spells: () => SK.SPELLS.map((n) => ({ id: n.id, en: n.en || n.id, vi: n.vi || '', el: n.el })), demo: (id) => (room ? 'place' : spells.demo(id)), slow: (k) => { spells.slow = k; },
