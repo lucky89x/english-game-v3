@@ -156,7 +156,11 @@ function lay(c, s, w, h) { const id = `${s}|${w}|${h}`; let f = FITS.get(id); if
 const written = (c, s, x, y, w, h, col = K.TEXT) => { const f = lay(c, s, w, h); f.lines.forEach((l, i) => K.label(c, l, x, y + h / 2 + (i - (f.lines.length - 1) / 2) * f.px * 1.2, f.px, col, { align: 'left', weight: 700 })); };
 /** A piece of paper with torn ends. */
 const scrap = (c, b, fill = TORN, edge = EDGE, lw = 2.4) => K.shape(c, () => { c.moveTo(b.x + 6, b.y); c.lineTo(b.x + b.w - 6, b.y); for (let i = 1; i <= 6; i++) c.lineTo(b.x + b.w - (i % 2 ? 0 : 7), b.y + b.h * i / 6); c.lineTo(b.x + 6, b.y + b.h); for (let i = 5; i >= 0; i--) c.lineTo(b.x + (i % 2 ? 0 : 7), b.y + b.h * i / 6); }, fill, edge, lw);
-const needle = (c, x, y, r, s = 1) => K.at(c, x, y, { r, s }, () => { K.poly(c, [[-3, -16], [3, -16], [0, 18]], '#eef2fa', K.INK, 1.8); K.oval(c, 0, -13, 1.2, 2.6, K.INK, null); });
+const needle = (c, x, y, r, s = 1) => K.at(c, x, y, { r, s }, () => {
+  // a silver needle with a round eye and a purple thread behind it
+  c.lineCap = 'round'; for (const [col, w] of [['#5a2f8a', 4.2], ['#b07ae6', 2.4]]) { c.beginPath(); c.moveTo(0, -17); c.bezierCurveTo(13, -31, -11, -41, 5, -56); c.strokeStyle = col; c.lineWidth = w; c.stroke(); }
+  K.shape(c, () => { c.moveTo(-2.6, -9); c.bezierCurveTo(-6.4, -25, 6.4, -25, 2.6, -9); c.lineTo(0, 23); }, '#dfe7f5', K.INK, 1.6); K.oval(c, 0, -15.5, 1.3, 3.2, '#5a2f8a', null); K.line(c, [[-0.8, -7], [-0.2, 12]], '#ffffff', 1.3);
+});
 const thread = (c, x0, y0, x1, y1, col, t, w = 4) => { const m = (x0 + x1) / 2, d = Math.sin(t * 2.4) * 5; K.bend(c, [x0, y0], [m, (y0 + y1) / 2 + 14 + d], [x1, y1], K.darker(col, 0.35), w + 2.6); K.bend(c, [x0, y0], [m, (y0 + y1) / 2 + 14 + d], [x1, y1], col, w); };
 
 const paper = (c) => { c.fillStyle = '#4a4392'; c.fillRect(0, 0, 420, 168); for (let i = 0; i < 30; i++) K.oval(c, K.chance(i) * 420, K.chance(i + 50) * 120, 1.2, 1.2, 'rgba(255,250,220,.7)', null); K.inside(c, () => c.rect(0, 0, 420, 168), () => K.oval(c, 210, 176, 260, 40, '#8a6ac0', null)); };

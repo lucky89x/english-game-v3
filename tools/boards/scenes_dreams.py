@@ -80,7 +80,7 @@ def bedroom():
     for k in (.27, .73): B.box(X(151), yb - 15, h * k, 50, 3, h * .4, wood('#a07a9c'), 2); B.ball(X(151), yb - 18, h * k + h * .1, 3, B.mat('#ffd35a', .3, metal=.4))
     book(X(142), yb - 2, h + 2, 24, '#4a90d8', .2); book(X(141), yb - 2, h + 7, 21, '#ff8a6a', -.1); B.ball(X(166), yb, h + 11, 9, B.mat('#7ac4e8', .3, coat=.6)); picture(X(56), O(-168), 50, 40, y, lambda x, yy, z, w, hh: (hump(x + 6, yy - .2, z - hh / 2, 17, '#8ed070'), B.ball(x + 12, yy + .4, z + 8, 6, B.mat('#ffd35a', .5), 1, .3, 1), B.box(x - 10, yy + .2, z + 1, 9, 1, 9, B.mat('#e8604a', .7), .5)))
     r = random.Random(2); [B.star(X(a), y - 1.6, Z(O(b), y), 4, B.mat('#ffe9a4', .5, glow=.4)) for a, b in ((-120, -226), (-150, -190), (10, -222), (24, -150), (100, -226), (120, -186), (174, -214), (-172, -140), (104, -140), (-4, -186))]
-    B.cyl(X(-166), y - 24, 20, 14, 40, wood('#8a6488')); B.cyl(X(-166), y - 24, 41, 17, 4, wood('#a07a9c'), bevel=1.4); B.lathe([(0, 0), (6, 0), (3, 5), (3, 15), (0, 15)], B.mat('#ffd35a', .4), X(-166), y - 24, 43); B.lathe([(13, 0), (8, 17), (0, 18)], B.mat('#fff0c0', .5, glow=.2 if day else 1.4), X(-166), y - 24, 56)
+    B.cyl(X(-166), y - 24, 20, 14, 40, wood('#8a6488')); B.cyl(X(-166), y - 24, 41, 17, 4, wood('#a07a9c'), bevel=1.4); B.lathe([(0, 0), (6, 0), (3, 5), (3, 15), (0, 15)], B.mat('#ffd35a', .4), X(-166), y - 24, 43); B.lathe([(13, 0), (8, 17), (0, 18)], B.mat('#fff0c0', .5, glow=1.4), X(-166), y - 24, 56)
     D.glow(X(-150), y - 46, 66, '#ffd890', .4, 10)
 
 
@@ -96,3 +96,4 @@ ALL = {
     'dream_river': pic('dream_river', wide_river, 22, DAYSKY, DAY, sun=(26, 30, 13, '#fff2b0')),
     'dream_bednight': pic('dream_bednight', bedroom, 14, None, dict(sun=1.2, sky=.62, col='#d8d8ff', world='#b0acf0'), 380, 272),
 }
+if __name__ == '__main__': run(ALL, sys.argv[1:])
