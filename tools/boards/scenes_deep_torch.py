@@ -1,5 +1,5 @@
-"""The places of Torchlight Tag with levels (src/ui/deep/torch_art.js forest, torch_art2.js ground, mapScene): the map of the wood with the stream and the hedge, the camp, the wood at night for the stones.
-  tools/boards/blend.sh tools/boards/scenes_deep_torch.py [torch_way,torch_camp,torch_map]
+"""The places of Torchlight Tag with levels (src/ui/deep/torch_art.js forest, torch_art2.js ground, mapScene): the map of the wood with the stream and the hedge, the camp, the wood at night for the stones, the wood of level 4, the clearing of level 5.
+  tools/boards/blend.sh tools/boards/scenes_deep_torch.py [torch_way,torch_camp,torch_map,torch_sneak,torch_clue]
 The numbers of torch_way are those of core/deep/torch.js: OPEN 150 and 410, STREAM y 384, HEDGE y 232, the feet of the things y 462, 340, 196. line = 560 - y."""
 import math, os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -59,7 +59,57 @@ def torch_map():
     W.log(76, 150, 60, 10, .3); W.fern(10, 214, 1.1, '#2f8a60', seed=4)
 
 
-ALL = {'torch_way': (torch_way, 560, 560, 34), 'torch_camp': (torch_camp, 560, 560, 30), 'torch_map': (torch_map, 560, 560, 20)}
+def torch_sneak():
+    """Level 4: the hill (the whole top row), the beach on the left, the farm on the right, the fire in the middle. Rows y 216, 338, 460, columns x 58, 168, 280, 392, 502."""
+    W.hour('#e4ecff', 2.4, '#b4ccf4', .8, (-.5, .8, -1)); S.T['sky'] = ('#4c74a8', '#9cc4c8', .5); y = S.y_of; w1 = lambda x: 5 * sin(x / 37.) + 3 * sin(x / 13.)
+    foot = lambda x: 284 + w1(x); shore = lambda l: 16 + 6 * sin(l / 26.) + 4 * sin(l / 11.)
+    def beach(x, l): return max((x - 218 - 6 * sin(l / 24.)) / 26, (l - 262 - 5 * sin(x / 21.)) / 20) if l < 296 else 9
+    def farm(x, l): return max((344 - x - 3 * sin(l / 24.)) / 14, (l - 262 - 3 * sin(x / 21.)) / 12) if l < 296 else 9
+    def patch(x, l):
+        d = math.hypot((x - 280) / 74, (l - 156) / 66) + .04 * sin(x / 9.) * sin(l / 8.)
+        if d < 1.1: return ('#d2ae7c', soft((1.1 - d) / .2) * .95)
+        h = l - foot(x) - 26 * cos((x - 280) / 300.)
+        if -13 < h < 0 and l > foot(x) - 20: return ('#8a6a42' if h > -10 else '#5a5a3a', .92)
+        if h >= 0: return ('#b4e27c' if h % 46 < 38 else '#8fc862', .85)
+        b = beach(x, l)
+        if b < 0: return ('#e0a83c' if x - shore(l) < 20 else '#ffcb52', soft(-b / .5) * .96)
+        f = farm(x, l)
+        if f < 0: return ('#8e6238' if sin(l / 3.6) > -.1 else '#b98a52', soft(-f / .4) * .94)
+        return None
+    W.ground(470, '#4f9a4a', '#7cc060', patch, size=.008, wave=2.)
+    ls = list(range(-30, 282, 13)); o = B.flat([(shore(l), y(l)) for l in ls] + [(-60, y(280)), (-60, y(-30))], 1, B.mat('#2f86c8', .08, coat=1, bump=.4, bump_size=1.4), bevel=0); o.rotation_euler = (0, 0, 0); o.location.z = 3
+    B.tube([(shore(l) + 1, y(l), 4) for l in ls if l < 268], 2.2, B.mat('#e4f6ff', .3, glow=.3)); r = random.Random(4)
+    for i in range(24): x = r.uniform(170, 392); W.stones([(i * 25 - 10, foot(i * 25 - 10) + 26 * cos((i * 25 - 290) / 300.) - 13, 4 + i * 7 % 4)], '#a8b0ac') if all(abs(i * 25 - 10 - c) > 17 for c in (58, 168, 280, 392, 502)) else None
+    for i in range(11): W.oak(i * 56 + (i * 37 % 11) - 4, 448 + (i % 2) * 8, 110, 8, '#2c7450', '#6cc076', '#80583c', '#5e3e2a', seed=i + 2, flat=True)
+    wood = B.mat('#b88450', .7, bump=.3)
+    for i in range(10):
+        x = 350 + i * 23
+        if all(abs(x - c) > 12 for c in (392, 502)): B.cyl(x, y(268), 0, 2.6, 17, wood)
+    for a, b in ((350, 374), (411, 487), (516, 570)):
+        for h in (7, 13): B.tube([(a, y(268) - 1, h), (b, y(268) - 1, h + .6)], 1.5, wood)
+    leaf = B.mat('#5cb04c', .7)
+    for x, l in ((366, 198), (446, 194), (548, 200), (366, 72), (448, 78), (540, 66), (446, 148), (548, 140)): B.ball(x, y(l), 6, 8, B.mat('#f0882c', .4, coat=.4), sz=.78); B.cyl(x, y(l), 11, 1.4, 5, leaf); B.ball(x + 7, y(l) - 3, 3, 4, leaf, sz=.4)
+    for x, l, c in ((112, 196, '#f6b0b8'), (40, 96, '#ffe0b0'), (118, 84, '#f08a5a'), (196, 218, '#fff2e0'), (112, 140, '#c8a8f0'), (204, 96, '#f6b0b8')):
+        if c == '#f08a5a': o = B.star(x, y(l), 3, 9, B.mat(c, .6), depth=4); o.rotation_euler = (math.radians(-90) * 0, 0, .3)
+        else: W.stones([(x, l, 5)], c)
+    on = lambda x, l: 0 if math.hypot((x - 280) / 74, (l - 156) / 66) < 1.08 or beach(x, l) < .1 or farm(x, l) < .1 or -16 < l - foot(x) - 26 * cos((x - 280) / 300.) < 2 else (.35 if l > foot(x) else .8)
+    W.blades(5200, -10, 436, '#3c8040', '#a2d87c', (4, 8), 3, on, w=1.6); W.flowers(44, 8, 420, ('#ffffff', '#ffe27a', '#d8b0f4'), 5, 1.0, lambda x, l: on(x, l) > 0)
+    W.stones([(280 + cos(i * .42) * 74, 156 + sin(i * .42) * 66, 3 + i * 7 % 3) for i in range(15)], '#b8b4ae')
+
+
+def torch_clue():
+    """Level 5: two rows of friends (feet y 220 and 324) in a clearing, in front a table of planks for the word tiles (y 338 and below)."""
+    W.hour('#e0e8ff', 2.4, '#b4ccf4', .8, (-.5, .8, -1)); S.T['sky'] = ('#4c74a8', '#9cc4c8', .5); y = S.y_of
+    def patch(x, l): d = min(abs(l - 338 - 3 * sin(x / 40.)) / 17, abs(l - 236 - 3 * sin(x / 33.)) / 17); return ('#d2ae7c', soft((1.25 - d) / .5) * .85) if d < 1.25 and 14 < x < 546 else None
+    W.ground(452, '#4c9448', '#82c464', patch, size=.008, wave=2.)
+    for i in range(11): W.oak(i * 56 + (i * 37 % 11) - 4, 440 + (i % 2) * 8, 110, 8, '#2c7450', '#6cc076', '#80583c', '#5e3e2a', seed=i + 2, flat=True)
+    W.fog(436, '#8cc0c0', .2); on = lambda x, l: 0 if l < 226 or abs(l - 338) < 20 or abs(l - 236) < 20 else .8
+    W.blades(4600, 224, 432, '#3c8040', '#9ad478', (4.5, 9), 3, on, w=1.7); W.flowers(26, 226, 420, ('#ffffff', '#ffe27a', '#d8b0f4'), 5, 1.0, lambda x, l: on(x, l) > 0)
+    for i, l in enumerate((203, 164, 125, 86, 47, 8)): B.box(280, y(l), 9, 620, 69.4, 8, B.mat(('#b07a46', '#a87040', '#b88450')[i % 3], .55, bump=.35, bump_size=2.2), r=2)
+    B.box(280, y(222) - 1, 12, 620, 9, 9, B.mat('#8a5a30', .6, bump=.3), r=2)
+
+
+ALL = {'torch_way': (torch_way, 560, 560, 34), 'torch_camp': (torch_camp, 560, 560, 30), 'torch_map': (torch_map, 560, 560, 20), 'torch_sneak': (torch_sneak, 560, 560, 34), 'torch_clue': (torch_clue, 560, 560, 34)}
 if __name__ == '__main__':
     import traceback
     for n in (sys.argv[1].split(',') if len(sys.argv) > 1 else ALL):

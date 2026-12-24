@@ -2,17 +2,21 @@
 // Level 1 is today's game (core/crane.js, ui/crane.js). Levels 2 and 3 are played on one kind of place, the SITE: a quay with five loads and, beside it, a
 // house (grades 6-7) or three boats (grades 8-9). An order is a small meaning, steps of { load, goal } or a chain of messages; its sentence is written from that
 // meaning, and judge() asks the meaning, never the sentence. A new level is one more row of ROWS and one more maker in MAKERS. No DOM: node tests it.
+// Levels 4 (the tower) and 5 (the ship) are at the end of the file: a JOB is a list of lines that are all true of the finished work, and the child builds it
+// in the order she likes. Every line has a meaning (kind and things), check() asks the meaning of every line, and answersOf() lists every right answer.
 import { THINGS, FAMILY, CARGO, BOATS, WALL, GAP, clock, placeIn, houseFits, houseWhy, roomName } from '../crane.js';
 
 const ROWS = [
   { en: 'On the hook', vi: 'Treo trên móc', idea: { en: 'Read the order. Stop the swing. Then let it go!', vi: 'Đọc lệnh, phanh sớm, chờ đồ hết đung đưa rồi mới thả.' }, goal: 'Làm đúng 6 trong 8 lệnh', clean: 'Làm đúng cả 8 lệnh', skill: 'Đặt mạnh tay nhiều nhất 2 lần' },
   { en: 'Which one first?', vi: 'Món nào trước?', idea: { en: 'Two loads in one order. Which one goes first?', vi: 'Con tự chọn món để cẩu. Đọc kỹ xem món nào phải đi trước!' }, goal: 'Làm đúng 6 trong 8 lệnh', clean: 'Làm đúng cả 8 lệnh', skill: 'Đặt mạnh tay nhiều nhất 2 lần' },
   { en: 'Radio Gus', vi: 'Chú Gus gọi bộ đàm', idea: { en: 'Gus is on the radio, and he often changes his mind!', vi: 'Đồ đang treo thì chú Gus đổi ý. Nghe hết rồi hãy thả!' }, goal: 'Làm đúng 6 trong 8 lệnh', clean: 'Làm đúng cả 8 lệnh', skill: 'Đặt mạnh tay nhiều nhất 2 lần' },
+  { en: 'The tall tower', vi: 'Ngọn tháp cao', idea: { en: 'Read the whole plan first. Then build the tower!', vi: 'Đọc hết bản vẽ rồi mới xếp. Chỉ có một cách xếp đúng cả bản vẽ!' }, goal: 'Được 6 trong 8 đèn (mỗi tháp 2 đèn)', clean: 'Cả 4 tháp đúng ngay lần kiểm tra đầu', skill: 'Đặt lệch nhiều nhất 3 viên' },
+  { en: 'The level ship', vi: 'Con tàu thăng bằng', idea: { en: 'Everybody must be happy, and the ship must be level.', vi: 'Xếp hàng đúng ý từng người, và hai đầu tàu phải nặng bằng nhau!' }, goal: 'Được 6 trong 8 lá cờ (mỗi chuyến 2 cờ)', clean: 'Cả 4 chuyến đúng ngay lần kiểm tra đầu', skill: 'Dỡ hàng khỏi tàu nhiều nhất 3 lần' },
 ];
 export const LEVELS = ROWS;
 export const ALL = ROWS;
-export const WORDS = 'kg:ki-lô-gam|squawk:quác quác (tiếng vẹt kêu)|dishwasher:máy rửa bát';
-export const NAMES = ['Gus', 'Polly'];
+export const WORDS = 'kg:ki-lô-gam|squawk:quác quác (tiếng vẹt kêu)|dishwasher:máy rửa bát|cabin:buồng lái (trên tàu)|weigh:nặng (bao nhiêu cân)';
+export const NAMES = ['Gus', 'Polly', 'Ellie'];
 export const HELPER = { en: 'I will underline the important words for you.', vi: 'Chú Gus gạch chân những chữ quan trọng trong mỗi lệnh. Con có muốn giúp không? (Sao kỹ năng để lần sau.)' };
 export const TASKS = 8, HARD_MOST = 2, SOFT = { swing: 7, v: 45 };
 
@@ -288,14 +292,210 @@ export const MAKERS = { 2: { plan: PLAN2, order: order2 }, 3: { plan: PLAN3, ord
 export function makeOrder(level, site, plan, k, rnd = Math.random) { const o = MAKERS[level].order(site, plan, k, rnd); if (o && o.cmp) o.cmp.kg = Object.fromEntries(site.quay.filter((q) => q.load).map((q) => [q.load, q.kg])); return o; }
 export const siteFor = (level, hard, plan, k, rnd) => refill(newSite(hard, rnd, level === 3 ? (plan.slice(Math.max(0, k), k + 3).some(needsTwo) ? 'desks' : rnd() < 0.5) : k >= 3 && rnd() < 0.7), rnd);
 
+// ================================================================ levels 4 and 5: the whole plan is read first
+/** Four jobs in a visit, two lights each: both when the work is right at the first look, one when it is right after one repair. */
+export const JOBS = 4, LIGHTS = 8, GOAL = 6, ASKEW = 12, ASKEW_MOST = 3, OFF_MOST = 3;
+/** More than the card can hold in big letters: about 50 letters stand in a row, seven rows on the card. */
+const tooLong = (lines, most) => lines.reduce((a, l) => a + l.text.length, 0) > most || lines.reduce((a, l) => a + Math.ceil(l.text.length / 49), 0) > 7;
+/** Every ordered choice of n of the numbers 0 to m - 1. */
+const LISTS = new Map(), HIGH = new Map(), TRUE = new Map();
+function lists(m, n) {
+  const id = `${m}/${n}`; if (LISTS.has(id)) return LISTS.get(id); const out = [], go = (a) => { if (a.length === n) { out.push(a); return; } for (let i = 0; i < m; i++) if (!a.includes(i)) go([...a, i]); }; go([]); LISTS.set(id, out); return out;
+}
+
+/** The same lists as heights: at which height does each number stand (-1: not there)? Worked out once, because a new tower asks thousands of them. */
+const heights = (order, m) => { const p = Array(m).fill(-1); for (let i = 0; i < order.length; i++) p[order[i]] = i; return p; };
+const highs = (m, n) => { const id = `${m}/${n}`; if (!HIGH.has(id)) HIGH.set(id, lists(m, n).map((o) => heights(o, m))); return HIGH.get(id); };
+
+// ---------------------------------------------------------------- level 4: the tower
+export const COLOURS = ['red', 'blue', 'green', 'yellow', 'white', 'purple', 'orange'], MARKS = ['door', 'window', 'clock', 'star', 'heart', 'fish', 'bell', 'stripes'];
+const NTH = { 2: 'second', 3: 'third' }, MANY = ['no', 'one', 'two', 'three', 'four', 'five'];
+/** The name of a block: by its colour ('col') or by the thing on it ('mark'). */
+export const blockName = (b, how) => (how === 'col' ? `the ${b.col} block` : b.mark === 'stripes' ? 'the striped block' : `the ${b.mark}`);
+const inOn = (b, how) => (how === 'col' || b.mark === 'stripes' ? '' : /door|window|bell/.test(b.mark) ? 'in ' : 'on ');
+/** Where a block stands, in words that need no other block. */
+const spotOf = (p, n) => (p === 0 ? 'at the bottom' : p === n - 1 ? 'at the top' : n % 2 && p === (n - 1) / 2 ? 'in the middle' : p < n / 2 ? `${NTH[p + 1]} from the bottom` : `${NTH[n - p]} from the top`);
+const only = (n) => (n === 1 ? 'There is only one block' : n ? `There are ${MANY[n]} blocks` : 'There is no block');
+/** Every kind of line. ok(p, n, k): is it true of a tower? p: the heights of its blocks (0 is the ground, -1 is not in the tower), n: how many blocks, k: a
+ *  number of the line. Loose words are true in the widest sense ("above" may be far above, "between" may be either way round). say(names, k): the
+ *  sentence; hot: the words that decide it; now(names, p, n): what is true instead. abs: a place that needs no other block; loose: several places fit. */
+const relNow = ([A, B], [a, b]) => (a < b ? `${cap(A)} is under ${B} now.` : `${cap(A)} is above ${B} now, but not just above it.`), underNow = ([A, B], [a, b]) => (a > b ? `${cap(A)} is above ${B} now.` : `${cap(A)} is under ${B} now, but not just under it.`), isNow = ([A], [a], n) => `${cap(A)} is ${spotOf(a, n)} now.`;
+export const TOWER = {
+  top: { q: 1, abs: 1, ok: ([a], n) => a === n - 1, say: ([A]) => `${A} is at the top.`, hot: ['at the top'], now: isNow },
+  bottom: { q: 1, abs: 1, ok: ([a]) => a === 0, say: ([A]) => `${A} is at the bottom.`, hot: ['at the bottom'], now: isNow },
+  mid: { q: 1, abs: 1, odd: 1, ok: ([a], n) => a === (n - 1) / 2, say: ([A]) => `${A} is in the middle of the tower.`, hot: ['in the middle'], now: isNow },
+  nthTop: { q: 1, abs: 1, ks: [2, 3], ok: ([a], n, k) => a === n - k, say: ([A], k, on) => `${A} is ${on}the ${NTH[k]} block from the top.`, hot: ['second', 'third', 'from the top'], now: isNow },
+  nthLow: { q: 1, abs: 1, ks: [2, 3], ok: ([a], n, k) => a === k - 1, say: ([A], k, on) => `${A} is ${on}the ${NTH[k]} block from the bottom.`, hot: ['second', 'third', 'from the bottom'], now: isNow },
+  on: { q: 2, ok: ([a, b]) => a === b + 1, say: ([A, B]) => `${A} is just above ${B}.`, hot: ['just above'], now: relNow },
+  under: { q: 2, ok: ([a, b]) => a === b - 1, say: ([A, B]) => `${A} is just under ${B}.`, hot: ['just under'], now: underNow },
+  above: { q: 2, loose: 1, ok: ([a, b]) => a > b, say: ([A, B]) => `${A} is somewhere above ${B}.`, hot: ['somewhere above'], now: relNow },
+  below: { q: 2, loose: 1, ok: ([a, b]) => a < b, say: ([A, B]) => `${A} is somewhere under ${B}.`, hot: ['somewhere under'], now: underNow },
+  notTop: { band: 6, q: 1, loose: 1, ok: ([a], n) => a !== n - 1, say: ([A]) => `${A} is not at the top.`, hot: ['not at the top'], now: isNow },
+  notLow: { band: 6, q: 1, loose: 1, ok: ([a]) => a !== 0, say: ([A]) => `${A} is not at the bottom.`, hot: ['not at the bottom'], now: isNow },
+  topThen: { band: 6, q: 2, abs: 1, ok: ([a, b], n) => a === n - 1 && b === n - 2, say: ([A, B]) => `${A} is at the top, and ${B} is just under it.`, hot: ['at the top', 'just under it'], now: (N, p, n) => (p[0] !== n - 1 ? isNow(N, p, n) : underNow([N[1], N[0]], [p[1], p[0]])) },
+  between: { q: 3, ok: ([a, b, c]) => (a > b && a < c) || (a > c && a < b), tight: ([a, b, c]) => Math.abs(a - b) === 1 && Math.abs(a - c) === 1, say: ([A, B, C]) => `${A} is between ${B} and ${C}.`, hot: ['between'], now: ([A], [a, b]) => `${cap(A)} is ${a > b ? 'above' : 'under'} both of them now.` },
+  gap: { q: 2, ks: [1, 2], ok: ([a, b], n, k) => Math.abs(a - b) === k + 1, say: ([A, B], k) => `${k === 1 ? 'There is one block' : 'There are two blocks'} between ${A} and ${B}.`, hot: ['one block between', 'two blocks between'], now: ([A, B], [a, b]) => `${only(Math.abs(a - b) - 1)} between ${A} and ${B} now.` },
+  notTopAbove: { band: 8, q: 2, loose: 1, ok: ([a, b], n) => a > b && a !== n - 1, tight: ([a, b]) => a > b, say: ([A, B]) => `${A} is somewhere above ${B}, but it isn't at the top.`, hot: ['somewhere above', "isn't at the top"], now: (N, p, n) => (p[0] < p[1] ? relNow(N, p) : isNow(N, p, n)) },
+  within: { band: 8, q: 3, loose: 1, ok: ([a, b, c]) => a > b && a < c, say: ([A, B, C]) => `${A} is higher than ${B} but lower than ${C}.`, hot: ['higher than', 'lower than'], now: ([A, B, C], [a, b, c]) => (a < b ? `${cap(A)} is lower than ${B} now.` : `${cap(A)} is higher than ${C} now.`) },
+  norLow: { band: 8, q: 2, loose: 1, ok: ([a, b]) => a !== 0 && b !== 0, say: ([A, B]) => `Neither ${A} nor ${B} is at the bottom.`, hot: ['Neither', 'at the bottom'], now: (N, p, n) => (p[0] === 0 ? isNow(N, p, n) : isNow([N[1]], [p[1]], n)) },
+  norTop: { band: 8, q: 2, loose: 1, ok: ([a, b], n) => a !== n - 1 && b !== n - 1, say: ([A, B]) => `Neither ${A} nor ${B} is at the top.`, hot: ['Neither', 'at the top'], now: (N, p, n) => (p[0] === n - 1 ? isNow(N, p, n) : isNow([N[1]], [p[1]], n)) },
+  orTop: { band: 8, q: 2, loose: 1, ok: ([a, b], n) => a === n - 1 || b === n - 1, say: ([A, B]) => `Either ${A} or ${B} is at the top.`, hot: ['Either', 'at the top'], now: ([A, B]) => `Neither ${A} nor ${B} is at the top now.` },
+  orLow: { band: 8, q: 2, loose: 1, ok: ([a, b]) => a === 0 || b === 0, say: ([A, B]) => `Either ${A} or ${B} is at the bottom.`, hot: ['Either', 'at the bottom'], now: ([A, B]) => `Neither ${A} nor ${B} is at the bottom now.` },
+  lastBut: { band: 8, q: 2, abs: 1, ok: ([a, b], n) => a === n - 2 && b === n - 1, say: ([A, B]) => `The only block above ${A} is ${B}.`.replace(' is the door', ' has the door').replace(/ is the (window|clock|star|heart|fish|bell)\.$/, ' is the one with the $1.').replace(' has the door.', ' is the one with the door.'), hot: ['The only block above'], now: (N, p, n) => (p[0] === n - 1 ? isNow(N, p, n) : `${cap(only(n - 1 - p[0]).replace(' only', ''))} above ${N[0]} now.`.replace('There is one block above', 'There is another block above')) },
+  notHigh: { band: 8, q: 2, loose: 1, ok: ([a, b]) => a < b, say: ([A, B]) => `${A} is not as high as ${B}.`, hot: ['not as high as'], now: underNow },
+  last: { band: 8, q: 1, abs: 1, ok: ([a], n) => a === n - 1, say: ([A]) => `${A} goes on last.`, hot: ['last'], now: ([A]) => `${cap(A)} is under another block now.` },
+  before: { band: 8, q: 2, loose: 1, ok: ([a, b]) => a < b, say: ([A, B]) => `${A} must go on before ${B}.`, hot: ['before'], now: ([A, B]) => `${cap(B)} is under ${A} now, so it went on first.` },
+  notFirst: { band: 8, q: 1, loose: 1, ok: ([a]) => a !== 0, say: ([A]) => `Don't start with ${A}.`, hot: ["Don't start"], now: isNow },
+  touch: { band: 8, q: 3, ok: ([a, b, c]) => Math.abs(a - b) === 1 && Math.abs(a - c) === 1, say: ([A, B, C]) => `${A} touches both ${B} and ${C}.`, hot: ['touches both'], now: ([A, B, C], [a, b]) => `${cap(A)} doesn't touch ${Math.abs(a - b) === 1 ? C : B} now.` },
+  noTouch: { q: 2, loose: 1, ok: ([a, b]) => Math.abs(a - b) !== 1, say: ([A, B]) => `${A} doesn't touch ${B}.`, hot: ["doesn't touch"], now: ([A, B]) => `${cap(A)} touches ${B} now.` },
+  out: { q: 1, ok: ([a]) => a < 0, say: ([A], k) => [`Don't use ${A}.`, `Leave ${A} on the quay.`, `Use all the blocks except ${A}.`, `You won't need ${A}.`][k], hot: ["Don't use", 'Leave', 'except', "won't need"], now: ([A]) => `${cap(A)} is in your tower now.` },
+};
+const TOWERS = { 6: [{ n: 4, max: 3 }, { n: 4, extra: true, max: 4 }, { n: 5, max: 4, old: true }, { n: 6, extra: true, max: 5 }], 8: [{ n: 4, max: 3 }, { n: 4, extra: true, max: 4, mix: true }, { n: 5, max: 4, old: true, mix: true }, { n: 6, extra: true, max: 5, mix: true }] };
+/** One tower: { blocks, n, order: the only right tower from the ground up, lines, start: the blocks that stand there already }. */
+export function newTower(hard, k, rnd = Math.random, tall = 238) {
+  const cfg = TOWERS[hard ? 8 : 6][k], m = cfg.n + (cfg.extra ? 1 : 0), all = highs(m, cfg.n), every = all.map((_, i) => i), kinds = Object.keys(TOWER).filter((q) => { const T = TOWER[q]; return q !== 'out' && (!T.band || T.band === (hard ? 8 : 6)) && (!T.odd || cfg.n % 2) && (k || hard || q !== 'noTouch'); });
+  // the right tower is always 0 1 2 … from the ground up: colours and marks are dealt out by chance, and the quay shows the blocks in another order
+  const T = Array.from({ length: cfg.n }, (_, i) => i), at = heights(T, m), bits = (l) => { const id = `${m}/${cfg.n}/${l.kind}/${l.ids}/${l.k}`; if (!TRUE.has(id)) TRUE.set(id, Uint8Array.from(all, (o) => (lineOk(l, o, cfg.n) ? 1 : 0))); return TRUE.get(id); };
+  for (let go = 0; go < 60000; go++) {
+    const cols = shuffle(COLOURS, rnd), marks = shuffle(MARKS, rnd), how = Array.from({ length: m }, (_, i) => (marks[i] !== 'stripes' && rnd() < 0.42 ? 'col' : 'mark')), blocks = Array.from({ length: m }, (_, i) => ({ id: i, col: cols[i], mark: marks[i] })), lines = []; let left = every, abs = 0, loose = 0;
+    const add = (kind, ids, x) => { const L = { kind, ids, k: x, how: ids.map((i) => (cfg.mix && marks[i] !== 'stripes' && rnd() < 0.4 ? (how[i] === 'col' ? 'mark' : 'col') : how[i])) }; lines.push(L); const B = bits(L); left = left.filter((i) => B[i]); };
+    if (cfg.extra) add('out', [cfg.n], Math.floor(rnd() * 2) + (hard ? 2 : 0));
+    for (let i = 0; i < 60 && left.length > 1 && lines.length < cfg.max + (cfg.extra ? 1 : 0); i++) {
+      const kind = pick(kinds, rnd), Q = TOWER[kind], ids = shuffle(T, rnd).slice(0, Q.q), x = Q.ks ? pick(Q.ks, rnd) : 0, p = ids.map((id) => at[id]);
+      if (lines.some((l) => l.kind === kind) || (Q.abs && abs > (k ? 0 : 1)) || (Q.loose && loose > (hard ? 2 : 1)) || !Q.ok(p, cfg.n, x) || (Q.tight && !Q.tight(p))) continue; const n = left.length; const was = left; add(kind, ids, x); if (left.length === n) { lines.pop(); left = was; continue; } if (Q.abs) abs += 1; if (Q.loose) loose += 1;
+    }
+    if (left.length !== 1 || (k && !loose) || (hard && !lines.some((l) => TOWER[l.kind].band === 8)) || lines.filter((l) => l.kind !== 'out').length < (k ? 3 : 2)) continue;
+    // whoever builds in the order of the text from the ground up must be wrong; the first block of the text is seldom the lowest one
+    const mixed = shuffle(lines, rnd), told = [...new Set(mixed.flatMap((l) => (l.kind === 'out' ? [] : l.ids)))]; if (told.every((id, i) => id === T[i]) || (told[0] === T[0] && rnd() < 0.8)) continue;
+    const ls = mixed.map((l) => ({ ...l, text: lineText(blocks, l), marks: hotIn(TOWER[l.kind].hot, lineText(blocks, l)) })); if (tooLong(ls, tall) || ls.some((l) => l.text.length > 78)) continue;
+    // without the loose lines only a few towers may be left (the rest is thinking, not guessing in the dark), and no line may be there for nothing
+    const most = (hard ? 30 : 12) * (go > 3000 ? 3 : 1), count = (use, stop) => { const B = use.map(bits); let c = 0; for (let i = 0; i < all.length; i++) { let ok = 1; for (const b of B) if (!b[i]) { ok = 0; break; } if (ok && ++c > stop) break; } return c; };
+    if (count(lines.filter((l) => !TOWER[l.kind].loose), most) > most || lines.some((L) => count(lines.filter((l) => l !== L), 1) === 1)) continue;
+    const job = { level: 4, k, id: `t_${k}`, n: cfg.n, blocks, order: T, lines: ls, start: [], old: !!cfg.old }; if (cfg.old) { const keep = T.slice(0, cfg.n - 3); let top = shuffle(T.slice(cfg.n - 3), rnd); while (top[0] === T[cfg.n - 3]) top = shuffle(top, rnd); job.start = [...keep, ...top]; } return job;
+  }
+  return null;
+}
+const lineOk = (l, at, n) => { const p = []; for (const id of l.ids) p.push(at[id]); if (l.kind === 'out') return p[0] < 0; for (const q of p) if (q < 0) return false; return TOWER[l.kind].ok(p, n, l.k); };
+const namesOf = (blocks, l) => l.ids.map((id, i) => blockName(blocks[id], l.how[i])), hotIn = (hot, text) => hot.filter((w) => text.includes(w));
+export const lineText = (blocks, l) => cap(TOWER[l.kind].say(namesOf(blocks, l), l.k, inOn(blocks[l.ids[0]], l.how[0])));
+/** The first try: three blocks, two of them have a place. */
+export function tryTower() {
+  const blocks = [{ id: 0, col: 'red', mark: 'star' }, { id: 1, col: 'blue', mark: 'door' }, { id: 2, col: 'yellow', mark: 'window' }], line = (kind, ids) => { const l = { kind, ids, k: 0, how: ids.map(() => 'mark') }; return { ...l, text: lineText(blocks, l), marks: TOWER[kind].hot }; };
+  return { level: 4, k: -1, id: 'try', n: 3, blocks, order: [1, 2, 0], lines: [line('top', [0]), line('on', [2, 1])], start: [], old: false };
+}
+
+// ---------------------------------------------------------------- level 5: the ship
+/** The places from the back of the ship to the front: 0 1 2, the cabin, 3 4 5. */
+export const PLACES = 6, ELLIE = 'ellie';
+const kgs = (a, b) => Array.from({ length: (b - a) / 10 + 1 }, (_, i) => a + i * 10);
+export const SHIP = {
+  pig: { ...CARGO.pig, kg: kgs(40, 60), by: 'farmer', eats: 1 }, goat: { ...CARGO.goat, kg: kgs(30, 50), by: 'farmer', eats: 1 }, sheep: { ...FARM.sheep, kg: kgs(30, 60), by: 'farmer', eats: 1 }, ducks: { ...CARGO.ducks, many: true, kg: kgs(10, 20), by: 'farmer', eats: 1 }, hay: { ...CARGO.hay, kg: kgs(10, 40), by: 'farmer', food: 1 },
+  milk: { ...CARGO.milk, kg: kgs(20, 40), by: 'miner' }, eggs: { ...CARGO.eggs, many: true, kg: kgs(10, 20), by: 'woman' }, fruit: { ...CARGO.fruit, kg: kgs(10, 30), by: 'amina', food: 1 }, cheese: { ...FARM.cheese, kg: kgs(10, 30), by: 'miner', food: 1 }, bread: { ...FARM.bread, kg: kgs(10, 20), by: 'baker', food: 1 }, melons: { ...FARM.melons, kg: kgs(20, 40), by: 'amina', food: 1 },
+  armchair: { ...THINGS.armchair, kg: kgs(20, 40), by: 'grandma' }, bike: { ...THINGS.bike, w: 44, kg: kgs(10, 20), by: 'nam' }, clock: { ...THINGS.clock, kg: kgs(10, 20), by: 'grandpa' }, plant: { ...THINGS.plant, kg: kgs(10, 20), by: 'vy', food: 1 }, cake: { ...THINGS.cake, kg: kgs(10, 20), by: 'baker', food: 1 }, computer: { ...THINGS.computer, kg: kgs(10, 20), by: 'nam' },
+  piano: { en: 'piano', w: 44, h: 42, kg: kgs(50, 90), by: 'queen' }, suitcase: { en: 'suitcase', w: 34, h: 30, kg: kgs(10, 30), by: 'explorer' }, ellie: { en: 'elephant', w: 50, h: 42 },
+};
+export const shipInfo = (l) => SHIP[l] || infoOf(l);
+const the = (l) => (l === ELLIE ? 'Ellie' : `the ${SHIP[l].en}`), noun = (l) => SHIP[l].en, be = (l) => (SHIP[l].many ? 'are' : 'is'), pro = (l) => (SHIP[l].many ? 'them' : 'it');
+export const endOf = (i) => (i < 3 ? 'back' : 'front');
+const near = (i) => (i < 3 ? 2 - i : i - 3), beside = (a, b) => Math.abs(a - b) === 1 && endOf(a) === endOf(b), pairNow = (a, b, s) => `${cap(the(a))} and ${the(b)} are ${s} now.`, endNow = ([a], [p]) => `${cap(the(a))} ${be(a)} at the ${endOf(p)} now.`;
+/** The wishes of the customers, as TOWER: ok(p, all) with the places of the named loads and of everything on board. say: one or more ways to say it. */
+export const WISH = {
+  front: { q: 1, ok: ([a]) => a > 2, 6: ([a]) => [`Put my ${noun(a)} at the front, please.`, `Don't put my ${noun(a)} at the back.`], 8: ([a]) => [`I'd rather have my ${noun(a)} at the front than at the back.`, `My ${noun(a)} can go anywhere except the back.`], hot: ['at the front', "Don't", 'rather', 'except'], now: endNow },
+  back: { q: 1, ok: ([a]) => a < 3, 6: ([a]) => [`Put my ${noun(a)} at the back, please.`, `Don't put my ${noun(a)} at the front.`], 8: ([a]) => [`I'd rather have my ${noun(a)} at the back than at the front.`, `My ${noun(a)} can go anywhere except the front.`], hot: ['at the back', "Don't", 'rather', 'except'], now: endNow },
+  tip: { band: 6, q: 1, ok: ([a]) => a === 5, 6: ([a]) => [`My ${noun(a)} must be at the very front.`], hot: ['very front'], now: ([a]) => `${cap(the(a))} ${SHIP[a].many ? "aren't" : "isn't"} at the very front yet.` },
+  tail: { band: 6, q: 1, ok: ([a]) => a === 0, 6: ([a]) => [`My ${noun(a)} must be at the very back.`], hot: ['very back'], now: ([a]) => `${cap(the(a))} ${SHIP[a].many ? "aren't" : "isn't"} at the very back yet.` },
+  cabin: { q: 1, ok: ([a]) => near(a) === 0, 6: ([a]) => [`Put my ${noun(a)} next to the cabin, please.`], 8: ([a]) => [`My ${noun(a)} can't travel unless ${SHIP[a].many ? 'they are' : 'it is'} next to the cabin.`], hot: ['next to the cabin', 'unless'], now: ([a]) => `${cap(the(a))} ${SHIP[a].many ? "aren't" : "isn't"} next to the cabin yet.` },
+  noCabin: { band: 6, q: 1, ok: ([a]) => near(a) > 0, 6: ([a]) => [`Don't put my ${noun(a)} next to the cabin.`], hot: ["Don't", 'next to the cabin'], now: ([a]) => `${cap(the(a))} ${be(a)} next to the cabin now.` },
+  next: { q: 2, ok: ([a, b]) => beside(a, b), 6: ([a, b]) => [`My ${noun(a)} must be next to ${the(b)}.`], 8: ([a, b]) => [`I'll only be happy if my ${noun(a)} ${be(a)} next to ${the(b)}.`], hot: ['next to', 'only be happy'], now: ([a, b]) => `${cap(the(a))} and ${the(b)} aren't next to each other yet.` },
+  notNext: { q: 2, ok: ([a, b]) => !beside(a, b), 6: ([a, b]) => [`My ${noun(a)} must not be next to ${the(b)}.`], 8: ([a, b]) => [SHIP[a].food && SHIP[b].eats ? `My ${noun(a)} would disappear if ${the(b)} stood next to ${pro(a)}.` : `I would be sad if my ${noun(a)} stood next to ${the(b)}.`], hot: ['must not', 'next to', 'would be sad if', 'would disappear if'], now: ([a, b]) => pairNow(a, b, 'next to each other') },
+  same: { q: 2, ok: ([a, b]) => endOf(a) === endOf(b), 6: ([a, b]) => [`${cap(the(a))} and ${the(b)} must be at the same end.`], 8: ([a, b]) => [`Wherever you put ${the(a)}, ${the(b)} must be at the same end.`], hot: ['the same end', 'Wherever'], now: ([a, b]) => pairNow(a, b, 'at different ends') },
+  apart: { q: 2, ok: ([a, b]) => endOf(a) !== endOf(b), 6: ([a, b]) => [`${cap(the(a))} and ${the(b)} can't be at the same end.`], 8: ([a, b]) => [`If ${the(a)} ${be(a)} at the front, ${the(b)} must be at the back, and the other way round.`, `${cap(the(a))} and ${the(b)} must travel at different ends.`], hot: ["can't be", 'the other way round', 'different ends'], now: ([a, b]) => pairNow(a, b, 'at the same end') },
+  norCabin: { band: 8, q: 2, ok: ([a, b]) => near(a) > 0 && near(b) > 0, 8: ([a, b]) => [`Neither ${the(a)} nor ${the(b)} can be next to the cabin.`], hot: ['Neither', 'next to the cabin'], now: ([a, b], [p]) => `${cap(the(near(p) ? b : a))} ${be(near(p) ? b : a)} next to the cabin now.` },
+  nearer: { band: 8, q: 2, ok: ([a, b]) => near(a) < near(b), 8: ([a, b]) => [`My ${noun(a)} must be nearer the cabin than ${the(b)}.`], hot: ['nearer the cabin than'], now: ([a, b], [p, q]) => (near(p) === near(q) ? `${cap(the(a))} ${SHIP[a].many ? "aren't" : "isn't"} nearer the cabin than ${the(b)} yet.` : `${cap(the(b))} ${be(b)} nearer the cabin now.`) },
+  open: { band: 8, q: 1, ok: ([a], all) => all.every((i) => i <= a), 8: ([a]) => [`Nothing can be nearer the front than my ${noun(a)}. ${SHIP[a].many ? 'They want' : 'It wants'} to see the sea!`.replace(/ (It wants|They want) to see the sea!$/, SHIP[a].eats ? ' $1 to see the sea!' : '')], hot: ['Nothing', 'nearer the front than'], now: ([a]) => `Something is nearer the front than ${the(a)} now.` },
+};
+/** What the customers of each grade ask for; the ends of the ship and the neighbours more often than the exact places. */
+const WISHES = Object.fromEntries([6, 8].map((b) => [b, [...Object.keys(WISH).filter((q) => WISH[q][b]), 'front', 'back', 'same', 'apart', 'notNext', 'same', 'apart', 'notNext']]));
+/** The weight of a load without a number on its tag: [kind, the loads, a number]; w: its weight from the others. */
+export const HEAVY = {
+  eq: { q: 1, w: ([b]) => b, say: (a, [b]) => `${cap(the(a))} ${be(a)} as heavy as ${the(b)}.` },
+  sum: { q: 2, w: ([b, c]) => b + c, say: (a, [b, c]) => `${cap(the(a))} ${be(a)} as heavy as ${the(b)} and ${the(c)} together.` },
+  more: { q: 1, d: 1, w: ([b], d) => b + d, say: (a, [b], d) => `${cap(the(a))} ${be(a)} ${d} kg heavier than ${the(b)}.` },
+  less: { q: 1, d: 1, w: ([b], d) => b - d, say: (a, [b], d) => `${cap(the(a))} ${be(a)} ${d} kg lighter than ${the(b)}.` },
+  twice: { band: 8, q: 1, w: ([b]) => b * 2, say: (a, [b]) => `${cap(the(a))} ${be(a)} twice as heavy as ${the(b)}.` },
+  half: { band: 8, q: 1, w: ([b]) => b / 2, say: (a, [b]) => `${cap(the(b))} ${be(b)} twice as heavy as ${the(a)}.` },
+  fewer: { band: 8, q: 1, d: 1, w: ([b], d) => b - d, say: (a, [b], d) => `${cap(the(a))} ${SHIP[a].many ? 'weigh' : 'weighs'} ${d} kg less than ${the(b)}.` },
+};
+const HEAVY_HOT = ['as heavy as', 'together', 'heavier than', 'lighter than', 'twice', 'less than'];
+const SHIPS = { 6: [{ n: 4, open: 0, wish: 2 }, { n: 5, open: 1, wish: 3 }, { n: 4, open: 0, wish: 3, ellie: true }, { n: 5, open: 2, wish: 3 }], 8: [{ n: 4, open: 1, wish: 2 }, { n: 5, open: 1, wish: 3 }, { n: 4, open: 0, wish: 3, ellie: true }, { n: 5, open: 2, wish: 3 }] };
+/** places: what stands on each of the six places (null: nothing). */
+const whereIs = (places) => { const p = {}; places.forEach((l, i) => { if (l) p[l] = i; }); return p; };
+const wishOk = (w, at) => { const p = w.loads.map((l) => at[l]); return p.every((i) => i !== undefined) && WISH[w.kind].ok(p, Object.values(at)); };
+/** [back, front] in kg. */
+export const sums = (job, places) => places.reduce((s, l, i) => { if (l) s[i < 3 ? 0 : 1] += job.kg[l]; return s; }, [0, 0]);
+/** Every right way to load the ship. wishes: other wishes than those of the job. */
+export function answersOf(job, wishes = job.lines.filter((l) => l.wish)) {
+  const free = Array.from({ length: PLACES }, (_, i) => i).filter((i) => !job.ellie || i !== job.ellie.at), all = [];
+  for (const a of lists(free.length, job.loads.length)) { const places = Array(PLACES).fill(null); if (job.ellie) places[job.ellie.at] = ELLIE; a.forEach((f, i) => { places[free[f]] = job.loads[i]; }); const [b, f] = sums(job, places); if (b !== f) continue; const at = whereIs(places); if (wishes.every((w) => wishOk(w, at))) all.push(places); }
+  return all;
+}
+/** One ship: { loads, kg, open: the loads without a number, ellie: { at }, lines, answers }. used: loads of the ships before. */
+export function newShip(hard, k, rnd = Math.random, used = []) {
+  const cfg = SHIPS[hard ? 8 : 6][k], band = hard ? 8 : 6, mine = (T) => Object.keys(T).filter((q) => !T[q].band || T[q].band === band);
+  for (let go = 0; go < 60000; go++) {
+    const fresh = shuffle(Object.keys(SHIP).filter((l) => l !== ELLIE && (go > 1500 || !used.slice(-9).includes(l))), rnd), loads = fresh.slice(0, cfg.n), kg = Object.fromEntries(loads.map((l) => [l, pick(SHIP[l].kg, rnd)])), job = { level: 5, k, id: `s_${k}`, loads, kg, open: [], ellie: cfg.ellie ? { at: rnd() < 0.5 ? pick([0, 1], rnd) : pick([4, 5], rnd) } : null, lines: [] }; let ok = true;
+    const secret = [...(cfg.ellie ? [ELLIE] : []), ...shuffle(loads, rnd).slice(0, cfg.open)], ways = new Set();
+    for (const a of secret) {
+      const kind = pick(mine(HEAVY).filter((q) => !ways.has(q)), rnd), Q = HEAVY[kind], known = shuffle(loads.filter((l) => !secret.includes(l)), rnd).slice(0, Q.q), d = Q.d ? pick([10, 20, 30], rnd) : 0, w = Q.w(known.map((l) => kg[l]), d), range = a === ELLIE ? kgs(60, 120) : SHIP[a].kg; ways.add(kind);
+      if (!range.includes(w)) { ok = false; break; } kg[a] = w; job.lines.push({ fact: true, kind, of: a, with: known, d, by: 'fisher', text: Q.say(a, known, d), marks: hotIn(HEAVY_HOT, Q.say(a, known, d)) });
+    }
+    if (!ok) continue; job.open = secret; const even = answersOf(job, []); if (even.length < 16) continue; const T = pick(even, rnd), at = whereIs(T), wishes = []; let left = even;
+    for (let i = 0; i < 40 && wishes.length < cfg.wish; i++) {
+      const kind = pick(WISHES[band], rnd), Q = WISH[kind], ls = shuffle([...loads, ...(cfg.ellie && Q.q > 1 && /ext|apart/.test(kind) ? [ELLIE] : [])], rnd).slice(0, Q.q); if (ls[0] === ELLIE || (/tip|tail/.test(kind) && wishes.some((w) => /tip|tail/.test(w.kind))) || (/^(open|tip|tail)$/.test(kind) && rnd() < 0.55) || wishes.some((w) => w.kind === kind || (w.loads.length === ls.length && ls.every((l) => w.loads.includes(l))))) continue; const w = { wish: true, kind, loads: ls, by: SHIP[ls[0]].by }; if (!wishOk(w, at)) continue;
+      const now = left.filter((p) => wishOk(w, whereIs(p))); if (now.length > left.length * 0.67) continue; left = now; w.text = pick(Q[band](ls), rnd); w.marks = hotIn(Q.hot, w.text); wishes.push(w);
+    }
+    if (wishes.length < cfg.wish || !left.length || left.length > (k ? 4 : 5) || left.length > even.length * (go > 2500 ? 0.2 : k ? 0.06 : 0.1)) continue; if (wishes.some((w) => answersOf(job, wishes.filter((q) => q !== w)).length === left.length)) continue;
+    job.lines = [...shuffle(wishes, rnd), ...job.lines]; if (tooLong(job.lines, 262)) continue; job.answers = left; return job;
+  }
+  return null;
+}
+/** The first try: two loads of the same weight, one of them has a place. */
+export function tryShip() {
+  const w = { wish: true, kind: 'front', loads: ['goat'], by: 'farmer', text: 'Put my goat at the front, please.', marks: ['at the front'] }, job = { level: 5, k: -1, id: 'try', loads: ['goat', 'milk'], kg: { goat: 40, milk: 40 }, open: [], ellie: null, lines: [w] }; job.answers = answersOf(job); return job;
+}
+
+// ---------------------------------------------------------------- both: is the work right?
+export const newJob = (level, hard, k, rnd, used) => (k < 0 ? (level === 4 ? tryTower() : tryShip()) : level === 4 ? newTower(hard, k, rnd) : newShip(hard, k, rnd, used));
+/** stand: the blocks from the ground up, or what stands on the six places. Returns { ok, line: the number of the first line that is not true (-1: the ship is
+ *  not level), kind, text: what is true instead }. */
+export function check(job, stand) {
+  if (job.level === 4) { const at = heights(stand, job.blocks.length), i = job.lines.findIndex((l) => !lineOk(l, at, job.n)); if (i < 0) return { ok: true }; const l = job.lines[i], away = l.kind === 'out' ? -1 : l.ids.findIndex((id) => at[id] < 0); return { ok: false, line: i, kind: l.kind, text: away >= 0 ? `${cap(namesOf(job.blocks, l)[away])} is still on the quay.` : TOWER[l.kind].now(namesOf(job.blocks, l), l.ids.map((id) => at[id]), job.n) }; }
+  const at = whereIs(stand), i = job.lines.findIndex((l) => l.wish && !wishOk(l, at)); if (i >= 0) { const l = job.lines[i]; return { ok: false, line: i, kind: l.kind, text: WISH[l.kind].now(l.loads, l.loads.map((q) => at[q])) }; }
+  const [b, f] = sums(job, stand); return b === f ? { ok: true } : { ok: false, line: -1, kind: 'level', text: `The ${f > b ? 'front' : 'back'} is heavier: ${Math.max(b, f)} kg against ${Math.min(b, f)} kg.` };
+}
+/** The moves that mend the work, one after the other: { load, to: 'quay' or a place }. For a ship: to the right answer that is nearest to it now. */
+export function mend(job, stand) {
+  const out = []; if (job.level === 4) { let k = 0; while (k < stand.length && stand[k] === job.order[k]) k += 1; for (let i = stand.length - 1; i >= k; i--) out.push({ load: stand[i], to: 'quay' }); for (let i = k; i < job.n; i++) out.push({ load: job.order[i], to: i }); return out; }
+  const best = job.answers.reduce((a, p) => { const n = p.filter((l, i) => l && stand[i] !== l).length; return !a || n < a.n ? { n, p } : a; }, null).p, now = [...stand], go = (load, to) => { const i = now.indexOf(load); if (i >= 0) now[i] = null; if (to !== 'quay') now[to] = load; out.push({ load, to }); };
+  for (let i = 0; i < 20; i++) { const wrong = best.map((l, p) => ({ l, p })).filter((q) => q.l && now[q.p] !== q.l); if (!wrong.length) break; const free = wrong.find((q) => !now[q.p]); if (free) go(free.l, free.p); else go(now[wrong[0].p], 'quay'); } return out;
+}
+
 /** For tests/deep_print.mjs: the orders of one visit as { id, ask, answer }. */
 export function sample(level, grade, rnd = Math.random) {
-  if (level < 2) return []; const hard = grade >= 8, plan = MAKERS[level].plan(hard, rnd), out = []; let site = null;
+  if (level < 2) return []; if (level > 3) return sample2(level, grade >= 8, rnd); const hard = grade >= 8, plan = MAKERS[level].plan(hard, rnd), out = []; let site = null;
   for (let k = 0; k < TASKS; k++) {
     if (newAt(k)) site = siteFor(level, hard, plan, k, rnd); refill(site, rnd); let o = makeOrder(level, site, plan, k, rnd); while (!o) { site = siteFor(level, hard, plan, k, rnd); o = makeOrder(level, site, plan, k, rnd); }
     const scene = `Quay: ${site.quay.filter((q) => q.load).map((q) => nameOf(q.load) + (hard ? ` ${q.kg} kg` : '')).join(', ')}. ` + (hard ? `Boats from left to right: ${site.fleet.boats.map((b) => `${b.id} (length ${b.len}, leaves ${clock(b.time)})`).join(', ')}.` : `Rooms from left to right: ${site.house.rooms.map((r, i) => `${roomName(site.house, i)} [${site.house.slots.filter((s) => s.room === i).map((s) => (s.item ? nameOf(s.item) + (s.top ? ` with ${nameOf(s.top)} on it` : '') : 'free')).join(' | ')}]`).join(', ')}.`) + (o.cat !== undefined ? ` The cat lies down ${hard ? `on ${BOATS[site.fleet.places[o.cat].boat]}` : `on the ${nameOf(site.house.slots[o.cat].item)} in ${roomName(site.house, site.house.slots[o.cat].room)}`}.` : '');
     const ask = `${scene}\n     ${(o.msgs || [{ by: '', text: o.text }]).map((m) => (m.by ? `[${m.by}] ` : '') + m.text).join('\n     ')}`, answer = o.steps.map((s, i) => `${o.free ? '-' : i + 1} ${nameOf(s.load)} ${where(site, { ...s.goal, words: null })}`).join('; ') + (o.free && o.steps.length > 1 ? ' (any order)' : '');
     out.push({ id: o.id, ask, answer }); site.cat = null; for (const s of o.steps) { const a = accepts(site, s.goal, s.load).filter((i) => i !== o.cat); if (a.length) lay(site, s.load, a[Math.floor(rnd() * a.length)]); }
+  }
+  return out;
+}
+function sample2(level, hard, rnd) {
+  const out = [], used = []; for (let k = 0; k < JOBS; k++) {
+    const j = newJob(level, hard, k, rnd, used), text = j.lines.map((l) => `- ${l.text}`).join('\n     '); if (level === 5) used.push(...j.loads);
+    out.push(level === 4 ? { id: j.id, ask: `Blocks on the quay: ${shuffle(j.blocks, rnd).map((b) => `${b.col} with ${b.mark === 'stripes' ? 'stripes' : `a ${b.mark}`}`).join(', ')}. The tower needs ${j.n} of them.${j.old ? ` Now, from the bottom to the top: ${j.start.map((i) => j.blocks[i].col).join(', ')}.` : ''}\n     ${text}`, answer: `from the bottom: ${j.order.map((i) => `${j.blocks[i].col} (${j.blocks[i].mark})`).join(', ')}` }
+      : { id: j.id, ask: `Six places from the back to the front: 1 2 3 [cabin] 4 5 6. Loads: ${j.loads.map((l) => `${noun(l)} ${j.open.includes(l) ? '?' : j.kg[l]} kg`).join(', ')}.${j.ellie ? ` Ellie the elephant (? kg) sits on place ${j.ellie.at + 1} and stays there.` : ''} The back and the front must be equally heavy.\n     ${text}`, answer: j.answers.map((p) => p.map((l) => (l ? noun(l) : '-')).join(' ')).join('  OR  ') + `   (${j.open.map((l) => `${noun(l)} ${j.kg[l]} kg`).join(', ')})` });
   }
   return out;
 }

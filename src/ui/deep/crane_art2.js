@@ -6,6 +6,7 @@ import { hearAt, levelEnd, levelMask, richText, sayCard } from '../levels.js';
 import { infoOf, TASKS } from '../../core/deep/crane.js';
 import { drawBoat, thing } from '../crane.js';
 import * as A from './crane_art.js';
+import * as C from './crane_art3.js';
 
 const { clamp, ease } = K, NEED = 6, PANEL = 430;
 export const PRAISE = ["Great! That's exactly what I asked for.", 'Well done! Everything is on the right boat.', 'Lovely! You read that very carefully.', 'Good work! The boats can leave on time.', 'Perfect! You are a real crane driver.', 'Brilliant! Nothing went wrong.', 'Super! That was a difficult order.', 'Excellent! I can go and drink my tea now.'];
@@ -69,7 +70,7 @@ export function board(c, g, t) {
 export function finish(c, g, endT) {
   mapScene(c, g.t); K.veil(c, 560, 560, 0.2); const r = typeof g.result === 'function' ? g.result() : g.result, pts = typeof g.pts === 'function' ? g.pts() : g.pts, glad = r.goal;
   ['fisher', 'nam', 'vy', 'grandma', 'captain'].forEach((n, i) => K.stampPerson(c, n, 88 + i * 96, 530 + (i % 2) * 10, 118, { mood: glad ? 'glad' : 'happy', arm: glad ? (i % 2 ? 'up' : 'wave') : 'down', hop: glad ? Math.max(0, Math.sin(g.t * 4 + i * 1.4)) * 0.18 : 0 }));
-  levelEnd(c, g.levelRow, { title: glad ? 'Crane driver!' : 'Nearly there!', line: glad ? `${g.right} of ${TASKS} orders done right!` : `${g.right} of ${TASKS} orders done right. You need ${NEED}!`, mask: levelMask(r), pts, k: endT / 0.35, t: g.t });
+  levelEnd(c, g.levelRow, { title: glad ? 'Crane driver!' : 'Nearly there!', line: `${g.right} of ${TASKS} ${g.word || 'orders done right'}${glad ? '!' : `. You need ${NEED}!`}`, mask: levelMask(r), pts, k: endT / 0.35, t: g.t });
 }
 
 // ---------------------------------------------------------------- the ground of the level map
@@ -91,5 +92,6 @@ export const IDEAS = [
   (c, t, hard) => { bay.draw(c); const k = Math.sin(t * 1.1) * 0.5 + 0.5; if (hard) { drawIdeaBoat(c, 'red', 150, t); drawIdeaBoat(c, 'blue', 330, t); hook(c, 180 + k * 130, 96, 'pig', t, Math.sin(t * 2) * 0.08); slip(c, 'The pig goes on the longest boat.', 8, 30, 146, 62); } else { A.cargo(c, 'bed', 210, 145, t); A.cargo(c, 'table', 330, 145, t); hook(c, 200 + k * 130, 92, 'teddy', t, Math.sin(t * 2) * 0.08); slip(c, 'Put the teddy bear next to the bed.', 8, 30, 138, 66); } },
   (c, t, hard) => { bay.draw(c); const [a, b] = hard ? ['pig', 'eggs'] : ['clock', 'teddy']; slip(c, hard ? 'Load the pig after the eggs.' : 'Put the clock down after the teddy bear.', 92, 28, 236, 46); const q = (t * 0.5) % 2 < 1; A.cargo(c, a, 90, 144, t); A.cargo(c, b, 300, 144 - (q ? Math.abs(Math.sin(t * 6)) * 6 : 0), t); K.badge(c, 2, 90, 88, 14, '#1e9a3a'); K.badge(c, 1, 300, 88, 14, K.C.orange); K.arrow(c, 214, 118, 16, 'left'); A.catAsleep(c, 380, 145, t); },
   (c, t, hard) => { bay.draw(c); A.radio(c, 40, 145, 1.15, true, t); const [first, last] = hard ? ['Red boat!', 'No, the blue one!'] : ['On the bed!', 'No, next to it!']; slip(c, first, 78, 28, 130, 34); K.line(c, [[84, 46], [202, 44]], K.C.bad, 3.4); slip(c, last, 78, 74, 130, 44, 'good'); hook(c, 290 + Math.sin(t * 1.4) * 34, 116, hard ? 'eggs' : 'teddy', t, Math.sin(t * 2) * 0.08); A.parrot(c, 388, 124, 1.05, t, true, true); },
+  (c, t, hard) => C.IDEAS[0](c, t, hard, () => bay.draw(c)), (c, t, hard) => C.IDEAS[1](c, t, hard, () => bay.draw(c)),
 ];
 function drawIdeaBoat(c, id, x, t) { K.at(c, x, 128, { s: 0.62 }, () => K.at(c, 0, -A.DECK, {}, () => drawBoat(c, { id, len: id === 'blue' ? 250 : 170, x0: id === 'blue' ? -125 : -85, x: 0, time: 480, piles: [0], loads: [], loose: 0 }, 'sack', t, { mini: true }))); }

@@ -1,5 +1,5 @@
 // (24/12, turn 154) Torchlight Tag with levels. Level 1 is the game of ui/torch.js with an easy first try and a row at the bottom; level 2 is a map in the dark (follow
-// the way in the sentence); level 3 is a camp with a fox among the friends (torch3 below). The rules and the English are in core/deep/torch.js, the drawing in
+// the way in the sentence); level 3 is a camp with a fox among the friends; level 4 a walk in the dark by Robin's plan; level 5 the child's own clue. The rules and the English are in core/deep/torch.js, the drawing in
 // torch_art.js and torch_art2.js. A new level is one more row in LEVELS, one picture in IDEAS and one entry in BOARDS.
 import * as K from '../art/kit.js';
 import * as P from '../art/pics.js';
@@ -7,13 +7,13 @@ import { sfx } from '../../audio.js';
 import { readTime } from '../speech.js';
 import { torchGame, drawFriend } from '../torch.js';
 import { say, again, inBox, HEAR_HIT, prizeNote } from '../landgames.js';
-import { levelEnd, levelMask, hearAt } from '../levels.js';
-import { ROWS, TASKS, NEED, FIRE, LINE, OPEN, makeNight, trialWay, robinWay, whyNot, tag, FOXY, PEEP, makeCamps, trialCamp, whyFalse } from '../../core/deep/torch.js';
+import { levelEnd, levelMask, hearAt, flowTiles, drawTiles, stepTile } from '../levels.js';
+import { ROWS, TASKS, NEED, FIRE, LINE, OPEN, makeNight, trialWay, robinWay, whyNot, tag, SECOND, wrongSide, FOXY, PEEP, makeCamps, trialCamp, whyFalse, HOLES, BELL, BELL_AT, makeSneak, trialSneak, safeWays, flyFor, changeAt, whyLit, holeName, SECOND4, FACTS, makeClues, trialClue, parse, sayClue, tileText, hits, swapped, notEnglish, whyClue, STAND, TILE5, is } from '../../core/deep/torch.js';
 import * as A from './torch_art.js';
 import * as B from './torch_art2.js';
 
 const { AT } = A, TITLE = '🔦 Torchlight Tag', GO = ['Space', 'Enter', 'NumpadEnter'], ARROW = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
-const IDEAS = [A.idea1, A.idea2, B.idea3], CALM = 0.5;
+const IDEAS = [A.idea1, A.idea2, B.idea3, B.idea4, B.idea5], CALM = 0.5;
 
 // ================================================================ what all boards have: the stars, the end, the message that waits for a press
 function frame(g, lv) {
@@ -49,14 +49,14 @@ function who(rnd, lv) {
 // ================================================================ level 2: where did they go?
 const PACE = 210;
 function way(rnd, lv) {
-  const g = frame({ help: 'Rê chuột (hoặc phím mũi tên) đưa đèn tới một chỗ, bấm (hoặc Enter) để nhìn. Mỗi bạn được nhìn hai lần. Bạn chạy lên phía trên nên trái, phải của bạn giống của con. Phím R: nghe lại. ' + prizeNote('torch', lv.guest) }, lv);
+  const g = frame({ help: 'Rê chuột (hoặc phím mũi tên) đưa đèn tới một chỗ, bấm (Enter) để nhìn. Nhìn lại mới đúng chỉ tính 2 bạn, nhầm trái phải thì không tính. Trái, phải của bạn giống của con. Phím R: nghe lại. ' + prizeNote('torch', lv.guest) }, lv);
   const nt = makeNight(lv.grade, lv.st, rnd), easy = lv.first ? trialWay(lv.grade, rnd, nt.tasks.map((w) => w.who.name)) : null, boards = nt.maps.map((m) => A.forest(m)), trialBoard = easy && A.forest(easy.map);
-  Object.assign(g, { n: 0, right: 0, wrong: 0, pts: 0, trial: !!easy, over: false, endT: 0, calm: 0, stage: 'start', st: 0, lamp: [...FIRE], sel: -1, aimed: false, seenIds: nt.tasks.map((w) => w.frame), missIds: [], tasks: nt.tasks, maps: nt.maps, home: [], flies: 0, light: 0, tip: 'Read the way. Then look for your friend!', t: 0 });
+  Object.assign(g, { n: 0, right: 0, wrong: 0, pts: 0, trial: !!easy, over: false, endT: 0, calm: 0, stage: 'start', st: 0, lamp: [...FIRE], sel: -1, aimed: false, seenIds: nt.tasks.map((w) => w.frame), missIds: [], tasks: nt.tasks, maps: nt.maps, home: [], flies: 0, light: 0, second: 0, tip: 'Read the way. Then look for your friend!', t: 0 });
   g.skill = () => g.wrong <= 1; let ptr = null, board = null;
   const enter = (stage) => { g.stage = stage; g.st = 0; }, spots = () => g.map.spots, goal = () => (g.task.moved ? g.task.move.end : g.task.end), text = () => (g.task.moved ? g.task.move.text : g.task.text);
   const begin = () => {
     if (g.trial) { g.task = easy.task; g.map = easy.map; board = trialBoard; } else if (g.n < TASKS) { g.task = g.tasks[g.n]; g.map = g.maps[g.task.map]; board = boards[g.task.map]; } else { g.task = robinWay(lv.grade, g.maps[1], rnd); }
-    Object.assign(g, { sel: -1, pin: -1, rest: 0, aimed: false, looks: 0, marks: [], bad: [], guest: null, found: null, hat: null }); g.task.moved = false; ptr = null; g.lamp = [...FIRE]; g.tip = g.trial ? 'Try it once! Follow the steps with your light.' : g.task.robin ? 'This one is only for points. Can you find me?' : g.n === 0 ? 'Now you do it. You can look two times.' : 'Read, then move your light.'; enter('look'); say(g, g.task.text);
+    Object.assign(g, { sel: -1, pin: -1, rest: 0, aimed: false, looks: 0, side: false, marks: [], bad: [], guest: null, found: null, hat: null }); g.task.moved = false; ptr = null; g.lamp = [...FIRE]; g.tip = g.trial ? 'Try it once! Follow the steps with your light.' : g.task.robin ? 'This one is only for points. Can you find me?' : g.n === 0 ? 'Now you do it. You can look two times.' : 'Read, then move your light.'; enter('look'); say(g, g.task.text);
   };
   const next = () => { if (g.trial) { g.trial = false; } else if (g.task.robin) { g.finish(ending()); return; } else g.n += 1; if (g.n === 4 && g.map !== g.maps[1]) { g.map = g.maps[1]; board = boards[1]; g.task = null; g.home = []; g.tip = 'Now we go deeper into the forest. New ways, new places!'; say(g, g.tip); wait(g, g.tip, 1); enter('turn'); return; } begin(); };
   const ending = () => (g.right >= TASKS ? 'You found everybody in the dark!' : g.right >= NEED ? 'You can follow any way at night!' : `Find ${NEED} friends. You can do it!`);
@@ -67,11 +67,11 @@ function way(rnd, lv) {
       found(s, true); return;
     }
     if (g.task.moved && s.n === g.task.end) { g.bad.push(s.n); g.marks = g.task.move.marks.slice(0, 1); g.tip = 'Only the hat is here. Read the new words!'; g.calm = CALM; sfx('tick'); return; }      // the place where he was: no look is lost
-    g.looks += 1; g.bad.push(s.n); const why = whyNot(g.map, g.task, s); g.marks = why.marks; if (!g.trial && !g.task.robin) g.wrong += 1; g.guest = { x: s.x, y: s.y, name: A.GUESTS[(s.n + g.n) % A.GUESTS.length], t: 0 }; g.tip = why.line; sfx('wrong'); g.calm = CALM; if (g.looks >= 2 && !g.trial) { found(spots()[goal()], false, why.line); return; } say(g, why.line.replace('Nobody is here. ', ''));
+    g.looks += 1; g.side = g.side || wrongSide(g.map, g.task, s); g.bad.push(s.n); const why = whyNot(g.map, g.task, s); g.marks = why.marks; if (!g.trial && !g.task.robin) g.wrong += 1; g.guest = { x: s.x, y: s.y, name: A.GUESTS[(s.n + g.n) % A.GUESTS.length], t: 0 }; g.tip = why.line; sfx('wrong'); g.calm = CALM; if (g.looks >= 2 && !g.trial) { found(spots()[goal()], false, why.line); return; } say(g, why.line.replace('Nobody is here. ', ''));
   };
   const found = (s, ok, why = '') => {
     g.found = { s, ok, k: 0 }; g.sel = s.n; g.path = g.task.moved ? g.task.move.path : g.task.path; g.marks = g.task.moved ? g.task.move.marks : g.task.marks; g.runT = 0; g.caught = 0; const task = g.task, id = task.frame; ptr = null;
-    if (ok) { if (!g.trial && !task.robin) { g.right += 1; g.pts += g.looks ? 6 : 10; } if (task.robin) g.pts += 10; const l = task.robin ? 'You found me! You read very well.' : `You found me! I'm ${task.who.name}.`; g.tip = task.robin ? l : 'Yes! Keep your light on your friend.'; say(g, l); g.cry = 'You found me!'; sfx('correct'); g.fx.sparkle(s.x, s.y - 10, 12, 44); }
+    if (ok) { const only = g.looks && !g.trial && !task.robin ? (g.side ? 'Be careful with left and right! This one is only for points.' : g.second >= SECOND ? 'No second looks left. This one is only for points.' : '') : ''; if (!g.trial && !task.robin) { if (!only) g.right += 1; g.pts += g.looks ? 6 : 10; if (g.looks && !only) { g.second += 1; } } if (task.robin) g.pts += 10; const l = task.robin ? 'You found me! You read very well.' : `You found me! I'm ${task.who.name}.`; g.tip = task.robin ? l : only || 'Yes! Keep your light on your friend.'; say(g, l); g.cry = 'You found me!'; sfx('correct'); g.fx.sparkle(s.x, s.y - 10, 12, 44); }
     else { if (!task.robin) g.missIds.push(id); g.tip = why; g.cry = 'I was here!'; say(g, text()); } enter('show'); wait(g, text(), ok ? 1.2 : 2.4, ok ? 3.4 : 0);
   };
   g.update = (dt) => {
@@ -112,6 +112,7 @@ function way(rnd, lv) {
     if (g.stage === 'turn') { K.speech(c, 40, 210, 480, 96, g.tip, { look: A.HOST, name: 'Robin', t, talk: g.st < 2, max: 22 }); K.arrow(c, 494, 284, 9 + Math.sin(t * 5)); }
     if (g.task && !g.over) {
       const he = g.task.who, moved = g.task.moved, head = g.task.robin ? 'Robin says:' : `Where is ${he.name}?`; A.panel(c, head, text(), { marks: g.marks.length ? g.marks : lv.helper ? (moved ? g.task.move.marks : g.task.marks) : [], style: g.marks.length ? 'glow' : 'line', t, tag: moved ? 'NEW' : '', tone: moved && g.fresh < 0.4 ? 'sun' : 'paper', face: (x, y) => (g.task.robin ? A.robin(c, x, y + 50, 0.8, t, {}) : K.at(c, x, y + 50, { s: 0.8 }, () => drawFriend(c, he, t, {}))) });
+      if (!g.trial && !g.task.robin) A.seconds(c, 'Second looks', SECOND - g.second);
       const can = g.stage === 'look' && g.sel >= 0 && !g.bad.includes(g.sel); A.robinSays(c, g.tip, t, { w: g.stage === 'look' ? 380 : 544, tone: g.looks && g.stage === 'look' ? 'sun' : 'paper', next: !!(g.wait && g.wait.min <= 0) }); if (g.stage === 'look') K.button(c, AT.big, 'Look here!', { key: g.looks ? 'Enter · last look' : 'Enter', tone: can ? 'orange' : 'stone', state: can ? 'normal' : 'off', px: 19 });
     }
     if (g.over) { A.robin(c, 92, 548, 1.1, t, { wave: true, happy: true }); g.endCard(c, t); }
@@ -180,7 +181,135 @@ function camp(rnd, lv) {
   return g;
 }
 
+// ================================================================ level 4: ring the bell. She moves one place, then Robin's light comes; the plan says where.
+const NOWHERE = -1, L4 = { stay: { x: 12, y: 504, w: 178, h: 50 }, go: { x: 196, y: 504, w: 352, h: 50 } };
+function sneak(rnd, lv) {
+  const g = frame({ help: 'Mỗi lượt con đi một chặng (bấm chỗ bên cạnh hoặc phím mũi tên, rồi Enter) hay đứng yên (phím cách), sau đó đèn mới soi. Đọc kỹ Robin sẽ soi đâu. Làm lại mới được thì chỉ tính 1 lần. Phím R: nghe lại. ' + prizeNote('torch', lv.guest) }, lv);
+  const nt = makeSneak(lv.grade, lv.st, rnd), easy = lv.first ? trialSneak(lv.grade, rnd) : null, floors = nt.woods.map((k) => B.wood(k)), HOP = 0.55;
+  Object.assign(g, { n: 0, right: 0, pts: 0, wrong: 0, second: 0, flies: 0, trial: !!easy, over: false, endT: 0, calm: 0, stage: 'start', st: 0, t: 0, sel: NOWHERE, at: 0, from: 0, home: [], rounds: nt.rounds, seenIds: nt.rounds.map((r) => r.frame), missIds: [], tip: '', turn: 0, marks: [], kept: [] });
+  g.skill = () => g.flies >= 6; const enter = (stage) => { g.stage = stage; g.st = 0; }, name = () => g.round.who.name;
+  g.near = () => [g.at, ...HOLES[g.at].next];
+  const start = () => { const r = g.round; Object.assign(g, { at: r.from, was: r.from, turn: 0, sel: NOWHERE, turns: r.turns, lits: r.lits, text: r.text, fly: g.flyDone ? -1 : r.fly, isNew: false, marks: [], show: [], hurt: false }); };
+  const begin = () => { g.round = g.trial ? easy : g.rounds[g.n]; Object.assign(g, { tries: 0, flyDone: false, change: null }); start(); g.tip = g.trial ? `Help ${name()} to ring the bell! She moves first. Then my light comes.` : g.n === 0 ? `Now help ${name()}! Is there a firefly on a safe way? Take it, too!` : g.n === 4 ? 'Now we play in another part of the forest. Owl helps me, too!' : ''; g.tip = g.round.who.sex === 'boy' ? g.tip.replace('She moves', 'He moves') : g.tip; if (g.tip) { say(g, g.tip); enter('talk'); wait(g, g.tip, 0.9); } else { enter('move'); say(g, g.text); } };
+  const ending = () => (g.right >= TASKS ? 'Nobody can catch you in the dark!' : g.right >= NEED ? 'You read my plans really well!' : `Ring the bell ${NEED} times. You can do it!`);
+  const next = () => { if (g.trial) g.trial = false; else g.n += 1; if (g.n >= TASKS) { g.finish(ending()); return; } if (g.n === 4) g.home = []; begin(); };
+  const choose = (n) => { if (g.stage !== 'move' || !g.near().includes(n)) return false; if (g.sel !== n) { g.sel = n; sfx('tick'); } return true; };
+  const go = (n = g.sel) => { if (g.stage !== 'move' || g.calm > 0 || g.st < 0.3 || n === NOWHERE) return; g.was = g.at; g.at = n; g.sel = NOWHERE; if (n !== g.was) sfx('swish'); enter('hop'); };
+  /** Nobody stays by accident: a press that comes less than 0.7 s after the one before is only a hammering finger. */
+  const stay = () => { const quick = g.t - (g.spaceAt ?? -9) < 0.7; g.spaceAt = g.t; if (!quick) go(g.at); };
+  /** She has arrived: the light comes to all places of this turn. */
+  const shine = () => { const T = g.turns[g.turn]; g.lit = g.lits[g.turn]; g.marks = [T.np, ...(T.owl ? [T.owl.np] : [])].map(short); g.hurt = g.lit.includes(g.at); g.pathR = tour(T.lit); g.pathO = T.owl ? tour(T.owl.lit) : null; if (T.owl && T.owl.np === T.np) g.marks = [short(T.np)]; enter('light'); sfx('swish'); };
+  /** The words as they stand in the sentence: "I heard a noise on the beach, so I'll look everywhere there". */
+  const short = (np) => (g.text.includes(np) ? np : /the whole (\w+)/.test(np) ? `on the ${/the whole (\w+)/.exec(np)[1]}` : np);
+  const tour = (l) => { const left = [...l], out = []; let p = [280, 300]; while (left.length) { left.sort((a, b) => Math.hypot(HOLES[a].x - p[0], HOLES[a].y - p[1]) - Math.hypot(HOLES[b].x - p[0], HOLES[b].y - p[1])); const n = left.shift(); out.push(n); p = [HOLES[n].x, HOLES[n].y]; } return out; };
+  const lightTime = () => 0.5 + 0.17 * Math.max(g.pathR.length, g.pathO ? g.pathO.length : 0) + 0.75;
+  const lost = (why) => { g.kept = []; if (!g.trial) { g.wrong += 1; } g.tries += 1; g.tip = why; sfx('wrong'); say(g, why); enter('caught'); wait(g, why, 1.3); };
+  const again4 = () => { if (g.tries >= (g.trial ? 3 : 2)) { if (!g.trial) g.missIds.push(g.round.frame); start(); if (g.round.change) { const c = g.change || g.round.change; g.lits = [...g.lits.slice(0, c.at), ...c.lits]; } const w = safeWays(g.round.from, g.lits); g.path = [g.round.from, ...(w.find((q) => !g.change || q[0] === g.changeFrom) || w[0] || [])]; start(); if (g.change) { g.text = g.change.text; g.isNew = true; } g.tip = 'This way was safe. The numbers are the turns.'; g.show = g.path; enter('show'); wait(g, g.tip + ' ' + g.text, 2.2); return; } start(); g.tip = 'The same plan again. Read it once more!'; enter('move'); say(g, g.text); };
+  const ring = () => { g.kept = []; const only = g.tries && !g.trial && g.second >= SECOND4; if (!g.trial) { if (!only) g.right += 1; if (g.tries && !only) g.second += 1; g.pts += g.tries ? 6 : 10; } g.tip = only ? 'No second tries left. This one is only for points.' : g.trial ? 'You rang the bell! That is how it works.' : pickOf(['Ring, ring! You are home!', 'Ring, ring! My light was too slow!', 'Ring, ring! You read my plan very well!']); g.home.push({ ...g.round.who, act: 'idle' }); sfx('correct'); g.fx.sparkle(BELL_AT[0], BELL_AT[1] - 40, 16, 60); say(g, only ? g.tip : 'Ring, ring!'); enter('ring'); wait(g, g.tip, 1, 3); };
+  const pickOf = (l) => l[(g.n * 2 + g.right) % l.length];
+  const arrive = () => { if (g.fly === g.at) { g.gotFly = true; } if (g.at === BELL && !g.lits[g.turn].includes(BELL)) { ring(); return; } shine(); };
+  const after = () => {
+    if (g.hurt) { lost(whyLit({ turns: g.turns }, g.turn, g.at, name())); return; } if (g.fly === g.at) { g.flyDone = true; g.fly = -1; if (!g.trial) { g.flies += 1; g.pts += 3; } g.fx.word('+3', HOLES[g.at].x, HOLES[g.at].y - 50, '#ffe27a', 20); sfx('correct'); }
+    g.turn += 1; g.marks = []; if (g.turn >= g.turns.length) { lost(`My plan is over, and ${name()} is not home. Too late!`); return; }
+    const r = g.round; if (r.change && g.turn === r.change.at) { const m = g.change && g.changeFrom === g.at ? g.change : changeAt(r, g.at, lv.grade, rnd); g.change = m; g.changeFrom = g.at; g.turns = [...g.turns.slice(0, m.at), ...m.turns]; g.lits = [...g.lits.slice(0, m.at), ...m.lits]; g.text = m.text; g.isNew = true; g.fresh = 0; g.kept = []; if (!g.flyDone) g.fly = flyFor(g.at, m.lits, rnd); sfx('wrong'); say(g, g.text); g.calm = CALM; }
+    enter('move');
+  };
+  g.update = (dt) => {
+    g.t += dt; g.st += dt; g.fresh = (g.fresh ?? 9) + dt; g.fx.update(dt); if (g.calm > 0) g.calm -= dt; if (g.over) { g.endT += dt; return; } if (g.stage === 'start') { begin(); return; }
+    if (g.stage === 'talk') { if (waited(g, dt)) { g.tip = ''; enter('move'); say(g, g.text); } } else if (g.stage === 'hop') { if (g.st >= (g.at === g.was ? 0.2 : HOP)) arrive(); } else if (g.stage === 'light') { if (g.st >= lightTime()) after(); } else if (g.stage === 'move' && g.kept.length && g.calm <= 0 && g.st >= 0.3) { const l = g.kept; g.kept = []; for (const code of l) g.key(code); } else if (g.stage === 'caught') { if (waited(g, dt)) again4(); } else if (g.stage === 'show' || g.stage === 'ring') { if (waited(g, dt)) next(); }
+  };
+  const holeAt = (x, y) => { let b = NOWHERE, d = 48; for (const h of HOLES) { const q = Math.hypot(h.x - x, h.y - 8 - y); if (q < d) { d = q; b = h.n; } } return b; };
+  g.click = (x, y) => {
+    if (inBox(x, y, HEAR_HIT)) { again(g); return; } if (g.over) { if (g.endT > 1.2) g.endT = 99; return; } if (g.wait || g.stage !== 'move') { press(g); g.spaceAt = g.t; return; } if (inBox(x, y, L4.stay)) { stay(); return; } if (inBox(x, y, L4.go)) { go(); return; }
+    const n = holeAt(x, y); if (n === NOWHERE) return; if (n === g.sel) go(); else if (!choose(n)) { g.tip = 'That is too far. Move only one place in a turn.'; g.far = g.t; }
+  };
+  g.key = (code) => {
+    if (code === 'KeyR') { again(g); return; } if (g.over) { if (GO.includes(code) && g.endT > 1.2) g.endT = 99; return; } if (g.wait) { if (GO.includes(code)) press(g); if (code === 'Space') g.spaceAt = g.t; return; } if (['hop', 'light'].includes(g.stage)) { if (ARROW[code]) g.kept = [code]; else if (code !== 'Space' && GO.includes(code) && g.kept.length === 1) g.kept.push(code); if (code === 'Space') g.spaceAt = g.t; return; }
+    if (g.stage !== 'move') return; if (code === 'Space') { if (g.sel === NOWHERE) stay(); else go(); return; } if (GO.includes(code)) { go(); return; } const d = ARROW[code]; if (!d) return;
+    const o = HOLES[g.at]; let best = NOWHERE, low = 0.45; for (const n of o.next) { const h = HOLES[n], x = h.x - o.x, y = h.y - o.y, l = Math.hypot(x, y), k = (x * d[0] + y * d[1]) / l; if (k > low) { low = k; best = n; } } if (best === NOWHERE) return; if (best === g.sel) { g.sel = NOWHERE; sfx('tick'); } else choose(best);      // the same arrow once more: nothing is chosen
+  };
+  g.info = () => (g.trial ? 'Thử nào!' : `${Math.min(g.n + 1, TASKS)}/${TASKS} · ✔ ${g.right} · ${g.pts}đ`);
+  g.draw = (c, w, h, t) => {
+    P.want('b_torch'); P.want('b_torch2'); const r = g.round || easy || g.rounds[0], kinds = r.kinds, list = [], lamps = [], light = g.stage === 'light' || (g.stage === 'caught' && g.hurt), lit = light && g.lit ? g.lit : []; (g.trial && easy ? (g.easyFloor ||= B.wood(easy.kinds)) : floors[r.wood]).draw(c);
+    const k = g.stage === 'light' ? Math.max(0, g.st - 0.15) / 0.17 : g.stage === 'caught' ? 99 : 0, on = (p, n) => { const i = p ? p.indexOf(n) : -1; return i < 0 ? 0 : K.clamp(k - i); }, hot = (n) => Math.max(on(g.pathR, n), on(g.pathO, n));
+    for (const q of HOLES) if (q.n < BELL) list.push([q.y + 14, () => B.post(c, q, kinds[q.n], t, g.at === q.n && g.stage === 'hop' ? 1 : 0)]); list.push([BELL_AT[1] + 26, () => { A.fire(c, 256, BELL_AT[1] + 30, t, 0.62); B.bell(c, 306, BELL_AT[1] + 26, t, g.stage === 'ring' ? 1 : 0.08); }]);
+    g.home.slice(-6).forEach((p, i) => { const x = 280 + (i % 2 ? 1 : -1) * (20 + (i >> 1) * 22), y = 470; list.push([y, () => K.at(c, x, y, { s: 0.46 }, () => drawFriend(c, p, t + i, { sit: true, happy: g.stage === 'ring', face: i % 2 ? -1 : 1 }))]); });
+    if (g.round && !g.over && g.at !== undefined) {
+      const a = HOLES[g.was], b = HOLES[g.at], hop = g.stage === 'hop' && g.was !== g.at ? K.clamp(g.st / HOP) : 1, up = g.stage === 'caught' ? 16 : g.stage === 'ring' ? 0 : 0, X = (n) => (n === BELL ? 280 : HOLES[n].x + (['tree', 'tent'].includes(kinds[n]) ? 17 : 0)), Y = (n) => (n === BELL ? BELL_AT[1] + 34 : HOLES[n].y + 2), x = X(g.was) + (X(g.at) - X(g.was)) * hop, y = Y(g.was) + (Y(g.at) - Y(g.was)) * hop; if (!(g.stage === 'ring') || g.st < 9) list.push([hop < 1 ? y + 30 : y + (g.stage === 'caught' ? 40 : 0), () => K.at(c, x, y + up * 0.9, { s: 0.66 }, () => drawFriend(c, r.who, t, { run: hop < 1 ? 1 : 0, face: b.x >= a.x ? 1 : -1, happy: g.stage === 'ring', wave: g.stage === 'ring' }))]); lamps.push([x, y - 26, 48, 0.62]); g.pos = [x, y];
+      if (light) { const p = g.pathR, i = Math.min(p.length - 1, Math.floor(k)), q = HOLES[p[Math.max(0, i)]]; if (g.turns[g.turn].fire) list.push([BELL_AT[1] + 40, () => A.robin(c, 232, BELL_AT[1] + 38, 0.62, t, { sit: true })]); else { const s = q.x > 470 ? -1 : 1; list.push([q.y + 30, () => A.robin(c, q.x + s * 34, q.y + 24, 0.58, t, { run: g.stage === 'light' && k < p.length ? 1 : 0, face: -s })]); } if (g.pathO) { const o = HOLES[g.pathO[Math.max(0, Math.min(g.pathO.length - 1, Math.floor(k)))]]; list.push([900, () => K.animal(c, 'owl', o.x - 26, o.y - 26 + Math.sin(t * 9) * 4, 40, { t, shade: false })]); } }
+    }
+    list.sort((a, b) => a[0] - b[0]).forEach((q) => q[1]()); for (const n of lit) { const q = HOLES[n]; lamps.push([q.x, q.y - 8, n === BELL ? 74 : 56, hot(n)]); } lamps.push([280, BELL_AT[1] + 4, 88 + Math.sin(t * 7) * 3, 0.85]); A.night(c, lamps, g.over ? 0.42 : 0.42); if (g.over) { A.robin(c, 92, 548, 1.1, t, { wave: true, happy: true }); g.fx.draw(c); g.endCard(c, t); return; }
+    B.signs(c); if (g.fly >= 0 && !light) { const q = HOLES[g.fly]; B.firefly(c, q.x + 20 + Math.sin(t * 2) * 5, q.y - 44 + Math.cos(t * 1.6) * 4, t); } if (!g.trial) { B.firefly(c, 506, 143, t, 0.9); K.box(c, 518, 131, 34, 25, 8, '#fff8e2', K.INK, 2); K.label(c, String(g.flies), 535, 144, 17); }
+    if (g.stage !== 'show' && g.stage !== 'ring') B.turnSign(c, Math.min(g.turn + 1, g.turns ? g.turns.length : 1), g.turns ? g.turns.length : 3, t);
+    if (g.stage === 'move') { for (const n of HOLES[g.at].next) { const q = HOLES[n], y = q.y - (n === BELL ? 0 : 6); if (n === g.sel) { A.steps(c, [[HOLES[g.at].x, HOLES[g.at].y + 6], [q.x, q.y + 6]], 1, t); K.arc(c, q.x, y, 36 + Math.sin(t * 5) * 1.5, 0, 7, 'rgba(30,20,50,.7)', 6); K.arc(c, q.x, y, 36 + Math.sin(t * 5) * 1.5, 0, 7, '#ffd23a', 3.4); } else K.arc(c, q.x, y, 34, 0, 7, 'rgba(255,248,214,.55)', 2); } if (g.trial && g.st > 8 && g.sel === NOWHERE) { const w = safeWays(g.at, g.lits.slice(g.turn))[0]; if (w) { const q = HOLES[w[0]]; K.arrow(c, q.x, q.y - 66 + Math.sin(t * 5) * 4, 14, 'down', '#ffd23a'); } } }
+    if (g.stage === 'show') A.steps(c, g.show.map((n) => [HOLES[n].x, HOLES[n].y + 6]).filter((p, i, l) => !i || p[0] !== l[i - 1][0] || p[1] !== l[i - 1][1]), Math.min(1, g.st / 1.8), t, '#ffc4a0'); if (g.stage === 'show') B.turnMarks(c, g.show, Math.min(1, g.st / 1.8));
+    if (g.stage !== 'start') { const p = g.pos || [0, 0]; if (g.stage !== 'ring') { c.font = '800 15px sans-serif'; const n = name(), wn = c.measureText(n).width + 14, x = K.clamp(p[0], wn / 2 + 4, 556 - wn / 2), y = p[1] + (g.at === BELL ? 18 : 24); K.box(c, x - wn / 2, y - 11, wn, 22, 8, '#ffe08a', K.INK, 2); K.label(c, n, x, y + 0.5, 15); } if (g.stage === 'caught') { const x = K.clamp(p[0], 60, 500), low = HOLES[g.at].r === 1, y = low ? p[1] + 59 : Math.max(152, p[1] - 76); K.bubble(c, x - 48, y - 15, 96, 29, p[0], low ? p[1] + 37 : p[1] - 50, { tone: 'sun' }); K.label(c, g.hurt ? 'I see you!' : 'Too late!', x, y, 16); } }
+    g.fx.draw(c); const line = g.text || r.text; A.panel(c, "Robin's plan:", line, { t, marks: g.marks.length ? g.marks : lv.helper ? (g.isNew ? g.change : r).time : [], style: g.marks.length ? 'glow' : 'line', tag: g.isNew ? 'NEW' : '', tone: g.isNew && g.fresh < 0.5 ? 'sun' : 'paper', face: (x, y) => A.robin(c, x, y + 50, 0.8, t, {}) }); if (!g.trial) A.seconds(c, 'Second tries', SECOND4 - g.second, SECOND4);
+    if (g.stage === 'move' || g.stage === 'hop' || g.stage === 'light') { const can = g.stage === 'move', far = can && g.far && g.t - g.far < 3 && g.sel === NOWHERE; K.button(c, L4.stay, 'Stay here', { key: g.sel === NOWHERE ? 'Space' : '', tone: can ? 'blue' : 'stone', state: can ? 'normal' : 'off', px: 19 }); K.button(c, L4.go, far ? 'Only one place in a turn!' : g.sel === NOWHERE ? (g.tries && g.turn === 0 && can ? 'The same plan again. Where to?' : 'Choose the next place') : g.sel === BELL ? 'Ring the bell!' : `Go ${holeName(kinds, g.sel)}`, { key: g.sel === NOWHERE ? '' : 'Enter', tone: g.sel === NOWHERE || !can ? 'stone' : 'orange', state: g.sel === NOWHERE || !can ? 'off' : 'normal', px: 19 }); } else A.robinSays(c, g.tip, t, { w: 544, tone: g.stage === 'caught' ? 'sun' : 'paper', next: !!(g.wait && g.wait.min <= 0) });
+  }; return g;
+}
+
+// ================================================================ level 5: your clue. The child lays the words, Robin takes them word by word.
+const L5 = { tip: { x: 8, y: 502, w: 292, h: 52 }, undo: { x: 306, y: 504, w: 96, h: 50 }, go: { x: 408, y: 504, w: 144, h: 50 } };
+function clue(rnd, lv) {
+  const g = frame({ help: 'Bấm các mảnh chữ (hoặc phím mũi tên rồi phím cách) để ghép gợi ý cho bạn có ngôi sao, xong bấm Go (Enter). Robin chỉ nhớ được 2 điều. Sửa mới đúng thì chỉ tính 1 lần. Phím R: nghe lại. ' + prizeNote('torch', lv.guest) }, lv);
+  const rounds = makeClues(lv.grade, rnd), easy = lv.first ? trialClue(rnd, rounds[0].cast.map((f) => f.name)) : null, floor = B.table();
+  Object.assign(g, { n: 0, right: 0, pts: 0, wrong: 0, second: 0, trial: !!easy, over: false, endT: 0, calm: 0, stage: 'start', st: 0, t: 0, rounds, tiles: [], pick: 0, seenIds: rounds.map((r, i) => `clue_${i}`), missIds: [], tip: '', mark: [], cast: [] });
+  g.skill = () => g.wrong <= 1; const enter = (stage) => { g.stage = stage; g.st = 0; }, by = (id) => g.cast.find((f) => f.id === id), aim = () => g.round.ids.map(by), names = () => aim().map((f) => f.name).join(' and '), used = () => g.tiles.map((t) => g.pile.indexOf(t));
+  const words = () => g.pile.map((t) => tileText(t, g.tiles.length ? g.tiles[0].k : 'all')), boxes = () => (g.boxes = flowTiles(g.pile.map((t) => tileText(t, 'all')), TILE5));
+  const begin = () => {
+    const r = (g.round = g.trial ? easy : rounds[g.n]); Object.assign(g, { cast: r.cast, pile: r.pile, tiles: [], pick: 0, tries: 0, last: '', done5: false, swapT: 9, mark: [], hit: null, robin: null, model: false }); boxes(); enter('build');
+    g.tip = g.trial ? `Try it once! What is different about ${names()}?` : r.two ? (g.n === 4 ? 'Two stars! One clue for both of them, please.' : 'Two stars again! What is the same about them?') : r.best < 2 ? 'Can you do it with only ONE yellow tile?' : g.n === 1 ? 'Now you need two yellow tiles.' : `Tell me how to find ${names()}!`; say(g, g.tip);
+  };
+  const ending = () => (g.right >= TASKS ? 'Your clues are perfect!' : g.right >= NEED ? 'Your clues are easy to follow!' : `Give ${NEED} good clues. You can do it!`);
+  const next = () => { if (g.trial) g.trial = false; else g.n += 1; if (g.n >= TASKS) { g.finish(ending()); return; } begin(); };
+  const lay = (i) => {
+    if (g.stage !== 'build' || i < 0) return; const t = g.pile[i]; g.pick = i; if (g.tiles.includes(t)) { if (g.tiles[g.tiles.length - 1] === t) undo(); else { g.tip = 'Take back the last word first!'; g.nudge = g.t; sfx('tick'); } return; } const was = parse(g.tiles); if (t.t === 'head' && g.tiles.length) { g.tiles[0] = t; g.mark = []; sfx('pickup'); g.tip = 'All right, I have changed it!'; return; }
+    if (was.facts >= FACTS && t.t !== 'head') { g.tip = 'Stop! I can only remember two things.'; sfx('tick'); g.nudge = g.t; return; } if (parse([...g.tiles, t]).bad >= 0) { g.tip = notEnglish(g.tiles, t); sfx('tick'); g.nudge = g.t; g.nudged = i; return; }
+    g.tiles.push(t); g.mark = []; sfx('pickup'); const p = parse(g.tiles); g.tip = p.open ? 'And now?' : !p.facts ? 'Yes, and what is special?' : p.facts < FACTS ? 'Is that enough? Look at the others, too.' : 'Shall I go? Look at everybody again.';
+  };
+  const undo = () => { if (g.stage !== 'build' || !g.tiles.length) return; g.tiles.pop(); g.mark = []; sfx('tick'); };
+  const laid = () => g.tiles.map((t) => t.id).join('|');
+  const go = () => {
+    if (g.stage !== 'build' || g.calm > 0 || g.st < 0.3) return; const p = parse(g.tiles); if (!p.facts || p.open) { g.tip = g.tiles.length ? 'Your clue has no end yet. Lay one more tile!' : 'Lay the words of your clue first!'; g.nudge = g.t; sfx('tick'); return; } if (laid() === g.last) { g.tip = 'I have just tried that. Change your clue!'; g.nudge = g.t; sfx('tick'); return; }
+    const r = g.round; if (r.swap && !g.done5) { g.done5 = true; g.swapT = 0; g.old = g.cast; g.cast = swapped(g.cast, ...r.swap); g.tip = `Wait! ${by(r.swap[0]).name} and ${by(r.swap[1]).name} have just swapped hats! Is your clue still right?`; sfx('swish'); say(g, g.tip); enter('swap'); wait(g, g.tip, 1.6); return; }
+    say(g, sayClue(g.tiles)); g.hit = hits(g.tiles, g.cast).map((f) => f.id); g.good = g.hit.length === r.ids.length && r.ids.every((id) => g.hit.includes(id)); g.whyNow = g.good ? null : whyClue(g.tiles, g.cast, r.ids); const to = g.good ? aim()[0] : g.whyNow.who; g.robin = { x: 280, y: 336, to: to ? B.feetOf(to) : [280, 262], k: 0 }; g.tip = 'Let me look …'.replace(' …', '!'); enter('run'); sfx('swish');
+  };
+  const judge = () => {
+    const r = g.round; if (g.good) {
+      const p = parse(g.tiles), only = g.tries && !g.trial && g.second >= SECOND4; if (!g.trial) { if (!only) g.right += 1; if (g.tries && !only) g.second += 1; g.pts += (g.tries ? 6 : 10) + (p.facts < FACTS ? 4 : 0); }
+      g.tip = only ? 'Right! But no second tries are left. This one is only for points.' : g.trial ? 'You found the right words! That is how it works.' : p.facts < FACTS ? `Only one fact! What a clever clue! Here ${r.two ? 'they are' : 'you are'}, ${names()}.` : `Yes! Your clue fits only ${names()}.`; sfx('correct'); for (const f of aim()) { const [x, y] = B.feetOf(f); g.fx.sparkle(x, y - 40, 12, 44); } say(g, g.tip); enter('found'); wait(g, g.tip, 1, 4.2); return;
+    }
+    if (!g.trial) g.wrong += 1; g.tries += 1; g.last = laid(); g.tip = g.whyNow.line; g.mark = g.whyNow.mark ? [g.whyNow.mark] : []; sfx('wrong'); say(g, g.tip); enter('no'); wait(g, g.tip, 1.4);
+  };
+  const back5 = () => { g.robin = null; g.hit = null; if (g.tries >= (g.trial ? 3 : 2)) { if (!g.trial) g.missIds.push(`clue_${g.n}`); const a = g.round.good[0]; g.tiles = [...a.tiles]; g.mark = []; g.model = true; g.hit = g.round.ids; g.tip = `This clue works. It fits only ${names()}.`; say(g, sayClue(g.tiles)); enter('show'); wait(g, g.tip + ' ' + sayClue(g.tiles), 2); return; } g.tip = 'Change your clue and try again!'; enter('build'); };
+  g.update = (dt) => {
+    g.t += dt; g.st += dt; g.swapT += dt; g.fx.update(dt); if (g.calm > 0) g.calm -= dt; if (g.over) { g.endT += dt; return; } if (g.stage === 'start') { begin(); return; } if (g.robin && g.robin.k < 1) g.robin.k = Math.min(1, g.robin.k + dt / 1.1);
+    if (g.stage === 'swap') { if (waited(g, dt)) { g.tip = 'Change your clue, or press Go again.'; enter('build'); } } else if (g.stage === 'run') { if (g.st > 1.5) judge(); } else if (g.stage === 'no') { if (waited(g, dt)) back5(); } else if (g.stage === 'found' || g.stage === 'show') { if (waited(g, dt)) next(); }
+  };
+  g.click = (x, y) => { if (inBox(x, y, HEAR_HIT)) { again(g); return; } if (g.over) { if (g.endT > 1.2) g.endT = 99; return; } if (press(g) || g.wait || g.stage !== 'build') return; if (inBox(x, y, L5.undo)) { undo(); return; } if (inBox(x, y, L5.go)) { go(); return; } lay(g.boxes.findIndex((b) => inBox(x, y, b))); };
+  g.key = (code) => {
+    if (code === 'KeyR') { again(g); return; } if (g.over) { if (GO.includes(code) && g.endT > 1.2) g.endT = 99; return; } if (g.wait) { if (GO.includes(code)) press(g); return; } if (g.stage !== 'build') return;
+    if (code === 'Backspace' || code === 'Delete') undo(); else if (code === 'Space') { if (!(g.calm > 0)) lay(g.pick); } else if (GO.includes(code)) go(); else if (ARROW[code]) { const d = ARROW[code]; g.pick = stepTile(g.boxes, g.pick, d[0] < 0 ? 'ArrowLeft' : d[0] > 0 ? 'ArrowRight' : d[1] < 0 ? 'ArrowUp' : 'ArrowDown'); g.arrows = true; }
+  };
+  g.info = () => (g.trial ? 'Thử nào!' : `${Math.min(g.n + 1, TASKS)}/${TASKS} · ✔ ${g.right} · ${g.pts}đ`);
+  const tone = (t) => (t.t === 'head' ? 'green' : t.t === 'small' ? 'blue' : 'sun'), truth = (t) => aim().every((f) => (t.q ? is(f, t.q) : t.t === 'head' && !(/girl/.test(t.k) && f.sex === 'boy') && !(/boy/.test(t.k) && f.sex === 'girl')));
+  g.draw = (c, w, h, t) => {
+    P.want('b_torch'); P.want('b_torch2'); floor.draw(c); const cast = g.cast, lamps = [], ids = g.round ? g.round.ids : [], list = g.round ? B.between(c, g.round.things, t) : [], fits = (g.stage === 'run' && g.robin.k >= 1) || g.stage === 'no' || g.stage === 'found' || g.stage === 'show' ? g.hit || [] : [], sw = g.round && g.round.swap && g.swapT < 1.1 ? K.clamp(g.swapT / 1.1) : 1;
+    for (const f of cast) { const [x, y] = B.feetOf(f), good = g.stage === 'found' && ids.includes(f.id), flying = sw < 1 && g.round.swap.includes(f.id); list.push([y, () => K.at(c, x, y, { s: B.CLUE_S }, () => drawFriend(c, flying ? { ...f, head: null } : f, t, { happy: good, wave: good }))]); lamps.push([x, y - 38, 64, fits.length || g.stage === 'run' ? (fits.includes(f.id) ? 1 : 0.5) : 0.86]); }
+    if (g.robin) { const q = g.robin, k = K.ease ? q.k : q.k, x = q.x + (q.to[0] - 36 - q.x) * k, y = q.y + (q.to[1] + 6 - q.y) * k; list.push([y + 3, () => A.robin(c, x, y, 0.8, t, { run: k < 1 ? 1 : 0, happy: g.good && k >= 1, face: k >= 1 || q.to[0] > q.x ? 1 : -1 })]); lamps.push([x, y - 34, 52, 0.8]); }
+    list.sort((a, b) => a[0] - b[0]).forEach((q) => q[1]()); if (!g.over) { c.save(); c.beginPath(); c.rect(0, 0, 560, 338); c.clip(); A.night(c, lamps, 0.5); c.restore(); } else { A.night(c, [[280, 260, 420, 0.7]], 0.45); A.robin(c, 92, 548, 1.1, t, { wave: true, happy: true }); g.fx.draw(c); g.endCard(c, t); return; }
+    for (const f of cast) { const [x, y] = B.feetOf(f); B.plate(c, x, y + 11, f.name, ids.includes(f.id)); if (ids.includes(f.id)) B.wanted(c, x + 38, y - 66, t); if (fits.includes(f.id) && !ids.includes(f.id)) K.cross(c, x + 36, y - 62, 11); else if (fits.includes(f.id)) K.tick(c, x + 38, y - 40, 11); }
+    if (sw < 1) { const [a, b] = g.round.swap.map(by), [ax, ay] = B.feetOf(a), [bx, by2] = B.feetOf(b); for (const [p, q, f] of [[[ax, ay], [bx, by2], b], [[bx, by2], [ax, ay], a]]) { const x = p[0] + (q[0] - p[0]) * sw, y = p[1] + (q[1] - p[1]) * sw, high = Math.max(134, y - 80 * B.CLUE_S - Math.sin(sw * Math.PI) * 20); if (f.head === 'hat') K.at(c, x, high, { s: B.CLUE_S }, () => B.hat(c, 0, 0)); else { K.at(c, x, high, { s: B.CLUE_S }, () => { K.shape(c, () => c.arc(0, 2, 16, Math.PI, 0), '#e0402e'); K.box(c, 6, -1, 24, 6, 3, '#a82a1c'); }); } } }
+    g.fx.draw(c); if (!g.round) return; const p = parse(g.tiles), W = words(), B5 = g.boxes, off = used(), face = (x, y) => A.robin(c, x, y + 50, 0.8, t, {});
+    A.panel(c, g.model ? 'A good clue:' : 'Your clue:', sayClue(g.tiles), { t, h: 98, marks: g.mark, style: 'glow', tone: g.stage === 'no' ? 'bad' : g.stage === 'found' ? 'good' : 'paper', face }); B.facts(c, p.facts, FACTS, t); if (!g.trial) A.seconds(c, 'Second tries', SECOND4 - g.second, SECOND4);
+    g.pile.forEach((s, i) => { const on = off.includes(i), b = B5[i], shake = g.nudged === i && g.t - g.nudge < 0.35 ? Math.sin(g.t * 60) * 3 : 0; K.button(c, { ...b, x: b.x + shake }, W[i], { px: TILE5.px, tone: tone(s), state: on ? 'off' : 'normal', r: 10 }); if (lv.helper && !on && truth(s)) K.line(c, [[b.x + 12, b.y + b.h - 9], [b.x + b.w - 12, b.y + b.h - 9]], K.C.good, 3); if (g.arrows && i === g.pick && g.stage === 'build') K.box(c, b.x - 2, b.y - 2, b.w + 4, b.h + 3, 11, null, '#fff', 3.6); });
+    if (g.trial && g.stage === 'build' && g.st > 6) { const w = g.round.good.find((q) => g.tiles.every((s, i) => q.tiles[i] === s)), s = w && w.tiles[g.tiles.length]; if (s) { const b = B5[g.pile.indexOf(s)]; K.arrow(c, b.x + b.w / 2, b.y - 12 + Math.sin(t * 5) * 4, 13, 'down', '#ffd23a'); } else if (w) K.arrow(c, L5.go.x + 72, L5.go.y - 14 + Math.sin(t * 5) * 4, 13, 'down', '#ffd23a'); }
+    if (g.stage === 'build') { const can = p.facts > 0 && !p.open; A.robinSays(c, g.tip, t, { w: L5.tip.w, tone: g.nudge && g.t - g.nudge < 3 ? 'sun' : 'paper' }); K.button(c, L5.undo, 'Undo', { key: 'Backspace', tone: g.tiles.length ? 'blue' : 'stone', state: g.tiles.length ? 'normal' : 'off', px: 18 }); K.button(c, L5.go, 'Go, Robin!', { key: 'Enter', tone: can ? 'orange' : 'stone', state: can ? 'normal' : 'off', px: 19 }); } else A.robinSays(c, g.tip, t, { w: 544, tone: g.stage === 'no' || g.stage === 'swap' ? 'sun' : 'paper', next: !!(g.wait && g.wait.min <= 0) });
+  }; return g;
+}
+
 // ================================================================ the way in
-const BOARDS = { 1: who, 2: way, 3: camp };
+const BOARDS = { 1: who, 2: way, 3: camp, 4: sneak, 5: clue };
 export const deepGame = (rnd, lv) => (BOARDS[lv.level] || way)(rnd, { rows: ROWS, st: null, helper: false, first: false, guest: false, ...lv });
 export const MAP = { title: TITLE, look: A.HOST, music: 'forest', scene: B.mapScene };

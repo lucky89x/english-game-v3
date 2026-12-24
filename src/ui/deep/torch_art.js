@@ -37,6 +37,8 @@ export function panel(c, name, line, { marks = [], style = 'glow', t = 0, h = AT
   K.label(c, name, x, b.y + 18, 15, '#8a4a14', { align: 'left', max: 360 }); if (tag) { c.font = '800 15px sans-serif'; const w = c.measureText(name).width; K.box(c, x + w + 10, b.y + 8, 44, 20, 8, K.C.orange, null); K.label(c, tag, x + w + 32, b.y + 18.5, 15, '#fff'); }
   const w = b.x + b.w - x - 14; return richText(c, line, x, b.y + 35, w, h - 38, { max, min: 16, marks, style, t });
 }
+/** How many second tries still count for the goal: two small lamps in the head of the card. */
+export function seconds(c, s, left, of = 2) { K.label(c, s, 444, 24.5, 15, '#8a4a14', { align: 'right' }); for (let i = 0; i < of; i++) { const on = i < left, x = 456 + i * 16; if (on) glow(c, x, 24, 11, 0.7); K.oval(c, x, 24, 5.6, 5.6, on ? '#ffd23a' : '#e2dac8', on ? K.INK : '#b9a67e', 1.8); } }
 /** What Robin says at the bottom of the board, beside her face. */
 export function robinSays(c, line, t, { w = 380, tone = 'paper', mood = 'happy', next = false, talk = false } = {}) { const b = AT.strip; K.card(c, b.x, b.y, w, b.h, { tone, r: 12, lift: 2 }); K.stampPortrait(c, HOST, b.x + 27, b.y + b.h / 2, 21, { mood: talk ? 'talk' : mood, t }); K.para(c, line, b.x + 56, b.y + 3, w - 66 - (next ? 20 : 0), b.h - 6, { max: 17, min: 15, align: 'left' }); if (next) K.arrow(c, b.x + w - 18, b.y + b.h / 2, 9 + Math.sin(t * 5)); }
 

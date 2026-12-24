@@ -75,6 +75,29 @@ def cup():
     B.lathe([(0, -10), (6.4, -10), (7.7, 4), (0, 4)], B.mat('#2f9fe8', .15, coat=1, glow=.15), curve=False); B.lathe([(7.7, 4), (8.4, 10.6), (7.4, 10.8), (6.8, 4)], B.mat('#eefaff', .15, coat=1), curve=False); B.lathe([(0, 3.6), (6.9, 3.9)], B.mat('#9adcff', .1, coat=1, glow=.3), curve=False)
     B.box(-4.2, -7, -2, 1.4, .8, 8, B.mat('#ffffff', .2, glow=.7), .4, rot=(0, -.08, 0)); [B.ball(x, -7, z, 1.1, B.mat('#d6f2ff', .1, glow=.5)) for x, z in ((2.4, -4), (3.6, 0))]
 
+def monkey(arms, face, lean=0., legs=0.):
+    def f():
+        fur, dark, skin, ink = B.mat('#96592c', .85, bump=.45, bump_size=9, second='#7e4722'), B.mat('#6e3c1c', .85, bump=.4, bump_size=9), B.mat('#f2cd9f', .75), B.mat('#241206', .15, coat=1)
+        B.ball(0, 1, 14, 10.4, fur, 1, .85, 1.12); B.ball(0, -6.4, 13, 7.2, skin, 1, .5, 1.12)
+        B.tube([(6, 6, 7), (17, 7, 4), (24, 7, 10), (22, 7, 20), (16, 7, 21), (15, 7, 16)], 1.9, fur, r2=1.5)
+        for k in (-1, 1):
+            B.tube([(k * 5.6, 0, 8), (k * (11 + legs), -5, 6.4), (k * (9 + legs), -6, 1.6)], 3.1, fur); B.ball(k * (9.6 + legs), -9, 2.2, 3.5, dark, 1.05, 1.5, .62)
+            pts = arms(k); B.tube(pts, 2.7, fur); B.ball(*pts[-1], 3.3, dark, 1, 1, 1)
+            B.ball(k * 12.4 + lean, 0, 33.4, 4.9, fur, .85, .6, 1); B.ball(k * 12.6 + lean, -2.6, 33.2, 3.1, skin, .85, .4, 1)
+        B.ball(lean, 0, 34, 11.6, fur, 1.03, .9, .95); B.ball(lean, -6, 30, 7.9, skin, 1.12, .62, .74); [B.ball(lean + k * 3.7, -6.9, 35.6, 4.7, skin, 1, .62, 1.05) for k in (-1, 1)]
+        for k in (-1, 0, 1): B.tube([(lean + k * 1.4, -1, 43.5), (lean + k * 2.6, -2, 47), (lean + k * 4.4, -2.4, 48.6 - abs(k))], 1.15, dark, r2=.4)
+        [B.ball(lean + k * 1.3, -11.2, 32.6, .75, dark) for k in (-1, 1)]; face(lean, ink, dark)
+    return f
+def grin(x, ink, dark):
+    for k in (-1, 1): B.ball(x + k * 3.7, -9.4, 36, 2.1, ink, 1, .5, 1.25); B.ball(x + k * 3.7 + .7, -10.6, 37, .7, B.mat('#ffffff', .2, glow=1))
+    B.tube([(x - 5, -9.6, 29.6), (x - 2.4, -11, 27.6), (x + 1.4, -11, 27.4), (x + 5, -9.6, 30.2)], .62, dark); [B.tube([(x + k * 2, -9.8, 40.6), (x + k * 4, -9.8, 41.6 + (k > 0) * .9), (x + k * 6, -9, 40.6 + (k > 0) * .9)], .6, dark) for k in (-1, 1)]
+def giggle(x, ink, dark):
+    for k in (-1, 1): B.tube([(x + k * 1.8, -10, 35), (x + k * 3.8, -10.4, 37), (x + k * 5.8, -9.4, 35)], .75, ink)
+    B.ball(x, -9.2, 28.6, 4.4, B.mat('#6a1f14', .6), 1.05, .6, .86); B.ball(x, -11.2, 27, 2.6, B.mat('#e8685c', .5), 1, .4, .6); B.box(x, -11.4, 31, 5.4, 1, 1.3, B.mat('#ffffff', .4), .5)
+MONKEY = (-28, -6, 30, 54)
+pic('monkey', MONKEY, 5.5)(monkey(lambda k: [(k * 8, -1, 21), (k * 14, -7, 17), (k * 7, -10.5, 11 + (k > 0) * 4)] if k < 0 else [(8, -1, 21), (15, -5, 19), (18, -7, 28)], grin))
+pic('monkey~laugh', MONKEY, 5.5)(monkey(lambda k: [(k * 8, -1, 21), (k * 16, -5, 17), (k * 6, -10.5, 13)], giggle, -2., 2.))
+
 if __name__ == '__main__':
     want = sys.argv[2].split(',') if len(sys.argv) > 2 else ['']
     for n, (f, box, px, pitch, k) in P.items():
