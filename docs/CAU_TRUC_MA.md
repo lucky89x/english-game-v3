@@ -185,3 +185,9 @@ Báo cáo: `docs/RA_SOAT_MAT_TRE_EM.md` (40 mục). Đã sửa mục 1–23, 24 
 - **Tuần của con**: `core/weekly.js` (`FIELDS` chỉ thêm ở CUỐI: visits, stars, gAsked, gRight), `core/save.js recordGame`, `ui/admin.js weekRows`. **Câu cá**: `game/fishing.js onTicketDone`.
 - **Ngón tay**: khối `@media (pointer: coarse)` trong `index.html`, `ui/touch.js`, `ui/ui.js onHint`.
 - Thử: `tests/game_frame.test.mjs`, `tests/game_fingers.test.mjs`, quick nhóm `broken` (bàn chơi hỏng, ô F5) trong game thật.
+
+## Sổ trò chơi và quà theo số sao (lượt 155, 25/12)
+- `core/hosts.js` (dời từ `game/minigames.js`, file đó xuất lại như cũ): `STARTS`, `GUEST`, `SHOPS`, `FAIR`, `gamesOf`, `hosts()`. `core/gamebook.js` (thuần, chỉ đọc bản lưu): `gameRow`, `starTotal`, `gameBook`, `reach`, `starLine`, `hasNew`, `openedNote`, `guestNews`, `wishGoal`. Vẽ ở `ui/gamebook.js`, `ui/journal.js` gọi.
+- Mũi tên tới chủ trò: `main.js wishGoal/startWish`, trạng thái `game.wish`.
+- Quà: mốc là trường `stars` của món đồ trong `core/rules.js`; `STAR_THINGS` (`core/house.js`), chỗ đứng `core/homespots.js`; `starGifts`, `starNews`, `JAR_STEPS`, `jarStep` (`core/gamebook.js`); nút `stars_1..8` và `spin` trong GLB do `world/interior.js`, `world/homewalk.js` bật, quay; dựng lại bằng `tools/lands/build_star_gifts.py`.
+- Bài thử so dòng phím E phải dùng `startsWith` (đuôi có số sao).

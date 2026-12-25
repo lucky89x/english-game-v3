@@ -6,9 +6,9 @@ import { cullable } from '../render/cull.js';
 import { today } from '../core/review.js';
 import { gameMusic, endMusic } from '../audio.js';
 import { addGood } from '../core/goods.js';
-import { LAND_GAMES } from '../core/regions/lands.js';
-import { GUEST_AT, GUEST_LAND, guestHello, guestOf, weekNo } from '../core/landgames.js';
-import { mapById } from '../core/world.js';
+import { STARTS, GUEST, SHOPS, setGuest } from '../core/hosts.js';
+import { starLine, starNews, hasNew, openedNote, GOLD_NOTE, GREEN_NOTE } from '../core/gamebook.js';
+import { weekNo } from '../core/landgames.js';
 import { ORCHARD_TREES, ORCHARD_CROWN, ORCHARD_R, MINI_BUILDINGS } from '../core/regions/village.js';
 import { siteBuilding } from '../world/arcade_sites.js';
 import { Harvest } from '../core/deep/apple.js';
@@ -20,36 +20,8 @@ export const payNote = () => 'Trò chơi chỉ để luyện tập và giải tr
 
 export const STARS = [[-36, 20], [-38, -34], [-12, -38], [39.2, -30], [57.2, -12], [61.2, 20], [53.2, 38], [10, 50], [-22, 50], [-35, 38], [-30, 14], [8, -36]];
 export const RACE = [[-20, 2], [-32, 4], [-42, 14], [-40, 28], [-34, 42], [-22, 47], [-6, 44], [-8, 30], [-20, 2]];
-// Each skill game has its own spot, well apart from the others, and a host who runs it (18/11: "one NPC for each mini
-// game"). host: villager model, tint, name, a short greeting shown when the game starts. The fishing spot is Sam's dock.
-// The ring race was dropped (17/11): the cart race board is the racing game.
-export const STARTS = [
-  { id: 'lantern_fair', x: 4, z: 27, text: 'E · Hội Đèn Làng — bốn thử thách', sign: '✦ Hội Đèn Làng', board: true },
-  { id: 'fish', x: 18.4, z: 19.2, text: 'E · Câu cá (trò chơi)', sign: '🎣 Fishing' },
-  { id: 'apple', x: 42.7, z: 6, text: 'E · Hứng táo với cô Hana', sign: '🍎 Hana\'s Harvest', host: { name: 'Hana', file: 'npc_hana_orchard_v01', tint: [1.15, 1.15, 1.15], hello: 'The apples are falling! Catch them!' } },
-  { id: 'candy', x: -25, z: -76, text: 'E · Xếp kẹo với cô Mimi', sign: '🍬 Candy Match', board: true, host: { name: 'Mimi', file: 'npc_ben_merchant_v02', tint: [1.15, 0.88, 1.0], hello: 'Sweet! Let\'s match the candies!' } },
-  { id: 'sling', x: -62, z: -60, text: 'E · Bắn cung với chú Rex', sign: '🎯 Archery Range', board: true, host: { name: 'Rex', file: 'npc_forge_blacksmith_v01', tint: [1.05, 0.95, 0.82], hello: 'Aim high and let go!' } },
-  { id: 'race2', x: -61, z: 68, text: 'E · Đua xe bí ngô với anh Leo', sign: '🏎 Kart Race', board: true, host: { name: 'Leo', file: 'npc_sam_fisherman_v02', tint: [1.12, 0.95, 0.8], hello: 'Ready, steady, go!' } },
-  { id: 'blocks', x: -82, z: 32, text: 'E · Xếp hình với bác Max', sign: '🧱 Max the Builder', board: true, host: { name: 'Max', file: 'npc_forge_blacksmith_v01', tint: [0.88, 0.92, 1.08], hello: 'Fill a whole line!' } },
-  // (24/11) the race on the other maps: a different circuit, a higher tier, another host
-  { id: 'race2h', region: 'harbor', x: -65, z: 40, text: 'E · Đua xe ven biển với cô Marina', sign: '🏎 Coast Race', board: true, host: { name: 'Marina', file: 'npc_ben_merchant_v02', tint: [0.8, 1.0, 1.2], hello: 'The coast road is waiting!' } },
-  { id: 'race2f', region: 'forest', x: -81, z: 20, text: 'E · Đua xe trong rừng với bác Rowan', sign: '🏎 Forest Rally', board: true, host: { name: 'Rowan', file: 'npc_forest_herbalist', tint: [1.05, 0.95, 0.85], hello: 'Mind the bends in the trees!' } },
-  // (21/12, turn 135) the Forest of Memories' own game, by the Giant Mushrooms (core/landgames.js shroomRound, ui/landgames.js shroomGame)
-  { id: 'g_shroom', game: 'shroom', region: 'forest', x: 31, z: 20, text: 'E · Nghe lệnh nấm với cô Clover', sign: '🍄 Mushroom Says', board: true, host: { name: 'Clover', file: 'npc_hana_orchard_v01', tint: [0.92, 1.15, 0.9], hello: 'Listen carefully! Only move when Mushroom says!' } },
-  // (22/12, turn 139) the harbour's own game beside the real quay crane, and hide-and-seek by torchlight at the forest camp
-  { id: 'g_crane', game: 'crane', region: 'harbor', x: 10, z: -2, text: 'E · Lái cần cẩu với chú Gus', sign: '🏗 Quayside Crane', board: true, host: { name: 'Gus', file: 'npc_sam_fisherman_v03', tint: [1.15, 0.95, 0.75], hello: 'Easy now! Stop the swing, then let it go!' } },
-  // (22/12, turn 143) orders for one sea animal at the beach end of the small pier (core/deep/fishing.js); quiet fishing stays at its far end
-  { id: 'g_fishing', game: 'fishing', region: 'harbor', x: 12, z: 24.2, text: 'E · Câu theo đơn với bác Barney', sign: '🎣 Catch of the Day', board: true, host: { name: 'Barney', file: 'npc_sam_fisherman_v03', tint: [0.85, 1.0, 1.15], hello: 'Listen to the order first, then drop your hook!' } },
-  { id: 'g_torch', game: 'torch', region: 'forest', x: 27, z: 41, text: 'E · Trốn tìm đèn pin với bạn Robin', sign: '🔦 Torchlight Tag', board: true, host: { name: 'Robin', file: 'npc_little_red_hood_v01', tint: [1, 1, 1], hello: 'My friends are hiding in the dark. Take my torch!' } },
-  ...LAND_GAMES,      // (26/11, turn 63) the game masters of maps 4-12: core/regions/lands.js
-];
-// (22/12, turn 138) the guest of the week in the village square: one of the four newest games with its own host (core/landgames.js GUESTS)
-export const GUEST = { id: 'guest', guest: true, board: true, x: GUEST_AT[0], z: GUEST_AT[1] };
-export function setGuest(week = weekNo()) {
-  const game = guestOf(week), s = STARTS.find((x) => x.game === game && !x.guest), land = mapById(GUEST_LAND[game]), name = s.sign.replace(/^\S+\s/, '');
-  return Object.assign(GUEST, { week, game, land, sign: s.sign, text: `E · Trò khách tuần này: ${name} (${s.host.name})`, host: { ...s.host, hello: guestHello(land) } });
-}
-setGuest(); STARTS.push(GUEST);
+// (25/12, turn 155) the places and their hosts are in core/hosts.js (no three.js there: the games book and the tests read them)
+export { STARTS, GUEST, setGuest };
 /** The landmark of the race places on the other maps (the solids are in each region's file). */
 export const OTHER_BUILDINGS = [{ region: 'harbor', kind: 'arch', x: -61, z: 40, yaw: -Math.PI / 2 }, { region: 'forest', kind: 'arch', x: -77, z: 20, yaw: -Math.PI / 2 }];
 export const ORCHARD = { x: 40, z: 11, r: 8 };
@@ -141,7 +113,7 @@ export class MiniGames {
       return h.zone && h.ready(h.zone) ? { text: h.zone === 'compost' ? 'E · Bỏ quả trên cùng' : 'E · Đưa giỏ', run: go } : null;
     }
     if (this.active) return null;
-    for (const s of STARTS) if ((s.region || 'village') === this.region && Math.hypot(pos.x - s.x, pos.z - s.z) < 2.4) return { text: s.text, run: () => this.start(s.id) };
+    for (const s of STARTS) if ((s.region || 'village') === this.region && Math.hypot(pos.x - s.x, pos.z - s.z) < 2.4) return { text: s.text + starLine(this.api.profile(), s), run: () => this.start(s.id) };      // (25/12, turn 155) the stars and a level that has just opened
     return null;
   }
   start(id) {
@@ -183,8 +155,8 @@ export class MiniGames {
   finishApples(a) {
     if (this.api.track) this.api.track('mini');
     if (a.deep) {      // (22/12, turn 142) the stars of the level stand over the orchard until the last words are read; first the level, then the best score, which opens level 2 for the winners of the old game
-      const p = this.api.profile(), best = this.data.best, res = a.deep.result(), lev = this.api.levels.finish('apple', a.lv.level, res); best.apple = Math.max(best.apple || 0, a.score); addGood(p, 'apple', res.reds); addGood(p, 'gold_apple', res.golds); recordGame(p, res.study, res.right, res.asked); a.kept = true; a.view.end(res); this.stop(); this.api.sfx('fanfare'); this.api.save();
-      this.api.ui.dialogue([{ who: 'Ngọc', en: res.text, vi: [lev.note, res.reds || res.golds ? `Cô Hana cho con ${res.reds} quả táo${res.golds ? ` và ${res.golds} táo vàng` : ''} (túi đồ, phím V).` : '', res.goal ? '' : 'Cần đúng 4 đơn để có sao.'].filter(Boolean).join(' ') }], () => a.view.dispose()); return;
+      const p = this.api.profile(), best = this.data.best, res = a.deep.result(), lev = this.api.levels.finish('apple', a.lv.level, res); best.apple = Math.max(best.apple || 0, a.score); addGood(p, 'apple', res.reds); addGood(p, 'gold_apple', res.golds); recordGame(p, res.study, res.right, res.asked); a.kept = true; const gift = starNews(p, lev); a.view.end(res); this.stop(); this.api.sfx('fanfare'); this.api.save();
+      this.api.ui.dialogue([{ who: 'Ngọc', en: res.text, vi: [openedNote('apple', lev), res.reds || res.golds ? `Cô Hana cho con ${res.reds} quả táo${res.golds ? ` và ${res.golds} táo vàng` : ''} (túi đồ, phím V).` : '', res.goal ? '' : 'Cần đúng 4 đơn để có sao.', gift].filter(Boolean).join(' ') }], () => a.view.dispose()); return;
     }
     const p = this.api.profile(), best = this.data.best, record = best.apple === undefined || a.score > best.apple; if (record) best.apple = a.score;
     const reds = a.reds || 0, golds = a.golds || 0;
@@ -238,9 +210,15 @@ export class MiniGames {
     if (this.api.track) this.api.track('star');
     const d = this.data; if (d.stars.includes(s.i)) return;
     d.stars.push(s.i); s.m.visible = s.ring.visible = false; const p = this.api.profile(); p.stats.gold += 3; this.api.sfx('correct');
-    if (d.stars.length < STARS.length && this.api.ui.toast) this.api.ui.toast(`★ ${d.stars.length}/${STARS.length} · +3 vàng · đủ ${STARS.length} sao thưởng thêm 20 vàng`);
+    if (d.stars.length < STARS.length && this.api.ui.toast) this.api.ui.toast(`Sao giấu trong Làng: ${d.stars.length}/${STARS.length} · +3 vàng · tìm đủ ${STARS.length} thưởng thêm 20 vàng`);
     if (d.stars.length === STARS.length) { p.stats.gold += 20; this.api.sfx('fanfare'); this.api.ui.dialogue([{ who: 'Ngọc', en: 'I found all twelve stars! (+20 gold)', vi: 'Mình tìm đủ mười hai ngôi sao rồi! (+20 vàng)' }]); }
     this.api.save(); this.api.onNote();
   }
-  markers() { const a = this.active; if (a && a.id === 'race') { const r = this.rings[a.i]; return [{ x: r.x, z: r.z, text: '🏁', color: '#8fd8ff' }]; } return a ? [] : STARTS.filter((s) => (s.region || 'village') === this.region).map((s) => ({ x: s.x, z: s.z, text: '♪', color: '#b8f0a0' })); }
+  /** The hosts of this land on the small map, the shops of the harbour too. (25/12, turn 155) A gold ♪: she has played this game and a level without a star is open; green: all the others. */
+  markers() {
+    const a = this.active; if (a && a.id === 'race') { const r = this.rings[a.i]; return [{ x: r.x, z: r.z, text: '🏁', color: '#8fd8ff' }]; } if (a) return [];
+    const p = this.api.profile(), old = this.notes;      // the map asks twelve times a second, the save is looked at every second one
+    if (!old || old.p !== p || old.region !== this.region || Math.abs(this.t - old.t) > 2) this.notes = { p, region: this.region, t: this.t, list: [...STARTS, ...SHOPS].filter((s) => (s.region || 'village') === this.region).map((s) => ({ x: s.x, z: s.z, text: '♪', color: hasNew(p, s) ? GOLD_NOTE : GREEN_NOTE })) };
+    return this.notes.list;
+  }
 }

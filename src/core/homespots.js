@@ -10,6 +10,7 @@ export const FOOT = {
   tv: [1.1, 0.25], fireplace: [1.15, 0.375], aquarium: [0.8, 0.3], beanbag: [0.605, 0.59], statue: [0.501, 0.4], vase: [0.234, 0.24], palm: [1.04, 1.073],
   sv_cactus: [0.282, 0.235], sv_snowglobe: [0.323, 0.323], sv_vase: [0.253, 0.252], sv_cloudlamp: [0.379, 0.351], sv_mushroom: [0.256, 0.236], sv_lavalamp: [0.2, 0.2], sv_crystal: [0.252, 0.2], sv_toyrobot: [0.216, 0.2], sv_nightlight: [0.252, 0.2],
   gm_carpet: [0.882, 1.165, 'flat'], gm_snowman: [0.651, 0.574], gm_gemchest: [0.424, 0.42], gm_runestone: [0.707, 0.708], gm_starlamp: [0.261, 0.228], gm_robot: [0.667, 0.593], gm_rescuebell: [0.505, 0.373], gm_dreampainting: [0.465, 0.474], gm_mushroomlamp: [0.442, 0.438], gm_fairymedal: [0.251, 0.182], gm_toycrane: [0.38, 0.21], gm_fireflyjar: [0.29, 0.29], gm_camelsign: [0.3, 0.292], gm_pyramidlamp: [0.31, 0.354],
+  gm_starjar: [0.295, 0.295], gm_toykart: [0.434, 0.462], gm_musicbox: [0.383, 0.353],
   table: [0.75, 1.05], bookcase: [0.75, 0.24], desk: [0.78, 0.406], globe: [0.35, 0.312], telescope: [0.367, 0.551], trophy: [0.65, 0.232], computer: [0.7, 0.68], chalkboard: [1.175, 0.09],
   bed: [0.75, 1.045], wardrobe: [0.387, 0.704], mirror: [0.328, 0.406, 'wall'], nightstand: [0.275, 0.232], teddy: [0.29, 0.234], toybox: [0.47, 0.32], dresser: [0.65, 0.25],
   guitar: [0.19, 0.31], piano: [0.862, 0.704], drum: [0.52, 0.405], violin: [0.222, 0.208, 'wall'],
@@ -28,6 +29,7 @@ export function defaultsOf(h) {
     fireplace: [-3.4, back + 0.6], tv: [2.35, back + 0.65], aquarium: [5.6, back + 0.75], picture: [h.villa ? 0.95 : 0, back + 0.06], clock: [4.2, back + 0.08],
     gm_mushroomlamp: [-4.2, 2.5], gm_snowman: [-3.05, 2.4], gm_gemchest: [-1.9, 2.4], gm_carpet: [-0.3, 2.6], gm_runestone: [1.5, 2.4], gm_starlamp: [2.55, 2.4], gm_robot: [3.55, 2.45], gm_rescuebell: [4.8, 2.4], gm_dreampainting: [5.85, 2.35], gm_fairymedal: [6.7, 2.4],
     gm_toycrane: [3.2, 3.75], gm_fireflyjar: [4.35, 3.75], gm_camelsign: [5.45, 3.75], gm_pyramidlamp: [2.05, 3.75],      // (22/12, turn 139) a second row behind the first
+    gm_starjar: [1.05, 3.75], gm_musicbox: [-1.75, 3.75], gm_toykart: [2.7, 5.05],      // (25/12, turn 155) left and right of the carpet; the kart in front of the row, clear of the dining table
     // the study
     table: [-0.2, 0.9], desk: [-2.0, 2.3], globe: [5.2, 1.5], telescope: [-5.5, -4.3], trophy: [-3.5, back + 0.66], chalkboard: [0, back + 0.4], bookcase: [2.6, back + 0.4], computer: [5.4, back + 1.7],
     // the bedroom and the music room

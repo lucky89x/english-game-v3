@@ -97,6 +97,7 @@ import { torchGame } from './ui/torch.js';
 import { camelsGame } from './ui/camels.js';
 import { pyramidGame } from './ui/pyramid.js';
 import * as Levels from './core/levels.js';
+import * as Book from './core/gamebook.js';
 import { DEEP } from './core/deep/index.js';
 import { BOARDS } from './ui/deep/index.js';
 import { levelMap, withLevel, stillMissing } from './ui/levels.js';
@@ -454,7 +455,7 @@ function refresh() {
     else ui.clue(null, 0, '', questNote() || 'The forest remembers its words again. You can explore!');
     crystals.show(quest.crystalIds());
   } else {
-    ui.hud(profile, 'Làng Khởi Đầu', [mini ? `★ ${mini.data.stars.length}/${STARS.length}` : '', wild ? wild.huntNote() : '', Save.gateWaiting(profile) ? '🦉 ôn tập' : '', restNote()].filter(Boolean).join('  '), learned, bag(profile).food);
+    ui.hud(profile, 'Làng Khởi Đầu', [mini ? `Sao giấu ${mini.data.stars.length}/${STARS.length}` : '', wild ? wild.huntNote() : '', Save.gateWaiting(profile) ? '🦉 ôn tập' : '', restNote()].filter(Boolean).join('  '), learned, bag(profile).food);
     const c = story.customer;
     if (c) ui.clue({ who: `Traveller ${c.index + 1}/${c.total}`, text: c.said || `A jar of "${c.target.word}", please!`, key: c.target.word, hints: false, tip: 'Đi tới hũ có nghĩa đúng rồi nhấn E' }, c.said ? 1 : 0, '');
     else if (mini && mini.note) ui.clue(null, 0, '', mini.note);
@@ -510,11 +511,23 @@ function huntGoal() {
 function pickGoal(markers) {
   if (Save.gateWaiting(profile) && isLand(L.NAME)) { const ow = friends.find((f) => f.region === L.NAME && f.role === 'owl'); if (ow) return { x: ow.npc.x, z: ow.npc.z, text: 'Cú Mèo' }; }
   if (Save.gateWaiting(profile)) return L.NAME === 'village' ? { x: OWL.x, z: OWL.z, text: 'Cú Mèo' } : (() => { const g = [...WORLD.gatesOf(L.NAME)].sort((a, b) => WORLD.mapNo(a.to) - WORLD.mapNo(b.to))[0] || L.EXITS[0]; return { x: g.x, z: g.z, text: 'Về làng gặp Cú Mèo' }; })();      // the owl lives in the village
+  { const w = wishGoal(); if (w) return w; }      // (25/12, turn 155) the host she has chosen in the games book
   const reading = isLand(L.NAME) && Own.searching(profile, L.NAME);      // (23/12) she searches by reading and the goal card shows her clue: no "!" of somebody else and no hunt may pull her away
   const story = !reading && markers.find((m) => !m.host && !m.color && ['!', '?', '✉', '★'].includes(m.text));
   if (story) return { x: story.x, z: story.z, text: story.text === '✉' ? 'Bức thư' : 'Nhiệm vụ' };
   const job = wild && !reading ? wild.guide(player.pos) : null; if (job) return job;
   return noHuntArrow() ? null : huntGoal();
+}
+/** (25/12, turn 155) game.wish: the arrow to a host of this land, asked for with 'Đi' in the games book (core/gamebook.js). It ends beside him, in
+ *  another land and with a second press; while she searches by reading it waits. */
+function wishGoal() {
+  if (!game.wish || !profile) return null; const w = Book.wishGoal(game.wish, L.NAME, player.pos, profile.id); if (!w) game.wish = null;
+  return isLand(L.NAME) && Own.searching(profile, L.NAME) ? null : w;
+}
+function startWish(host, en) {
+  if (!host) { game.wish = null; return; }
+  const close = !room && Math.hypot(host.x - player.pos.x, host.z - player.pos.z) < Book.WISH_NEAR; game.wish = close ? null : { x: host.x, z: host.z, region: host.region, name: host.name, id: host.id, en, who: profile.id };
+  ui.toast(Book.wishText(host, { owl: Save.gateWaiting(profile), reading: isLand(L.NAME) && Own.searching(profile, L.NAME), close, inside: !!room }));
 }
 /** (23/12, turn 149) The child has to read, to serve or to search now: an arrow to a monster ground would lead her away from it (law (ad)). */
 function noHuntArrow() {
@@ -1529,6 +1542,7 @@ async function goHome(o, mine, keepList = false, admin = false) {
   if (gdef) { try { const gm = await gltf(gdef.file), root = freshCopy(gm.scene); root.traverse((n) => { if (n.isMesh) n.material = n.material.clone(); }); const tn = (FRIENDS[gdef.id] || {}).tint; if (tn) tintBody(root, tn); if (gdef.mul) root.traverse((n) => { if (n.isMesh && n.material.color) n.material.color.multiplyScalar(gdef.mul); });      // (29/11) Tripo models are a little dark in the game: Hugh is not a friend on the map, so his guest copy brightens itself
     guest = { root, clips: gm.animations.length ? gm.animations : (await gltf('chr_ngoc_adventurer_v04')).animations, def: gdef }; } catch (e) { console.warn('guest: ' + e.message); } }
   enterRoom('home', { items, model: homeModel, pieces: Saga.pieces(o), house: houseOf(o), editable: mine, avatar: { root: player.root, clips: Object.values(player.actions).map((a) => a.getClip()) },
+    jar: Book.jarStep(Book.starTotal(o)),      // (25/12, turn 155) how full the star jar is
     hint: (t) => homePanel.setHint(t || (findGame ? findHint() : visit ? visitHint() : '')), tag: homeTag, guest,
     nameOf: (id) => (ITEMS[id] ? `${ITEMS[id].en} (${ITEMS[id].vi})` : id),
     onPlace: (id, at) => { setPlace(houseOf(o), id, at); save(); visitPut(); } });
@@ -2190,9 +2204,9 @@ function interactTarget() {
   }
   if (L.NAME === 'harbor') {          // Map 2: Sunny Harbour (18/11)
     const H = HARBOR;
-    if (near(H.boutique.door[0] + 1, H.boutique.door[1], 2.0)) return { text: 'E · Style Boutique: trò thời trang với cô Mia', run: () => playLevels('style', 'Mia', 'style', () => { const t = tierOf(profile.stats.level); return withTier(styleGame(Math.random, t), t); }, {}, { title: '👗 Style Boutique' }) };
-    if (near(H.cafe.door[0] + 1, H.cafe.door[1], 2.0)) return { text: 'E · Seaside Café: trò nấu ăn với đầu bếp Leo', run: () => playLevels('cafe', 'Leo', 'cafe', () => { const t = tierOf(profile.stats.level); return withTier(cafeGame(Math.random, t), t); }, {}, { title: '🍳 Seaside Café' }) };
-    if (near(H.salon.door[0], H.salon.door[1] + 1, 2.0)) return { text: 'E · Beauty Salon: trò làm đẹp với chị Ruby', run: () => playLevels('salon', 'Ruby', 'salon', () => { const t = tierOf(profile.stats.level); return withTier(salonGame(Math.random, t), t); }, {}, { title: '💇 Beauty Salon' }) };
+    if (near(H.boutique.door[0] + 1, H.boutique.door[1], 2.0)) return { text: 'E · Style Boutique: trò thời trang với cô Mia' + Book.starLine(profile, { id: 'style' }), run: () => playLevels('style', 'Mia', 'style', () => { const t = tierOf(profile.stats.level); return withTier(styleGame(Math.random, t), t); }, {}, { title: '👗 Style Boutique' }) };
+    if (near(H.cafe.door[0] + 1, H.cafe.door[1], 2.0)) return { text: 'E · Seaside Café: trò nấu ăn với đầu bếp Leo' + Book.starLine(profile, { id: 'cafe' }), run: () => playLevels('cafe', 'Leo', 'cafe', () => { const t = tierOf(profile.stats.level); return withTier(cafeGame(Math.random, t), t); }, {}, { title: '🍳 Seaside Café' }) };
+    if (near(H.salon.door[0], H.salon.door[1] + 1, 2.0)) return { text: 'E · Beauty Salon: trò làm đẹp với chị Ruby' + Book.starLine(profile, { id: 'salon' }), run: () => playLevels('salon', 'Ruby', 'salon', () => { const t = tierOf(profile.stats.level); return withTier(salonGame(Math.random, t), t); }, {}, { title: '💇 Beauty Salon' }) };
     if (p.y > 10.5 && near(H.lookout.x, H.lookout.z, H.lookout.r)) return { text: 'E · Ngắm biển qua kính viễn vọng', run: lookOut };      // (22/12) up the red stairs of the lighthouse
     if (near(H.isle.x, H.isle.z, 2.3)) return { text: 'E · Đi thuyền tới Đảo Kho Báu', run: () => enterRegion('isle') };
     if (near(H.market.x, H.market.z - 1.2, 3.4)) { const n = Sea.bucketCount(profile); return { text: n ? `E · Bán ${n} món trong xô cá ở chợ cá` : 'E · Chợ cá (xô cá đang trống)', run: sellFish }; }
@@ -2400,6 +2414,7 @@ async function boot() {
   journal = new Journal({ profile: () => profile, today: () => Review.today(), onClose: () => { if (room && (room.kind === 'hall' || room.kind === 'herb')) leaveRoom(); },
     store: () => store, claimShip: () => { const r = Family.claim(store, profile); if (r) { sfx('fanfare'); save(); refresh(); ui.toast(`⚓ Thưởng tàu gia đình: +${r.gold} vàng`); } },
     claimMain: (id) => claimReward(Q.claimMain(profile, id), 'Nhiệm vụ chính', true), claimDaily: (id) => claimReward(Q.claimDaily(profile, Review.today(), id), 'Nhiệm vụ ngày'), closing: () => closingTalk() });
+  Object.assign(journal.api, { here: () => ({ region: L.NAME, x: player.pos.x, z: player.pos.z }), wished: () => (wishGoal(), game.wish), wish: startWish });      // (25/12, turn 155) the games book
   Save.hooks.skill = (p, ok) => { if (ok && p === profile) track('right'); };
   dexPanel = new DexPanel({ profile: () => profile, onClose: () => {} });
   wardPanel = new WardrobePanel({ profile: () => profile, changed: () => { applyLook(); save(); refresh(); }, mirror: () => creator.show('mirror').then(() => { save(); refresh(); }) });
@@ -2439,6 +2454,8 @@ async function boot() {
     if (!res) return;
     if (g.onResult) return g.onResult(res);
     const rows = (g.level && DEEP[g.gameId] && DEEP[g.gameId].LEVELS) || [], lev = rows.length ? Levels.finish(profile, g.gameId, rows.length, g.level, res) : null;      // (22/12, turn 141) stars, record and the next level, for a guest game too; before the best score is written, which opens level 2 for the winners of the old game
+    if (lev) lev.note = Book.openedNote(g.gameId, lev);      // (25/12, turn 155) the level that opened has its name
+    { const n = Book.starNews(profile, lev); if (n) { sfx('fanfare'); if (lev) lev.note += ' ' + n; else res.vi = [res.vi, n].filter(Boolean).join(' '); } }      // (25/12, turn 155) things for the house that come with the total of stars
     afterLevel(res, lev); const still = lev ? stillMissing(rows[g.level - 1], Levels.lvOf(profile, g.gameId, rows.length).got[g.level - 1]) : '';
     const best = mini.data.best, record = best[res.id] === undefined || res.score > best[res.id]; if (record) best[res.id] = res.score;
     if (g.learn && res.asked) Save.recordGame(profile, g.learn === 'listening' && !voiceOn() ? 'reading' : g.learn, res.right, res.asked);      // (22/12, turn 137) the answers of a language game are in the parent's week; still no EXP and no gold
@@ -2571,7 +2588,7 @@ function frame() {
       ui.dialogue([{ who: 'Pip', en: 'I cannot find an English voice on this computer.', vi: `Máy này chưa có giọng đọc tiếng Anh nên mình không đọc to được. Con nhờ bố mẹ thêm giọng đọc: ${VOICE_STEPS} (Xem lại ở nút ⚙.)` }]);
     }
     // (22/12, turn 138) the guest game of the week: told once a week to each child, after twenty quiet seconds and only when she can pay for a game; a new week brings the next guest
-    guestT = !ui.busy && !frozenNow && !(arcade && arcade.open) && !room && !(wild && wild.fighting) ? guestT + real : 0; if (guestT > 20 && !firstStory()) { guestT = 0; if (mini) mini.newGuest(game.guestWeek); if (profile.guestSeen !== GUEST.week && profile.stats.gold >= gameFee(GUEST.game, profile.stats.level)) { profile.guestSeen = GUEST.week; ui.toast(`🎪 Trò khách tuần này ở quảng trường Làng: ${GUEST.sign} của ${GUEST.host.name}. Cấp nào cũng chơi được!`); save(); } }
+    guestT = !ui.busy && !frozenNow && !(arcade && arcade.open) && !room && !(wild && wild.fighting) ? guestT + real : 0; if (guestT > 20 && !firstStory()) { guestT = 0; if (mini) mini.newGuest(game.guestWeek); if (profile.guestSeen !== GUEST.week && profile.stats.gold >= gameFee(GUEST.game, profile.stats.level)) { profile.guestSeen = GUEST.week; ui.toast(Book.guestNews(profile, GUEST)); save(); } }
     tellT = !ui.busy && !frozenNow && !(arcade && arcade.open) && !room && !(wild && wild.fighting) ? tellT + real : 0; if (tellT > 3) { tellT = 0; quietNews(); }
     if (!fairSaid && !ui.busy && TIME.value > 6 && !firstStory()) { fairSaid = true; if (fair() > 1) ui.toast('🎪 Weekend Word Fair! · Hội chợ chữ cuối tuần: hôm nay mọi việc học được EXP gấp rưỡi.'); }
   }
@@ -2650,8 +2667,7 @@ function frame() {
     mapT += real; const markers = [];
     if (mapT >= 0.08) { mapT = 0;            // minimap and markers 12 times a second, not every frame
     if (L.NAME === 'harbor') {
-      // (23/12, turn 149) the "!" is for what matters today; the game hosts keep their small note ♪ (their "!" never went out: nothing counts plays any more)
-      for (const [x, z] of [[HARBOR.boutique.door[0] + 1, HARBOR.boutique.door[1]], [HARBOR.cafe.door[0] + 1, HARBOR.cafe.door[1]], [HARBOR.salon.door[0], HARBOR.salon.door[1] + 1]]) markers.push({ x, z, text: '♪', color: '#b8f0a0' });
+      // (23/12, turn 149) the "!" is for what matters today; the game hosts keep their small note ♪ (their "!" never went out: nothing counts plays any more); (25/12, turn 155) the three shops come from mini.markers() too
       markers.push(...teacherMark(sam, 'harbor'));
       markers.push(...mini.markers(), ...wild.markers(), ...chests.markers(), ...spots.markers());
     } else if (L.NAME === 'isle') {
@@ -2686,6 +2702,7 @@ function frame() {
       markers.push(...wild.markers(), ...chests.markers(), ...spots.markers()); if (peers) markers.push(...peers.markers());
       if (Save.gateWaiting(profile)) markers.push({ x: OWL.x, z: OWL.z, text: '🦉', color: '#ffe28a' });
     }
+    { const w = wishGoal(); if (w) markers.push({ x: w.x, z: w.z, text: '♪', color: Book.GOLD_NOTE, goal: true }); }      // (25/12, turn 155) the host of her wish, kept at the edge of the map when he is far
     minimap.level = profile && !profile.admin ? profile.stats.level : 0; minimap.draw(player.pos, player.yaw, markers); questMarks(markers); guideGoal = pickGoal(markers); if (homes) homes.refresh(); plantCull(player.pos.x, player.pos.z, QUALITY[quality].plantFar); if (world) world.cullTrees(player.pos.x, player.pos.z, QUALITY[quality].treeFar); cullOutlines(player.pos.x, player.pos.z); if (QUALITY[quality].shadow) cullShadows(player.pos.x, player.pos.z, QUALITY[quality].castFar); }
     autosave += dt; if (autosave > 20 && !(tailor && tailor.open)) { autosave = 0; save(); }      // (26/11) not while clothes are being tried on at the tailor's (they were saved as worn)
   }

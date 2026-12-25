@@ -13,25 +13,26 @@ import { houseFloor, homeThings, compassPedestal } from './interior.js';
 
 const WALL_ITEMS = new Set(['clock', 'picture', 'violin', 'mirror']);      // hung on a wall: they stay where they are
 
-/** opts: { house, items, model, pieces, avatar: { root (to clone), clips }, editable, onPlace(id, at), hint(text), nameOf(id) (the name shown for a piece in hand) } */
+/** opts: { house, items, model, jar (handfuls of stars in the star jar), pieces, avatar: { root (to clone), clips }, editable, onPlace(id, at), hint(text), nameOf(id) (the name shown for a piece in hand) } */
 export function buildHomeWalk(opts) {
   const h = { floors: 1, villa: false, garden: 0, ...(opts.house || {}) }, items = opts.items || [], plan = floorPlan(h), CELLS = cellsOf(h), { hw, hd } = dims(h), STAIR = stairOf(h);
   const scene = new THREE.Scene(), g = new THREE.Group(), lights = []; scene.add(g);
   scene.background = new THREE.Color(0x2a1a10);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x6a5a48, 1.35));
   const sun = new THREE.DirectionalLight(0xfff0d0, 1.0); sun.position.set(-3, 8, 12); scene.add(sun);
-  const floors = [], pieces = [];
+  const floors = [], pieces = [], spins = [];      // spins: (25/12, turn 155) parts that turn by themselves (the carousel of the music box)
   for (let f = 0; f < h.floors; f++) floors.push(houseFloor(g, f, h, lights));
   // a doormat with the way out at the open front of the ground floor
   { const mat = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.0), new THREE.MeshStandardMaterial({ color: 0x8a3a2a, roughness: 1 })); mat.rotation.x = -Math.PI / 2; mat.position.set(-hw / 2, 0.05, hd - 0.7); floors[0].add(mat); }
   /** One piece of furniture as its own group, centred on its footprint, so it can be moved and turned. */
   const makePiece = (id, f, cx, cz) => {
-    const tmp = new THREE.Group(); homeThings(tmp, [id], lights, opts.model); if (!tmp.children.length) return null;
+    const tmp = new THREE.Group(); homeThings(tmp, [id], lights, opts.model, opts.jar); if (!tmp.children.length) return null;
     tmp.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(tmp); if (box.isEmpty()) return null;
     const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), piece = new THREE.Group();
     for (const ch of [...tmp.children]) { ch.position.x -= c.x; ch.position.z -= c.z; piece.add(ch); }
     const d = spotOf(h, id); piece.position.set(d ? d.x : cx + c.x, 0, d ? d.z : cz + c.z); piece.rotation.y = d ? d.ry : 0; piece.userData = { id, f, hx: size.x / 2, hz: size.z / 2, top: box.max.y, flat: size.y < 0.15, wall: WALL_ITEMS.has(id) || box.min.y > 0.8 };
     const saved = placeOf(h, id); if (saved && saved.f < h.floors && !piece.userData.wall) { piece.userData.f = saved.f; piece.userData.placed = true; piece.position.set(saved.x, 0, saved.z); piece.rotation.y = saved.ry || 0; }
+    const spin = piece.getObjectByName('spin'); if (spin) spins.push(spin);
     floors[piece.userData.f].add(piece); pieces.push(piece); return piece;
   };
   const where = roomOf(h);      // (25/11) every group of furniture has a room (the kitchen shares the living room in a one-floor house)
@@ -182,6 +183,7 @@ export function buildHomeWalk(opts) {
       else if (me.route) { const dx = me.route.x - me.x, dz = me.route.z - me.z, d = Math.hypot(dx, dz); if (d < 0.25) me.route = null; else { mx = dx / d; mz = dz / d; speed = 4.6; } }
       let moved = false;
       if (speed) { stepFeet = feet(held); const n = Math.ceil(speed * dt / 0.12); for (let i = 0; i < n; i++) moved = step(mx * speed * dt / n, mz * speed * dt / n) || moved; stepFeet = null; if (!moved) me.route = null; let d = Math.atan2(mx, mz) - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * Math.min(1, dt * 12); }
+      for (const s of spins) s.rotation.y += dt * 0.45;
       play(moved ? (speed > 3.5 ? 'Run' : 'Walk') : 'Idle'); mixer.update(dt); if (guestMix) guestMix.update(dt);
       av.position.set(me.x, me.y, me.z); av.rotation.set(0, me.yaw, 0);      // (22/12) all three: the copy came with the heading of the world outside, which three.js may write as (PI, y, PI), and she walked backwards
       // what is shown: the hero's floor and those below (the floor above appears once the hero is high on the stairs)

@@ -32,12 +32,14 @@ export const SOUVENIRS = ['sv_cactus', 'sv_snowglobe', 'sv_vase', 'sv_cloudlamp'
 export const TROPHIES = Array.from({ length: 13 }, (_, i) => 'trophy_boss' + (i + 1));
 /** (27/11, turn 68) Prizes of the lands' mini games (29/11: their own Tripo models E11-E16, home_gm_*). */
 export const GAME_PRIZES = ['gm_carpet', 'gm_snowman', 'gm_gemchest', 'gm_runestone', 'gm_starlamp', 'gm_robot', 'gm_rescuebell', 'gm_dreampainting', 'gm_mushroomlamp', 'gm_fairymedal', 'gm_toycrane', 'gm_fireflyjar', 'gm_camelsign', 'gm_pyramidlamp'];      // (20/12, turn 133) the rescue bell of Rescue Run (tools/lands/build_rescue_bell.py)
+/** (25/12, turn 155) Things for the TOTAL of stars of the mini games (core/gamebook.js), in the order they come (tools/lands/build_star_gifts.py). */
+export const STAR_THINGS = ['gm_starjar', 'gm_toykart', 'gm_musicbox'];
 /** How big each prize stands in the room. (29/11) The Tripo prizes are made at room size, so none is scaled now. */
 export const PRIZE_SCALE = {};
-export const SHOW_FILE = { ...Object.fromEntries(SOUVENIRS.map((id) => [id, 'home_' + id])), ...Object.fromEntries(TROPHIES.map((id) => [id, 'home_trophy'])), ...Object.fromEntries(GAME_PRIZES.map((id) => [id, 'home_' + id])) };
+export const SHOW_FILE = { ...Object.fromEntries(SOUVENIRS.map((id) => [id, 'home_' + id])), ...Object.fromEntries(TROPHIES.map((id) => [id, 'home_trophy'])), ...Object.fromEntries([...GAME_PRIZES, ...STAR_THINGS].map((id) => [id, 'home_' + id])) };
 /** Furniture groups: each room of the house gets one group (the item ids keep their place inside the room). */
 export const GROUPS = {
-  living: ['sofa', 'lamp', 'plant', 'picture', 'clock', 'rug', 'armchair', 'coffee_table', 'tv', 'fireplace', 'aquarium', 'beanbag', 'statue', 'vase', 'palm', ...SOUVENIRS, ...GAME_PRIZES],
+  living: ['sofa', 'lamp', 'plant', 'picture', 'clock', 'rug', 'armchair', 'coffee_table', 'tv', 'fireplace', 'aquarium', 'beanbag', 'statue', 'vase', 'palm', ...SOUVENIRS, ...GAME_PRIZES, ...STAR_THINGS],
   study: ['table', 'bookcase', 'desk', 'globe', 'telescope', 'trophy', 'computer', 'chalkboard', ...TROPHIES],
   bedroom: ['bed', 'wardrobe', 'mirror', 'nightstand', 'teddy', 'toybox', 'dresser'],
   music: ['guitar', 'piano', 'drum', 'violin'],

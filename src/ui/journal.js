@@ -1,5 +1,5 @@
-// Quest journal window (N key or the 📜 button): two tabs, the main story quests in order (done / current / locked)
-// and today's three daily quests with progress bars. Rewards are claimed here.
+// Quest journal window (N key or the 📜 button): five tabs; the main story quests in order (done / current / locked)
+// and today's three daily quests with progress bars. Rewards are claimed here. (25/12, turn 155) The tab 'Trò chơi' is the games book (ui/gamebook.js).
 import { MAPS } from '../core/world.js';
 import { pageDue } from '../core/serial.js';
 import { todayGuest } from '../core/guests.js';
@@ -7,15 +7,21 @@ import { MAIN, mainCurrent, goalNow, anyTime, mainState, DAILY, dailyOf, dailyRe
 import * as FAM from '../core/family.js';
 import * as SAGA from '../core/saga.js';
 import { questExp } from '../core/progress.js';
+import { gameBook } from '../core/gamebook.js';
+import * as GB from './gamebook.js';
 
 /** Who gives the daily lesson of a map: the keeper of a land (as in its "…'s lessons" quest), Sam on maps 1-3. */
 const teacherOf = (land) => { const q = MAIN.find((x) => x.id === land + '_lesson'); return q ? q.en.replace("'s lessons", '') : 'chú Sam'; };
+// (25/12, turn 155) the header of a narrow book: a phone, and the book docked on the right inside a house (index.html, body.inroom); the icon stands above the name
+const SLIM = '#journal header { gap:3px; } #journal header .mark { display:none; } #journal header .tab { flex:1 1 0; min-width:0; padding:3px 0; font-size:10.5px; letter-spacing:-.2px; } #journal header button:last-child { padding:3px 8px; } #journal header .tab i { display:block; margin:0; font-size:17px; line-height:20px; }';
 const CSS = `
 #jbtn { position:fixed; left:14px; top:150px; z-index:25; font:800 14px system-ui, sans-serif; border:3px solid #b07a3c; border-radius:12px; background:#fff3d6; color:#4a2a10; padding:5px 10px; cursor:pointer; box-shadow:0 3px 0 rgba(74,42,16,.25); }
 #jbtn.hidden, #journal.hidden { display:none; } #jbtn .dot { display:inline-block; min-width:18px; border-radius:9px; background:#e8443a; color:#fff; font-size:12px; margin-left:4px; text-align:center; }
 #journal { position:fixed; inset:0; z-index:41; display:flex; align-items:center; justify-content:center; background:rgba(30,16,6,.5); }
-#journal .book { width:min(760px, calc(100vw - 24px)); max-height:calc(100vh - 30px); overflow:auto; background:linear-gradient(#fffaf0, #f6e6c4); border:6px solid #7a4a1a; border-radius:18px; padding:12px 16px; color:#3a2008; box-shadow:0 12px 36px rgba(0,0,0,.45); }
-#journal header { display:flex; gap:8px; align-items:center; } #journal header h2 { margin:0; flex:1; font-size:22px; }
+#journal .book { container-type:inline-size; width:min(760px, calc(100vw - 24px)); max-height:calc(100vh - 30px); overflow:auto; background:linear-gradient(#fffaf0, #f6e6c4); border:6px solid #7a4a1a; border-radius:18px; padding:12px 16px; color:#3a2008; box-shadow:0 12px 36px rgba(0,0,0,.45); }
+#journal header { position:sticky; top:-12px; z-index:2; display:flex; gap:6px; align-items:center; margin:-12px -16px 8px; padding:12px 16px 8px; background:#fffaf0; box-shadow:0 2px 0 rgba(122,74,26,.18); }
+#journal header h2 { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); }
+#journal header .tab { flex:1 1 auto; padding:5px 8px; white-space:nowrap; font-size:15px; } #journal header .tab i { font-style:normal; margin-right:4px; }
 #journal button { font:inherit; font-weight:800; border:2px solid #7a4a1a; border-radius:9px; background:#ffd98a; padding:3px 10px; cursor:pointer; }
 #journal button.tab.on { background:#7a4a1a; color:#fff; } #journal button:disabled { opacity:.45; cursor:default; }
 #journal .q { display:grid; grid-template-columns:34px 1fr auto; gap:8px; align-items:center; background:#fff; border:2px solid #d9b98a; border-radius:12px; padding:8px 10px; margin:8px 0; }
@@ -23,7 +29,11 @@ const CSS = `
 #journal .q .ic { font-size:24px; text-align:center; } #journal .q b { font-size:16px; } #journal .q .vi { font-size:13px; color:#6a4a20; }
 #journal .q .rw { font-size:12px; font-weight:800; color:#9a6a00; } #journal .bar { height:8px; background:#eadcbc; border-radius:5px; margin-top:4px; overflow:hidden; } #journal .bar u { display:block; height:100%; background:#5fb84a; }
 #journal .note { font-size:13px; color:#6a4a20; margin:6px 0; }
-`;
+@media (max-width:640px) { #journal .book, body.inroom #journal .book { width:calc(100vw - 24px); margin-right:0; padding:12px 10px; border-width:4px; } body.inroom #journal { justify-content:center; } #journal header { margin:-12px -10px 8px; padding:10px 6px 6px; } }
+@media (max-width:640px) { ${SLIM} } @container (max-width:640px) { ${SLIM} } @container (min-width:440px) and (max-width:640px) { #journal header .tab { font-size:13px; letter-spacing:0; } }
+${GB.CSS}`;
+/** The tabs: short names, so that all five stand in one line. */
+const TABS = [['journey', '🧭', 'Hành trình'], ['main', '⭐', 'Nhiệm vụ'], ['daily', '📅', 'Hằng ngày'], ['games', '🎮', 'Trò chơi'], ['family', '⚓', 'Tàu']];
 
 export class Journal {
   /** api: { profile(), today(), claimMain(id), claimDaily(id) } */
@@ -41,9 +51,11 @@ export class Journal {
       if (b.dataset.a === 'daily') this.api.claimDaily(b.dataset.v);
       if (b.dataset.a === 'ship') this.api.claimShip();
       if (b.dataset.a === 'closing') { this.close(); this.api.closing(); return; }      // (23/12, point 40) the closing talk once more
+      if (b.dataset.a === 'wish') { const q = this.gamesShown().find((x) => x.id === b.dataset.v); if (q) this.close(); this.api.wish(q ? q.host : null, q ? q.en : ''); if (q) return; }      // (25/12, turn 155) the arrow to a host, or no arrow any more
       this.render();
     });
   }
+  gamesShown() { const b = this.games; return b ? [...b.next, ...b.lands.flatMap((l) => l.rows)] : []; }
   get open() { return !this.el.classList.contains('hidden'); }
   show(tab) { if (tab) this.tab = tab; this.el.classList.remove('hidden'); this.render(); }
   close() { this.el.classList.add('hidden'); if (this.api.onClose) this.api.onClose(); }
@@ -68,6 +80,8 @@ export class Journal {
       }).join('');
     } else if (this.tab === 'journey') {
       body = this.journeyHtml(p);
+    } else if (this.tab === 'games') {
+      this.games = gameBook(p, this.api.here ? this.api.here() : { region: p.region || 'village' }); body = GB.html(this.games, this.api.wished ? this.api.wished() : null);
     } else if (this.tab === 'family') {
       body = this.familyHtml(p, day);
     } else {
@@ -82,8 +96,9 @@ export class Journal {
           <div>${d.claimed[id] ? '<span class="rw">Đã nhận</span>' : `<button data-a="daily" data-v="${id}" ${ok ? '' : 'disabled'}>Nhận thưởng</button>`}</div></div>`;
       }).join('');
     }
-    this.el.innerHTML = `<div class="book"><header><span style="font-size:28px">📜</span><h2>Sổ nhiệm vụ</h2><button class="tab ${this.tab === 'journey' ? 'on' : ''}" data-a="tab" data-v="journey">🧭 Hành trình</button><button class="tab ${this.tab === 'main' ? 'on' : ''}" data-a="tab" data-v="main">Chính tuyến</button>
-      <button class="tab ${this.tab === 'daily' ? 'on' : ''}" data-a="tab" data-v="daily">Hằng ngày</button><button class="tab ${this.tab === 'family' ? 'on' : ''}" data-a="tab" data-v="family">⚓ Tàu gia đình</button><button data-a="close">✕</button></header>${body}</div>`;
+    const old = this.el.querySelector('.book'), top = old && this.shown === this.tab ? old.scrollTop : 0; this.shown = this.tab;      // drawn again while it is open: the page stays where she was reading
+    this.el.innerHTML = `<div class="book"><header><span class="mark" style="font-size:26px">📜</span><h2>Sổ nhiệm vụ</h2>${TABS.map(([id, ic, vi]) => `<button class="tab ${this.tab === id ? 'on' : ''}" data-a="tab" data-v="${id}"><i>${ic}</i>${vi}</button>`).join('')}<button data-a="close" title="Đóng (Esc)">✕</button></header>${body}</div>`;
+    this.el.firstChild.scrollTop = top; if (this.tab === 'games') { const page = this.el.firstChild; GB.paint(page, this.games, () => page.isConnected && this.open); }
   }
   /** (19/11, the backbone story) the Journey card: the goal, the rank, the ten lands and the compass pieces found. */
   journeyHtml(p) {
@@ -104,7 +119,7 @@ export class Journal {
     const lvl = FAM.shipLevel(f.pts), nm = FAM.SHIP_NAMES[lvl], next = FAM.nextNeed(f.pts), from = FAM.SHIP[lvl], pc = next ? Math.round((f.pts - from) / (next - from) * 100) : 100, pend = FAM.pending(store, p);
     const rep = FAM.weekReport(store, profiles), champ = FAM.champion(f.scores, profiles), top = Math.max(1, ...rep.map((r) => r.pts));
     const last = f.last ? `Tuần trước: ${f.last.champ ? '👑 ' + ((profiles.find((x) => x.id === f.last.champ) || {}).name || '?') : 'hòa'}.` : '';
-    return `<div class="note">Cả hai bé chơi chung một con tàu: mỗi việc làm (trả lời đúng, đánh quái, mở rương, chơi trò, câu cá…) đều góp điểm. Tàu lên cấp thì <b>mỗi bé</b> được thưởng vàng.</div>
+    return `<div class="note"><b>⚓ Tàu gia đình.</b> Cả hai bé chơi chung một con tàu: mỗi việc làm (trả lời đúng, đánh quái, mở rương, chơi trò, câu cá…) đều góp điểm. Tàu lên cấp thì <b>mỗi bé</b> được thưởng vàng.</div>
       <div class="q cur"><span class="ic">🚢</span><div><b>Cấp ${lvl + 1}: ${nm.en} · ${nm.vi}</b><div class="bar"><u style="width:${pc}%"></u></div><div class="rw">${f.pts} điểm${next ? ` · còn ${next - f.pts} điểm để lên ${FAM.SHIP_NAMES[lvl + 1].en}` : ' · tàu lớn nhất!'}</div></div>
         <div>${pend.levels.length ? `<button data-a="ship">Nhận ${pend.gold} vàng</button>` : '<span class="rw">Đã nhận hết</span>'}</div></div>
       <h3 style="margin:10px 0 2px">Bảng xếp hạng tuần này ${last ? '· ' + last : ''}</h3>

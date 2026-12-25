@@ -2,7 +2,7 @@
 // one of these rooms instead of the village, with the shop / music / quest window docked on the right. Rooms are
 // built from simple shapes in the game's warm palette: plank floor, panelled walls, beams, glowing windows and
 // lanterns, a rug, and furniture for each house. The camera drifts slowly so the room feels alive.
-import { SOUVENIRS, TROPHIES, SHOW_FILE, GAME_PRIZES, PRIZE_SCALE } from '../core/house.js';
+import { SOUVENIRS, TROPHIES, SHOW_FILE, GAME_PRIZES, PRIZE_SCALE, STAR_THINGS } from '../core/house.js';
 import * as THREE from 'three';
 import { GROUPS, floorPlan, roomOf, paintOf, WALL_COLORS, FLOOR_COLORS, FLOOR_H, dims, stairOf, stairX, STAIR_HALF, DOOR_HALF, cellsOf } from '../core/house.js';
 import { buildHomeWalk } from './homewalk.js';
@@ -51,8 +51,8 @@ const bread = (g, x, y, z) => { const o = new THREE.Mesh(new THREE.CapsuleGeomet
 const bottle = (g, x, y, z, col) => { cyl(g, 0.08, 0.1, 0.22, M(col, 0.2, { transparent: true, opacity: 0.85, emissive: col, emissiveIntensity: 0.25 }), x, y + 0.12, z); cyl(g, 0.03, 0.03, 0.08, M(0x8a5a2a), x, y + 0.27, z, 6); };
 const pot = (g, x, y, z, s = 1) => { cyl(g, 0.16 * s, 0.12 * s, 0.24 * s, M(0xb8643a), x, y + 0.12 * s, z); for (let i = 0; i < 5; i++) ball(g, 0.12 * s, M([0x4f9a3a, 0x6cc044, 0x3f8a34][i % 3], 0.8), x + Math.cos(i * 1.3) * 0.1 * s, y + (0.32 + (i % 2) * 0.08) * s, z + Math.sin(i * 1.3) * 0.1 * s); };
 
-/** A child's home (18/11): empty walls at first; each thing bought in the shops stands in its own place. */
-export function homeThings(g, items, lights, model) {
+/** A child's home (18/11): empty walls at first; each thing bought in the shops stands in its own place. jar: how many handfuls of stars the star jar holds (core/gamebook.js jarStep). */
+export function homeThings(g, items, lights, model, jar = 1) {
   // Blender furniture (home_*_v01.glb, batch 11): drawn when the file is loaded (model(name) -> a private clone or null), else the shapes below
   const put = (file, x, y, z, ry = 0, sc = 1, rx = 0) => {
     const m = model && model(file); if (!m) return false;
@@ -64,6 +64,8 @@ export function homeThings(g, items, lights, model) {
   // (22/12) where each piece stands in the child's house is in core/homespots.js; the x and z below are only the middle the piece is built round
   SOUVENIRS.forEach((id, k) => { if (!has(id)) return; const x = -3.3 + k * 0.78, z = -2.75; if (!put(SHOW_FILE[id], x, 0, z)) box(g, 0.4, 0.9, 0.4, M(0xd9a85a), x, 0.45, z); });
   GAME_PRIZES.forEach((id, k) => { if (!has(id)) return; const x = -4.2 + k * 1.2, z = 2.4; if (!put(SHOW_FILE[id], x, id === 'gm_carpet' ? 0.03 : 0, z, 0.4, PRIZE_SCALE[id] || 1)) box(g, 0.6, 0.5, 0.6, M(0xd08a5a), x, 0.25, z); });      // prizes of the lands' mini games
+  // (25/12, turn 155) the things for stars: the jar shows as many of its nodes stars_1, stars_2, … as she has earned
+  STAR_THINGS.forEach((id, k) => { if (!has(id)) return; const x = -2 + k * 1.5; if (!put(SHOW_FILE[id], x, 0, 3.75)) { box(g, 0.6, 0.5, 0.6, M(0xffc84a), x, 0.25, 3.75); return; } if (id === 'gm_starjar') g.children[g.children.length - 1].traverse((o) => { const n = /^stars_(\d+)$/.exec(o.name); if (n) o.visible = +n[1] <= Math.max(1, jar); }); });
   TROPHIES.forEach((id, k) => { if (!has(id)) return; const x = -3.6 + k * 0.6, z = -2.8; if (!put(SHOW_FILE[id], x, 0, z, 0, 0.85)) box(g, 0.3, 1.0, 0.3, M(0xffcf3a, 0.4), x, 0.5, z); });
   if (has('rug') && !put('home_rug', -0.2, 0.04, 0.9, 0, [2.4, 1, 1.7])) { const r = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32), M(0x3d6fc6, 0.95)); r.rotation.x = -Math.PI / 2; r.scale.set(1.4, 1, 1); r.position.set(-0.2, 0.04, 0.9); g.add(r);
     const r2 = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.32, 32), M(0xffd23c, 0.95)); r2.rotation.x = -Math.PI / 2; r2.scale.set(1.4, 1, 1); r2.position.set(-0.2, 0.05, 0.9); g.add(r2); }
@@ -215,7 +217,7 @@ function buildHome(opts) {
   const CELLS = cellsOf(h);
   for (let f = 0; f < h.floors; f++) houseFloor(g, f, h, lights);
   const where = roomOf(h);
-  for (const [grp, ids] of Object.entries(GROUPS)) { const [f, k] = where[grp], mine = ids.filter((id) => items.includes(id)); if (!mine.length) continue; const cell = new THREE.Group(); cell.position.set(CELLS[k][0], f * FLOOR_H, CELLS[k][1]); g.add(cell); homeThings(cell, mine, lights, opts.model); }
+  for (const [grp, ids] of Object.entries(GROUPS)) { const [f, k] = where[grp], mine = ids.filter((id) => items.includes(id)); if (!mine.length) continue; const cell = new THREE.Group(); cell.position.set(CELLS[k][0], f * FLOOR_H, CELLS[k][1]); g.add(cell); homeThings(cell, mine, lights, opts.model, opts.jar); }
   { const [f, k] = where.living, cell = new THREE.Group(); cell.position.set(CELLS[k][0], f * FLOOR_H, CELLS[k][1]); g.add(cell); compassPedestal(cell, opts.pieces || [], lights); }
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 90), N = h.floors, top = FLOOR_H * N;
   let t = 0;

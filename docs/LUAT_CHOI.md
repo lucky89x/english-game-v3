@@ -319,3 +319,16 @@
   - Trang "Tuần này của con": câu ở bài học và câu trong mini game ghi hai dòng riêng; nhận xét "có thể bé đang đoán" chỉ dựa vào câu ngoài mini game; có thêm số sao, trò đang vướng, các câu bé bấm "Chưa hiểu", một dòng báo lỗi trong 14 ngày. Lời khuyên nhiều nhất ba dòng, dòng nào cũng phải đúng và nói rõ làm gì tiếp.
   - Gợi ý của câu đố tìm chỗ là một nút "💡 Gợi ý (H)"; đang nói chuyện thì nút không ăn. Trên màn hình cảm ứng, nút trong hộp thoại, chữ cái và mảnh câu to ít nhất 44 px. Câu gợi ý, bản đồ nhỏ, nút tròn, thanh chiêu và cần điều khiển không đè lên nhau từ 768x1024 và 1024x600 trở lên. Trò mới nào cũng phải chơi được chỉ bằng chạm (`tap` hoặc `directTouch`, có unit test giữ).
   - Thiếu tệp thì màn hình đầu nói rõ cách sửa và rằng tiến độ không mất, không đứng mãi ở "Đang tải…".
+
+(cs) **(25/12, lượt 155)** **Sổ trò chơi**: sổ nhiệm vụ (phím N) có trang "🎮 Trò chơi".
+  - Trên cùng là tổng số sao, rồi tối đa ba trò nên chơi tiếp (mỗi chủ trò một thẻ; trò đang chơi có màn mở mà chưa có sao đứng trước; bé chưa chơi trò nào thì bắt đầu bằng Hana, Mimi, Rex ở Làng), rồi các trò khác của vùng con đang đứng, rồi các vùng đã mở. Vùng chưa tới chỉ ghi "Còn N trò nữa", không nêu tên.
+  - Tổng sao tính mọi trò có màn và Pyramid Doors, KHÔNG tính ổ khoá rương chữ; tối đa 498. Sao không đổi ra vàng hay EXP. Mười hai ngôi sao giấu trong Làng là chuyện khác: màn hình ghi "Sao giấu 3/12".
+  - Nút "Đi" chỉ có ở vùng con đang đứng: mũi tên dẫn tới chủ trò, tắt khi tới nơi, khi sang vùng khác hoặc khi bấm lần nữa. Cổng Cú Mèo luôn được dẫn trước; đang tìm đồ theo lời kể thì mũi tên chờ.
+  - Dòng phím E của trò đã chơi ghi thêm số sao và màn mới mở. Dấu ♪ trên bản đồ nhỏ màu vàng khi trò con ĐÃ chơi còn màn mở chưa có sao; các trò khác màu xanh; chủ trò con chọn bằng nút "Đi" luôn màu vàng.
+  - Mở màn mới thì báo cả tên màn. Khách của tuần quay lại thì nhắc con đang ở màn mấy.
+  - Trò mới phải có chủ trò trong `core/hosts.js`, nếu không sẽ không có trong sổ (unit test `game_book`).
+
+(ct) **(25/12, lượt 155; luật MỚI do em thêm, anh không thích thì bỏ)** **Quà của những ngôi sao**: 5 sao được Star Jar (lọ sao), 40 sao Toy Kart (xe đua đồ chơi), 120 sao Music Box Carousel (hộp nhạc đu quay, tự quay).
+  - Quà tự về nhà sau khi chơi xong một trò, mỗi món một lần; bản lưu cũ đã đủ sao thì nhận hết ở lần chơi xong kế tiếp.
+  - Không vàng, không EXP; mỗi món chỉ +1 Ấm cúng. Sao của ổ khoá rương chữ không tính.
+  - Lọ sao đầy dần ở các mốc 5, 15, 30, 60, 100, 150, 220, 300.
