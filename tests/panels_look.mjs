@@ -16,6 +16,9 @@ for (const [name, w, h] of [['pc', 1280, 720], ['side', 740, 360], ['up', 400, 8
   });
   await p.evaluate(() => { wb.show(); wb.open1('g8_u07:global warming'); }); await shot('word');
   const over = await p.evaluate(() => { const l = []; for (let u = 1; u <= 12; u++) { wb.unit = u; for (const x of wb.words(u)) { wb.at = x.id; wb.one = true; wb.draw(); const c = wb.el.querySelector('.card'); if (c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1) l.push(x.id); } } wb.close(); return l; }); ok(!over.length, `${name}: every word card fits ${over.slice(0, 4)}`);
+  await p.evaluate(async () => {      // (turn 161) the longest memory page after a sentence missed twice: all of it can be read
+    const { noteFor } = await import('./src/core/grammar.js'), n = noteFor(9, 11); ui.dialogue([{ who: '📖 Unit 11 · Xem lại cách dùng', en: n.ex[0][0], vi: `${n.ex[0][1]} · Cách dùng: ${n.vi}` }]); document.getElementById('dialog').classList.remove('hidden'); });
+  ok(await p.evaluate(() => { const d = document.getElementById('dialog'), b = d.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight + 1 && [...d.querySelectorAll('*')].every((e) => e.scrollHeight <= e.clientHeight + 2 || getComputedStyle(e).overflowY !== 'hidden'); }), `${name}: the memory page of the grammar fits`); await shot('page');
   await p.evaluate(() => { ui.dialogue([{ who: 'Từ mới 1/5', card: { id: 'g8_u10:advanced', word: 'advanced', vi: 'tiên tiến', sent: W.sentenceOf('g8_u10:advanced', 'advanced') } }]); document.getElementById('dialog').classList.remove('hidden'); }); await shot('new');
   ok(await p.evaluate(() => /chạm/.test(document.querySelector('#dialog .next').textContent) === innerWidth < 800), `${name}: the talk box says how to go on`); await p.evaluate(() => document.getElementById('dialog').classList.add('hidden'));
   await p.evaluate(async () => {      // (turn 161) the parents read which grammar is still missed

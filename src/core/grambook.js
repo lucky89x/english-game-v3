@@ -25,6 +25,11 @@ export function missed(p, grade) {
   return out.sort((a, b) => a.due - b.due || b.wrong - a.wrong);
 }
 export const isBack = (p, q, day) => { const x = index().q.get(q), r = x && (rowsOf(p)[x.unit] || {})[keyOf(q)]; return good(r) && r[2] <= day; };
+/** The memory page of the Unit a sentence belongs to, for a sentence missed twice or more (the answer alone did not help her): { no, name, vi, ex: [en, vi] } or null. */
+export function pageFor(p, q) {
+  const x = index().q.get(q), r = x && (rowsOf(p)[x.unit] || {})[keyOf(q)]; if (!good(r) || r[0] < 2 || r[1]) return null;
+  const m = /^g(\d)_u(\d+)$/.exec(x.unit), n = noteFor(Number(m[1]), Number(m[2])); return n ? { no: Number(m[2]), name: n.name, vi: n.vi, ex: n.ex[0] } : null;
+}
 /** n sentences to ask now: the first half (at least one) are missed ones whose day has come, of any Unit of the grade; the rest are of this Unit. */
 export function ask(p, grade, unit, n, day, rnd = Math.random) {
   const own = grammarFor(grade, unit, n, rnd); if (!own.length) return [];      // a Unit without grammar asks words only

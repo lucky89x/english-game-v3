@@ -960,7 +960,7 @@ function wordLesson(land, who) {
       ui.build({ who: `${who} · sentence`, en: 'Put the words in order to make a sentence.', vi: 'Xếp các mảnh thành một câu đúng: bấm từng mảnh theo thứ tự (hoặc phím số). Bấm một mảnh đã xếp để bỏ ra. Xong thì bấm Enter.' }, built.tiles, (picked) => {
         const ok = Tasks.buildRight(built.answer, picked); gramMark(g.q, ok); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); sfx(ok ? 'correct' : 'wrong');
         if (ok) { gRight += 1; speakThen(full(g), finish); }
-        else ui.dialogue([{ who, en: full(g), vi: `Câu đúng là câu trên. Con xếp: "${picked.join(' ')}". ${g.why}` }], finish);
+        else ui.dialogue([{ who, en: full(g), vi: `Câu đúng là câu trên. Con xếp: "${picked.join(' ')}". ${g.why}` }, ...gramPage(g.q)], finish);
       }, built.answer, built.end);
     };
     const askG = (k) => {
@@ -969,7 +969,7 @@ function wordLesson(land, who) {
       ui.choose({ who: `${who} · grammar ${k + 1}/${items.length}`, en: g.q, vi: gramVi(g.q, 'Chọn dạng đúng điền vào chỗ trống.') }, order.map((i) => g.options[i]), (i) => {
         const ok = order[i] === g.a; gramMark(g.q, ok); sfx(ok ? 'correct' : 'wrong');
         if (ok) { gRight += 1; speakThen(full(g), () => askG(k + 1)); }      // (29/11) the whole sentence is read before the next question
-        else ui.dialogue([{ who, en: full(g), vi: g.why }], () => askG(k + 1));
+        else ui.dialogue([{ who, en: full(g), vi: g.why }, ...gramPage(g.q)], () => askG(k + 1));
       });
     };
     const again = ((profile.lessons || {})[land] || 0) > 0;      // (23/12) the Dark Wind only the first time in a land
@@ -1547,12 +1547,14 @@ function visitRight() {
 }
 /** (25/12, turn 161) An answer to a grammar sentence: counted, and a missed one is kept to come back on another day (core/grambook.js). */
 function gramMark(q, ok) { Save.recordSkill(profile, 'grammar', ok, 0); Gram.note(profile, q, ok, Review.today()); }
+/** A sentence missed for the second time: the memory page of its Unit follows the right answer. */
+const gramPage = (q) => { const n = Gram.pageFor(profile, q); return n ? [{ who: `📖 Unit ${n.no} · Xem lại cách dùng`, en: n.ex[0], vi: `${n.ex[1]} · Cách dùng: ${n.vi}` }] : []; };
 const gramVi = (q, vi) => (Gram.isBack(profile, q, Review.today()) ? `↻ Câu này hôm trước con chưa đúng, thử lại nhé. ${vi}` : vi);
 function visitGrammar() {
   const v = visit, g = v.tasks[v.i].item, order = [0, 1, 2].sort(() => Math.random() - 0.5), full = g.q.replace('___', g.options[g.a]);
   ui.choose({ who: v.guest.who, en: `Help me say this the right way: ${g.q}`, vi: 'Chọn dạng đúng điền vào chỗ trống.' }, order.map((i) => g.options[i]), (i) => {
     const ok = order[i] === g.a; gramMark(g.q, ok);
-    if (ok) { speak(full, true); visitRight(); } else { sfx('wrong'); ui.dialogue([{ who: v.guest.who, en: full, vi: `${g.why} Mình sang việc tiếp nhé.` }], () => { v.i += 1; visitStep(); }); }
+    if (ok) { speak(full, true); visitRight(); } else { sfx('wrong'); ui.dialogue([{ who: v.guest.who, en: full, vi: `${g.why} Mình sang việc tiếp nhé.` }, ...gramPage(g.q)], () => { v.i += 1; visitStep(); }); }
   });
 }
 function visitShow(id) {
@@ -1681,7 +1683,7 @@ function gameGate(who, game, then, N = 3) {
       const opts = mix(q.g.options.map((o, i) => ({ o, ok: i === q.g.a })));
       ui.choose({ who: head, en: q.g.q, vi: gramVi(q.g.q, 'Chọn từ đúng điền vào chỗ trống.') }, opts.map((x) => x.o), (i) => {
         const ok = opts[i].ok; gramMark(q.g.q, ok); sfx(ok ? 'correct' : 'wrong');
-        if (ok) speakThen(q.g.q.replace('___', q.g.options[q.g.a]), () => ask(n + 1)); else { missed += 1; ui.dialogue([{ who, en: q.g.q.replace('___', q.g.options[q.g.a]), vi: q.g.why }], () => ask(n)); }
+        if (ok) speakThen(q.g.q.replace('___', q.g.options[q.g.a]), () => ask(n + 1)); else { missed += 1; ui.dialogue([{ who, en: q.g.q.replace('___', q.g.options[q.g.a]), vi: q.g.why }, ...gramPage(q.g.q)], () => ask(n)); }
       });
       return;
     }
@@ -2073,13 +2075,13 @@ function owlReview() {
       if (bt) {
         ui.build({ who: `Owl · ${n + 1}/${total}`, en: 'Put the words in order to make a sentence.', vi: 'Xếp các mảnh thành một câu đúng (bấm từng mảnh hoặc phím số; bấm mảnh đã xếp để bỏ ra), xong bấm Enter.' }, bt.tiles, (picked) => {
           const ok = Tasks.buildRight(bt.answer, picked); if (ok) right += 1; gramMark(g.q, ok); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); sfx(ok ? 'correct' : 'wrong');
-          if (ok) speakThen(fullG, () => ask(n + 1)); else ui.dialogue([{ who: 'Owl', en: fullG, vi: `Câu đúng là câu trên. Con xếp: "${picked.join(' ')}". ${g.why}` }], () => ask(n + 1));
+          if (ok) speakThen(fullG, () => ask(n + 1)); else ui.dialogue([{ who: 'Owl', en: fullG, vi: `Câu đúng là câu trên. Con xếp: "${picked.join(' ')}". ${g.why}` }, ...gramPage(g.q)], () => ask(n + 1));
         }, bt.answer, bt.end);
         return;
       }
       ui.choose({ who: `Owl · ${n + 1}/${total}`, en: g.q, vi: gramVi(g.q, 'Chọn dạng đúng điền vào chỗ trống.') }, idx.map((i) => g.options[i]), (k) => {
         const ok = idx[k] === g.a; if (ok) right += 1; gramMark(g.q, ok); sfx(ok ? 'correct' : 'wrong');
-        if (ok) ask(n + 1); else ui.dialogue([{ who: 'Owl', en: g.q.replace('___', g.options[g.a]), vi: g.why }], () => ask(n + 1));
+        if (ok) ask(n + 1); else ui.dialogue([{ who: 'Owl', en: g.q.replace('___', g.options[g.a]), vi: g.why }, ...gramPage(g.q)], () => ask(n + 1));
       });
       return;
     }

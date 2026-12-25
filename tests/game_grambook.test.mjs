@@ -24,3 +24,7 @@ test('grambook: the parents read which grammar is still missed', () => {
   const main = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'); assert.equal((main.match(/recordSkill\(profile, 'grammar'/g) || []).length, 1, 'every grammar answer goes through gramMark'); assert.ok(!/grammarFor\([^)]*\), [123]\)/.test(main), 'questions to ask come from Gram.ask');
 });
 test('grambook: no two sentences of a Unit share a key', () => { for (const [u, l] of Object.entries(GRAMMAR)) assert.equal(new Set(l.map((g) => B.keyOf(g.q))).size, l.length, u); });
+test('grambook: a sentence missed twice brings the memory page of its own Unit', () => {
+  const p = S.newProfile('An', 8), a = q('g8_u11', 4); B.note(p, a, false, 1); assert.equal(B.pageFor(p, a), null, 'the first time the answer and its reason are enough'); B.note(p, a, false, 2); const n = B.pageFor(p, a); assert.equal(n.no, 11); assert.ok(n.name && n.vi && n.ex.length === 2);
+  assert.equal(B.pageFor(p, 'nothing'), null); for (const u of Object.keys(GRAMMAR)) { const s = q(u, 0), k = S.newProfile('X', Number(u[1])); B.note(k, s, false, 1); B.note(k, s, false, 2); const m = B.pageFor(k, s); assert.ok(m && !/undefined/.test(JSON.stringify(m)), u); }
+});
