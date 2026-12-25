@@ -100,7 +100,7 @@ export function backupLabel(name) {
   if (m) return `Ngày ${m[3]}/${m[2]}/${m[1]}`;
   m = /^store-(rescue|before)-(\d+)\.json$/.exec(String(name)); if (!m) return String(name);
   const d = new Date(Number(m[2]));
-  return `${m[1] === 'rescue' ? 'Bản cứu hộ' : 'Trước lần khôi phục'} ${two(d.getDate())}/${two(d.getMonth() + 1)} ${two(d.getHours())}:${two(d.getMinutes())}`;
+  return `${m[1] === 'rescue' ? 'Bản cứu hộ' : 'Trước lần khôi phục hoặc xoá'} ${two(d.getDate())}/${two(d.getMonth() + 1)} ${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 /** The children in a backup text: [{ id, name, grade, level, gold, words }], or null when the text cannot be read. */
 export function backupInfo(text) {

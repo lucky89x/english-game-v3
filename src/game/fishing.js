@@ -1,11 +1,11 @@
 // Fishing in the world (20/11: "a rod, sit and wait, pull the fish up when one bites, and the sliding bar as before"):
 // E at a fishing spot (the village dock, the end of the harbor's small pier) puts a rod in Ngọc's hands with a float on the
 // water. Wait… the float dips and "❗ BITE!" shows: press E / Space / click when the sliding mark is inside the green zone.
-// One fish per bite; keep fishing until you press Esc or E while waiting. The catch is read aloud (English name + meaning).
+// One fish per bite, eight casts for one ticket. (25/12, turn 158) Too early a press only says that nothing bites yet; Esc or "Thôi câu" asks before the casts are given up. The catch is read aloud (English name + meaning).
 import * as THREE from 'three';
 import * as L from '../core/layout.js';
 import { iconOf } from '../core/icons.js';
-import { rollFish, rollRiver, FISH_MODEL, SWIMMERS, RARITY, RARITY_VI } from '../core/sea.js';
+import { rollFish, rollRiver, catchLine, FISH_MODEL, SWIMMERS, RARITY, RARITY_VI } from '../core/sea.js';
 import { gameMusic, endMusic } from '../audio.js';
 import { makeRowboat } from '../world/rowboat.js';
 
@@ -44,9 +44,17 @@ export class Fishing {
     boat.traverse((o) => { if (o.isMesh) o.castShadow = true; }); boat.visible = false; this.boat = boat; api.scene.add(boat);
     const css = document.createElement('style'); css.textContent = `#fishhud{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:27;width:min(420px,calc(100vw - 20px));padding:8px 12px 10px;border-radius:14px;background:rgba(10,40,70,.82);color:#fff;font:800 15px system-ui,sans-serif;text-align:center;pointer-events:none;display:none}
 #fishhud .big{font:900 26px system-ui;color:#ffd23c;text-shadow:0 2px 3px #000;margin-bottom:4px} #fishhud .bar{position:relative;height:26px;border-radius:13px;background:rgba(255,255,255,.88);overflow:hidden;margin-top:4px}
-#fishhud .zone{position:absolute;top:3px;bottom:3px;border-radius:10px;background:#4fd070} #fishhud .mark{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:#e8443a;border-radius:3px} #fishhud small{display:block;font-weight:600;opacity:.85;margin-top:3px}`;
+#fishhud .zone{position:absolute;top:3px;bottom:3px;border-radius:10px;background:#4fd070} #fishhud .mark{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:#e8443a;border-radius:3px} #fishhud small{display:block;font-weight:600;opacity:.9;margin-top:3px}
+#fishhud .row{display:flex;gap:8px;justify-content:center;margin-top:7px} #fishhud button{pointer-events:auto;font:800 14px system-ui,sans-serif;border:2px solid #cfe4f6;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;padding:5px 14px;cursor:pointer} #fishhud button.go{background:#8fe0a0;color:#12351c}
+body:has(#touch) #fishhud button{min-height:44px;min-width:96px}
+@media (max-width:560px){body:has(#touch) #fishhud{bottom:244px;box-sizing:border-box}}
+@media (max-height:480px){body:has(#touch) #fishhud{left:246px;right:58px;bottom:132px;width:auto;transform:none;box-sizing:border-box;padding:5px 10px 7px}}`;
     document.head.appendChild(css);
     this.hud = document.createElement('div'); this.hud.id = 'fishhud'; document.body.appendChild(this.hud);
+    // the words change with every frame of the bar, the buttons never: a button that is written again under the finger is not pressed
+    this.words = document.createElement('div'); this.row = document.createElement('div'); this.row.className = 'row'; this.keepB = document.createElement('button'); this.quitB = document.createElement('button'); this.keepB.className = 'go'; this.keepB.textContent = 'Câu tiếp'; this.shown = '';
+    this.keepB.onclick = () => { this.asking = false; if (this.keepB.blur) this.keepB.blur(); }; this.quitB.onclick = () => { if (this.quitB.blur) this.quitB.blur(); this.quit(); };
+    this.row.appendChild(this.keepB); this.row.appendChild(this.quitB); this.hud.appendChild(this.words); this.hud.appendChild(this.row); this.asking = false; this.early = 0;
     this.swimmers = []; this.swimRegion = ''; this.swimLoading = false; this.fpos = null; this.catchObj = null; this.pending = null; this.fishCache = new Map();
     this.loadGear();
   }
@@ -123,7 +131,7 @@ export class Fishing {
   clearCatch() { if (this.catchObj) { this.catchObj.holder.removeFromParent(); this.catchObj = null; } this.catchReady = null; }
   finishCatch() {
     const { item, text } = this.pending; this.pending = null; this.state = 'result'; this.t = 0;
-    this.resultText = `${item.junk ? 'Oh! Just ' : (item.r >= 2 ? 'Wow! I caught a ' : 'I caught a ')}${item.en}!`; this.resultVi = `${item.vi}${item.r !== undefined && !item.junk ? ' · ' + RARITY[item.r] + ' (' + RARITY_VI[item.r] + ')' : ''}${text ? ' · ' + text : ''}`;
+    this.resultText = catchLine(item); this.resultVi = `${item.vi}${item.r !== undefined && !item.junk ? ' · ' + RARITY[item.r] + ' (' + RARITY_VI[item.r] + ')' : ''}${text ? ' · ' + text : ''}`;
     this.api.sfx(item.junk ? 'tick' : item.r >= 2 ? 'fanfare' : 'correct'); if (!item.junk) this.api.speak(item.en); this.caughtIcon = item.icon;
   }
   get active() { return this.state !== 'idle'; }
@@ -131,7 +139,7 @@ export class Fishing {
   near(pos) { return (SPOTS[L.NAME] || []).find((s) => Math.hypot(pos.x - s.x, pos.z - s.z) < 2.6) || null; }
   /** E near a spot, or the key that goes with the current state. */
   interact(pos) {
-    if (this.active) return { text: this.state === 'bite' ? 'E · Kéo cần lên!' : 'E · Thu cần câu', run: () => this.act() };
+    if (this.active) return { text: this.state === 'bite' && !this.asking ? 'E · Kéo cần lên!' : '', run: () => this.act() };
     const s = this.near(pos); return s ? { text: `E · Câu cá ở ${s.name} (mỗi lượt 8 lần thả mồi)`, run: () => (this.api.gate ? this.api.gate(() => this.start(s)) : this.start(s)) } : null;
   }
   /** Looks round for water: the float goes 3.5–5 m away in the direction that is water, nearest to where the hero faces. */
@@ -147,7 +155,7 @@ export class Fishing {
     return null;
   }
   start(spot) {
-    this.casts = CASTS;      // (26/11) one ticket (the fee and the questions) = this many casts; before, one ticket fished for ever
+    this.asking = false; this.early = 0; this.casts = CASTS;      // (26/11) one ticket (the fee and the questions) = this many casts; before, one ticket fished for ever
     const p = this.api.player, w0 = this.waterPoint(p.pos, p.yaw);
     if (!w0) { this.api.ui.toast('Chỗ này không có nước để câu.'); return; }
     const b = this.boatPoint(p.pos, w0.a); let w = w0;
@@ -165,9 +173,12 @@ export class Fishing {
     if (!this.active) return; const done = this.casts <= 1 && ['reel', 'jump', 'result'].includes(this.state); this.clearCatch(); this.fpos = null; this.pending = null; endMusic(); this.state = 'idle'; this.boat.visible = false; const p = this.api.player; if (p.seat) { p.seat = null; if (this.back) p.place(this.back.x, this.back.z); } this.back = null; this.float.visible = this.rod.visible = this.line.visible = false; this.hud.style.display = 'none'; if (msg) this.api.ui.toast(msg);
     if (done && this.onTicketDone) this.onTicketDone();
   }
+  /** Leaving: the first press asks (the ticket has casts left), the second one ends it. */
+  quit() { if (!this.active) return; if (this.asking) this.stop('Con thu cần câu về.'); else { this.asking = true; this.api.sfx('tick'); } }
   /** E, Space or a click. */
   act() {
-    if (this.state === 'wait') { this.stop('Con thu cần câu về.'); return true; }
+    if (this.asking) { this.asking = false; return true; }
+    if (this.state === 'wait') { this.early = 1.8; this.api.sfx('tick'); return true; }
     if (this.state === 'bite' && this.t > 0.35) {
       const ok = this.marker >= this.zone[0] && this.marker <= this.zone[1];
       if (!ok) { this.state = 'result'; this.t = 0; this.resultText = 'It got away!'; this.resultVi = 'Cá thoát mất rồi. Thử lại nhé!'; this.api.sfx('wrong'); return true; }
@@ -175,14 +186,15 @@ export class Fishing {
     }
     return this.state !== 'idle';
   }
-  key(code) { if (!this.active) return false; if (code === 'Escape') { this.stop('Con thu cần câu về.'); return true; } if (code === 'Space' || code === 'KeyE') { this.act(); return true; } return false; }
+  key(code) { if (!this.active) return false; if (code === 'Escape') { this.quit(); return true; } if (code === 'Space' || code === 'KeyE') { this.act(); return true; } return false; }
   update(dt, t) {
     const p = this.api.player;
     this.updateSwimmers(dt, t);
     if (!this.active) return;
     const at = this.back || p.pos; if (!this.spot || Math.hypot(at.x - this.spot.x, at.z - this.spot.z) > 4.5 || L.NAME === undefined) { this.stop(); return; }
     if (this.boat.visible && this.boatAt) { this.boat.position.y = this.boatAt.y + (this.boatModel ? 0.04 : 0.18) + Math.sin(t * 1.6) * 0.04; this.boat.rotation.z = Math.sin(t * 1.2) * 0.04; if (p.seat) p.seat.y = this.boatAt.y + SEAT_Y + Math.sin(t * 1.6) * 0.04; }
-    this.t += dt;
+    if (!this.asking || !['wait', 'bite'].includes(this.state)) this.t += dt;      // the fish waits for the answer
+    this.early = Math.max(0, this.early - dt);
     const w = this.w, fw = this.float, fp = this.fpos || w; fw.position.x = fp.x; fw.position.z = fp.z;
     let bob = Math.sin(t * 2.2) * 0.025, ring = 0.5;
     if (this.state === 'wait' && this.t > this.biteAt) {
@@ -214,10 +226,12 @@ export class Fishing {
     for (let i = 0; i < 12; i++) { const k = i / 11, sag = Math.sin(k * Math.PI) * 0.55; pts.setXYZ(i, tip.x + (end.x - tip.x) * k, tip.y + (end.y + 0.1 - tip.y) * k - sag, tip.z + (end.z - tip.z) * k); }
     pts.needsUpdate = true;
     // HUD
-    const h = this.hud; h.style.display = 'block';
-    if (this.state === 'wait') h.innerHTML = `<div>🎣 Đang chờ cá cắn…</div><small>E hoặc Esc: thu cần câu</small>`;
-    else if (this.state === 'bite') h.innerHTML = `<div class="big">❗ BITE! ❗</div><div class="bar"><div class="zone" style="left:${this.zone[0] / 360 * 100}%;width:${(this.zone[1] - this.zone[0]) / 360 * 100}%"></div><div class="mark" style="left:${this.marker / 360 * 100}%"></div></div><small>Bấm chuột / E / Space khi vạch đỏ nằm trong vùng xanh!</small>`;
+    this.hud.style.display = 'block'; this.keepB.style.display = this.asking ? '' : 'none'; this.quitB.textContent = 'Thôi câu'; const h = { innerHTML: '' }, left = `Còn ${this.casts} lần thả`;
+    if (this.asking) h.innerHTML = `<div>Thôi câu cá à?</div><small>${left}. Thôi bây giờ thì mất các lần này.</small>`;
+    else if (this.state === 'wait') h.innerHTML = `<div>${this.early ? '⏳ Chưa có cá, chờ thêm chút nhé!' : '🎣 Đang chờ cá cắn…'}</div><small>${left}</small>`;
+    else if (this.state === 'bite') h.innerHTML = `<div class="big">❗ BITE! ❗</div><div class="bar"><div class="zone" style="left:${this.zone[0] / 360 * 100}%;width:${(this.zone[1] - this.zone[0]) / 360 * 100}%"></div><div class="mark" style="left:${this.marker / 360 * 100}%"></div></div><small>${document.querySelector?.('#touch') ? 'Chạm vào màn hình' : 'Bấm chuột / E / Space'} khi vạch đỏ nằm trong vùng xanh!</small>`;
     else if (this.state === 'reel' || this.state === 'jump') h.innerHTML = `<div class="big">🎣 Got it! Kéo lên!</div>`;
     else if (this.state === 'result') h.innerHTML = `<div class="big" style="font-family:${EMOJI}">${this.resultText}</div><small>${this.resultVi || ''}</small>`;
+    if (h.innerHTML !== this.shown) this.words.innerHTML = this.shown = h.innerHTML;
   }
 }

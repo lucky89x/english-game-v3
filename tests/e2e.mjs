@@ -180,7 +180,7 @@ for (let c = 0; c < 3; c++) {      // software GL (~1 fps) cannot time a rhythm 
   await page.keyboard.press('KeyE'); await wait(300); await page.waitForFunction(() => __eq.fishing.state === 'wait', null, { timeout: 180000 });
 }
 check(await ev((g) => __eq.profile.stats.gold > g, gold0), 'Three real-E catches at the dock pay gold');
-await page.keyboard.press('Escape'); await wait(300);
+await page.keyboard.press('Escape'); await wait(300); await page.keyboard.press('Escape'); await wait(300);      // (25/12, turn 158) the first Escape asks, the second puts the rod away
 for (let k = 0; k < 3 && await page.isVisible('#dialog'); k++) { await page.keyboard.press('KeyE'); await wait(200); }
 await rich(); await ev(async () => { const h = (await import('./src/game/minigames.js')).STARTS.find((x) => x.id === 'apple'); __eq.teleport(h.x + 0.5, h.z + 0.6); }); await wait(450); await page.keyboard.press('KeyE'); await wait(300);
 check(await page.isVisible('#dialog') && (await page.textContent('#dialog')).includes('Hana') && !(await ev(() => !!__eq.mini.active)), 'Hana talks first: the apples do not fall before her talk');

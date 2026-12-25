@@ -359,6 +359,8 @@ function gearState() {
   const n = Save.unitOf(profile), un = gradeUnits[n - 1];      // (21/11) each map teaches one Global Success unit
   return { unit: un ? `Global Success ${profile.grade} · Unit ${n} · ${un.title}` : '', name: profile.name, sound: soundOn(), music: musicOn(), voice: voiceWanted(), noVoice: noEnglishVoice(), voiceSteps: VOICE_STEPS, pace: paceOf().vi, quality, qualities: Object.entries(QUALITY).map(([k, v]) => [k, v.label]), calm: fxGate.calm, touch: !!touch, perf: perfOn, fx: spells ? spells.lib.on : null };
 }
+/** The name of a child in plain letters for the name of a file: Đức An -> Duc-An. */
+const fileName = (n) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '') || 'be';
 /** One switch of the settings window. A text that comes back is said in the window. */
 function gearAct(a, v) {
   if (a === 'gq') { localStorage.setItem('eq-quality-manual', '1'); setQuality(v); }
@@ -372,7 +374,7 @@ function gearAct(a, v) {
   else if (a === 'gk') { gearUI.close(); showKeys(); }
   else if (a === 'gsw') { gearUI.close(); save(); ui.showMenu(store, chooseProfile, { name: profile.name, go() { const now = store.profiles.find((x) => x.id === profile.id); if (now && now !== profile) chooseProfile(now); } }); }      // (25/12) with a way back: a child who only looked in goes on playing (with the new copy when a file replaced hers meanwhile)
   else if (a === 'ge') {      // plain letters in the name of the file: with accents some systems save it as "download", which nobody finds again
-    const l = document.createElement('a'), file = `english-quest-${profile.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\w-]+/g, '-')}.json`; l.href = URL.createObjectURL(new Blob([Save.exportProfile(profile)], { type: 'application/json' })); l.download = file; l.click();
+    const l = document.createElement('a'), file = `english-quest-${fileName(profile.name)}.json`; l.href = URL.createObjectURL(new Blob([Save.exportProfile(profile)], { type: 'application/json' })); l.download = file; l.click();
     return window.eqDesktop ? `Chọn chỗ lưu tệp ${file}. Giữ tệp này để lấy lại tiến độ.` : `Đã lưu tệp ${file} vào thư mục Tải xuống. Giữ tệp này để lấy lại tiến độ.`;
   }
   return '';
@@ -1030,7 +1032,7 @@ const hoverNdc = () => (hoverAt ? ndcAt(hoverAt.x, hoverAt.y) : null);
 // (22/12) "the furniture cannot be moved": the parents pulled a piece with the mouse and only the camera turned. In arrange mode a press on a
 // piece takes it, pulling moves it and letting go puts it down there; a press and release on the spot keeps it in hand (the older way: click,
 // move, click). Mouse and finger (ui/touch.js) both come through here; while a piece is pulled the camera is locked.
-let pulled = null;
+let pulled = null, tapped = null, tappedAt = 0;
 const inHomeWalk = () => !!(room && room.walk && started && !switching && !ui.modal && !(homePanel && homePanel.open));
 const homeHand = {
   /** True when this press pulls a piece (so it is not a camera turn). */
@@ -1043,7 +1045,12 @@ const homeHand = {
   /** The press was broken off (a second finger, the window lost the mouse): the piece stays in hand. */
   cancel() { pulled = null; cam.lock = false; },
   /** A short touch: the same as a click. */
-  tap(x, y) { if (inHomeWalk()) room.click(ndcAt(x, y)); },
+  tap(x, y) {
+    if (fishing && fishing.active && !ui.modal && !room) { fishing.act(); return; }      // (25/12, turn 158) a finger pulls the rod, as a click does
+    if (!inHomeWalk()) return; const at = ndcAt(x, y), id = room.editing ? null : room.idAt(at);      // (25/12, turn 158) a finger on a thing says its name while the hero walks there; the guest at arm's length talks
+    if (id === 'guest' && room.nearId === 'guest') { guestTalk(); return; }
+    if (!id || !room.walkTo(id)) room.click(at); if (id && ITEMS[id] && !findGame && !visit && (id !== tapped || performance.now() - tappedAt > 1200)) { speak(ITEMS[id].en, true); ui.toast(`🏷 ${ITEMS[id].en} · ${ITEMS[id].vi}`); room.flash(id); tappedAt = performance.now(); } tapped = id;
+  },
   /** The finger is off the glass: nothing points at the floor any more. */
   away() { hoverAt = null; },
 };
@@ -1087,7 +1094,7 @@ function track(ev, n = 1) {
   if (!profile) return;
   const done = Q.track(profile, Review.today(), ev, n);
   CrowdRules.count(profile, ev, n);      // (27/11, turn 68) the explorers' favours count bubbles, chests, mini games and right answers
-  for (const q of done) { ui.toast(`📜 Xong việc hôm nay: ${q.vi} Bấm N để nhận thưởng.`); sfx('fanfare'); }
+  for (const q of done) { ui.toast(`📜 Xong việc hôm nay: ${q.vi} ${touch ? 'Chạm nút 📜' : 'Bấm N'} để nhận thưởng.`); sfx('fanfare'); }
   const fp = Family.addPoints(store, profile, ev, Review.today());      // the family ship and the weekly board (19/11)
   if (fp.up) { const nm = Family.SHIP_NAMES[fp.up]; ui.toast(`⚓ Tàu gia đình lên cấp ${fp.up + 1}: ${nm.en} (${nm.vi})! Mở sổ nhiệm vụ để nhận thưởng.`); sfx('fanfare'); }
   if (done.length || fp.n) save(); if (journal) journal.sync();
@@ -1100,7 +1107,7 @@ function quietNews() {
   if (!profile || profile.admin) return;
   const done = Q.mainToClaim(profile), told = profile.toldMain, day = Review.today();
   if (!told) { profile.toldMain = Object.fromEntries(done.map((q) => [q.id, 1])); save(); if (done.length) { ui.toast(`🎁 Con có ${done.length} phần thưởng chưa nhận. Bấm N để mở sổ nhiệm vụ nhé!`); sfx('fanfare'); return; } }
-  else { const q = done.find((x) => !told[x.id]); if (q) { told[q.id] = 1; save(); ui.toast(`🎁 Con làm xong nhiệm vụ "${q.en}" rồi! Bấm N để nhận thưởng.`); sfx('fanfare'); return; } }
+  else { const q = done.find((x) => !told[x.id]); if (q) { told[q.id] = 1; save(); ui.toast(`🎁 Con làm xong nhiệm vụ "${q.en}" rồi! ${touch ? 'Chạm nút 📜' : 'Bấm N'} để nhận thưởng.`); sfx('fanfare'); return; } }
   if (!switching && Own.closingWaits(profile, () => !Q.mainCurrent(profile))) { sfx('fanfare'); closingTalk(); return; }      // (23/12, point 40) here and not in refresh(): the last quest ends in an exam talk or in the open quest book, and the thanks must not come over (or under) either
   const keys = profile.keysTold;      // only a child who met the short first lesson of keys has it
   if (keys && !keys.fight && wild && wild.on(L.NAME, profile) && wild.mobs.some((m) => !m.dead && m.region === L.NAME && Math.hypot(m.x - player.pos.x, m.z - player.pos.z) < 22)) { keys.fight = 1; save(); ui.dialogue([{ who: 'Pip', en: 'Look, monsters! Do you want to fight? Here is how.', vi: 'Có quái phía trước! Con muốn đánh thì làm thế này nhé.' }, keyPage('fight')]); return; }
@@ -1297,7 +1304,7 @@ function dressPeer(root, look) {
   lightHero(root); if (look.a === 'hero') tintHero(root, { top: look.t, bottom: look.b, sleeves: look.t || HERO_COLORS.sleeves, cream: HERO_COLORS.cream, boots: look.f || HERO_COLORS.boots, hair: look.h || HERO_COLORS.hair });
 }
 const homeTag = (id) => { if (id === 'guest') return homeGuest ? label(`💬 ${homeGuest.who} · F`, { size: 34, scale: 0.9 }) : null; const it = ITEMS[id]; if (!it) return null; return label(findGame ? '❓' : HomePlay.isLabelled(homeOwner, id) ? `🏷 ${it.en}` : '❓ F', { size: 34, scale: 0.9 }); };
-const restNote = () => { const m = profile ? HomePlay.restLeft(profile, Date.now()) : 0; return m ? `😴 +${profile.rest.pct}% EXP ${m}′` : ''; };
+const restNote = () => { const m = profile ? HomePlay.restLeft(profile, Date.now()) : 0; return m ? (innerHeight <= 480 ? `😴 ${m}′` : `😴 +${profile.rest.pct}% EXP ${m}′`) : ''; };      // a phone that lies has room for the short form
 /** The home went up a comfort level since the child was last told: say so (once). */
 /** The trophies of beaten guards arrive in the home by themselves (also for a save from before the trophies existed). */
 function trophyNews() {
@@ -1312,7 +1319,7 @@ function homeTouch() {
   if (!room || !room.walk || ui.busy || room.editing) return; const id = room.nearId;
   if (id === 'guest') { guestTalk(); return; }
   if (visit && id && ITEMS[id] && ['show', 'next'].includes(visit.tasks[visit.i].kind)) { visitShow(id); return; }
-  if (!id || !ITEMS[id]) { ui.toast(findGame ? `${findGame.q.en} · lại gần món đồ rồi bấm F` : 'Lại gần một món đồ rồi bấm F để nghe tên tiếng Anh của nó.'); return; }
+  if (!id || !ITEMS[id]) { ui.toast(findGame ? `Lại gần món đồ hơn rồi ${homePanel.finger ? 'chạm nút này' : 'bấm F'} nhé.` : homePanel.finger ? 'Chạm thẳng vào một món đồ, hoặc đứng cạnh nó rồi chạm nút này: con sẽ nghe tên tiếng Anh.' : 'Lại gần một món đồ rồi bấm F để nghe tên tiếng Anh của nó.'); return; }
   if (findGame) { findAnswer(id); return; }
   if (id === 'bed' && homeMine && HomePlay.canRest(profile, Review.today()).ok) {
     ui.choose({ who: '🛏 Bed', en: 'Would you like to sleep for a while?', vi: `Ngủ một giấc: hồi đầy máu, ${HomePlay.REST_MINUTES} phút sau đó quái cho thêm +${HomePlay.comfort(profile).rest}% EXP (mỗi ngày một lần).` }, ['Sleep · Ngủ một giấc', 'Just the word · Chỉ nghe tên'], (i) => { if (i === 0) homeRest(); else homeWord(id); });
@@ -1326,7 +1333,7 @@ function homeWord(id) {
   const others = Object.keys(ITEMS).filter((x) => ITEMS[x].slot === 'home' && x !== id && ITEMS[x].en !== it.en).sort(() => Math.random() - 0.5).slice(0, 2), opts = [id, ...others].sort(() => Math.random() - 0.5);
   ui.choose({ who: '🏷 Word label', en: '🔊 Listen! Which word is the name of this thing?', vi: `Dán nhãn tiếng Anh cho: ${it.vi}`, say: it.en }, opts.map((x) => ITEMS[x].en), (i) => {
     const ok = opts[i] === id; Save.recordSkill(profile, 'vocabulary', ok, 0); sfx(ok ? 'correct' : 'wrong');
-    if (!ok) { speak(it.en, true); ui.dialogue([{ who: 'Pip', en: `This is the ${it.en.toLowerCase()}. Listen again and try once more!`, vi: `${it.en} = ${it.vi}. Bấm F để thử lại.` }]); return; }
+    if (!ok) { speak(it.en, true); ui.dialogue([{ who: 'Pip', en: `This is the ${it.en.toLowerCase()}. Listen again and try once more!`, vi: `${it.en} = ${it.vi}. ${homePanel.finger ? 'Chạm nút "Tên món đồ"' : 'Bấm F'} để thử lại.` }]); return; }
     HomePlay.addLabel(profile, id); const e = learnPay(LEARN.bubbleNew).e; save(); refresh();
     if (room && room.walk) { room.retag(); room.flash(id); } speak(it.en, true);
     ui.toast(`🏷 ${it.en} = ${it.vi} · +${HomePlay.LABEL_POINTS} Ấm cúng (${HomePlay.comfort(profile).score} điểm)${e ? ` · +${e} EXP` : ''}`); comfortNews();
@@ -1334,11 +1341,11 @@ function homeWord(id) {
 }
 function homeRest() {
   const r = HomePlay.startRest(profile, Date.now(), Review.today());
-  if (!r.ok) { ui.toast(r.why === 'bed' ? 'Nhà chưa có giường (Bed): mua trong danh sách (phím L) rồi mới ngủ được.' : 'Hôm nay con ngủ rồi. Mai ngủ tiếp nhé!'); return; }
-  profile.stats.hp = Save.maxHp(profile); save(); refresh(); sfx('fanfare'); if (homePanel && homePanel.open) homePanel.paint();
-  ui.dialogue([{ who: 'Pip', en: 'Good night… Good morning! You slept well.', vi: `Hồi đầy máu. Trong ${r.minutes} phút tới, quái cho thêm +${r.pct}% EXP (nhà càng ấm cúng càng được nhiều).` }]);
+  if (!r.ok) { ui.toast(r.why === 'bed' ? 'Nhà chưa có giường (Bed): mua trong danh sách ở nhà rồi mới ngủ được.' : 'Hôm nay con ngủ rồi. Mai ngủ tiếp nhé!'); return; }
+  profile.stats.hp = Save.maxHp(profile); save(); refresh(); sfx('fanfare'); const list = !!(homePanel && homePanel.open); if (list) homePanel.hide();      // (25/12, turn 158) the list lay over the good news: it steps aside and comes back
+  ui.dialogue([{ who: 'Pip', en: 'Good night… Good morning! You slept well.', vi: `Hồi đầy máu. Trong ${r.minutes} phút tới, quái cho thêm +${r.pct}% EXP (nhà càng ấm cúng càng được nhiều).` }], () => { if (list && room && room.walk) homePanel.reopen(); });
 }
-const findHint = () => (findGame && findGame.q ? `🔎 ${findGame.n + 1}/${HomePlay.FIND_ROUNDS} · ${findGame.q.en} · F: chọn món đang đứng cạnh · G: thôi chơi` : '');
+const findHint = () => (findGame && findGame.q ? (homePanel.finger ? 'Đi tới món đồ đó rồi chạm ✔ Chọn món này' : 'Đi tới món đồ đó rồi bấm F: chọn món đang đứng cạnh · G: thôi chơi') : '');
 function homeFind() {
   if (!room || !room.walk || ui.busy || room.editing) return;
   if (visit) { ui.toast(`${visit.guest.who} đang chờ: ${visit.tasks[visit.i].en}`); return; }
@@ -1508,13 +1515,15 @@ function buddyChat(b) {
 // Once a day a friend waits inside the house. F beside them: they ask three things in English: show me a piece, help me with a
 // sentence (the grammar of their land's unit), put one piece next to another (arrange mode, B). The visit pays gold and EXP,
 // and every new friend who has visited makes the home a little more comfortable.
-const visitHint = () => (visit ? `💬 ${visit.guest.who} ${visit.i + 1}/${visit.tasks.length} · ${visit.tasks[visit.i].en}${visit.tasks[visit.i].kind === 'put' ? ' · B: sắp xếp đồ' : ' · F: chọn món đang đứng cạnh'}` : '');
+const homeAsk = () => (findGame && findGame.q ? { en: findGame.q.en, n: findGame.n + 1, of: HomePlay.FIND_ROUNDS } : visit && visit.tasks[visit.i] ? { en: visit.tasks[visit.i].en, n: visit.i + 1, of: visit.tasks.length } : null);      // (25/12, turn 158) the card at the top of the house (ui/home.js syncAsk)
+const fingerVi = (t) => (homePanel.finger ? t.replace('bấm F', 'chạm nút "✔ Chọn món này"').replace('Bấm B để sắp xếp', 'Chạm nút "🛠 Sắp xếp đồ"') : t);      // no key on a screen for fingers
+const visitHint = () => (visit ? `💬 ${visit.guest.who} nhờ con · ${visit.tasks[visit.i].kind === 'put' ? (homePanel.finger ? 'chạm 🛠 Sắp xếp đồ' : 'B: sắp xếp đồ') : homePanel.finger ? 'đi tới rồi chạm ✔ Chọn món này' : 'F: chọn món đang đứng cạnh'}` : '');
 function guestTalk() {
   const g = homeGuest; if (!g) return;
   if (!visit && profile.guestDay === Review.today()) { ui.dialogue([{ who: g.who, en: 'It was lovely to see your home. See you another day!', vi: 'Hôm nay con đã tiếp khách xong. Mai có khách khác tới.' }]); return; }
-  if (visit) { const t = visit.tasks[visit.i]; speak(t.en, true); if (t.kind === 'grammar') visitGrammar(); else ui.dialogue([{ who: g.who, en: t.en, vi: t.vi }]); return; }
+  if (visit) { const t = visit.tasks[visit.i]; speak(t.en, true); if (t.kind === 'grammar') visitGrammar(); else ui.dialogue([{ who: g.who, en: t.en, vi: fingerVi(t.vi) }]); return; }
   const unit = g.unit, tasks = Guests.planVisit(room.list(), { grammar: grammarFor(profile.grade, unit, 10) });
-  if (!tasks.length) { ui.dialogue([{ who: g.who, en: `${g.hi} Oh… it is a little empty here.`, vi: 'Nhà cần ít nhất 3 món đồ thì khách mới có chuyện để hỏi. Mua thêm đồ (phím L) nhé!' }]); return; }
+  if (!tasks.length) { ui.dialogue([{ who: g.who, en: `${g.hi} Oh… it is a little empty here.`, vi: 'Nhà cần ít nhất 3 món đồ thì khách mới có chuyện để hỏi. Mua thêm đồ nhé!' }]); return; }
   visit = { guest: g, tasks, i: 0, right: 0, gained: 0 };
   ui.dialogue([{ who: g.who, en: g.hi, vi: `${g.who} tới thăm nhà con và sẽ nhờ ${tasks.length} việc bằng tiếng Anh. Làm xong có quà!` }], () => visitStep());
 }
@@ -1529,7 +1538,7 @@ function visitStep() {
     return;
   }
   const t = v.tasks[v.i]; speak(t.en, true); homePanel.setHint(visitHint());
-  if (t.kind === 'grammar') visitGrammar(); else if (t.kind === 'put' && Guests.putDone(room.list(), t.a, t.b)) visitRight(); else ui.dialogue([{ who: v.guest.who, en: t.en, vi: t.vi }]);
+  if (t.kind === 'grammar') visitGrammar(); else if (t.kind === 'put' && Guests.putDone(room.list(), t.a, t.b)) visitRight(); else ui.dialogue([{ who: v.guest.who, en: t.en, vi: fingerVi(t.vi) }]);
 }
 function visitRight() {
   const v = visit; if (!v) return; sfx('correct'); v.right += 1; v.i += 1; visitStep();
@@ -1583,7 +1592,14 @@ function adminRestore(name, id) {
   try { if (d.keepCopy) d.keepCopy(); } catch (e) { console.warn('copy before restore failed', e); }      // …and that file is put aside
   const p = Save.restoreProfile(store, text, id); Save.persist(store); if (homes) homes.refresh(true); return p;
 }
-function adminDelete(id) { const i = store.profiles.findIndex((p) => p.id === id && !p.admin); if (i < 0) return; store.profiles.splice(i, 1); if (store.last === id) store.last = profile.id; try { Save.persist(store); } catch (e) { console.warn('save failed', e); } if (homes) homes.refresh(true); }
+// (25/12, turn 158) first a copy: the desktop app puts the whole save aside (it is in the list of copies), a browser downloads the child's profile. Returns 'copy' | 'file' | ''.
+function adminDelete(id) {
+  const i = store.profiles.findIndex((p) => p.id === id && !p.admin); if (i < 0) return ''; let kept = ''; const d = globalThis.eqDesktop;
+  if (d && d.keepCopy) { try { Save.persist(store); if (d.keepCopy()) kept = 'copy'; } catch (e) { console.warn('copy before delete', e); } }
+  if (!kept) { try { const o = store.profiles[i], a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Save.exportProfile(o)], { type: 'application/json' })); a.download = `english-quest-${fileName(o.name)}-truoc-khi-xoa.json`; a.click(); kept = 'file'; } catch (e) { console.warn('copy before delete', e); } }
+  if (!kept) return 'no';      // no copy, no deleting
+  store.profiles.splice(i, 1); if (store.last === id) store.last = profile.id; try { Save.persist(store); } catch (e) { console.warn('save failed', e); } if (homes) homes.refresh(true); return kept;
+}
 function adminPlaces() {
   const out = [], add = (region, name, x, z) => out.push({ region, name, x, z });
   for (const r of ['village', 'forest', 'harbor', 'isle', ...LAND_IDS]) for (const l of L.REGIONS[r].LANDMARKS) add(r, l.label, ...(l.spot || [l.x, l.z]));
@@ -1733,7 +1749,7 @@ function learnWord(card, isNew, use) {
   // (24/11) the reward comes only after the child reads the word aloud well; the bubble stays until then
   ui.dialogue([{ who, card, vi: isNew ? 'Nghe kỹ rồi sắp phải đọc to từ này nhé.' : 'Con nhớ từ này chứ? Nghe rồi đọc to lên nhé.' }], () => readOut(card,
     (r) => ui.dialogue([{ who, card, vi: reward(r.skipped ? 'Nghe và đọc lại nhé.' : 'Đọc chuẩn rồi, giỏi quá!') }]),
-    () => ui.dialogue([{ who: 'Pip', en: 'Almost! Try again.', vi: 'Chưa chuẩn nên chưa có thưởng. Bong bóng vẫn còn, con quay lại đọc lại nhé!' }]), isNew ? 'Từ mới: đọc to nhé!' : 'Ôn lại: đọc to nhé!'));
+    (r) => (r.later ? ui.toast('Để sau nhé! Bong bóng vẫn còn ở đây.') : ui.dialogue([{ who: 'Pip', en: 'Almost! Try again.', vi: 'Chưa chuẩn nên chưa có thưởng. Bong bóng vẫn còn, con quay lại đọc lại nhé!' }])), isNew ? 'Từ mới: đọc to nhé!' : 'Ôn lại: đọc to nhé!'));
   return 'wait';
 }
 /** Word book (B key, 📖 button): the words of every Unit opened so far, to look up quickly (ui/wordbook.js). Looking into it does not count as having been taught. */
@@ -2256,6 +2272,7 @@ function onKey(e) {
   if (!started) return;
   if (e.code === 'F1') { if (notesUI && profile && profile.admin) notesUI.toggle(); else if (profile) ui.toast('Sổ góp ý (F1) chỉ mở trong tài khoản Quản trị'); e.preventDefault(); return; }      // (27/11, turn 72) the admin's review notes
   if (ui.input) { ui.key(e); e.preventDefault(); return; }      // (13/12, turn 115) typing a word or building a sentence takes every key (O, U, P, V… open panels otherwise)
+  if (reader && reader.open) { reader.key(e.code); e.preventDefault(); return; }      // (25/12, turn 158) the reading card takes every key: V, N and E used to open things behind it
   if (player && player.swim && !e.repeat && !ui.modal) {      // (20/11) in deep water a tap on a move key is a stroke too
     const ix = e.code === 'KeyA' || e.code === 'ArrowLeft' ? -1 : e.code === 'KeyD' || e.code === 'ArrowRight' ? 1 : 0, iz = e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'Space' ? 1 : e.code === 'KeyS' || e.code === 'ArrowDown' ? -1 : 0;
     if (ix || iz) { player.keyStroke(ix, iz, cam.yaw); e.preventDefault(); return; }
@@ -2373,7 +2390,7 @@ async function boot() {
     homes = new Homes({ scene, load: staticModel, profiles: () => store.profiles, models: { garden: await opt('prop_vegetable_garden_v01'), tree: await opt('tree_maple_v02'), fruit, flowers: bed, bench: await opt('yard_bench_v01'), mailbox: await opt('yard_mailbox_v01'), garden_lamp: await opt('yard_garden_lamp_v01') } });
     await homes.build(); homes.setRegion(L.NAME);
     try { outerRing = await buildOuter(staticModel); for (const g of Object.values(outerRing)) scene.add(g); showOuter(L.NAME); } catch (e) { console.warn('outer ring', e); }      // (24/11) cottages and plants round the edge of the harbour and forest
-    homePanel = new HomePanel({ onClose: () => leaveRoom(), rebuild: (o) => { const p = goHome(o, homePanel.mine, true, homePanel.admin); if (homes) homes.refresh(true); return p; }, setEditing: (on) => room && room.walk && room.setEditing(on), pickUp: (id) => room && room.walk && room.pickUp && room.pickUp(id), tool: (n) => (n === 'touch' ? homeTouch() : n === 'find' ? homeFind() : room && room.walk && room.tool && room.tool(n)), find: () => homeFind(), rest: () => homeRest(), finding: () => !!findGame, editing: () => !!(room && room.walk && room.editing), holding: () => !!(room && room.walk && room.holding), profile: () => profile, today: () => Review.today(), changed: () => { save(); refresh(); comfortNews(); }, sfx, track }); }
+    homePanel = new HomePanel({ onClose: () => leaveRoom(), rebuild: (o) => { const p = goHome(o, homePanel.mine, true, homePanel.admin); if (homes) homes.refresh(true); return p; }, setEditing: (on) => room && room.walk && room.setEditing(on), pickUp: (id) => room && room.walk && room.pickUp && room.pickUp(id), tool: (n) => (n === 'touch' ? homeTouch() : n === 'find' ? homeFind() : room && room.walk && room.tool && room.tool(n)), find: () => homeFind(), rest: () => homeRest(), ask: () => homeAsk(), speak: (t) => speak(t, true), picking: () => !!(visit && visit.tasks[visit.i] && ['show', 'next'].includes(visit.tasks[visit.i].kind)), finding: () => !!findGame, editing: () => !!(room && room.walk && room.editing), holding: () => !!(room && room.walk && room.holding), profile: () => profile, today: () => Review.today(), changed: () => { save(); refresh(); comfortNews(); }, sfx, track }); }
   // (30/11, review bug 5) the quest book leaves the room only when the room IS the book's (the elder's hall, Lily's house): opened with N
   // inside the home, closing it used to throw the child out of the house and lose the guest's visit
   journal = new Journal({ profile: () => profile, today: () => Review.today(), onClose: () => { if (room && (room.kind === 'hall' || room.kind === 'herb')) leaveRoom(); },
@@ -2510,10 +2527,10 @@ async function boot() {
     spells: () => SK.SPELLS.map((n) => ({ id: n.id, en: n.en || n.id, vi: n.vi || '', el: n.el })), demo: (id) => (room ? 'place' : spells.demo(id)), slow: (k) => { spells.slow = k; },
     meta: () => ({ build: (document.querySelector('meta[name="eq-build"]') || {}).content || '', quality, screen: `${innerWidth}x${innerHeight}`, gpu: (() => { try { const gl = renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; } catch { return ''; } })(), errors: savedErrors() }),
     saveFile: (name, text) => { try { if (globalThis.eqDesktop && globalThis.eqDesktop.saveNotes) return globalThis.eqDesktop.saveNotes(name, text) || ''; } catch { /* fall back to a download */ } const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); return ''; } });      // (27/11, turn 72) the admin's review notes on F1
-  admin = new AdminPanel({ wordVi: (id, o) => { const c = o && o.grade === profile.grade && cardOfFn ? cardOfFn(id) : null; return c ? c.vi : ''; }, online: { get: onlineSet, set: (o) => { try { if (o.off != null) localStorage.setItem('eq-online-off', o.off ? '1' : '0'); if (o.own != null) localStorage.setItem('eq-online-server', o.own); } catch { /* no storage */ } if (online && online.code && !onlineServer()) online.leave(); if (toolbar) toolbar.sync(profile); } }, profile: () => profile, profiles: () => store.profiles, backups: adminBackups, backupRead: adminBackupRead, restore: adminRestore, visitHome: (o) => goHome(o, true, false, true), deleteProfile: adminDelete, places: adminPlaces, go: adminGo, unlockAll: adminUnlock, setStep: adminStep,
+  admin = new AdminPanel({ wordVi: (id, o) => { const c = o && o.grade === profile.grade && cardOfFn ? cardOfFn(id) : null; return c ? c.vi : ''; }, online: { get: onlineSet, set: (o) => { try { if (o.off != null) localStorage.setItem('eq-online-off', o.off ? '1' : '0'); if (o.own != null) localStorage.setItem('eq-online-server', o.own); } catch { /* no storage */ } if (online && online.code && !onlineServer()) online.leave(); if (toolbar) toolbar.sync(profile); } }, profile: () => profile, profiles: () => store.profiles, backups: adminBackups, backupRead: adminBackupRead, restore: adminRestore, visitHome: (o) => goHome(o, true, false, true), deleteProfile: adminDelete, busy: () => ui.busy || !!(homePanel && homePanel.inside), places: adminPlaces, go: adminGo, unlockAll: adminUnlock, setStep: adminStep,
     resetForest: () => { delete profile.quests.forest; if (L.NAME === 'forest') enterRegion('forest'); }, setGrade: (g) => { profile.grade = g; save(); chooseProfile(profile); },
     setLevel: adminLevel, addGold: (n) => { profile.stats.gold += n; }, changed: () => { save(); refresh(); setSword(); setWear(); }, toast: (t) => ui.toast(t) });
-  minimap = new Minimap($('minimap'), (path) => { player.route = path.slice(1); });
+  minimap = new Minimap($('minimap'), (path) => { if (!room) player.route = path.slice(1); });      // (25/12, turn 158) not from inside a house: the hidden hero walked off in the land outside
   placeActors(); player.place(L.SPAWN.x, L.SPAWN.z);
   if (SOFTWARE_GL && !navigator.webdriver && !localStorage.getItem('eq-quality-manual')) quality = 'low';      // no graphics card: start light, the parent can raise it in the gear panel
   setQuality(quality, false);
@@ -2570,7 +2587,7 @@ function frame() {
   const dt = Math.min(0.05, real); TIME.value += real; const t = TIME.value;
   if (profile && started && !ui.busy && ((map2Ready(profile) && !profile.flags.map2) || (map3Ready(profile) && !profile.flags.map3) || pendingLand())) refresh();      // (24/11) a map announcement that waited for a talk to end
   cutStep(real);
-  const frozen = !!cutT || ui.modal || !started || (arcade && arcade.open) || (shopWin && shopWin.open) || (packUI && packUI.open) || (fishing && fishing.active) || (music && music.open) || (journal && journal.open) || (homePanel && homePanel.open) || room || (dexPanel && dexPanel.open) || (wardPanel && wardPanel.open) || (creator && creator.open) || (tailor && tailor.open) || (skillUI && skillUI.open) || (petPanel && petPanel.open) || (trPanel && trPanel.open) || (worldUI && worldUI.open) || (gearUI && gearUI.open) || (wordUI && wordUI.open) || (reader && reader.open);
+  const frozen = !!cutT || ui.modal || !started || (arcade && arcade.open) || (shopWin && shopWin.open) || (packUI && packUI.open) || (fishing && fishing.active) || (music && music.open) || (journal && journal.open) || (homePanel && homePanel.open) || room || (dexPanel && dexPanel.open) || (wardPanel && wardPanel.open) || (creator && creator.open) || (tailor && tailor.open) || (skillUI && skillUI.open) || (petPanel && petPanel.open) || (trPanel && trPanel.open) || (worldUI && worldUI.open) || (gearUI && gearUI.open) || (wordUI && wordUI.open) || (reader && reader.open) || (onlineUI && onlineUI.open) || (admin && admin.open);      // (25/12, turn 158) the hero walked about behind the room panel
   frozenNow = !!frozen; if (levelCard) levelCard.update(real, frozenNow || switching || (intro && intro.active), wild && wild.fighting);
   if (arcade) arcade.update(real, keys);
   if (touch) touch.update();

@@ -9,18 +9,32 @@ import * as Playtime from '../core/playtime.js';
 import * as Weekly from '../core/weekly.js';
 import { today as dayNumber } from '../core/review.js';
 import { ITEMS, bag, giveLoot } from '../core/rules.js';
+import { mapById } from '../core/world.js';
+import { pageKey } from './pagekeys.js';
 export const ADMIN_PASS = '321';
+/** (25/12, turn 158) What a parent comes for stands first; what can spoil a save stands last. */
+export const TABS = [['learn', 'Con học thế nào'], ['save', 'Bản lưu và mạng'], ['tools', 'Công cụ thử']];
+/** Milliseconds the question "delete this child?" waits for its answer. */
+export const DISARM = 5000;
+/** …and how long after the first press a second one does not count: a double click deleted a child (the red button came up under the mouse). */
+export const AGAIN = 900;
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const STEPS = [['arrive', 'Gặp Tom lần đầu'], ['letter_find', 'Tìm bức thư'], ['letter_return', 'Mang thư về'], ['jars', 'Hũ chữ của Ben'], ['tom_bridge', 'Tom báo cầu gãy'],
   ['bridge', 'Gặp Sam ở cầu'], ['gather', 'Tìm dây, gỗ, rìu'], ['plan', 'Pip đọc kế hoạch'], ['open', 'Báo Tom (mở rừng)'], ['done', 'Xong Chương I']];
 const CSS = `
-#admin { position:fixed; right:14px; top:300px; z-index:45; width:min(420px, calc(100vw - 28px)); max-height:calc(100vh - 320px); overflow:auto; background:#1f2a36; color:#eaf2ff;
-  border:3px solid #6a8ab0; border-radius:14px; padding:10px 12px; font:13px/1.35 system-ui, sans-serif; box-shadow:0 8px 24px rgba(0,0,0,.4); }
+#admin { position:fixed; right:14px; top:14px; z-index:45; box-sizing:border-box; width:min(480px, calc(100vw - 28px)); max-height:calc(100vh - 28px); display:flex; flex-direction:column; background:#1f2a36; color:#eaf2ff;
+  border:3px solid #6a8ab0; border-radius:14px; padding:10px 4px 6px 12px; font:14px/1.4 system-ui, sans-serif; box-shadow:0 8px 24px rgba(0,0,0,.4); }
 #admin.hidden, #adminbtn.hidden { display:none; }
-#admin h3 { margin:2px 0 6px; font-size:15px; } #admin h4 { margin:10px 0 4px; font-size:13px; color:#9cc4ff; }
+#admin h3 { display:flex; align-items:center; gap:8px; margin:0 8px 6px 0; font-size:15px; } #admin h3 span { flex:1; } #admin h4 { margin:12px 0 4px; font-size:14px; color:#9cc4ff; } #admin small { font-size:12.5px; }
+#admin nav { display:flex; gap:4px; margin:0 8px 6px 0; } #admin nav button { flex:1; min-height:34px; margin:0; font-weight:700; } #admin nav button.on { background:#eaf2ff; color:#1f2a36; }
+#admin .page { flex:1 1 auto; min-height:0; overflow:auto; padding:0 8px 8px 0; } #admin .tab.off { display:none; } #admin .danger { margin-top:28px; padding:6px 10px 10px; border:2px solid #a04a40; border-radius:10px; } #admin .danger h4 { margin-top:4px; color:#ffb0a0; } #admin .danger .gone { margin:4px 0 6px; padding:6px 9px; border-radius:8px; background:#fff3c8; color:#3a2008; } #admin button.red { background:#a8322a; border-color:#ffb0a0; font-weight:700; }
 #admin button, #admin select, #admin input { font:inherit; border:1px solid #6a8ab0; border-radius:7px; background:#2c3d52; color:#fff; padding:3px 7px; margin:2px 2px 2px 0; cursor:pointer; }
 #admin button:hover { background:#3d5674; } #admin .row { display:flex; flex-wrap:wrap; align-items:center; gap:2px; }
 #adminbtn { position:fixed; right:14px; top:260px; z-index:44; font:700 14px system-ui; border:2px solid #6a8ab0; border-radius:10px; background:#1f2a36; color:#fff; padding:5px 10px; cursor:pointer; }
+@media (max-width:560px), (max-height:480px) { #admin { top:6px; right:6px; width:min(480px, calc(100vw - 12px)); max-height:calc(100vh - 12px); } }
+/* news stands beside the page, on a phone at its foot */
+body:has(#admin:not(.hidden)) #toast { left:calc((100vw - 500px) / 2) !important; max-width:calc(100vw - 530px) !important; font-size:18px !important; padding:9px 18px; } @media (max-width:900px) { body:has(#admin:not(.hidden)) #toast { left:calc(50% - 26px) !important; top:32px !important; max-width:calc(100vw - 76px) !important; font-size:14px !important; padding:6px 12px; } }
+body:has(#touch) #admin :is(button, select, input) { min-height:44px; min-width:44px; }
 `;
 
 export class AdminPanel {
@@ -31,36 +45,54 @@ export class AdminPanel {
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     this.btn = document.createElement('button'); this.btn.id = 'adminbtn'; this.btn.className = 'hidden'; this.btn.textContent = '🛠 Admin (F2)'; document.body.appendChild(this.btn);
     this.el = document.createElement('div'); this.el.id = 'admin'; this.el.className = 'hidden'; document.body.appendChild(this.el);
-    this.btn.onclick = () => this.toggle();
+    this.btn.onclick = () => this.toggle(); this.tab = 'learn'; this.pos = {};
+    this.el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && e.target.tagName === 'INPUT') { this.close(); e.stopPropagation(); } });      // the game does not hear the keys of a field
     this.el.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) this.act(b.dataset.a, b.dataset.v); });
   }
   /** Shows the button only for the admin profile. */
-  sync() { const p = this.api.profile(); const on = !!(p && p.admin); this.btn.classList.toggle('hidden', !on); if (!on) this.el.classList.add('hidden'); }
-  toggle() { const p = this.api.profile(); if (!p || !p.admin) return; this.el.classList.toggle('hidden'); if (!this.el.classList.contains('hidden')) this.render(); }
-  key(code) { if (code === 'F2') { this.toggle(); return true; } return false; }
+  sync() { const p = this.api.profile(); const on = !!(p && p.admin); this.btn.classList.toggle('hidden', !on); if (!on) this.close(); }
+  get open() { return !this.el.classList.contains('hidden'); }
+  /** Shut: a question that waits for its answer is forgotten. */
+  close() { this.el.classList.add('hidden'); this.disarm(); this.armedBk = null; this.gone = ''; }
+  disarm() { clearTimeout(this.armT); this.armedDel = null; this.armedAt = 0; }
+  toggle() { const p = this.api.profile(); if (!p || !p.admin) return; if (this.open) { this.close(); return; } this.el.classList.remove('hidden'); this.render(); }
+  key(code) {
+    if (code === 'F2') { this.toggle(); return true; } if (!this.open || (this.api.busy && this.api.busy())) return false;
+    if (code === 'Escape') { this.close(); return true; } return pageKey(this.el.querySelector('.page'), code);
+  }
   render() {
     const p = this.api.profile(), places = this.api.places(), by = {};
     for (const pl of places) (by[pl.region] = by[pl.region] || []).push(pl);
     const step = (p.quests.village && p.quests.village.step) || 'arrive';
-    this.el.innerHTML = `<h3>🛠 Quản trị · ${p.name} · lớp ${p.grade} · cấp ${p.stats.level} · ${p.stats.gold} vàng <button data-a="close" style="float:right">✕</button></h3>
-      <h4>Nhân vật</h4><div class="row">Cấp: <input id="adlv" type="number" min="1" max="70" value="${p.stats.level}" style="width:60px"><button data-a="level">Đặt cấp</button>
+    const old = this.el.querySelector('.page'), kids = (this.api.profiles ? this.api.profiles() : []).filter((o) => !o.admin); if (old) this.pos[old.dataset.tab] = old.scrollTop;
+    const land = (r) => { const m = mapById(r); return m ? `Map ${m.no} · ${m.vi}` : r === 'isle' ? 'Đảo Kho Báu' : r; }, sect = (k, html) => `<div class="tab ${k === this.tab ? '' : 'off'}">${html}</div>`;
+    this.el.innerHTML = `<h3><span>🛠 Trang của bố mẹ (quản trị)</span><button data-a="close" title="Đóng (Esc)">✕</button></h3>
+      <nav>${TABS.map(([k, vi]) => `<button data-a="tab" data-v="${k}" class="${k === this.tab ? 'on' : ''}">${vi}</button>`).join('')}</nav><div class="page" data-tab="${this.tab}">
+      ${sect('learn', `${this.errorRow()}${this.weekRows()}${this.timeRows()}`)}
+      ${sect('save', `${this.backupRows()}${this.onlineRows()}${this.musicRows()}`)}
+      ${sect('tools', `<div class="row" style="color:#ffd28a">Các nút ở trang này để thử game: chúng đổi hồ sơ đang mở (${esc(p.name)} · lớp ${p.grade} · cấp ${p.stats.level} · ${p.stats.gold} vàng).</div><h4>Nhân vật</h4><div class="row">Cấp: <input id="adlv" type="number" min="1" max="70" value="${p.stats.level}" style="width:60px"><button data-a="level">Đặt cấp</button>
         <button data-a="gold" data-v="1000">+1000 vàng</button><button data-a="heal">Hồi đầy máu</button>
         <button data-a="god">${p.god ? '✔ ' : ''}Không mất máu</button></div>
       <div class="row"><button data-a="magic">Học đủ phép (hệ đang chọn) + gán ô 1–3</button><button data-a="mp">Đầy mana</button><button data-a="potions">+10 bình máu/mana (túi V)</button><button data-a="loot">Nhận hết đồ hiếm</button></div>
       <div class="row">Lớp: ${[6, 7, 8, 9].map((g) => `<button data-a="grade" data-v="${g}">${g === p.grade ? '✔ ' : ''}Lớp ${g}</button>`).join('')}</div>
-      <h4>🏠 Vào nhà từng người chơi (toàn quyền: sơn, mua, nâng cấp, gỡ đồ, bày trí, không tốn vàng của bé)</h4><div class="row">${(this.api.profiles ? this.api.profiles() : []).filter((o) => !o.admin).map((o) => `<button data-a="visit" data-v="${o.id}">🏠 ${o.name} (lớp ${o.grade}, ${o.stats.gold} vàng)</button>`).join('') || 'Chưa có người chơi nào.'}</div>
-      <h4>🗑 Xoá người chơi (xoá luôn nhà, đồ và tiến độ của bé đó)</h4><div class="row">${(this.api.profiles ? this.api.profiles() : []).filter((o) => !o.admin).map((o) => `<button data-a="del" data-v="${o.id}" style="${this.armedDel === o.id ? 'background:#8a2a22' : ''}">${this.armedDel === o.id ? 'Chắc chắn xoá ' : 'Xoá '}${o.name}</button>`).join('') || '<small>Chưa có bé nào.</small>'}</div>
-      ${this.errorRow()}
-      ${this.weekRows()}
-      ${this.timeRows()}
-      ${this.backupRows()}
-      ${this.onlineRows()}
+      <h4>🏠 Vào nhà từng người chơi (sơn, mua, nâng cấp, gỡ đồ mà không tốn vàng của bé)</h4><div class="row">${kids.map((o) => `<button data-a="visit" data-v="${o.id}">🏠 ${esc(o.name)} (lớp ${o.grade}, ${o.stats.gold} vàng)</button>`).join('') || 'Chưa có người chơi nào.'}</div>
       <h4>Mở khóa</h4><div class="row"><button data-a="unlock">Mở hết (rừng, cầu, Map 2, boss, cổng Cú Mèo)</button><button data-a="limits">Xóa giới hạn mini game hôm nay</button>
         <button data-a="daily">Mở lại rương + bong bóng hôm nay</button></div>
       <h4>Nhiệm vụ làng (Chương I)</h4><div class="row">${STEPS.map(([k, t]) => `<button data-a="step" data-v="${k}">${k === step ? '✔ ' : ''}${t}</button>`).join('')}</div>
       <div class="row"><button data-a="forest">Làm lại nhiệm vụ pha lê Rừng Ký Ức</button><button data-a="hunts">Làm lại 3 bảng săn quái</button></div>
-      ${Object.entries(by).map(([r, list]) => `<h4>Đi tới · ${r === 'village' ? 'Làng Khởi Đầu (Map 1)' : r === 'forest' ? 'Rừng Ký Ức' : r === 'harbor' ? 'Cảng Mặt Trời (Map 2)' : r}</h4><div class="row">${list.map((pl, i) => `<button data-a="go" data-v="${r}|${i}">${pl.name}</button>`).join('')}</div>`).join('')}`;
-    this.list = by;
+      ${Object.entries(by).sort(([a], [b]) => ((mapById(a) || {}).no || 99) - ((mapById(b) || {}).no || 99)).map(([r, list]) => `<h4>Đi tới · ${land(r)}</h4><div class="row">${list.map((pl, i) => `<button data-a="go" data-v="${r}|${i}">${pl.name}</button>`).join('')}</div>`).join('')}${this.deleteRows(kids)}`)}</div>`;
+    this.list = by; this.el.querySelector('.page').scrollTop = this.pos[this.tab] || 0;
+  }
+  /** (25/12, turn 158) Taking a child away stands at the very end, far from everything else. The first press asks, with the child's name and level; the question is gone after five seconds. */
+  deleteRows(kids) {
+    const o = kids.find((k) => k.id === this.armedDel);
+    return `<div class="danger"><h4>🗑 Xoá hẳn một người chơi (cả nhà, đồ và tiến độ của bé đó)</h4>${this.gone ? `<div class="gone">${this.gone}</div>` : ''}${o ? `<div>Xoá hẳn <b>${esc(o.name)}</b>, lớp ${o.grade}, cấp ${o.stats.level}, ${o.stats.gold} vàng? Game giữ lại một bản sao trước khi xoá.</div><div class="row"><button data-a="undel">Không, giữ lại</button><button class="red" data-a="del2" data-v="${esc(o.id)}">Xoá hẳn ${esc(o.name)}, cấp ${o.stats.level}</button></div>`
+      : `<div class="row">${kids.map((k) => `<button data-a="del" data-v="${esc(k.id)}">Xoá ${esc(k.name)}…</button>`).join('') || '<small>Chưa có bé nào.</small>'}</div>`}</div>`;
+  }
+  /** (25/12, turn 158) How the family's own songs come into Anna's music room (it stood in the child's page). */
+  musicRows() {
+    const d = globalThis.eqDesktop, folder = d && d.musicFolder ? d.musicFolder() : '';
+    return `<h4>🎵 Nhạc của nhà mình (phòng nhạc của cô Anna)</h4><div>${folder ? `Chép file nhạc .mp3 vào thư mục <b>${esc(folder)}</b> là con nghe được. Muốn hiện lời bài hát thì thêm file .txt cùng tên với file nhạc.` : 'Ở bản cài trên Windows (.exe): chép file nhạc .mp3 vào thư mục Documents\\EnglishQuest\\music; muốn hiện lời thì thêm file .txt cùng tên. Ở bản chạy trong trình duyệt: để file vào thư mục assets/music của game và ghi tên file vào list.json.'}</div><small>Game không tự chép bài hát hay lời có bản quyền.</small>`;
   }
   /** (25/12, turn 155) One line when the game itself went wrong in the last two weeks: main.js keeps the last twenty different errors in this browser
    *  for good, so older ones (mended long ago) are left out here. */
@@ -126,6 +158,8 @@ export class AdminPanel {
       <div class="row">Địa chỉ máy chủ: <input id="adsrv" type="text" value="${esc(o.own)}" placeholder="${esc(o.file || 'https://english-quest-room.….workers.dev')}" style="width:250px;cursor:text"><button data-a="net-save">Lưu</button></div>
       <div class="row" style="color:#9cc4ff">${o.file ? 'Để trống = dùng địa chỉ có sẵn trong game: ' + esc(o.file) : 'Game chưa có địa chỉ sẵn: dán địa chỉ máy chủ phòng vào ô trên.'}</div>`;
   }
+  /** The question stands at the foot of the page: it is taller than the button it came from. */
+  toEnd() { const b = this.el.querySelector('.page'); if (b) b.scrollTop = b.scrollHeight; }
   act(a, v) {
     if (a === 'net-off' && this.api.online) { const o = this.api.online.get(); this.api.online.set({ off: !o.off }); this.api.toast(o.off ? 'Chơi chung: bật' : 'Chơi chung: tắt trên máy này'); this.render(); return; }
     if (a === 'net-save' && this.api.online) { const t = String(this.el.querySelector('#adsrv').value || '').trim(); if (t && !/^(https?|wss?):\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(t)) { this.api.toast('Địa chỉ phải có dạng https://tên.workers.dev'); return; } this.api.online.set({ own: t }); this.api.toast(t ? 'Đã lưu địa chỉ máy chủ phòng' : 'Dùng địa chỉ có sẵn trong game'); this.render(); return; }
@@ -133,14 +167,24 @@ export class AdminPanel {
     if (a === 'bk-open') { this.bkOpen = this.bkOpen === v ? null : v; this.armedBk = null; this.render(); return; }
     if (a === 'bk-restore' && this.api.restore) {
       const k = (Save.backupInfo(this.api.backupRead(this.bkOpen)) || []).find((x) => x.id === v); if (!k) return;
-      if (this.armedBk !== v) { this.armedBk = v; this.api.toast(`Bấm lần nữa để thay tiến độ hiện nay của ${k.name} bằng bản "${Save.backupLabel(this.bkOpen)}"`); this.render(); return; }
-      this.armedBk = null;
+      if (this.armedBk !== v) { this.armedBk = v; this.armedAt = Date.now(); clearTimeout(this.armT); this.armT = setTimeout(() => { this.armedBk = null; if (this.open) this.render(); }, DISARM); this.api.toast(`Bấm lần nữa để thay tiến độ hiện nay của ${k.name} bằng bản "${Save.backupLabel(this.bkOpen)}"`); this.render(); return; }
+      if (Date.now() - this.armedAt < AGAIN) return;
+      this.armedBk = null; clearTimeout(this.armT);
       try { this.api.restore(this.bkOpen, v); this.api.toast(`Đã khôi phục ${k.name} (cấp ${k.level}). Bản lưu ngay trước đó được giữ lại trong danh sách.`); } catch (e) { this.api.toast('Không khôi phục được: ' + e.message); }
       this.render(); return; }
     const p = this.api.profile(), api = this.api;
-    if (a === 'close') { this.el.classList.add('hidden'); return; }
-    if (a === 'visit') { const o = (api.profiles ? api.profiles() : []).find((x) => x.id === v); if (o && api.visitHome) { this.el.classList.add('hidden'); api.visitHome(o); } return; }
-    if (a === 'del') { const o = (api.profiles ? api.profiles() : []).find((x) => x.id === v); if (!o || o.admin) return; if (this.armedDel !== v) { this.armedDel = v; api.toast(`Bấm "Xoá" thêm lần nữa để xoá ${o.name} và cả nhà của bé`); this.render(); return; } this.armedDel = null; if (api.deleteProfile) api.deleteProfile(v); api.toast(`Đã xoá ${o.name} cùng nhà của bé`); this.render(); return; }
+    if (a === 'close') { this.close(); return; }
+    if (a === 'tab') { this.disarm(); this.armedBk = null; this.render(); this.pos[v] = 0; this.tab = v; this.render(); return; }
+    if (a === 'visit') { const o = (api.profiles ? api.profiles() : []).find((x) => x.id === v); if (o && api.visitHome) { this.close(); api.visitHome(o); } return; }
+    if (a === 'del') { const o = (api.profiles ? api.profiles() : []).find((x) => x.id === v); if (!o || o.admin) return; this.disarm(); this.gone = ''; this.armedDel = v; this.armedAt = Date.now(); this.armT = setTimeout(() => { this.disarm(); if (this.open) this.render(); }, DISARM); this.render(); this.toEnd(); return; }
+    if (a === 'undel') { this.disarm(); this.render(); this.toEnd(); return; }
+    if (a === 'del2') {
+      if (this.armedDel === v && Date.now() - this.armedAt < AGAIN) return;
+      const o = (api.profiles ? api.profiles() : []).find((x) => x.id === v), sure = this.armedDel === v; this.disarm(); if (!o || o.admin || !sure || !api.deleteProfile) { this.render(); return; }
+      const kept = api.deleteProfile(v), nm = esc(o.name);
+      if (kept === 'no') { this.gone = `Chưa xoá ${nm}: game không giữ được bản sao nào, nên không xoá.`; this.render(); this.toEnd(); return; }
+      this.gone = `Đã xoá ${nm}. Muốn lấy lại: ${kept === 'copy' ? 'mở "Bản lưu và mạng", bấm bản "Trước lần khôi phục hoặc xoá" mới nhất.' : 'game vừa tải về một file .json tên có chữ "truoc-khi-xoa" (thư mục Tải xuống); ở màn hình "Ai đang chơi?" bấm "Nhập hồ sơ" rồi chọn file đó.'}`; this.render(); this.toEnd(); return;
+    }
     if (a === 'level') { const n = Math.max(1, Math.min(70, Number(this.el.querySelector('#adlv').value) || 1)); api.setLevel(n); api.toast(`Cấp ${n}`); }
     if (a === 'gold') { api.addGold(Number(v)); }
     if (a === 'heal') { p.stats.hp = undefined; api.toast('Đầy máu'); }

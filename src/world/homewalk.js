@@ -105,10 +105,10 @@ export function buildHomeWalk(opts) {
   const inFront = () => { const d = 0.9 + Math.max(held.userData.hx, held.userData.hz); held.position.x = me.x + Math.sin(me.yaw) * d; held.position.z = me.z + Math.cos(me.yaw) * d; };
   const say = (s) => { if (opts.hint && s !== onOff) { onOff = s; opts.hint(s); } };
   // (27/11) the piece the hero stands by (word labels, Find it!): the nearest one within reach on the hero's floor, with its name floating over it
-  let nearP = null, tag = null;
+  let nearP = null, tag = null, aim = null;      // aim: the piece she tapped; it is the one she means, also when its neighbour stands nearer
   const nearest = () => {
     if (me.stair >= 0) return null; let best = null, bd = 1.5;
-    for (const p of pieces) { const u = p.userData; if (u.f !== me.f || (u.fixed && !u.guest)) continue; const d = Math.max(0, Math.hypot(p.position.x - me.x, p.position.z - me.z) - Math.max(u.hx, u.hz) * 0.8) + (u.flat ? 0.7 : 0); if (d < bd) { bd = d; best = p; } }
+    for (const p of pieces) { const u = p.userData; if (u.f !== me.f || (u.fixed && !u.guest)) continue; const d = Math.max(0, Math.hypot(p.position.x - me.x, p.position.z - me.z) - Math.max(u.hx, u.hz) * 0.8) + (u.flat ? 0.7 : 0); if (d < 1.5 && p === aim) return p; if (d < bd) { bd = d; best = p; } }
     return best;
   };
   const retag = () => {
@@ -129,13 +129,20 @@ export function buildHomeWalk(opts) {
         if (p.userData.wall || p.userData.fixed) { say(p.userData.fixed ? 'Chỗ này đứng yên, không dời được' : 'Đồ này gắn vào tường, không dời được'); return true; }
         take(p); return true;
       }
-      const at = floorPoint(ndc, me.stair >= 0 ? me.stair : me.f); if (at) me.route = { x: at.x, z: at.z }; return true;
+      const at = floorPoint(ndc, me.stair >= 0 ? me.stair : me.f); aim = null; if (at) me.route = { x: at.x, z: at.z }; return true;
     },
     /** (22/12) A press in arrange mode: takes the piece under the pointer (or keeps the one in hand, when it is the one pressed). True when a piece is now being pulled;
      *  false on empty floor: that press turns the camera. */
     grab(ndc) {
       if (!editing) return false; const p = pieceAt(ndc); if (held ? p !== held : !p || p.userData.wall || p.userData.fixed) return false;
       if (!held) take(p); const at = floorPoint(ndc, p.userData.f); if (at) off.set(p.position.x - at.x, 0, p.position.z - at.z); return true;
+    },
+    /** (25/12, turn 158) The id of the thing under a point of the screen (a finger asks for its name), or null. */
+    idAt(ndc) { const p = pieceAt(ndc); return p ? p.userData.id : null; },
+    /** The hero walks up to a thing or to the guest and stops beside it. (The floor under the finger lies BEHIND what was touched: she ran past the guest and never came within reach.) */
+    walkTo(id) {
+      const p = pieces.find((x) => x.userData.id === id); if (!p || me.stair >= 0 || p.userData.f !== me.f) return false;
+      aim = p; const dx = me.x - p.position.x, dz = me.z - p.position.z, d = Math.hypot(dx, dz) || 1, r = Math.min(d, Math.max(p.userData.hx, p.userData.hz) + 0.55); me.route = { x: p.position.x + dx / d * r, z: p.position.z + dz / d * r }; return true;
     },
     unstick,
     /** The press did not move: the piece stays in hand and from now on its middle is under the pointer, so the next click says exactly where it goes. */
@@ -179,7 +186,7 @@ export function buildHomeWalk(opts) {
       t += dt; if (Math.abs(camera.aspect - aspect) > 1e-3) { camera.aspect = aspect; camera.updateProjectionMatrix(); }
       const yaw = ctl.yaw || 0, inp = ctl.input || {};      // (24/11) the camera turns all the way round, looks up and down, zooms: drag with the mouse, wheel
       let mx = 0, mz = 0, speed = 0;
-      if (inp.x || inp.z) { me.route = null; const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw); mx = fx * inp.z + rx * inp.x; mz = fz * inp.z + rz * inp.x; const l = Math.hypot(mx, mz) || 1; mx /= l; mz /= l; speed = inp.run ? 6.4 : 4.6; }      // (29/11) "slow inside the house"
+      if (inp.x || inp.z) { me.route = aim = null; const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw); mx = fx * inp.z + rx * inp.x; mz = fz * inp.z + rz * inp.x; const l = Math.hypot(mx, mz) || 1; mx /= l; mz /= l; speed = inp.run ? 6.4 : 4.6; }      // (29/11) "slow inside the house"
       else if (me.route) { const dx = me.route.x - me.x, dz = me.route.z - me.z, d = Math.hypot(dx, dz); if (d < 0.25) me.route = null; else { mx = dx / d; mz = dz / d; speed = 4.6; } }
       let moved = false;
       if (speed) { stepFeet = feet(held); const n = Math.ceil(speed * dt / 0.12); for (let i = 0; i < n; i++) moved = step(mx * speed * dt / n, mz * speed * dt / n) || moved; stepFeet = null; if (!moved) me.route = null; let d = Math.atan2(mx, mz) - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * Math.min(1, dt * 12); }
