@@ -20,7 +20,8 @@ const CSS = `
 #homewin button { font:inherit; font-size:14px; font-weight:800; border:2px solid #7a4a1a; border-radius:9px; background:#ffd98a; color:#3a2008; padding:4px 11px; cursor:pointer; } #homewin button:disabled { background:#e6ddcc; border-color:#a89a84; color:#6a5c48; cursor:default; }
 #homewin .x { position:absolute; top:8px; right:8px; width:34px; height:34px; border-radius:50%; font-size:18px; line-height:1; padding:0; background:#e8443a; color:#fff; border-color:#8a2a22; }
 #homewin nav { display:flex; gap:6px; margin:8px 0 2px; } #homewin nav button { flex:1 1 auto; min-height:36px; padding:3px 6px; background:#f3e2bd; line-height:1.15; } #homewin nav button.on { background:#7a4a1a; color:#fff6df; }
-#homewin .sws { display:flex; flex-wrap:wrap; gap:8px 6px; margin:5px 0; } #homewin .sw { display:flex; flex-direction:column; align-items:center; width:74px; font-size:12.5px; line-height:1.2; text-align:center; } #homewin .sw button { width:38px; height:38px; padding:0; border-radius:50%; margin-bottom:3px; } #homewin .sw .on { box-shadow:0 0 0 3px #fff inset, 0 0 0 2px #7a4a1a; } #homewin .sw b { font-size:13px; }
+#homewin .sws { display:flex; flex-wrap:wrap; gap:8px 6px; margin:5px 0; } #homewin .sw { display:flex; flex-direction:column; align-items:center; width:74px; font-size:12.5px; line-height:1.2; text-align:center; } #homewin .sw button { width:38px; height:38px; padding:0; border-radius:50%; margin-bottom:3px; } #homewin .sw .on { box-shadow:0 0 0 3px #fff inset, 0 0 0 2px #7a4a1a; } #homewin .sw b { font-size:13px; } #homewin .sw .ask { box-shadow:0 0 0 3px #fff inset, 0 0 0 3px #3f8a33; }
+#homewin .wantpaint { display:flex; flex-wrap:wrap; align-items:center; gap:4px 7px; background:#fff; border:2px solid #3f8a33; border-radius:10px; padding:5px 8px; margin:4px 0 8px; font-size:15px; } #homewin .wantpaint button { min-height:38px; } #homewin .wantpaint .go { background:#8fe0a0; border-color:#3f8a33; }
 #homewin .flash { background:#fff3c8; border:2px solid #c8782a; border-radius:10px; padding:5px 9px; margin:5px 0; font-size:14px; }
 #homewin .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(146px, 1fr)); gap:8px; margin:8px 0; }
 #homewin .it { display:flex; flex-direction:column; background:#fff; border:2px solid #d9b98a; border-radius:10px; padding:6px 8px; font-size:13.5px; line-height:1.3; } #homewin .it b { font-size:14.5px; } #homewin .it img { display:block; width:88px; height:88px; margin:0 auto 3px; object-fit:contain; }
@@ -72,7 +73,9 @@ export class HomePanel {
       if (b && b.dataset.a === 'tab') { this.go(b.dataset.v); return; }
       if (b && b.dataset.a === 'exit') { this.close(); return; }
       if (b && b.dataset.a === 'up') { this.upgrade(b.dataset.v); return; }
-      if (b && (b.dataset.a === 'wall' || b.dataset.a === 'floor')) { this.paintBuy(b.dataset.a, b.dataset.v); return; }
+      if (b && (b.dataset.a === 'wall' || b.dataset.a === 'floor')) { this.paintPick(b.dataset.a, b.dataset.v); return; }
+      if (b && b.dataset.a === 'paintyes') { const w = this.want; if (w) this.paintBuy(w.kind, w.key); return; }
+      if (b && b.dataset.a === 'paintno') { this.want = null; this.api.sfx('tick'); this.paint(); return; }
       if (b && b.dataset.a === 'buy') { this.buyItem(b.dataset.v); return; }
       if (b && b.dataset.a === 'take') { this.takeItem(b.dataset.v); return; }
       if (b && b.dataset.a === 'reset') { this.resetHouse(); return; }
@@ -107,19 +110,25 @@ export class HomePanel {
     if (q) { const el = this.card.firstElementChild; el.textContent = q.en + ' '; const s = document.createElement('small'); s.textContent = `· ${q.n}/${q.of}`; el.appendChild(s); }
   }
   /** owner: the profile whose home it is; mine: the child playing now owns it (a visitor only looks). */
-  show(owner, mine, keepMsg = false, admin = this.admin) { this.owner = owner; this.mine = mine; this.admin = !!admin; if (!keepMsg) { this.msg = ''; this.quiz = null; this.tab = 'home'; this.pos = {}; this.el.innerHTML = ''; } this.inside = true; this.el.classList.remove('hidden'); this.paint(); this.hint.classList.remove('on'); if (!keepMsg) this.setHint(''); }      // (22/12) a new visit starts with the keys, not with the last word of the visit before
+  show(owner, mine, keepMsg = false, admin = this.admin) { this.owner = owner; this.mine = mine; this.admin = !!admin; if (!keepMsg) { this.msg = ''; this.quiz = null; this.want = null; this.tab = 'home'; this.pos = {}; this.el.innerHTML = ''; } this.inside = true; this.el.classList.remove('hidden'); this.paint(); this.hint.classList.remove('on'); if (!keepMsg) this.setHint(''); }      // (22/12) a new visit starts with the keys, not with the last word of the visit before
   /** The list can be shut while the hero stays inside the house (E leaves). */
   hide() { this.keepPlace(); this.el.classList.add('hidden'); if (this.inside) this.hint.classList.add('on'); this.syncTools(); }
   /** The list again, at the place where the child left it; the word of the last click is old by now. */
-  reopen() { if (!this.inside) return; this.msg = ''; this.el.classList.remove('hidden'); this.paint(); this.hint.classList.remove('on'); this.syncTools(); }
+  reopen() { if (!this.inside) return; this.msg = ''; this.want = null; this.el.classList.remove('hidden'); this.paint(); this.hint.classList.remove('on'); this.syncTools(); }
   /** Another tab. */
-  go(tab) { this.keepPlace(); this.tab = tab; this.msg = ''; this.paint(); }
+  go(tab) { this.keepPlace(); this.tab = tab; this.msg = ''; this.want = null; this.paint(); }
   keepPlace() { const p = this.el.querySelector('.page'); if (p && p.clientHeight) this.pos[p.dataset.tab] = p.scrollTop; }      // a hidden page always says 0
   /** (24/11) The admin has full control of any child's home: purchases cost the child nothing and ignore the level. */
   free(fn) { if (!this.admin) return fn(); const st = this.owner.stats, g = st.gold, l = st.level; st.gold = 1e9; st.level = 99; try { return fn(); } finally { st.gold = g; st.level = l; } }
   /** (24/11) A wall or floor colour costs gold (once). */
+  /** (25/12, turn 159) The first press only chooses: a colour that costs gold is asked for under its row. A colour the child has is put on at once, and one that is too dear says what is missing. */
+  paintPick(kind, key) {
+    if (!this.mine) return; const h = house(this.owner), cost = ownsPaint(h, kind, key) ? 0 : paintCost(kind, key);
+    if (!cost || (!this.admin && this.owner.stats.gold < cost)) { this.want = null; if (paintOf(h)[kind] !== key) this.paintBuy(kind, key); else this.paint(); return; }
+    this.want = { kind, key }; this.msg = ''; this.api.sfx('tick'); this.paint(); const b = this.el.querySelector('.wantpaint'); if (b) b.scrollIntoView({ block: 'nearest' });
+  }
   paintBuy(kind, key) {
-    if (!this.mine) return; const r = this.free(() => buyPaint(this.owner, kind, key));
+    this.want = null; if (!this.mine) return; const r = this.free(() => buyPaint(this.owner, kind, key));
     if (!r.ok) { this.api.sfx('wrong'); this.msg = r.why === 'gold' ? `Còn thiếu ${r.cost - this.owner.stats.gold} vàng: màu này giá ${r.cost} ●.` : 'Màu này chưa có.'; this.paint(); return; }
     this.api.sfx(r.cost ? 'correct' : 'tick'); this.msg = r.cost ? `Đã sơn màu mới (−${r.cost} ●)!` : 'Đã đổi màu (màu con đã mua rồi).'; this.api.changed(); if (this.api.rebuild) this.api.rebuild(this.owner); this.paint();
   }
@@ -195,8 +204,8 @@ export class HomePanel {
   }
   /** (21/11) "change the colours as the owner likes; arrange the furniture" */
   paintBox() {
-    const h = house(this.owner), pt = paintOf(h), sw = (kind, list, on) => `<div class="sws">${Object.entries(list).map(([k, v]) => { const c = paintCost(kind, k), own = ownsPaint(h, kind, k); return `<span class="sw"><button data-a="${kind}" data-v="${k}" class="${k === on ? 'on' : ''}" title="${v.vi}" style="background:#${v.hex.toString(16).padStart(6, '0')}"></button>${v.vi}<b>${k === on ? '✔ đang dùng' : own ? '✔' : c + ' ●'}</b></span>`; }).join('')}</div>`;
-    return `<h3>🎨 Colours · Màu nhà (mua một lần, đổi lại miễn phí)</h3><div class="note">Tường: ${sw('wall', WALL_COLORS, pt.wall)}</div><div class="note">Sàn: ${sw('floor', FLOOR_COLORS, pt.floor)}</div>
+    const w = this.want, h = house(this.owner), pt = paintOf(h), ask = (kind, list) => (w && w.kind === kind ? `<div class="wantpaint"><span>Sơn ${kind === 'wall' ? 'tường' : 'sàn'} màu <b>${list[w.key].vi}</b>?</span> <button class="go" data-a="paintyes">Sơn · ${paintCost(kind, w.key)} ●</button> <button data-a="paintno">Thôi</button></div>` : ''), sw = (kind, list, on) => `<div class="sws">${Object.entries(list).map(([k, v]) => { const c = paintCost(kind, k), own = ownsPaint(h, kind, k); return `<span class="sw"><button data-a="${kind}" data-v="${k}" class="${k === on ? 'on' : ''}${w && w.kind === kind && w.key === k ? ' ask' : ''}" title="${v.vi}" style="background:#${v.hex.toString(16).padStart(6, '0')}"></button>${v.vi}<b>${k === on ? '✔ đang dùng' : own ? '✔' : c + ' ●'}</b></span>`; }).join('')}</div>`;
+    return `<h3>🎨 Colours · Màu nhà (mua một lần, đổi lại miễn phí)</h3><div class="note">Tường: ${sw('wall', WALL_COLORS, pt.wall)}${ask('wall', WALL_COLORS)}</div><div class="note">Sàn: ${sw('floor', FLOOR_COLORS, pt.floor)}${ask('floor', FLOOR_COLORS)}</div>
       <div class="note"><button data-a="arrange">🛠 ${this.k('Sắp xếp đồ', 'phím B')}</button> giữ một món đồ, kéo tới chỗ mới rồi thả (hoặc ${this.finger ? 'chạm để nhấc, chạm để đặt), nút ⟲ để xoay' : 'bấm để nhấc, bấm để đặt), R để xoay'}. Đang cầm đồ vẫn đi lại và lên xuống cầu thang được.</div>`;
   }
   upgradesBox(mine) {

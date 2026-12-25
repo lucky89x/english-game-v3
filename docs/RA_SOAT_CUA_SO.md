@@ -86,7 +86,7 @@ Người kiểm lại gói 1 còn sửa thêm một lỗi do chính đợt sửa
 
 Người thứ hai sửa thêm: đang đánh quái thì thẻ lên cấp chỉ là một dải nhỏ, đánh xong mới hiện cả thẻ; máy hết chỗ thì nhập tệp không thay hồ sơ đang chơi; quá năm bản cất thì bỏ bản ít tiến độ nhất; sổ từ có nút "Che nghĩa" để con tự kiểm tra và tìm được cả từ ngoài 12 Unit.
 
-**Còn lại của gói 2**: nhiều từ chưa có câu ví dụ (lượt 159 đã viết đủ 377 câu, hai người đọc; nên có giáo viên đọc lại); Luna, Mika, Leo vẫn chưa thay được quần áo (cần mô hình mới); trong nhà, phím B và G có việc khác ngoài trời; ĐT ngang ở tiệm may, hàng màu phải cuộn mới thấy hết.
+**Còn lại của gói 2**: nhiều từ chưa có câu ví dụ (lượt 159 đã viết đủ 377 câu, hai người đọc; nên có giáo viên đọc lại); Luna, Mika, Leo vẫn chưa thay được quần áo (cần mô hình mới); trong nhà, phím B và G có việc khác ngoài trời; ĐT ngang ở tiệm may, hàng màu phải cuộn mới thấy hết (lượt 159: xong, hàng màu đứng yên dưới trang).
 
 ## Gói 3: đời sống hằng ngày (đã xong)
 
@@ -120,7 +120,7 @@ Người thứ hai sửa thêm: đang đánh quái thì thẻ lên cấp chỉ l
 
 Người thứ hai sửa thêm: bấm đúp vào "Xoá" từng xoá luôn cả bé, nay không; chạm vào món đồ hay người khách thì nhân vật đi tới bên cạnh đúng món đó; chạm màn hình kéo được cần câu; đọc đúng rồi thì đóng thẻ kiểu nào cũng được thưởng; câu đố của người bán không để "apple" cạnh "golden apple".
 
-**Còn lại của gói 3**: sơn tường trừ vàng ngay lần chạm đầu, không hỏi (màu đã mua thì đổi lại không mất tiền); "Để sau" ở thẻ đọc to thì lần sau bong bóng có thể ra từ khác.
+**Còn lại của gói 3**: sơn tường trừ vàng ngay lần chạm đầu (lượt 159: xong, có câu hỏi "Sơn · N ●" và "Thôi"); "Để sau" ở thẻ đọc to thì lần sau bong bóng có thể ra từ khác.
 
 ## Dành cho người làm tiếp
 

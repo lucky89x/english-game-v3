@@ -1,0 +1,30 @@
+// The windows of the game alone, without the 3D world (a few seconds): pictures of the word book, the new-word card, the paint page of the house and Mia's tailor shop at three screen sizes,
+// with real presses: a wall colour asks before it costs gold, the colours of the tailor are in sight on a phone lying down.   node tests/panels_look.mjs <folder>
+import { serve } from './shot.mjs'; import { createRequire } from 'node:module'; import fs from 'node:fs';
+const { chromium } = createRequire(import.meta.url)('playwright'), out = process.argv[2] || '.', { server, url } = await serve(), br = await chromium.launch(); fs.mkdirSync(out, { recursive: true });
+const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8').replace(/<script type="module"[\s\S]*?<\/script>/g, ''); let bad = 0;
+const ok = (c, t) => { console.log((c ? 'PASS: ' : 'FAIL: ') + t); if (!c) bad++; };
+for (const [name, w, h] of [['pc', 1280, 720], ['side', 740, 360], ['up', 400, 800]]) {
+  const p = await (await br.newContext({ viewport: { width: w, height: h }, hasTouch: w < 800 })).newPage(); p.on('pageerror', (e) => ok(false, 'page error: ' + e.message));
+  await p.route('**/zz.html', (r) => r.fulfill({ contentType: 'text/html', body: html })); await p.goto(url + 'zz.html'); const shot = (n) => p.screenshot({ path: `${out}/${name}_${n}.png` });
+  await p.evaluate(async () => {
+    for (const i of document.body.children) i.classList.add('hidden'); document.body.style.background = '#7cae6a'; if (innerWidth < 800) { document.body.classList.add('fingers'); const t = document.createElement('div'); t.id = 'touch'; document.body.appendChild(t); }
+    const [{ WordBook }, { UI }, W, { HomePanel }, { Tailor }, S] = await Promise.all(['ui/wordbook', 'ui/ui', 'core/wordbook', 'ui/home', 'ui/tailor', 'core/save'].map((f) => import(`./src/${f}.js`)));
+    const U = await Promise.all(Array.from({ length: 12 }, (_, i) => fetch(`./data/learning/g8_u${String(i + 1).padStart(2, '0')}.json`).then((r) => r.json()))), any = new Proxy({}, { get: (_, k) => (k === 'today' ? () => 1 : k === 'profile' ? () => window.kid : () => undefined) });
+    window.kid = S.newProfile('An', 8); kid.stats.gold = 600; kid.stats.level = 12; window.wb = new WordBook({ profile: () => kid, units: () => U, unit: () => 7, today: () => 1, sfx() {} }); window.ui = new UI(); window.W = W;
+    window.hp = new HomePanel(any); window.tl = new Tailor({ profile: () => kid, apply() {}, focus() {}, sfx() {}, body: () => 'hero', changed() {} });
+  });
+  await p.evaluate(() => { wb.show(); wb.open1('g8_u07:global warming'); }); await shot('word');
+  const over = await p.evaluate(() => { const l = []; for (let u = 1; u <= 12; u++) { wb.unit = u; for (const x of wb.words(u)) { wb.at = x.id; wb.one = true; wb.draw(); const c = wb.el.querySelector('.card'); if (c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1) l.push(x.id); } } wb.close(); return l; }); ok(!over.length, `${name}: every word card fits ${over.slice(0, 4)}`);
+  await p.evaluate(() => { ui.dialogue([{ who: 'Từ mới 1/5', card: { id: 'g8_u10:advanced', word: 'advanced', vi: 'tiên tiến', sent: W.sentenceOf('g8_u10:advanced', 'advanced') } }]); document.getElementById('dialog').classList.remove('hidden'); }); await shot('new');
+  ok(await p.evaluate(() => /chạm/.test(document.querySelector('#dialog .next').textContent) === innerWidth < 800), `${name}: the talk box says how to go on`); await p.evaluate(() => document.getElementById('dialog').classList.add('hidden'));
+  await p.evaluate(() => { hp.show(kid, true); hp.go('paint'); }); await p.click('#homewin [data-a="wall"][data-v="pink"]'); await shot('paint'); const st = () => p.evaluate(() => [kid.stats.gold, !!hp.el.querySelector('.wantpaint'), hp.msg]);
+  let s = await st(); ok(s[0] === 600 && s[1], `${name}: a colour asks first ${s}`); await p.click('#homewin [data-a="paintno"]'); s = await st(); ok(s[0] === 600 && !s[1], `${name}: "Thôi" costs nothing`);
+  await p.dblclick('#homewin [data-a="wall"][data-v="pink"]'); s = await st(); ok(s[0] === 600, `${name}: a double press costs nothing`); await p.click('#homewin [data-a="paintyes"]'); s = await st(); ok(s[0] < 600 && !s[1], `${name}: "Sơn" pays once ${s}`);
+  await p.click('#homewin [data-a="wall"][data-v="cream"]'); const g = (await st())[0]; await p.click('#homewin [data-a="wall"][data-v="pink"]'); s = await st(); ok(s[0] === g && !s[1], `${name}: a colour the child has goes on at once ${s[2]}`);
+  await p.evaluate(() => { kid.stats.gold = 5; hp.go('paint'); }); await p.click('#homewin [data-a="floor"][data-v="marble"]'); s = await st(); ok(s[0] === 5 && !s[1] && /thiếu/.test(s[2]), `${name}: too dear: ${s[2]}`);
+  await p.evaluate(() => { hp.inside = false; hp.el.classList.add('hidden'); hp.hint.classList.remove('on'); hp.tools.style.display = 'none'; kid.stats.gold = 600; tl.show(); }); await shot('tailor');
+  const seen = await p.evaluate(() => { let worst = null; for (const t of ['', ...[...tl.el.querySelectorAll('.tabs button')].map((b) => b.dataset.v)]) { if (t) tl.el.querySelector(`.tabs [data-v="${t}"]`).click(); const n = tl.el.querySelectorAll('.kinds').length; for (let i = 0; i < tl.el.querySelectorAll('.kinds .k').length; i++) { tl.el.querySelectorAll('.kinds .k')[i].click(); if (!worst || see()[1] - see()[0] > worst[1] - worst[0]) worst = [...see(), t, tl.kind]; } } return worst; function see() { const pg = tl.el.querySelector('.cols').getBoundingClientRect(), sw = [...tl.el.querySelectorAll('.sw, .txt')].map((b) => b.getBoundingClientRect()); return [sw.filter((r) => r.bottom <= pg.bottom + 1 && r.bottom < innerHeight && r.right <= pg.right + 1).length, sw.length, Math.round(tl.el.querySelector('.pg').clientHeight)]; } }); ok(seen[0] === seen[1] && seen[1] > 5, `${name}: colours of the tailor in sight, every kind of clothes ${seen}`);
+  await p.evaluate(() => { const k = [...tl.el.querySelectorAll('.kinds .k')].pop(); k.click(); }); await p.click('#tailor [data-v="acc"]'); await shot('tailor2');
+}
+await br.close(); server.close(); console.log(bad ? `${bad} FAIL` : 'ALL PASS'); process.exit(bad ? 1 : 0);

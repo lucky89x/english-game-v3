@@ -116,7 +116,7 @@ await run('owl', async () => {
     }
     const pick = await ev(async () => {
       const en = document.querySelector('#dialog .en').textContent, vi = ((document.querySelector('#dialog .vi') || {}).textContent || '').trim(), cards = [...__eq.chests.api.cards(), ...Object.keys(__eq.profile.words).map(__eq.cardOf).filter(Boolean)], m = /"(.+)" mean/.exec(en);
-      if (en.includes('___')) { const G = await import('./src/core/grammar.js'); const g = G.GRAMMAR.g8_u01.find((x) => x.q === en); return { i: __eq.ui.options.indexOf(g.options[g.a]), g: 1, en }; }
+      if (en.includes('___')) { const G = await import('./src/core/grammar.js'); const g = [...Object.entries(G.GRAMMAR).filter(([k]) => k.startsWith('g8_')).flatMap(([, l]) => l)].find((x) => x.q === en); return { i: __eq.ui.options.indexOf(g.options[g.a]), g: 1, en }; }
       if (m) return { i: __eq.ui.options.indexOf(cards.find((x) => x.word === m[1]).vi), g: 0, en };
       return { i: __eq.ui.options.indexOf(cards.find((x) => x.vi === vi && __eq.ui.options.includes(x.word)).word), g: 0, en: en + ' / ' + vi };      // two words can share a meaning (detest, hate = ghét): the one on offer
     });
@@ -124,7 +124,7 @@ await run('owl', async () => {
     grammar += pick.g; seenQ.push(pick.en); await page.keyboard.press('Digit' + (pick.i + 1));
     await page.waitForFunction((b) => { const e = document.querySelector('#dialog .en'); return !e || e.textContent !== b; }, before, { timeout: 20000 }).catch(() => {}); await wait(200);      // the next question must be on screen before it is read (a slow machine could read the old one: one full run of two failed here)
   }
-  check(grammar === 2 && built === 1, 'Two grammar questions (Unit 1 grade 8: verb + V-ing), the second one a sentence put in order'); if (grammar !== 2) console.log('  owl asked:', JSON.stringify(seenQ), '| now:', JSON.stringify((await page.textContent('#dialog')).slice(0, 160)));
+  check(grammar === 2 && built === 1, 'Two grammar questions (of the land she plays in), the second one a sentence put in order'); if (grammar !== 2) console.log('  owl asked:', JSON.stringify(seenQ), '| now:', JSON.stringify((await page.textContent('#dialog')).slice(0, 160)));
   check(await ev(() => __eq.profile.gates[15] && __eq.profile.stats.level >= 15 && __eq.profile.skills.grammar.attempts === 2) && (await page.textContent('#dialog')).includes('Wonderful'), '7 of 7: gate 15 passes, grammar counted');
   await closeDialogs();
 });

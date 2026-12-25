@@ -18,12 +18,15 @@ const CSS = `
 #tailor .sw { width:36px; height:36px; padding:0; border-radius:50%; position:relative; } #tailor .sw.on { box-shadow:0 0 0 3px #fff inset, 0 0 0 2px #a03070; }
 #tailor .sw.own::after { content:'✔'; position:absolute; right:-4px; bottom:-4px; font-size:12px; background:#fff; border-radius:50%; padding:0 2px; color:#2a8a3a; }
 #tailor .txt { min-width:70px; }
+#tailor .cols { flex:none; border-top:2px solid #e39ac0; padding-bottom:7px; } #tailor .cols h3 { margin-top:6px; } #tailor .short { display:none; }      /* (25/12, turn 159) the colours stand still under the page: they were below the edge for everything that has styles */
 #tailor .pg { flex:1; min-height:0; overflow:auto; padding:0 3px 8px; margin:0 -3px; } #tailor header, #tailor .buy { flex:none; } #tailor .x { min-width:44px; min-height:38px; } #tailor .gold { font-weight:800; font-size:16px; color:#8a5a10; white-space:nowrap; }
 #tailor .buy { border-top:2px solid #e39ac0; padding:8px 0 0; min-height:42px; display:flex; gap:8px; align-items:center; }
 #tailor .buy b { flex:1; font-size:15px; } #tailor .buy .main { background:#7cc46a; border-color:#3f8a33; color:#fff; font-size:16px; padding:7px 12px; }
 #tailor small { font-size:12px; } #tailor .note { font-size:13px; color:#8a5070; } #tailor .have { font-weight:800; color:#2c7a34; white-space:nowrap; }
+@media (max-width:700px), (max-height:480px) { #tailor .kinds { flex-wrap:nowrap; overflow-x:auto; margin-top:5px; } #tailor .kinds .k { flex:none; min-width:0; min-height:40px; white-space:nowrap; } #tailor .kinds .k i { display:inline; font-size:17px; margin-right:3px; } #tailor .kinds .k small, #tailor .kinds .k br { display:none; } #tailor :is(.style, .part, .kinds.one, .say.hello) { display:none; } }
 @media (max-width:700px) { #tailor { left:6px; width:calc(100vw - 12px); top:auto; bottom:6px; height:55vh; height:55dvh; padding:6px 10px 8px; border-width:4px; } #tailor .say { margin:2px 0; font-size:13px; } #tailor .tabs { flex-wrap:nowrap; overflow-x:auto; } #tailor .tabs button { white-space:nowrap; } }
-@media (max-height:480px) and (min-width:701px) { #tailor { top:6px; bottom:6px; left:6px; padding:4px 9px 6px; border-width:4px; } #tailor h2 { font-size:17px; } #tailor .say { margin:2px 0; font-size:13px; } #tailor .say small { display:none; } #tailor .tabs { flex-wrap:nowrap; overflow-x:auto; } #tailor .tabs button { white-space:nowrap; } #tailor h3 { margin:6px 0 3px; } }`;
+@media (max-height:480px) and (min-width:701px) { #tailor { top:6px; bottom:6px; left:6px; padding:4px 9px 6px; border-width:4px; } #tailor h2 { font-size:17px; } #tailor .say { margin:2px 0; font-size:13px; } #tailor .say small { display:none; } #tailor .tabs { flex-wrap:nowrap; overflow-x:auto; } #tailor .tabs button { white-space:nowrap; } #tailor h3 { margin:6px 0 3px; }
+  #tailor { width:min(390px, 60vw); } #tailor .buy { padding-top:4px; } #tailor .cols { padding:5px 0; } #tailor .cols h3 { display:none; } #tailor .short { display:inline; } #tailor .row { gap:5px; } }`;
 
 const TABS = [
   { id: 'tops', en: 'Tops', vi: 'áo', kinds: ['top', 'tee_stripe', 'tee_dots', 'tee_raglan', 'tee_block', 'tee_dye', 'shirt_check', 'hoodie', 'hoodie_block', 'jacket', 'aodai'] },
@@ -58,7 +61,7 @@ export class Tailor {
   key(code) { if (!this.open) return false; if (code === 'Escape' || code === 'KeyE') this.close(); else pageKey(this.el.querySelector('.pg'), code); return true; }
   show() {
     this.tab = 'tops'; this.kind = this.kindsOf('tops')[0] || 'top';      // (26/11) the shelf of the child before stayed open: a piece the other hero cannot wear was sold
-    const w = wardrobe(this.api.profile()); this.orig = { ...w.worn }; this.sel = null; this.say = { en: "Hello! I'm Mia. I make clothes and jewellery. What would you like?", vi: 'Chọn món, chọn màu để thử. Thích thì mua bằng vàng.' };
+    const w = wardrobe(this.api.profile()); this.orig = { ...w.worn }; this.sel = null; this.say = { en: "Hello! I'm Mia. I make clothes and jewellery. What would you like?", vi: 'Chọn món, chọn màu để thử. Thích thì mua bằng vàng.' }; this.hello = this.say;
     this.el.classList.remove('hidden'); this.api.focus(true); this.draw(); speak(this.say.en);
   }
   close() { if (!this.open) return; const w = wardrobe(this.api.profile()); w.worn = { ...this.orig }; this.api.apply(); this.el.classList.add('hidden'); this.api.focus(false); this.api.sfx('tick'); }
@@ -97,20 +100,20 @@ export class Tailor {
     const worn = this.orig[K.slot], sel = this.sel && parse(this.sel);
     // (25/11) the hero has five looks of each accessory (the first one is the older kind): a "style" row under the kinds
     const styles = body === 'hero' ? stylesOf(typeOf(this.kind)) : [];
-    const styleRow = styles.length > 1 ? `<h3>Style <small>· kiểu (${styles.length})</small></h3><div class="row">${styles.map((k) => `<button class="k${k === this.kind ? ' on' : ''}" data-a="kind" data-v="${k}"><i>${KINDS[k].icon}</i>${KINDS[k].en}<br><small>${KINDS[k].vi}</small></button>`).join('')}</div>` : '';
-    let buy = '<b class="note">Bấm một màu để thử lên người.</b>';
+    const styleRow = styles.length > 1 ? `<h3 class="style">Style <small>· kiểu (${styles.length})</small></h3><div class="row kinds">${styles.map((k) => `<button class="k${k === this.kind ? ' on' : ''}" data-a="kind" data-v="${k}"><i>${KINDS[k].icon}</i>${KINDS[k].en}<br><small>${KINDS[k].vi}</small></button>`).join('')}</div>` : '';
+    let buy = `<b class="note"><span class="short">${KINDS[this.kind].en} · ${KINDS[this.kind].vi} · ${priceOf(itemId(this.kind, vals[0]))} ●: </span>Bấm một màu để thử lên người.</b>`;
     if (sel) { const own = owned.has(this.sel), cost = priceOf(this.sel);
       buy = `<b>${phrase(this.sel)} <small>(${VAL_VI[sel.color] || ''} · ${KINDS[sel.kind].vi})</small></b>${worn === this.sel ? '<span class="have">✔ Đang mặc</span>' : `<button class="main" data-a="buy">${own ? 'Mặc' : `Mua · ${cost} ●`}</button>`}`; }
     const old = this.el.querySelector('.pg'), top = old && !this.fresh ? old.scrollTop : 0; this.fresh = false;
     this.el.innerHTML = `${head(`<span class="gold">${p.stats.gold} ●</span>`)}<div class="pg">
-      <div class="say">💬 <b>Mia:</b> ${this.say.en}<br><small>${this.say.vi}</small></div>
+      <div class="say${styleRow && this.say === this.hello ? ' hello' : ''}">💬 <b>Mia:</b> ${this.say.en}<br><small>${this.say.vi}</small></div>
       <div class="row tabs" style="margin-top:6px">${TABS.map((t) => `<button class="${t.id === this.tab ? 'on' : ''}" data-a="tab" data-v="${t.id}">${t.en} <small>· ${t.vi}</small></button>`).join('')}</div>
-      <h3>${tab.en} <small>· ${tab.vi}</small></h3><div class="row">${this.kindsOf(tab.id).map(kindBtn).join('')}</div>
+      <h3 class="part">${tab.en} <small>· ${tab.vi}</small></h3><div class="row kinds${this.kindsOf(tab.id).length < 2 ? ' one' : ''}">${this.kindsOf(tab.id).map(kindBtn).join('')}</div>
       ${styleRow}
-      <h3>${K.icon} ${this.kind === 'hairstyle' ? 'Hair style' : this.kind === 'haircolor' ? 'Hair colour' : K.en} <small>· ${K.vi} · ${priceOf(itemId(this.kind, vals[0]))} ●${K.vals && K.vals.includes('gold') ? ' (gold ×2, silver ×1,5)' : ''}</small></h3>
-      <div class="row">${vals.map(valBtn).join('')}</div>
       ${worn ? `<div class="note" style="margin-top:6px">Đang mặc: ${phrase(worn)} <button data-a="off" data-v="${worn}">Cởi</button></div>` : ''}</div>
+      <div class="cols"><h3>${K.icon} ${this.kind === 'hairstyle' ? 'Hair style' : this.kind === 'haircolor' ? 'Hair colour' : K.en} <small>· ${K.vi} · ${priceOf(itemId(this.kind, vals[0]))} ●${K.vals && K.vals.includes('gold') ? ' (gold ×2, silver ×1,5)' : ''}</small></h3><div class="row">${vals.map(valBtn).join('')}</div></div>
       <div class="buy">${buy}</div>`; this.el.querySelector('.pg').scrollTop = top;
+    for (const r of this.el.querySelectorAll('.kinds, .tabs')) { const on = r.querySelector('.on'); if (on && r.scrollWidth > r.clientWidth) r.scrollLeft = on.offsetLeft - r.offsetLeft - 30; }      // the chosen one stays in sight in a row that scrolls
     const tabs = this.el.querySelector('.tabs'), on = tabs.querySelector('.on'); if (on) tabs.scrollLeft = on.offsetLeft - tabs.offsetLeft - 40;      // on a phone the shelves are one row: the chosen one stays in sight
   }
 }
