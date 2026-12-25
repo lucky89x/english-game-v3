@@ -116,8 +116,10 @@ export const noteFor = (grade, unit) => GRAMMAR_NOTES[`g${grade}_u${String(unit)
 export const GRAMMAR_GATES = Array.from({ length: 13 }, (_, i) => (i + 2) * 5);      // 10, 15 … 70
 const lately = [];      // (25/12, turn 160) the sentences asked last in this sitting: the owl, the shields, the lesson and the visits draw from one bank and used to ask the same sentence twice in ten minutes
 /** Picks n grammar items for a grade and unit (shuffled with rnd); [] when the unit has none written. Up to five are questions to ask now: those asked lately come last. More is a pool for the caller to choose from. */
-export function grammarFor(grade, unit, n = 2, rnd = Math.random) {
-  const list = [...(GRAMMAR[`g${grade}_u${String(unit).padStart(2, '0')}`] || [])].map((g) => [rnd() + (n <= 5 ? lately.indexOf(g.q) + 1 : 0), g]).sort((a, b) => a[0] - b[0]).map((x) => x[1]).slice(0, n);
-  if (n <= 5) for (const g of list) { const k = lately.indexOf(g.q); if (k >= 0) lately.splice(k, 1); lately.push(g.q); if (lately.length > 40) lately.shift(); }
+export function grammarFor(grade, unit, n = 2, rnd = Math.random, known = null) {      // known: (g) => true for a sentence to take only when the others are not enough (core/grambook.js)
+  const list = [...(GRAMMAR[`g${grade}_u${String(unit).padStart(2, '0')}`] || [])].map((g) => [rnd() + (n <= 5 ? lately.indexOf(g.q) + 1 : 0) + (known && known(g) ? 1000 : 0), g]).sort((a, b) => a[0] - b[0]).map((x) => x[1]).slice(0, n);
+  if (n <= 5) asked(list);
   return list;
 }
+/** These sentences are asked now. */
+export function asked(list) { for (const g of list) { const k = lately.indexOf(g.q); if (k >= 0) lately.splice(k, 1); lately.push(g.q); if (lately.length > 40) lately.shift(); } }

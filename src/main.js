@@ -958,9 +958,9 @@ function wordLesson(land, who) {
       if (!built) { finish(); return; }
       const g = got[2];
       ui.build({ who: `${who} · sentence`, en: 'Put the words in order to make a sentence.', vi: 'Xếp các mảnh thành một câu đúng: bấm từng mảnh theo thứ tự (hoặc phím số). Bấm một mảnh đã xếp để bỏ ra. Xong thì bấm Enter.' }, built.tiles, (picked) => {
-        const ok = Tasks.buildRight(built.answer, picked); gramMark(g.q, ok); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); sfx(ok ? 'correct' : 'wrong');
+        const ok = Tasks.buildRight(built.answer, picked); Save.recordSkill(profile, 'grammar', ok, 0); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); sfx(ok ? 'correct' : 'wrong');
         if (ok) { gRight += 1; speakThen(full(g), finish); }
-        else ui.dialogue([{ who, en: full(g), vi: `Câu đúng là câu trên. Con xếp: "${picked.join(' ')}". ${g.why}` }, ...gramPage(g.q)], finish);
+        else ui.dialogue([{ who, en: full(g), vi: `Câu đúng là câu trên. Con xếp: "${picked.join(' ')}". ${g.why}` }], finish);
       }, built.answer, built.end);
     };
     const askG = (k) => {
@@ -1549,7 +1549,7 @@ function visitRight() {
 function gramMark(q, ok) { Save.recordSkill(profile, 'grammar', ok, 0); Gram.note(profile, q, ok, Review.today()); }
 /** A sentence missed for the second time: the memory page of its Unit follows the right answer. */
 const gramPage = (q) => { const n = Gram.pageFor(profile, q); return n ? [{ who: `📖 Unit ${n.no} · Xem lại cách dùng`, en: n.ex[0], vi: `${n.ex[1]} · Cách dùng: ${n.vi}` }] : []; };
-const gramVi = (q, vi) => (Gram.isBack(profile, q, Review.today()) ? `↻ Câu này hôm trước con chưa đúng, thử lại nhé. ${vi}` : vi);
+const gramVi = (q, vi) => { const d = Review.today(); return !Gram.isBack(profile, q, d) ? vi : Gram.isHalf(profile, q, d) ? `↻ Lần trước con đã làm đúng câu này. Đúng thêm lần nữa là xong nhé. ${vi}` : `↻ Câu này hôm trước con chưa đúng, thử lại nhé. ${vi}`; };
 function visitGrammar() {
   const v = visit, g = v.tasks[v.i].item, order = [0, 1, 2].sort(() => Math.random() - 0.5), full = g.q.replace('___', g.options[g.a]);
   ui.choose({ who: v.guest.who, en: `Help me say this the right way: ${g.q}`, vi: 'Chọn dạng đúng điền vào chỗ trống.' }, order.map((i) => g.options[i]), (i) => {
@@ -2035,6 +2035,7 @@ function mapExam(L0, pool, unit = Save.unitOf(profile)) {
     }
     const lines = [{ who: 'Owl', en: `${g.right} of ${g.total}. You need ${Math.min(Exam.EXAM_PASS, g.total)} to pass.`, vi: `Con đúng ${g.right}/${g.total}, cần ${Math.min(Exam.EXAM_PASS, g.total)}. Mình học lại những câu sai nhé.` }];
     for (const q of g.wrong) lines.push(q.card ? { who: 'Học lại', card: { ...q.card, sent: sentenceOf(q.card.id, q.card.word) } } : { who: 'Học lại', en: q.explain.en, vi: q.explain.vi });
+    const pages = {}; for (const q of g.wrong) if (q.gram) for (const pg of gramPage(q.gram)) pages[pg.who] = pg; lines.push(...Object.values(pages));      // (turn 161) missed before too: the memory page, once for a Unit
     ui.dialogue(lines, () => redo(g.wrong, 0));
   };
   const ask = (n) => {
@@ -2043,7 +2044,7 @@ function mapExam(L0, pool, unit = Save.unitOf(profile)) {
     ui.choose({ who: `${who} · Bài kiểm tra ${n + 1}/${total}`, en: q.en, vi: q.vi }, q.options, (i) => {
       answers[n] = i; const ok = i === q.a;
       if (q.card) Review.record(profile.words, q.card.id, { correct: ok, hints: 0, ms: Date.now() - t0 });
-      if (q.kind === 'grammar' || q.kind === 'sentence') gramMark(q.id.slice(2), ok); else Save.recordSkill(profile, 'vocabulary', ok, 0); sfx(ok ? 'correct' : 'wrong'); ask(n + 1);
+      if (q.gram) gramMark(q.gram, ok); else Save.recordSkill(profile, 'vocabulary', ok, 0); sfx(ok ? 'correct' : 'wrong'); ask(n + 1);
     });
   };
   const tries = st.tries ? ` Lần thử thứ ${st.tries + 1}.` : '';
@@ -2074,8 +2075,8 @@ function owlReview() {
       const fullG = g.q.replace('___', g.options[g.a]), bt = n === total - 1 && gram.length >= 2 ? Tasks.buildTiles(fullG) : null;
       if (bt) {
         ui.build({ who: `Owl · ${n + 1}/${total}`, en: 'Put the words in order to make a sentence.', vi: 'Xếp các mảnh thành một câu đúng (bấm từng mảnh hoặc phím số; bấm mảnh đã xếp để bỏ ra), xong bấm Enter.' }, bt.tiles, (picked) => {
-          const ok = Tasks.buildRight(bt.answer, picked); if (ok) right += 1; gramMark(g.q, ok); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); sfx(ok ? 'correct' : 'wrong');
-          if (ok) speakThen(fullG, () => ask(n + 1)); else ui.dialogue([{ who: 'Owl', en: fullG, vi: `Câu đúng là câu trên. Con xếp: "${picked.join(' ')}". ${g.why}` }, ...gramPage(g.q)], () => ask(n + 1));
+          const ok = Tasks.buildRight(bt.answer, picked); if (ok) right += 1; Save.recordSkill(profile, 'grammar', ok, 0); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); sfx(ok ? 'correct' : 'wrong');
+          if (ok) speakThen(fullG, () => ask(n + 1)); else ui.dialogue([{ who: 'Owl', en: fullG, vi: `Câu đúng là câu trên. Con xếp: "${picked.join(' ')}". ${g.why}` }], () => ask(n + 1));
         }, bt.answer, bt.end);
         return;
       }
@@ -2451,7 +2452,8 @@ async function boot() {
     afterLevel(res, lev); const still = lev ? stillMissing(rows[g.level - 1], Levels.lvOf(profile, g.gameId, rows.length).got[g.level - 1]) : '';
     const best = mini.data.best, record = best[res.id] === undefined || res.score > best[res.id]; if (record) best[res.id] = res.score;
     if (g.learn && res.asked) Save.recordGame(profile, g.learn === 'listening' && !voiceOn() ? 'reading' : g.learn, res.right, res.asked);      // (22/12, turn 137) the answers of a language game are in the parent's week; still no EXP and no gold
-    else if (!g.learn && res.study && res.asked) Save.recordGame(profile, res.study, res.right, res.asked);      // (22/12, turn 141) a game that is mostly play: its few English answers count, its minutes do not
+    for (const q of res.gram || []) Gram.note(profile, q, false, Review.today());      // (25/12, turn 161) grammar sentences missed inside a game (the archery range) come back too; a right one there does not count: a lucky arrow hits too
+    if (!g.learn && res.study && res.asked) Save.recordGame(profile, res.study, res.right, res.asked);      // (22/12, turn 141) a game that is mostly play: its few English answers count, its minutes do not
     let prize = ''; if (!g.guest && LandGames.wonPrize(res.id, res.score)) { const id = LandGames.PRIZES[res.id].item, h = profile.home || (profile.home = { items: [] }); if (ITEMS[id] && !h.items.includes(id)) { h.items.push(id); prize = `🎁 Giải thưởng: ${ITEMS[id].en} (${ITEMS[id].vi}) đã được đặt trong nhà của con, +${HomePlay.PRIZE_POINTS} Ấm cúng!`; sfx('fanfare'); } }      // (27/11, turn 68) a land's own game pays with a thing for the home
     const won = LandGames.PRIZES[res.id] && ITEMS[LandGames.PRIZES[res.id].item], owned = won && ((profile.home && profile.home.items) || []).includes(LandGames.PRIZES[res.id].item), gap = !won ? '' : g.guest ? LandGames.guestNote(res.id, res.score, owned, won.vi, g.guest) : LandGames.prizeGap(res.id, res.score, owned, won.vi);      // (22/12, turn 137) how many points were missing for the prize
     save(); refresh();      // (24/11) no gold and no EXP for a mini game: the child paid to enter
@@ -2484,11 +2486,11 @@ async function boot() {
       // (the guard holds the kind of words the land lost); units without grammar keep word shields only
       quizN += 1; const gi = isLand(L.NAME) && quizN % 2 === 0 ? Gram.ask(profile, profile.grade, Save.unitOf(profile), 1, Review.today())[0] : null;
       // (13/12, turn 116, A3) every second grammar shield is a sentence to put in order
-      const gb = gi && quizN % 4 === 0 ? Tasks.buildTiles(gi.q.replace('___', gi.options[gi.a])) : null;
+      const gb = gi && quizN % 4 === 0 && !Gram.isBack(profile, gi.q, Review.today()) ? Tasks.buildTiles(gi.q.replace('___', gi.options[gi.a])) : null;
       if (gb) {
         const full = gi.q.replace('___', gi.options[gi.a]);
         ui.build({ who: bossName, en: 'Put my words in order to break my shield!', vi: 'Khiên câu: xếp các mảnh thành câu đúng (bấm từng mảnh hoặc phím số), xong bấm Enter.' }, gb.tiles, (picked) => {
-          const ok = Tasks.buildRight(gb.answer, picked); gramMark(gi.q, ok); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); save();
+          const ok = Tasks.buildRight(gb.answer, picked); Save.recordSkill(profile, 'grammar', ok, 0); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); save();
           if (ok) speak(full, true); else ui.dialogue([{ who: bossName, en: 'Ha ha! That is not my sentence!', vi: `${full} · ${gi.why} Khiên vẫn còn: bấm E để thử câu khác nhé.` }]);
           done(ok);
         }, gb.answer, gb.end);
@@ -2498,7 +2500,7 @@ async function boot() {
         const order = [0, 1, 2].sort(() => Math.random() - 0.5), full = gi.q.replace('___', gi.options[gi.a]);
         ui.choose({ who: bossName, en: gi.q, vi: gramVi(gi.q, 'Khiên ngữ pháp: chọn dạng đúng để phá khiên!') }, order.map((i) => gi.options[i]), (i) => {
           const ok = order[i] === gi.a; gramMark(gi.q, ok); save();
-          if (ok) speak(full, true); else ui.dialogue([{ who: bossName, en: 'Ha ha! Not that one!', vi: `${full} · ${gi.why} Khiên vẫn còn: bấm E để thử câu khác nhé.` }]);
+          if (ok) speak(full, true); else ui.dialogue([{ who: bossName, en: 'Ha ha! Not that one!', vi: `${full} · ${gi.why} Khiên vẫn còn: bấm E để thử câu khác nhé.` }, ...gramPage(gi.q)]);
           done(ok);
         });
         return;

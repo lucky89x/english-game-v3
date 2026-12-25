@@ -134,11 +134,12 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   };
   // ---------------------------------------------------------------- the answers
   const show = (ok, min, line, o = {}) => { g.shown = { ok, line, ...o, ...hold(min, line) }; g.aim = null; };
+  const gram = new Set();      // the sentences missed, for the child's own book of grammar (core/grambook.js)
   const answer = (b, mul = 1, gold = false) => {
     const s = g.step, q = g.q, ok = !!b && b.ok; let gain = 0; g.hot = b;
     if (b) b.state = ok ? 'hit' : 'stone'; for (const x of g.boards) if (x !== b) { x.state = x.ok ? 'here' : 'leave'; x.k = 0; }
     if (ok) { g.hits += 1; gain = s.trial ? 0 : s.extra ? 5 : 10 * mul * (gold ? 3 : 1) + (g.lost ? 0 : 5); pop(b.x, b.y - 8, `${mul === 3 ? 'BULLSEYE! ' : mul === 2 ? 'Great! ' : ''}${gain ? '+' + gain : 'Yes!'}`); }
-    if (s.extra) { if (ok) back.mended(s.id); } else if (!s.trial) { g.n += 1; g.marks.push(ok ? 'right' : 'wrong'); if (ok) { g.right += 1; if (mul === 3) g.bulls += 1; if (mul === 3 && gold) g.goldBulls += 1; } else back.missed(g.n, q, q.id); }
+    if (s.extra) { if (ok) back.mended(s.id); } else if (!s.trial) { g.n += 1; g.marks.push(ok ? 'right' : 'wrong'); if (ok) { g.right += 1; if (mul === 3) g.bulls += 1; if (mul === 3 && gold) g.goldBulls += 1; } else { back.missed(g.n, q, q.id); if (q.bank) gram.add(q.bank); } }
     if (s.trial && P.gold) g.gold = g.tryGold; add(gain); g.gain = gain; show(ok, ok ? 1.3 : 3.2, q.full, { why: ok ? '' : q.why, out: !b }); say(g, q.full, 0.85);
   };
   /** What got away: with a rule that turns only the boards of their own half are named (six at most). Only as many are explained as fit in one line that can be read. */
@@ -188,7 +189,7 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
     const a = g.arrow; if (!a) return; const nx = a.x + a.vx * dt, ny = a.y + a.vy * dt, h = firstOn(a.x, a.y, nx, ny);
     if (h) { g.arrow = null; strike(h, a); } else { a.x = nx; a.y = ny; if (a.y < -40 || a.x < -40 || a.x > 600) { g.arrow = null; g.lost = (g.lost || 0) + 1; } }
   };
-  g.done = () => (g.over && g.endT > 3.4 ? { id: 'sling', score: g.pts, right: g.right, asked: S.GAPS, study: 'grammar', ...g.result, pts: g.pts, seen: [...new Set(seen)], miss: back.miss, text: `Archery: ${g.right} of ${S.GAPS} sentences right!` } : null);
+  g.done = () => (g.over && g.endT > 3.4 ? { id: 'sling', score: g.pts, right: g.right, asked: S.GAPS, study: 'grammar', ...g.result, pts: g.pts, seen: [...new Set(seen)], miss: back.miss, gram: [...gram], text: `Archery: ${g.right} of ${S.GAPS} sentences right!` } : null);
   const art = painter(g); g.draw = (c, w, h, t) => art(c, t); g.ideaPic = (c, t) => ideaPics[level - 1](c, t);
   return g;
 }

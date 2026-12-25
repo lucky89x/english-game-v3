@@ -212,7 +212,7 @@ const SKY_DECOR = [
 const SKY_OPEN = openLand([...gateFlat('sky'), ...ZONES.sky.map((g) => [g.x, g.z, g.r + 4]), [0, 4, 16], [0, 50, 12], [44, 10, 9], [-44, 6, 9], [-30, -36, 9], [30, -34, 8], [0, -58, 16], [0, -30, 6], [30, -62, 8], [30, 61, 8], [8, 44, 10]], 12);      // grounds, palace, gate, landmarks, arena, portal, the two stops, the town
 const sky = makeLand({
   name: 'sky', title: 'Sky Kingdom', land: true, size: 200, playRadius: 82, seed: 20261129, trees: 0, rocks: 18, roughness: 0.25, ...DRY,
-  palette: { a: 0xb4d2ec, b: 0xe6f0fa, far: 0xc2d6ee, patch: 0xa4c4ea, patchK: 0.5, top: 0xffffff, topH: [1.3, 2.9],      /* (17/12, turn 128) white tops on the cloud mounds */      /* (14/12, Gói 3 D1) more blue in the cloud ground: it was white on white */ path: 0xfff0b8, dirt: 0xf2dc9c, sand: 0xfdf6e0, rock: 0xc9cfe6, rockL: 0xe6eaf6 }, flora: 'none', noFar: true, clouds: true,      // (05/12) an island of cloud, not a mint meadow
+  palette: { a: 0xb4d2ec, b: 0xe6f0fa, far: 0xc2d6ee, patch: 0xa4c4ea, patchK: 0.5, side: 0x8fa4de, sideK: 0.7, top: 0xffffff, topH: [1.3, 2.9],      /* (17/12, turn 128) white tops on the cloud mounds */      /* (14/12, Gói 3 D1) more blue in the cloud ground: it was white on white */ path: 0xfff0b8, dirt: 0xf2dc9c, sand: 0xfdf6e0, rock: 0xc9cfe6, rockL: 0xe6eaf6 }, flora: 'none', noFar: true, clouds: true,      // (05/12) an island of cloud, not a mint meadow
   rim: () => 0,      // (05/12) no hills round the edge: the island ends in a cliff over the clouds (hills below)
   landmarks: [
     { id: 'gate', en: 'sky gate', vi: 'cổng trời', label: 'Sky Gate', x: 0, z: 50, spot: [0, 46] },

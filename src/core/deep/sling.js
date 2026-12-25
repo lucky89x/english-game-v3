@@ -183,7 +183,7 @@ const up = (s, first) => (first ? s[0].toUpperCase() + s.slice(1) : s);
 function gapOf(unitId, x) {
   const at = x.q.search(HOLE), word = x.options[x.a], full = x.q.replace(HOLE, up(word, at === 0)).replace(/\s+/g, ' '), low = x.q.toLowerCase();
   const marks = x.why.split('→')[0].split(/[,;:()=+/]| và /).map((s) => s.trim().replace(/[.…]+$/, '')).filter((s) => /^[A-Za-z][A-Za-z' !?.]*$/.test(s) && s.length > 2 && new RegExp(`(^|[^a-z])${s.toLowerCase().replace(/[.?!]/g, '\\$&')}($|[^a-z])`).test(low));
-  return { id: idOf(unitId, x.q), unit: unitId, q: x.q.replace(HOLE, '_____'), options: x.options, a: x.a, word, full, why: x.why, marks: marks.slice(0, 2) };
+  return { id: idOf(unitId, x.q), unit: unitId, bank: x.q, q: x.q.replace(HOLE, '_____'), options: x.options, a: x.a, word, full, why: x.why, marks: marks.slice(0, 2) };
 }
 const usable = (x) => x.options.every((o) => o.length <= LONGEST) && new Set(x.options.map((o) => o.toLowerCase())).size === x.options.length && HOLE.test(x.q);
 const nn = (u) => String(u).padStart(2, '0');

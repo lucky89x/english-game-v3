@@ -142,9 +142,11 @@ await run('exam', async () => {        // map exam at level 10 (the sea, Unit 2)
     return { i: opts.indexOf(cards.find((x) => x.vi === vi && opts.includes(x.word)).word), n: opts.length };
   });
   const askOwl = async () => { await ev(() => __eq.teleport(2.9, 15.6)); await wait(450); await page.keyboard.press('KeyE'); await wait(250); };
+  let missedG = 0; await ev(() => { __eq.profile.gram = {}; });
   const sit = async (wrongOn) => {          // answers the ten questions; wrongOn = how many to get wrong
-    let done = 0;
+    let done = 0; missedG = 0;
     for (let n = 0; n < 10; n++) {
+      if (n < wrongOn && await ev(async () => { const en = document.querySelector('#dialog .en').textContent, G = await import('./src/core/grammar.js'); return en.startsWith('Which sentence is') || Object.values(G.GRAMMAR).flat().some((x) => x.q === en); })) missedG += 1;
       const before = await ev(() => { const e = document.querySelector('#dialog .en'); return e ? e.textContent : ''; }), r = await right(); const pick = n < wrongOn ? (r.i + 1) % r.n : r.i; await page.keyboard.press('Digit' + (pick + 1));
       await page.waitForFunction((b) => { const e = document.querySelector('#dialog .en'); return !e || e.textContent !== b; }, before, { timeout: 20000 }).catch(() => {}); await wait(150); done += 1;      // wait for the next question to be on screen (a slow machine used to answer the old options)
     }
@@ -155,7 +157,7 @@ await run('exam', async () => {        // map exam at level 10 (the sea, Unit 2)
   await page.keyboard.press('KeyE'); await wait(300);
   const first = await ev(() => __eq.ui.options.length);
   await sit(3);          // 7 of 10
-  check((await page.textContent('#dialog')).includes('7 of 10') && await ev(() => !__eq.profile.gates[10] && __eq.profile.exam.tries === 1), '7 of 10 fails: the gate stays shut, the try is counted');
+  check((await page.textContent('#dialog')).includes('7 of 10') && await ev(() => !__eq.profile.gates[10] && __eq.profile.exam.tries === 1), '7 of 10 fails: the gate stays shut, the try is counted'); { const kept = await ev(() => Object.values(__eq.profile.gram).reduce((a, u) => a + Object.keys(u).length, 0)); check(kept === missedG, `The grammar missed in the exam waits for another day (${kept} of ${missedG})`); }
   let redone = 0;          // the study screens, then every missed question again until it is right
   for (let n = 0; n < 60 && await page.isVisible('#dialog'); n++) {
     if (await page.isVisible('#dialog .opts')) { const r = await right(); await page.keyboard.press('Digit' + (r.i + 1)); redone += 1; await wait(250); }
@@ -803,6 +805,11 @@ await run('residents', async () => {     // (14/12, Gói 3 B1) the people at the
     await page.keyboard.press('Enter'); await page.waitForFunction(() => window.__q !== null, null, { timeout: 30000 }).catch(() => {});
     check(await ev(() => window.__q === true), 'The sentence in the right order breaks the guard\'s shield');
   }
+  // (25/12, turn 161) a sentence missed the day before stands on the next grammar shield; missed again: the memory page of its Unit
+  { await closeDialogs(); await ev(async () => { const G = await import('./src/core/grammar.js'), B = await import('./src/core/grambook.js'), R = await import('./src/core/review.js'), p = __eq.profile; p.gram = {}; window.__g = G.GRAMMAR[`g${p.grade}_u03`][2]; B.note(p, __g.q, false, R.today() - 1); }); let met = false;
+    for (let k = 0; k < 2 && !met; k++) { await ev(() => __eq.wild.api.quiz('Sand Guard', () => {})); await wait(500); met = await ev(() => document.querySelector('#dialog').textContent.includes(__g.q)); if (!met) await closeDialogs(); }
+    const hint = await page.textContent('#dialog'); await page.keyboard.press('Digit' + (1 + await ev(() => __eq.ui.options.findIndex((o) => o !== __g.options[__g.a])))); await wait(400); await page.keyboard.press('KeyE'); await wait(400); const pg = await page.textContent('#dialog');
+    check(met && hint.includes('↻') && pg.includes('Unit 3 · Xem lại cách dùng') && await ev(() => Object.values(__eq.profile.gram.g8_u03 || __eq.profile.gram.g6_u03 || {}).some((x) => x[0] === 2 && x[1] === 0)), `The guard asks the sentence missed before, and a second miss shows its memory page [${pg.slice(0, 120)}]`); }
   await closeDialogs();
 });
 

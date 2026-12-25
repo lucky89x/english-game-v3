@@ -43,11 +43,11 @@ export function buildExam({ cards, grammar = [], rnd = Math.random, avoid = [], 
   });
   for (const g of gItems.slice(0, nGrammar)) {
     const right = g.options[g.a], { options, a } = mix(right, g.options.filter((_, i) => i !== g.a), rnd);
-    qs.push({ id: g.id, kind: 'grammar', en: g.q, vi: 'Chọn dạng đúng điền vào chỗ trống.', options, a, explain: { en: g.q.replace('___', right), vi: g.why } });
+    qs.push({ id: g.id, gram: g.q, kind: 'grammar', en: g.q, vi: 'Chọn dạng đúng điền vào chỗ trống.', options, a, explain: { en: g.q.replace('___', right), vi: g.why } });
   }
   for (const g of gItems.slice(nGrammar, nGrammar + nSentence)) {
     const fill = (o) => g.q.replace('___', o), sentence = fill(g.options[g.a]), { options, a } = mix(sentence, g.options.filter((_, i) => i !== g.a).map(fill), rnd);
-    qs.push({ id: 's:' + g.q, kind: 'sentence', en: 'Which sentence is correct?', vi: 'Chọn câu đúng ngữ pháp.', options, a, explain: { en: sentence, vi: g.why } });
+    qs.push({ id: 's:' + g.q, gram: g.q, kind: 'sentence', en: 'Which sentence is correct?', vi: 'Chọn câu đúng ngữ pháp.', options, a, explain: { en: sentence, vi: g.why } });
   }
   const need = EXAM_TOTAL - qs.length;           // a unit with little grammar: more vocabulary instead
   if (need > 0) {
