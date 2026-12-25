@@ -334,3 +334,5 @@
   - Lọ sao đầy dần ở các mốc 5, 15, 30, 60, 100, 150, 220, 300.
 
 (cu) **(25/12, lượt 156)** **Người đứng trong cảnh là đúng người vẽ trên bàn chơi**, bản đồ màn và sổ trò chơi: cùng giới, cùng tuổi, màu tóc và quần áo gần giống; chữ gọi (cô, chú, bác, anh, bé) hợp với mô hình; phụ nữ và trẻ em không dùng mô hình đàn ông có râu. Trong một vùng không có hai người trông như một (chủ trò, bạn có tên, cư dân, người đi đường), kể cả khi khác mô hình: phải xem ảnh. Không nhân màu lên cả người, vì da sẽ đổi màu.
+
+(cv) **(25/12, lượt 156, anh: "nhân vật chính ... nhìn tối tối lắm")** **Nhân vật của bé phải là thứ dễ thấy nhất trên màn hình**: sáng hơn cảnh một bậc, nhìn từ sau lưng (góc máy chơi) vẫn rõ tóc, áo, da, giày; da hồng tự nhiên, không ám cam. Áo mua màu gì thì chỉ áo đổi màu, tay và mặt giữ màu da. Đổi mô hình hoặc màu nhân vật thì chụp trước và sau ở Làng ban ngày, ban đêm và Hang Tinh Thể.

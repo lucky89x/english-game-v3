@@ -34,7 +34,8 @@ import { Pet } from './game/pet.js';
 import * as PETS from './core/pet.js';
 import { outfitParts } from './game/outfit.js';
 import { tintBody, tintAccessory, setHairStyle, setClothes, setGoggles, CLOTH, setPattern, setBoots } from './game/tint.js';
-import { tintHero } from './game/herotint.js';
+import { tintHero, HERO_COLORS } from './game/herotint.js';
+import { lightHero } from './game/herolight.js';
 import { faceMaps, tintSkin, lookOf } from './game/faces.js';
 import * as Saga from './core/saga.js';
 import { Creator } from './ui/creator.js';
@@ -1278,7 +1279,7 @@ function dressPeer(root, look) {
     return;
   }
   root.traverse((o) => { if (o.isMesh && o.material && o.material.color) o.material.color.setScalar(1.15); });      // the Tripo textures read darker than the painted world (as for the hero)
-  if (look.a === 'hero') tintHero(root, { top: look.t, bottom: look.b, sleeves: look.t, boots: look.f, hair: look.h });
+  lightHero(root); if (look.a === 'hero') tintHero(root, { top: look.t, bottom: look.b, sleeves: look.t || HERO_COLORS.sleeves, cream: HERO_COLORS.cream, boots: look.f || HERO_COLORS.boots, hair: look.h || HERO_COLORS.hair });
 }
 const homeTag = (id) => { if (id === 'guest') return homeGuest ? label(`💬 ${homeGuest.who} · F`, { size: 34, scale: 0.9 }) : null; const it = ITEMS[id]; if (!it) return null; return label(findGame ? '❓' : HomePlay.isLabelled(homeOwner, id) ? `🏷 ${it.en}` : '❓ F', { size: 34, scale: 0.9 }); };
 const restNote = () => { const m = profile ? HomePlay.restLeft(profile, Date.now()) : 0; return m ? `😴 +${profile.rest.pct}% EXP ${m}′` : ''; };
@@ -1965,6 +1966,7 @@ async function swapAvatar(kind) {
     if (!outlined.has(player.root)) { outlined.add(player.root); addOutline(player.root, kind !== 'ngoc' ? { thick: 0.005 } : undefined); }
     if (kind !== 'ngoc' && !player.root.userData.lit) { player.root.userData.lit = true; player.root.traverse((o) => { if (o.isMesh && !o.userData.outline && o.material && o.material.color) o.material.color.setScalar(1.15); }); }      // (25/11) the Tripo textures read darker than the painted world: +15 %
     if (kind === 'ngoc') { tintBody(player.root, NGOC_COLORS); }
+    lightHero(player.root);      // (25/12) the child's hero is brighter than the land behind (game/herolight.js)
     setSword(); setWear();
   } catch (e) { console.warn('avatar', e); avatarFailed[kind] = true; } finally { swappingAvatar = false; }      // (26/11) a model that cannot load is not tried again (it froze the page in an endless loop): the hero stays as she is
   applyLook();
@@ -1984,7 +1986,7 @@ function applyLook() {
   setHairStyle(root, val('style') || 'short');
   if (avatarKind === 'hero') {      // (25/11) the hero's clothes and hair are painted textures: recoloured in the shader (game/herotint.js)
     const hc = (slot) => (val(slot) ? paint(val(slot)) : null), tp = hc('body') || hc('top');
-    tintHero(root, { top: tp, bottom: hc('body') || hc('bottom'), sleeves: tp, boots: kindOf0('feet') === 'boots' ? hc('feet') : null, hair: hc('haircolor') });
+    tintHero(root, { top: tp, bottom: hc('body') || hc('bottom'), sleeves: tp || HERO_COLORS.sleeves, cream: HERO_COLORS.cream, boots: (kindOf0('feet') === 'boots' && hc('feet')) || HERO_COLORS.boots, hair: hc('haircolor') || HERO_COLORS.hair });
   }
   if (avatarKind !== 'ngoc' && avatarKind !== 'hero') { syncOutlines(root); return; }      // (26/11) the two new girls wear their painted outfit; clothes and accessories for them come later
   const kindOf = (slot) => { const it = worn[slot] && WR.parse(worn[slot]); return it ? it.kind : null; };
