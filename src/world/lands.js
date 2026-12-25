@@ -4,7 +4,7 @@
 // cloud banks, floating clouds and a rainbow in the sky. Everything is static except the particles (one draw call each).
 import * as THREE from 'three';
 import * as L from '../core/layout.js';
-import { TIME } from './common.js';
+import { TIME, peekAll } from './common.js';
 import { ZONES } from '../core/zones.js';
 import { LAND, LAND_GAMES } from '../core/regions/lands.js';
 
@@ -72,6 +72,7 @@ export async function landExtras(add, loadModel, shadowed) {
   const get = async (f) => { if (!(f in cache)) { try { cache[f] = await loadModel(f); } catch (e) { console.warn('land model', f, e.message); cache[f] = null; } } return cache[f]; };
   // the buildings and landmarks
   for (const d of R.decor || []) { if (d.f[0] === '@') continue; const src = await get(d.f); if (!src) continue; const m = shadowed(src.clone(true)); m.position.set(d.x, L.groundHeight(d.x, d.z) - 0.05, d.z); m.rotation.y = d.rot; m.scale.setScalar(d.s);
+    if (/_stall_v01$/.test(d.f)) peekAll(m);      // (25/12) the hero walking behind a merchant's stall is still seen through its roof, as in the village market
     if (R.rockTint && /rock/.test(d.f)) darken(m, R.rockTint);      // (05/12) the volcano's rocks in dark basalt
     if (d.lighten) m.traverse((c) => { if (c.isMesh && c.material && !Array.isArray(c.material)) { c.material = c.material.clone(); c.material.color.lerp(new THREE.Color(d.lighten), 0.6); } });      // (05/12) e.g. the sky arena in white and gold
     add(m); }
