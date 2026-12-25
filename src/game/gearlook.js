@@ -1,16 +1,16 @@
-// (25/12) Builds the gear of maps 3-12 from core/gearlooks.js: blades, greatblades, staffs and charms from simple shapes, and the emblem on the armours.
+// (25/12) Builds the gear of maps 3-12 from core/gearlooks.js: blades, greatblades, staffs and charms from simple shapes; the armours are in game/gearwear.js.
 // One mesh for the painted parts and one for the glowing parts, colours in the vertices, materials shared: two draw calls a piece, no picture files.
-// Used by the hero's hand and body (main.js setSword, gearOnBody) and by tools/icons (the pictures in the shop), so the picture is the thing itself.
+// Used by the hero's hand and body (main.js setSword, setWear) and by tools/icons (the pictures in the shop), so the picture is the thing itself.
 import * as THREE from 'three';
-import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { lookOf } from '../core/gearlooks.js';
 
-const PAINT = new THREE.MeshStandardMaterial({ name: 'gear_paint', vertexColors: true, roughness: 0.45, metalness: 0.04, side: THREE.DoubleSide });
-const GLOW = new THREE.MeshBasicMaterial({ name: 'gear_glow', vertexColors: true, side: THREE.DoubleSide });
-const M4 = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
+export const PAINT = new THREE.MeshStandardMaterial({ name: 'gear_paint', vertexColors: true, roughness: 0.45, metalness: 0.04, side: THREE.DoubleSide });
+export const GLOW = new THREE.MeshBasicMaterial({ name: 'gear_glow', vertexColors: true, side: THREE.DoubleSide });
+export const M4 = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
 
 /** Collects shapes; every shape is put through the matrices on the stack. */
-class Kit {
+export class Kit {
   constructor() { this.paint = []; this.glow = []; this.at = [new THREE.Matrix4()]; }
   in(m, fn) { this.at.push(this.at[this.at.length - 1].clone().multiply(m)); fn(); this.at.pop(); return this; }
   add(geo, color, m = null, glow = false) {
@@ -84,11 +84,11 @@ const star = (kit, r, color, x = 0, y = 0, z = 0, glow = false) => kit.plate(sta
 const flamePts = (k) => [[0, -0.55], [0.36, -0.42], [0.55, -0.1], [0.42, 0.2], [0.34, 0.02], [0.24, 0.42], [0.02, 1.0], [-0.02, 0.5], [-0.24, 0.2], [-0.34, 0.42], [-0.52, 0.02], [-0.42, -0.38]].map(([x, y]) => [x * k, y * k]);
 const boltPts = (k) => [[0.22, 1.0], [-0.5, -0.08], [-0.06, -0.08], [-0.24, -1.0], [0.5, 0.2], [0.06, 0.2], [0.42, 1.0]].map(([x, y]) => [x * k, y * k]);
 /** A tapering tube along an arc in the plane of the emblem: horns, curls, crescents. */
-function claw(kit, r, a0, a1, w0, w1, color, x = 0, y = 0, glow = false, n = 9) {
+export function claw(kit, r, a0, a1, w0, w1, color, x = 0, y = 0, glow = false, n = 9) {
   const out = [], inn = []; for (let i = 0; i <= n; i++) { const k = i / n, a = a0 + (a1 - a0) * k, w = w0 + (w1 - w0) * k; out.push([Math.cos(a) * (r + w), Math.sin(a) * (r + w)]); inn.push([Math.cos(a) * (r - w), Math.sin(a) * (r - w)]); }
   const pts = [...out, ...inn.reverse()]; kit.plate(a1 < a0 ? pts.reverse() : pts, Math.max(w0, w1) * 1.7, color, M4(x, y, 0), glow);
 }
-const MARKS = {
+export const MARKS = {
   sun(k, r, s) { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; k.in(M4(0, 0, 0, 0, 0, a), () => k.plate([[-0.2 * r, 0.6 * r], [0, (i % 2 ? 1.0 : 1.25) * r], [0.2 * r, 0.6 * r]], r * 0.26, s.trim)); } k.disc(r * 0.66, r * 0.42, s.metal); k.disc(r * 0.44, r * 0.56, s.gem, 0, 0, 0, true); },
   peaks(k, r, s) { for (const [x, h, w] of [[-0.62, 0.95, 0.5], [0.62, 0.95, 0.5], [0, 1.6, 0.68]]) { const z = x ? 0.3 : 0.44; k.plate([[(x - w) * r, -0.5 * r], [x * r, (h - 0.5) * r], [(x + w) * r, -0.5 * r]], r * z, s.metal); k.plate([[(x - w * 0.44) * r, (h * 0.56 - 0.5) * r], [x * r, (h - 0.42) * r], [(x + w * 0.44) * r, (h * 0.56 - 0.5) * r], [(x + 0.1) * r, (h * 0.42 - 0.5) * r]], r * (z + 0.16), s.trim); } k.plate([[0, -0.72 * r], [0.26 * r, -0.4 * r], [0, -0.08 * r], [-0.26 * r, -0.4 * r]].reverse(), r * 0.72, s.gem, null, true); },
   rune(k, r, s) { const o = [[-0.95, -0.55], [-0.55, -0.95], [0.55, -0.95], [0.95, -0.55], [0.95, 0.55], [0.55, 0.95], [-0.55, 0.95], [-0.95, 0.55]].map(([x, y]) => [x * r, y * r]); k.plate(o, r * 0.42, s.trim); k.plate(o.map(([x, y]) => [x * 0.76, y * 0.76]), r * 0.52, s.metal);
@@ -105,6 +105,7 @@ const MARKS = {
   feather(k, r) { k.in(M4(0, -0.1 * r, 0, 0, 0, Math.PI + 0.16), () => { const L = [[-0.62, 0.1, 0.12], [-0.3, 0.5, 0.42], [0.1, 0.6, 0.5], [0.12, 0.44, 0.5], [0.5, 0.58, 0.48], [0.9, 0.46, 0.4], [0.92, 0.46, 0.26], [1.3, 0.28, 0.22], [1.72, 0.04, 0.02]], cut = (a, b) => { const q = L.filter(([y]) => y > a && y < b), at = (y) => { const i = Math.max(1, L.findIndex((l) => l[0] >= y)), [y0, l0, r0] = L[i - 1], [y1, l1, r1] = L[i], t = (y - y0) / (y1 - y0); return [y, l0 + (l1 - l0) * t, r0 + (r1 - r0) * t]; }, all = [at(a), ...q, at(b)]; return [...all.map(([y, , x]) => [x * r, (y - x * 0.1) * r]), ...all.reverse().map(([y, x]) => [-x * r, (y - x * 0.1) * r])]; };
     [[-0.62, -0.2, '#fffaf0'], [-0.2, 0.14, '#9c6230'], [0.14, 0.42, '#fff0d2'], [0.42, 0.76, '#9c6230'], [0.76, 1.04, '#fff0d2'], [1.04, 1.72, '#6e4020']].forEach(([a, b, c]) => k.plate(cut(a, b), r * 0.2, c)); k.rod(r * 0.035, r * 0.075, r * 2.5, '#ffffff', 0, 0.2 * r, r * 0.1); }); },
   fire(k, r) { k.plate(flamePts(r * 0.95), r * 0.26, '#ff8a1a', M4(0, -r * 0.08, 0), true); k.plate(flamePts(r * 0.52), r * 0.4, '#ffee7a', M4(0, -r * 0.24, 0), true); },
+  swirl(k, r, s) { for (const m of [0, Math.PI]) k.in(M4(0, 0, 0, 0, 0, m), () => claw(k, r * 0.72, -0.3, Math.PI * 1.02, r * 0.28, r * 0.05, m ? s.metal : s.trim)); k.ball(r * 0.28, s.gem, 0, 0, 0, 1, 1, 1, 0, true); },
   zap(k, r) { k.plate(boltPts(r), r * 0.3, '#fff08a', null, true); },
   snow(k, r, s) { for (let i = 0; i < 3; i++) k.in(M4(0, 0, 0, 0, 0, i * Math.PI / 3), () => { k.add(new THREE.BoxGeometry(r * 0.2, r * 2, r * 0.3), '#ffffff', null, true); for (const m of [-1, 1]) for (const q of [-1, 1]) k.add(new THREE.BoxGeometry(r * 0.15, r * 0.48, r * 0.3), '#ffffff', M4(q * r * 0.17, m * r * 0.68, 0, 0, 0, -m * q * 0.8), true); }); },
   star(k, r, s) { star(k, r * 1.15, '#e0921c'); k.plate(starPts(r * 0.86), r * 0.62, '#ffd63c'); k.plate(starPts(r * 0.4), r * 0.74, '#fff6b8', null, true); },
@@ -132,12 +133,14 @@ const HEADS = {
   swirl(k, r, e) { for (const m of [0, Math.PI]) k.in(M4(0, 0, 0, 0, 0, m), () => { claw(k, r * 0.72, -0.3, Math.PI * 1.02, r * 0.3, r * 0.05, m ? e.dark : e.blade[0], 0, 0); }); k.ring(r * 0.66, r * 0.045, e.blade[1], 0, 0, r * 0.32, true, 18, Math.PI * 0.8, 0.3); k.ball(r * 0.3, e.blade[1], 0, 0, 0, 1, 1, 1, 0, true); },
   bolt(k, r, e) { k.plate(boltPts(r * 1.3), r * 0.46, e.dark); k.plate(boltPts(r * 1.02), r * 0.62, e.blade[0]); k.plate(boltPts(r * 0.52), r * 0.74, e.blade[1], null, true); },
 };
-/** short: the shaft is cut for the picture (a whole staff at 56 pixels is a line). */
+/** As long as the hero is tall, the head no wider than a hand; short: the shaft is cut for the picture (a whole staff at 56 pixels is a line). */
 function staff(kit, look, short) {
-  const y0 = short ? 0.34 : -0.3;
-  kit.rod(0.02, 0.024, 0.76 - y0, look.grip, 0, (0.76 + y0) / 2, 0); kit.rod(0.029, 0.029, 0.16, look.metal, 0, short ? 0.47 : 0.0, 0); for (const y of [0.09, -0.09]) kit.rod(0.034, 0.034, 0.02, look.trim, 0, (short ? 0.47 : 0) + y, 0);
-  kit.ball(0.036, look.metal, 0, y0, 0); kit.rod(0.045, 0.024, 0.08, look.metal, 0, 0.73, 0); kit.rod(0.05, 0.05, 0.018, look.trim, 0, 0.77, 0);
-  kit.in(M4(0, 0.73, 0.0), () => MARKS[look.mark](kit, 0.1, look)); kit.in(M4(0, 0.925, 0), () => HEADS[look.head](kit, 0.115, look.el));
+  const y0 = short ? 0.36 : -0.68, g = short ? 0.45 : 0.02;
+  kit.rod(0.0155, 0.018, 0.62 - y0, look.grip, 0, (0.62 + y0) / 2, 0); kit.rod(0.021, 0.021, 0.12, look.metal, 0, g, 0); for (const y of [0.066, -0.066]) kit.rod(0.0245, 0.0245, 0.014, look.trim, 0, g + y, 0);
+  kit.ball(0.025, look.metal, 0, y0, 0); if (!short) for (const y of [0.32, 0.36]) kit.rod(0.02, 0.02, 0.012, look.trim, 0, y, 0);
+  kit.rod(0.031, 0.018, 0.055, look.metal, 0, 0.6, 0); kit.rod(0.034, 0.034, 0.013, look.trim, 0, 0.628, 0);
+  for (const m of [0, Math.PI]) kit.in(M4(0, 0.632, 0, 0, m, 0), () => claw(kit, 0.05, -1.3, 0.75, 0.0085, 0.003, look.metal, 0.012, 0.048));
+  kit.in(M4(0, 0.6, 0), () => MARKS[look.mark](kit, 0.055, look)); kit.in(M4(0, 0.735, 0), () => HEADS[look.head](kit, 0.09, look.el));
 }
 function charm(kit, look, big) { const r = 0.05; kit.in(M4(0, 0, 0), () => MARKS[look.mark](kit, r, look.style)); kit.ring(0.013, 0.0045, '#e2b04a', 0, r * 1.42 + 0.012, 0, false, 10); if (big) { for (const m of [-1, 1]) kit.add(new THREE.CylinderGeometry(0.0042, 0.0042, 0.085, 6), '#a8602c', M4(m * 0.02, r * 1.42 + 0.058, 0, 0, 0, -m * 0.48)); } else kit.rod(0.004, 0.004, 0.05, '#a8602c', 0, r * 1.42 + 0.045, 0); }
 
@@ -149,37 +152,15 @@ export function buildGear(id, opt = {}) {
   const key = id + (opt.icon ? '|i' : ''); if (!made.has(key)) { const kit = new Kit(); if (look.kind === 'staff') staff(kit, look, opt.icon); else if (look.kind === 'charm') charm(kit, look, opt.icon); else weapon(kit, look); made.set(key, kit.group()); }
   return made.get(key).clone(true);
 }
-/** Where the emblem sits on the chest, in the bind pose of the hero (metres): [x, y, z]. */
-const CHEST = { iron_armor: [0, 0.69, 0.165], bark_armor: [0, 0.68, 0.165], leather_vest: [0, 0.68, 0.15], frost_mail: [0, 0.66, 0.165], flame_mail: [0, 0.66, 0.185], storm_plate: [0, 0.66, 0.185], wind_cloak: [0, 0.66, 0.165] };
-/** The stone of an amulet: the snowflake of the ice one was sunk in it, only a dot of it showed. */
-const AMULET = [0, 0.7, 0.173];
-/** The emblem of an armour (or the sign on an amulet) as a group in the bind pose, or null. */
-export function armorMark(id) {
-  const look = lookOf(id); if (!look || !look.mark || (look.kind !== 'armor' && look.kind !== 'paint')) return null;
-  if (!made.has(id)) { const kit = new Kit(), [x, y, z] = look.like ? CHEST[look.like] : AMULET; kit.in(M4(x, y, z, -0.12, 0, 0, 1, 1, 0.8), () => MARKS[look.mark](kit, look.r * 1.4, look.style)); made.set(id, kit.group()); }
+/** The sign on the stone of an amulet (where the stone is in the Blender model), or null: the snowflake of the ice one was sunk in it, only a dot of it showed. */
+export function amuletMark(id) {
+  const look = lookOf(id); if (!look || !look.mark || look.kind !== 'paint') return null;
+  if (!made.has(id)) { const kit = new Kit(); kit.in(M4(0, 0.7, 0.173, -0.12, 0, 0, 1, 1, 0.8), () => MARKS[look.mark](kit, look.r * 1.4, look.style)); made.set(id, kit.group()); }
   return made.get(id).clone(true);
-}
-/** The cape of the two cloaks was a flat board, eight squares wide: behind the hero and in the shop it read as a rug. This one hangs from the shoulders in folds. */
-const capes = new WeakMap();
-function cape(old, hood) {
-  if (capes.has(old)) return capes.get(old);
-  const flat = old.index ? old.toNonIndexed() : old, p = flat.attributes.position, P = [], C = [], all = (f) => [f(0), f(1), f(2)], keep = (i) => Math.max(...all((k) => p.getZ(i + k))) >= -0.135 || (hood && Math.min(...all((k) => p.getY(i + k))) >= 0.745 && Math.max(...all((k) => Math.abs(p.getX(i + k)))) < 0.1);      // the straps in front, and the hood
-  for (let i = 0; i < p.count; i += 3) if (keep(i)) for (let j = i; j < i + 3; j++) { P.push(p.getX(j), p.getY(j), p.getZ(j)); C.push(1, 1, 1); }
-  const N = 40, R = 12, fold = (u) => Math.cos(u * Math.PI * 3), at = (i, j, back) => {
-    const u = i / N * 2 - 1, t = j / R, w = 0.165 + 0.165 * t ** 0.8;
-    return [u * w, 0.815 - 0.05 * u * u - t * 0.545 + 0.05 * t * u ** 4 + 0.012 * t * fold(u), -0.17 - 0.1 * t + 0.13 * u * u * (1 - 0.35 * t) - 0.034 * t ** 0.6 * fold(u) - (back ? 0.009 : 0)];
-  };
-  const tone = (i, j, back) => { const u = i / N * 2 - 1, t = j / R; return t > 0.9 ? 1.5 : 0.92 + 0.34 * (back ? 1 : -1) * fold(u) * t ** 0.5; };
-  const tri = (...v) => { for (const [i, j, b] of v) { P.push(...at(i, j, b)); const c = tone(i, j, b); C.push(c, c, c); } };
-  for (let i = 0; i < N; i++) for (let j = 0; j < R; j++) { tri([i, j, 0], [i, j + 1, 0], [i + 1, j + 1, 0]); tri([i, j, 0], [i + 1, j + 1, 0], [i + 1, j, 0]); tri([i, j, 1], [i + 1, j + 1, 1], [i, j + 1, 1]); tri([i, j, 1], [i + 1, j, 1], [i + 1, j + 1, 1]); }
-  for (let i = 0; i < N; i++) { tri([i, R, 0], [i, R, 1], [i + 1, R, 1]); tri([i, R, 0], [i + 1, R, 1], [i + 1, R, 0]); }
-  for (let j = 0; j < R; j++) { tri([0, j, 0], [0, j, 1], [0, j + 1, 1]); tri([0, j, 0], [0, j + 1, 1], [0, j + 1, 0]); tri([N, j, 0], [N, j + 1, 1], [N, j, 1]); tri([N, j, 0], [N, j + 1, 0], [N, j + 1, 1]); }
-  let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g = toCreasedNormals(g, 0.9); capes.set(old, g); return g;
 }
 /** Paints a clone of a Blender piece with the colours of this piece; its materials become its own. */
 export function paintGear(root, id) {
   const look = lookOf(id); if (!look || !look.paint) return root;
-  if (/_cloak$/.test(look.like || id)) root.traverse((o) => { if (o.isMesh && /^(armor_trim|cloak_green_dark)$/.test(o.material.name)) { o.geometry = cape(o.geometry, o.material.name !== 'armor_trim'); o.material = o.material.clone(); o.material.vertexColors = true; } });
   if (look.drop) { const out = []; root.traverse((o) => { if (o.isMesh && look.drop.includes(o.material.name)) out.push(o); }); out.forEach((o) => o.removeFromParent()); }
   if (look.head) { const k = id + '|head'; if (!made.has(k)) { const kit = new Kit(); kit.in(M4(0, 0.905, 0), () => { HEADS[look.head](kit, 0.115, look.el); kit.ring(0.168, 0.013, look.ring, 0, 0, 0, false, 28); }); made.set(k, kit.group()); } root.add(made.get(k).clone(true)); }
   root.traverse((o) => { if (!o.isMesh || !o.material || !look.paint[o.material.name]) return; const c = o.material.clone(); c.color.set(look.paint[c.name]); if (c.emissive && c.emissive.getHex()) c.emissive.set(look.paint[c.name]); c.metalness = Math.min(c.metalness, 0.1); c.roughness = 0.45; o.material = c; });

@@ -4,7 +4,8 @@ import { ITEMS, shopList } from '../src/core/rules.js';
 import { GOODS } from '../src/core/goods.js';
 import { FISH, RIVER, JUNK } from '../src/core/sea.js';
 import { iconIds, iconOf, iconPath, fileOf, FACES, facePath } from '../src/core/icons.js';
-import { lookOf } from '../src/core/gearlooks.js';
+import { lookOf, wearOf } from '../src/core/gearlooks.js';
+import { BODY } from '../src/core/bodyfit.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), at = (f) => path.join(root, f), src = (f) => fs.readFileSync(at(f), 'utf8').replace(/\r/g, '');
 const LANDS = ['desert', 'mountain', 'ruins', 'sky', 'fairy', 'volcano', 'crystal', 'city', 'dream'];
@@ -40,4 +41,11 @@ test('buying keeps the place on the shelf and the answer in sight; a fish on the
 });
 test('what a painted Blender piece leaves out is replaced by something', () => {
   for (const id of Object.keys(ITEMS)) { const l = lookOf(id); if (l && l.drop) assert.ok(l.head ? l.ring && l.el : l.mark, id); }
+});
+test('every armour is cut for the body: colours, a cut, an emblem of the land, and a measured body for every hero', () => {
+  const cuts = new Set(), seen = new Set(); for (const [id, it] of Object.entries(ITEMS)) { const w = wearOf(id); if (it.slot !== 'armor') { assert.equal(w, null, id); continue; }
+    assert.ok(w, id); cuts.add(w.cut); for (const c of ['main', 'second', 'trim', 'dark', 'glow']) assert.match(w[c] || '', /^#[0-9a-f]{6}$/, `${id} ${c}`); const k = JSON.stringify(w); assert.ok(!seen.has(k), id); seen.add(k); if (/_(mail|plate)$/.test(id) || /heartwood/.test(id)) assert.ok(w.mark, `${id} has an emblem`); }
+  assert.deepEqual([...cuts].sort(), ['bark', 'cloak', 'cloakmail', 'mail', 'plate', 'vest']);
+  const main = src('src/main.js'), kinds = [...main.match(/const AVATAR_FILES = \{([^}]*)\}/)[1].matchAll(/(\w+): '/g)].map((m) => m[1]).concat('ngoc'), wear = src('src/game/gearwear.js'), hold = src('src/game/carry.js');
+  for (const k of kinds) { assert.ok(BODY[k] && BODY[k].rows.length > 15 && BODY[k].rows.every((r) => r[1].length === 32), `${k} is measured (tools/gear/measure_bodies.mjs)`); assert.match(wear, new RegExp(`\\n  ${k}: \\{ hem:`), `FIT.${k}`); assert.match(hold, new RegExp(`${k}: \\{ palm:`), `HOLD.${k}`); }
 });

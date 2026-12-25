@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ITEMS } from '../../src/core/rules.js';
 import { lookOf } from '../../src/core/gearlooks.js';
-import { buildGear, armorMark, paintGear } from '../../src/game/gearlook.js';
+import { buildGear, amuletMark, paintGear } from '../../src/game/gearlook.js';
+import { stillWear, torso } from '../../src/game/gearwear.js';
+import { shaped } from '../../src/game/carry.js';
 import { GEAR_FILE } from '../../src/game/gear.js';
 import { homeThings } from '../../src/world/interior.js';
 import { HOME_FILE } from '../../src/core/house.js';
@@ -51,25 +53,28 @@ export function shoot(obj, { rx = 0.42, ry = -0.55, rz = 0, k = 1, outline = 9, 
 const still = (root) => { const g = new THREE.Group(); root.updateMatrixWorld(true); root.traverseVisible((o) => { if (o.isMesh) { const m = new THREE.Mesh(o.geometry, o.material); m.matrixAutoUpdate = false; m.matrix.copy(o.isSkinnedMesh ? new THREE.Matrix4() : o.matrixWorld); g.add(m); } }); return g; };      // skinned pieces in their bind pose
 const TWIST = 0.42, RING = 2.5;
 export async function gearOf(id) {
-  const it = ITEMS[id], look = lookOf(id), made = buildGear(id, { icon: true }); let o = made;
-  if (!o) { const g = await load(GEAR_FILE[id]); o = new THREE.Group(); o.add(paintGear(still(g.scene), id)); const m = armorMark(id); if (m) o.add(m); }
+  const it = ITEMS[id], look = lookOf(id); if (it.slot === 'armor') { const o = stillWear(id); o.add(dummy()); return [o, { rx: 0.1, ry: /cloak/.test(id) ? -0.16 : -0.36, k: 1, lit: 1.0 }]; }
+  const made = buildGear(id, { icon: true }); let o = made;
+  if (!o) { const g = await load(GEAR_FILE[id]); o = new THREE.Group(); o.add(paintGear(still(g.scene), id)); const m = amuletMark(id); if (m) o.add(m); }
   if (it.slot === 'weapon') {
-    const st = it.kind === 'staff', big = look && look.kind === 'greatblade';
-    if (st && !made) cutShaft(o); else if (!made) o.scale.set(1.3, 1, 1.3);      // the thin swords of the first maps are drawn a little broader: at 56 pixels they were lines
+    const st = it.kind === 'staff', big = look && look.kind === 'greatblade'; if (!made && !st) o = shaped(o, id);      // a staff keeps its big head in the picture: at 56 pixels it is all one sees
+    if (st && !made) cutShaft(o);
     return [o, { rx: 0, twist: st && !made ? RING : TWIST, rz: -Math.PI / 4, k: big ? 1.0 : st ? 0.97 : 0.85, lit: st ? 1.2 : 1.9 }];
   }
-  if (it.slot === 'armor') { o.add(dummy()); return [o, { rx: 0.1, ry: /cloak/.test((look && look.like) || id) ? -0.16 : -0.36, k: 1, lit: 1.5 }]; }
   if (/_amulet$/.test(id)) o.traverse((m) => { if (!m.isMesh) return; m.geometry = m.geometry.clone(); const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.752 && p.getZ(i) > 0.13) p.setXYZ(i, p.getX(i) * 2.1, 0.752 + (p.getY(i) - 0.752) * 2.1, 0.17 + (p.getZ(i) - 0.17) * 2.1); });      // the stone of an amulet, the part that tells the four apart, is shown twice as big
   return [o, /_amulet$/.test(id) ? { rx: 0.1, ry: -0.25 } : { rx: 0, ry: -0.35, rz: 0.12, k: 0.98 }];
 }
 /** The lower half of a staff's shaft is left out of the picture: moves its vertices up. */
 function cutShaft(root) { root.traverse((o) => { if (!o.isMesh) return; o.geometry = o.geometry.clone(); const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.6) p.setY(i, 0.6 + (p.getY(i) - 0.6) * 0.5); }); }
 
-/** A tailor's dummy under the armours: without it the shoulder pieces hang in the air. */
+/** The tailor's dummy under the armours (the body they are cut for: game/gearwear.js BODY.dummy): without it the shoulder pieces hang in the air. */
 function dummy() {
-  const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x7a7488, roughness: 0.95 }), add = (geo, x, y, z, rz = 0, sx = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.z = rz; o.scale.set(sx, 1, sz); g.add(o); };
-  add(new THREE.CylinderGeometry(0.1, 0.135, 0.27, 24), 0, 0.64, 0, 0, 1, 0.8); add(new THREE.SphereGeometry(0.1, 24, 12), 0, 0.765, 0, 0, 1, 0.8); add(new THREE.CylinderGeometry(0.05, 0.056, 0.1, 20), 0, 0.855, 0); add(new THREE.CylinderGeometry(0.058, 0.058, 0.016, 20), 0, 0.905, 0);
-  for (const s of [-1, 1]) add(new THREE.CapsuleGeometry(0.036, 0.06, 6, 18), s * 0.135, 0.755, 0, s * 1.1);
+  const g = new THREE.Group(), T = torso('dummy'), m = new THREE.MeshStandardMaterial({ color: 0x8b8399, roughness: 0.95 }), P = [], I = [], R = 40, N = 18, add = (geo, x, y, z, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.z = rz; g.add(o); };
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= R; i++) P.push(...T.at(i / R * Math.PI * 2, 0.47 + j / N * 0.33, -0.004));
+  for (let j = 0; j < N; j++) for (let i = 0; i < R; i++) { const a = j * (R + 1) + i, b = a + R + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
+  const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); t.setIndex(I); t.computeVertexNormals(); add(t, 0, 0, 0);
+  add(new THREE.SphereGeometry(0.073, 24, 12).scale(1, 0.62, 0.84), 0, 0.797, 0); add(new THREE.CylinderGeometry(0.036, 0.044, 0.08, 20), 0, 0.86, 0); add(new THREE.CylinderGeometry(0.046, 0.046, 0.016, 20), 0, 0.905, 0);
+  for (const s of [-1, 1]) add(new THREE.CapsuleGeometry(0.038, 0.09, 6, 18), s * 0.135, 0.745, 0, s * 0.75);
   return g;
 }
 

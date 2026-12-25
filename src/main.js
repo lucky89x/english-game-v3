@@ -81,8 +81,9 @@ import { vault } from './ui/lantern/vault.js';
 import { courier } from './ui/lantern/courier.js';
 import { workshop } from './ui/lantern/workshop.js';
 import { Chests, CHEST_SPOTS, FOREST_CHESTS, HARBOR_CHESTS } from './game/chests.js';
-import { armorMesh, charmMesh, GEAR_FILE, wearMatrix } from './game/gear.js';
-import { buildGear, armorMark, paintGear } from './game/gearlook.js';
+import { GEAR_FILE } from './game/gear.js';
+import { buildGear, paintGear } from './game/gearlook.js';
+import { wearOn } from './game/gearwear.js'; import { carry } from './game/carry.js';
 import { FACES, facePath } from './core/icons.js';
 import { Walkers } from './game/walkers.js';
 import { ShopWindow } from './ui/shop.js';
@@ -1826,66 +1827,34 @@ function openBag() {
   });
 }
 const playerAtkOf = () => playerAtk(profile);
-/** Shows the worn weapon in Ngọc's right hand. */
-let swordMesh = null;
-function setSword() {
-  if (!player || !profile) return;
-  let hand = null; player.root.traverse((o) => { if (!hand && o.isBone && /hand.?R$/i.test(o.name)) hand = o; });
-  if (swordMesh) { swordMesh.removeFromParent(); swordMesh = null; }
-  const it = ITEMS[bag(profile).weapon]; if (!hand || !it) return;
-  const wid = bag(profile).weapon, hold = (m) => { const w = new THREE.Group(); m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); w.add(m); w.rotation.set(Math.PI / 2, 0, 0); w.position.set(0, 0.05, 0.03); const k = hand.getWorldScale(new THREE.Vector3()).x; if (k < 0.8) w.scale.setScalar(0.85 / k); hand.add(w); swordMesh = w; };      // Leo's hand bone is scaled to a half: his sword was a knife
-  const made = buildGear(wid); if (made) return hold(made);      // (25/12) maps 3-12: each land's own blade, the same one as in the shop's picture (game/gearlook.js)
-  const gl = GEAR_FILE[wid] && gearScene(GEAR_FILE[wid], setSword);       // (20/11) the Blender sword or staff (grip at the origin, blade along +Y)
-  if (gl) return hold(paintGear(gl.scene.clone(true), wid));
-  const g = new THREE.Group(), mat = (c, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: m ? 0.3 : 0.7, metalness: m, emissive: it.el ? it.color : it.color === 0x7fd6ff ? 0x2f8fd0 : 0, emissiveIntensity: it.el ? 0.35 : 0.6 });
-  if (it.kind === 'staff') {      // (20/11) element staffs: a wooden staff with a glowing orb of the element, until the Blender ones (batch 20)
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.15, 8), mat(0x6a4020)); pole.position.y = 0.3; g.add(pole);
-    const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.09, 1), new THREE.MeshStandardMaterial({ color: it.color, emissive: it.color, emissiveIntensity: 1.3, roughness: 0.2 })); orb.position.y = 0.92; g.add(orb);
-    for (let k = 0; k < 3; k++) { const prong = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.16, 4), mat(0xe2b04a, 0.8)); const a = k / 3 * Math.PI * 2; prong.position.set(Math.cos(a) * 0.07, 0.86, Math.sin(a) * 0.07); prong.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); g.add(prong); }
-    g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); g.rotation.set(Math.PI / 2, 0, 0); g.position.set(0, 0.05, 0.03); hand.add(g); swordMesh = g; return;
-  }
-  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.6, 0.022), mat(it.color, it.atk > 5 ? 0.7 : 0)); blade.position.y = 0.4; g.add(blade);
-  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 4), blade.material); tip.position.y = 0.76; tip.scale.z = 0.45; g.add(tip);
-  const guard = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.05), mat(0xe2b04a, 0.8)); guard.position.y = 0.09; g.add(guard);
-  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.16, 8), mat(0x5f3519)); g.add(grip);
-  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  g.rotation.set(Math.PI / 2, 0, 0); g.position.set(0, 0.05, 0.03); hand.add(g); swordMesh = g;
-}
-/** Worn armour on the chest and the charm on the hip (A6). */
-let armorShown = null, charmShown = null;
-const gearCache = new Map();         // file -> loaded glTF, null while loading, false when missing
+/** (25/12) What the hero wears and carries: made to fit the body she has (game/gearwear.js), held as a hand holds it (game/carry.js). Each piece is made once for each body. */
+let swordMesh = null, armorShown = null, charmShown = null;
+const gearCache = new Map(), dressed = new WeakMap();         // file -> loaded glTF, null while loading, false when missing; hero -> piece -> its group
 function gearScene(file, then) {
   const v = gearCache.get(file); if (v !== undefined) return v || null;
   gearCache.set(file, null); gltf(file).then((g) => { gearCache.set(file, g); if (then) then(); }, () => gearCache.set(file, false));
   return null;
 }
-/** Hangs a thing made in the bind pose of the first hero on one bone of this one (game/gear.js wearMatrix). */
-function onBone(o, bone) {
-  let ref = null; player.root.traverse((q) => { if (!ref && q.isSkinnedMesh && !q.userData.outline && q.skeleton.bones.includes(bone)) ref = q; });
-  if (ref) { o.matrix.multiplyMatrices(ref.skeleton.boneInverses[ref.skeleton.bones.indexOf(bone)], wearMatrix(avatarKind)); o.matrix.decompose(o.position, o.quaternion, o.scale); } bone.add(o); return o;
+/** Puts the piece `id` on a bone of the hero of now (make(skeleton, bone) builds it the first time); returns it, or null. */
+function piece(id, on, make) {
+  let sk = null; player.root.traverse((o) => { if (!sk && o.isSkinnedMesh && !o.userData.outline) sk = o.skeleton; }); const bone = sk && sk.bones.find((q) => q.name.replace('.', '') === on); if (!bone) return null;
+  if (!dressed.has(player.root)) dressed.set(player.root, new Map()); const kept = dressed.get(player.root); if (!kept.has(id)) { const g = make(sk, bone); if (!g) return null; kept.set(id, g); }
+  bone.add(kept.get(id)); return kept.get(id);
 }
-/** Puts a Blender piece on the hero, painted in its own colours (game/gearlook.js), with its emblem. The element armours have bones of their own; they are worn as they
- *  stand in the bind pose, on the chest, like the others. Returns the group or null while the file loads. */
-function gearOnBody(id, boneName) {
-  const file = GEAR_FILE[id], gl = file && gearScene(file, setWear); if (!gl || !player) return null;
-  let b = null; player.root.traverse((o) => { if (!b && o.isBone && o.name === boneName) b = o; }); if (!b) return null;
-  const grp = new THREE.Group(), src = paintGear(gl.scene.clone(true), id), mark = armorMark(id); src.updateMatrixWorld(true);
-  src.traverse((o) => { if (!o.isMesh) return; const m = new THREE.Mesh(o.geometry, o.material); if (!o.isSkinnedMesh) o.matrixWorld.decompose(m.position, m.quaternion, m.scale); m.castShadow = true; grp.add(m); });
-  if (mark) grp.add(mark); addOutline(onBone(grp, b)); return grp;
+function setSword() {
+  if (!player || !profile) return;
+  if (swordMesh) { swordMesh.removeFromParent(); swordMesh = null; }
+  const id = bag(profile).weapon, it = ITEMS[id]; if (!it) return;
+  swordMesh = piece(id, 'handR', (sk, hand) => {
+    const gl = GEAR_FILE[id] && gearScene(GEAR_FILE[id], setSword), m = buildGear(id) || (gl && paintGear(gl.scene.clone(true), id));      // maps 3-12: built of simple shapes (game/gearlook.js); the first maps: the Blender sword or staff
+    return m && carry(m, id, avatarKind, player.root, hand, sk, () => player.swingT);
+  });
 }
 function setWear() {
   if (!player || !profile) return;
-  const bone = (re) => { let b = null; player.root.traverse((o) => { if (!b && o.isBone && re.test(o.name)) b = o; }); return b; };
   for (const m of [armorShown, charmShown]) if (m) m.removeFromParent();
-  armorShown = charmShown = null; const b = bag(profile);
-  const chest = bone(/^chest$/), hips = bone(/^hips$/);
-  const a = gearOnBody(b.armor, 'chest') || armorMesh(b.armor); if (a && chest) { if (!a.parent) chest.add(a); armorShown = a; }
-  if (b.charm) {
-    const amulet = /_amulet$/.test(b.charm), own = buildGear(b.charm);
-    if (own && hips) { const f = new THREE.Group(); own.position.set(0.13, 0.44, 0.13); own.rotation.y = 0.5; own.traverse((o) => { if (o.isMesh) o.castShadow = true; }); f.add(own); charmShown = onBone(f, hips); }
-    const c = !own && gearOnBody(b.charm, amulet ? 'neck' : 'hips');
-    if (c) charmShown = c; else if (!own && hips) { const f = charmMesh(); f.position.set(0.13, 0.02, 0.08); hips.add(f); charmShown = f; }
-  }
+  const b = bag(profile), put = (id) => (id ? piece(id, 'chest', (sk) => { const g = wearOn(id, avatarKind, sk); if (g) addOutline(g, { thick: 0.004 }); return g; }) : null);
+  armorShown = put(b.armor); charmShown = put(b.charm);
   applyLook();
 }
 /** (19/11) "nhà của bé sẽ theo bé đến các Map": outside the village a magic door near the arrival spot opens the hero's own home. */
