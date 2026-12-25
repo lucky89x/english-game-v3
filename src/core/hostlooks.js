@@ -37,6 +37,7 @@ export const HOST_LOOKS = {
   Mira: { dye: [{ h: [195, 235], s: [0.3, 1], to: '#ee7a2c', mid: 0.8 }] },
   Jade: { dye: [{ h: [235, 285], s: [0.12, 1], y: [0.68, 2], to: '#2c2220', mid: 0.85 }, { h: [235, 285], s: [0.12, 1], z: [-2, -0.02], to: '#2c2220', mid: 0.85 }, { h: [235, 285], s: [0.12, 1], to: '#f0c050', mid: 0.75 }, { h: [38, 65], s: [0.2, 1], y: [0, 0.75], to: '#2fa08c', mid: 0.95 }] },
   // ---- the city, the dream kingdom
+  Tess: { dye: [{ h: [150, 205], s: [0.25, 1], y: [0.78, 2], to: '#2c2220', mid: 0.7 }, { h: [150, 205], s: [0.25, 1], y: [0, 0.78], to: '#fff4dc', mid: 0.7 }, { s: [0, 0.2], v: [0.45, 1], y: [0.2, 0.8], x: [-0.3, 0.3], to: '#f0b030', mid: 0.92 }, { h: [190, 300], s: [0, 0.3], v: [0.45, 1], y: [0.6, 0.9], to: '#f0b030', mid: 0.92 }, { h: [205, 250], s: [0.3, 1], y: [0.1, 0.4], to: '#5a4636', mid: 0.45 }] },      // Nova's body, but another person: Nova stands by the station and Juno (auburn, pale blue coat) by the tower
   Turbo: helmet('#f4f8fc', '#e5482f', '#1f9fc0', '#2c3a68'),
   Pixel: { parts: { hair: '#8f4f26', top: '#3a86c8', bottom: '#f4e2ea' } },
   Nell: { dye: [{ h: [50, 170], s: [0.15, 1], to: '#b9626e', mid: 0.52 }, { h: [5, 48], s: [0.25, 1], y: [0.12, 0.85], x: [-0.4, 0.4], to: '#7f4354', mid: 0.36 }] },      // rose, not purple: Stella, who stands 9 m away, is a grey-haired woman in purple

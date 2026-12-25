@@ -77,7 +77,7 @@ const dancers = (c, bad, t) => PEOPLE.slice(0, 6).forEach((p, i) => { const x = 
 function news(c, g, t) {
   const u = g.newsT, at = S.NEWS_AT, bad = u > at + 0.6 || (u > at && Math.floor(u * 14) % 3 > 0), mode = bad ? g.news : 'lit'; outside(c, sky[mode], 40, t); crisp(c, fairLayer(mode), -40, 0); if (bad && g.news === 'storm') { K.clouds(c, t * 6, { y: 176, n: 4, s: 1.15, a: 0.95, col: '#6f7c94', low: '#4a566e' }); K.rain(c, 560, 470, t, 46, 'rgba(190,214,250,.6)'); const z = t % 2.6; if (z < 0.14) { c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(0, 120, 560, 310); } if (z < 0.3) K.line(c, [[470, 150], [446, 214], [468, 218], [438, 292]], '#fff6b0', 5); }
   g.crew.forEach((r, i) => { const x = 80 + i * 133; K.shadow(c, x, 455, 34, 5, 0.3); still(c, r.robot, x, 455 - (bad ? Math.abs(Math.sin(t * 7 + i)) * 4 : Math.abs(Math.sin(t * 5 + i * 1.3)) * 16), 140, bad ? 'oh' : 'glad'); }); dancers(c, bad, t); if (bad && g.news === 'dark') { c.fillStyle = 'rgba(12,16,52,.34)'; c.fillRect(0, 118, 560, 442); }
-  K.card(c, CARD.x, CARD.y, CARD.w, CARD.h); K.stampPortrait(c, HOST_FACES.Nova, 50, 63, 30, { t, mood: bad ? 'sorry' : 'happy' }); richText(c, S.NEWS[g.news][u >= at ? 'line' : 'before'], 90, 14, 382, 97, { max: 22, min: 16 }); hearAt(c);
+  K.card(c, CARD.x, CARD.y, CARD.w, CARD.h); K.stampPortrait(c, HOST_FACES.Tess, 50, 63, 30, { t, mood: bad ? 'sorry' : 'happy' }); richText(c, S.NEWS[g.news][u >= at ? 'line' : 'before'], 90, 14, 382, 97, { max: 22, min: 16 }); hearAt(c);
   if (u > at + 1) K.button(c, AT5.go, "Let's help!", { key: 'Enter', tone: 'green', px: 24 });
 }
 /** Which of her robots does the child send? */

@@ -15,5 +15,5 @@ export const HOST_FACES = {
   // ---- the volcano, the city, the dream kingdom
   Ash: { ...L.dad, tash: false, cut: 'none', hair: '#6a3320', beard: 'full', kind: 'apron', apron: '#8a4a2c', top: '#4a3a34', legs: '#3c302c' },
   Turbo: { ...L.racer, top: '#1f9fc0', legs: '#2c3a68' }, Comet: { ...L.racer, top: '#6a4ab8', legs: '#3a3478', hatCol: '#a884e8' },
-  Nova: { ...L.woman, skin: K.SKIN[0], hair: '#2fb0a4', cut: 'long', glasses: true, gold: false, kind: 'coat', top: '#f2f5f8', legs: '#2c3a68' },
+  Tess: { ...L.woman, skin: K.SKIN[0], hair: '#2c2220', cut: 'long', glasses: true, gold: false, kind: 'coat', top: '#f0b030', legs: '#5a4636' },
 };

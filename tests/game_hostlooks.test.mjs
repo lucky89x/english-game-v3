@@ -16,7 +16,7 @@ import { WALKER_LOOKS } from '../src/core/friendlooks.js';
 import { OLD, BEARD, MAN, WOMAN } from './model_people.mjs';
 
 const src = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8').replace(/\r/g, ''), HOSTS = STARTS.filter((s) => s.host && !s.guest), region = (s) => s.region || 'village';
-const LADIES = ['Hana', 'Mimi', 'Marina', 'Clover', 'Robin', 'Layla', 'Iris', 'Nova', 'Ingrid', 'Skye', 'Twinkle', 'Bluebell', 'Mira', 'Jade', 'Pixel', 'Nell', 'Sandy'];
+const LADIES = ['Hana', 'Mimi', 'Marina', 'Clover', 'Robin', 'Layla', 'Iris', 'Tess', 'Ingrid', 'Skye', 'Twinkle', 'Bluebell', 'Mira', 'Jade', 'Pixel', 'Nell', 'Sandy'];
 const wordOf = (s) => (new RegExp(`(cô|chị|bà|bé|tiên|chú|bác|anh|ông|bạn|kỹ sư|giáo sư) ${s.host.name}`).exec(s.text) || [])[1];
 
 test('hosts: a woman, a girl or a fairy never has the body of a man, and the word before the name fits the model', () => {
