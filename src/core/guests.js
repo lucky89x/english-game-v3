@@ -13,7 +13,7 @@ export const GUESTS = [
   { id: 'lily', who: 'Lily', file: 'npc_lily_druid_v03', mul: 1.15, unit: 3, needs: 'boss2', hi: 'Hello! I brought the smell of the forest with me.' },
   { id: 'zara', who: 'Zara', file: 'npc_desert_merchant_v02', mul: 1.15, unit: 4, needs: 'boss5', hi: 'May I come in? I have so many questions about your home!' },
   { id: 'bjorn', who: 'Bjorn', file: 'npc_forge_blacksmith_v01', unit: 5, needs: 'boss6', hi: 'Ho ho! Your home is warmer than my lodge.' },
-  { id: 'ada', who: 'Professor Ada', file: 'npc_village_professor', unit: 6, needs: 'boss7', hi: 'Good day! Every home tells a story. Let me read yours.' },
+  { id: 'ada', who: 'Professor Ada', file: 'npc_nova_inventor_v01', unit: 6, needs: 'boss7', hi: 'Good day! Every home tells a story. Let me read yours.' },
   { id: 'aria', who: 'Aria', file: 'npc_desert_guide_v01', unit: 7, needs: 'boss8', hi: 'Hi! I flew down from the sky to see you.' },
   { id: 'flora', who: 'Flora', file: 'npc_flora_fairy_v01', unit: 8, needs: 'boss9', hi: 'Hello, hello! Is this where the hero lives? How pretty!' },
   { id: 'brann', who: 'Brann', file: 'npc_brann_firewatcher_v01', unit: 9, needs: 'boss10', hi: 'Evening! No lava here. I like it already.' },

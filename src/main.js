@@ -33,6 +33,7 @@ import { PetPanel } from './ui/petpanel.js';
 import { Pet } from './game/pet.js';
 import * as PETS from './core/pet.js';
 import { outfitParts } from './game/outfit.js';
+import { dressFriend } from './game/hostlook.js';
 import { tintBody, tintAccessory, setHairStyle, setClothes, setGoggles, CLOTH, setPattern, setBoots } from './game/tint.js';
 import { tintHero, HERO_COLORS } from './game/herotint.js';
 import { lightHero } from './game/herolight.js';
@@ -1541,7 +1542,7 @@ async function goHome(o, mine, keepList = false, admin = false) {
   const items = [...homesItems(o)]; await loadHomeModels(items); const was = room && room.walk ? { ...room.me } : null;
   homeOwner = o; homeMine = !!mine && o === profile; const keepFind = keepList ? findGame : null, keepVisit = keepList ? visit : null;
   let guest = null; const gdef = homeMine && !admin && !profile.admin ? (keepVisit ? keepVisit.guest : Guests.todayGuest(profile, Review.today())) : null;      // (27/11, turn 65) today's guest waits inside
-  if (gdef) { try { const gm = await gltf(gdef.file), root = freshCopy(gm.scene); root.traverse((n) => { if (n.isMesh) n.material = n.material.clone(); }); const tn = (FRIENDS[gdef.id] || {}).tint; if (tn) tintBody(root, tn); if (gdef.mul) root.traverse((n) => { if (n.isMesh && n.material.color) n.material.color.multiplyScalar(gdef.mul); });      // (29/11) Tripo models are a little dark in the game: Hugh is not a friend on the map, so his guest copy brightens itself
+  if (gdef) { try { const gm = await gltf(gdef.file), root = freshCopy(gm.scene); root.traverse((n) => { if (n.isMesh) n.material = n.material.clone(); }); dressFriend(root, FRIENDS[gdef.id] || gdef);      // (29/11) Tripo models are a little dark in the game: Hugh is not a friend on the map, so his guest copy brightens itself
     guest = { root, clips: gm.animations.length ? gm.animations : (await gltf('chr_ngoc_adventurer_v04')).animations, def: gdef }; } catch (e) { console.warn('guest: ' + e.message); } }
   enterRoom('home', { items, model: homeModel, pieces: Saga.pieces(o), house: houseOf(o), editable: mine, avatar: { root: player.root, clips: Object.values(player.actions).map((a) => a.getClip()) },
     jar: Book.jarStep(Book.starTotal(o)),      // (25/12, turn 155) how full the star jar is
@@ -2224,6 +2225,7 @@ function interactTarget() {
       if (f.role === 'keeper') return { text: `E · Nói chuyện với ${f.who}`, run: () => keeperTalk(L.NAME) };
       if (f.role === 'owl') return { text: 'E · Cú Mèo: ôn tập và bài thi', run: () => owlReview() };
       if (f.resident) { const st = Residents.stateOf(profile, f.resident); return { text: `E · Nói chuyện với ${f.who}${st === 'note' ? ' (nhờ con đọc sổ tay)' : st === 'deliver' ? ' (đưa lời nhắn)' : ''}`, run: () => residentTalk(f.resident) }; }
+      if (!f.role) return { text: 'E · Nói chuyện với ' + f.who, run: () => ui.dialogue(f.lines.map((en) => ({ who: f.who, en }))) };      // (25/12) Ginger, Stella, Ella and Lune of the dream kingdom stood there since turn 111 and never answered
     }
     if (near(d.shopAt[0], d.shopAt[1], 2.6)) { const m = friends.find((f) => f.region === L.NAME && f.role === 'merchant'); return { text: `E · Cửa hàng của ${m ? m.who : 'thương nhân'} (vũ khí, giáp, thuốc)`, run: () => landShop(L.NAME) }; }
     if (own && own.kind === 'keep') return own;
@@ -2380,12 +2382,12 @@ async function boot() {
   fishing.onTicketDone = () => track('mini');      // (25/12, turn 155) a ticket of casts that is used up is ONE mini game
   tom = new Npc(tomG, 2.6, 7.6, -0.4); sam = new Npc(samG, 14, 17, 1.2); ben = new Npc(benG, BEN_MARKET.npc[0], BEN_MARKET.npc[1], Math.PI / 2); scene.add(tom.root, sam.root, ben.root);
   // (06/12, turn 108) Tom, Sam, Ben are Tripo models now (F1-F3 of docs/YEU_CAU_MO_HINH_TRIPO_DOT2.md): +15 % colour like the other Tripo people
-  for (const n of [tom, sam, ben]) n.root.traverse((o) => { if (o.isMesh && o.material.color) o.material.color.multiplyScalar(1.15); });
+  for (const n of [tom, sam, ben]) dressFriend(n.root, { mul: 1.15 });
   pip = new Pip(pipG.scene); scene.add(pip.root);
   // two people may share a model file: the second gets its own copy. (22/12) Tom, Sam, Ben, the hero and Pip count too: Basil (Fairy Isle) and
   // Henrik (the mountain) took Tom's and Ben's own bodies, and being far away hid them, so nobody stood where the arrow led
   const usedScenes = new Set([ngoc, tomG, samG, benG, pipG].map((g) => g.scene));
-  let oldRigClips = null; for (const f of Object.values(FRIENDS)) { let g = await gltf(f.file); if (usedScenes.has(g.scene)) { const sc = freshCopy(g.scene); sc.traverse((o) => { if (o.isMesh) o.material = o.material.clone(); }); g = { ...g, scene: sc }; } usedScenes.add(g.scene); if (!g.animations.length && !oldRigClips) { try { oldRigClips = (await gltf('chr_ngoc_adventurer_v04')).animations; } catch (e) { oldRigClips = []; } } let bun = false; g.scene.traverse((o) => { if (o.isBone && o.name === 'bun') bun = true; }); const npc = new Npc(g, ...f.at, bun && oldRigClips && oldRigClips.length ? oldRigClips : ngoc.animations); if (f.tint) tintBody(npc.root, f.tint); if (f.mul) npc.root.traverse((o) => { if (o.isMesh && o.material.color) o.material.color.multiplyScalar(f.mul); }); scene.add(npc.root); friends.push({ ...f, npc }); }      // (25/11) Lily, Rose, Anna are on the OLD skeleton (v04, with a 'bun' bone): Ngọc v05's clips lifted their hips and folded their legs away
+  let oldRigClips = null; for (const f of Object.values(FRIENDS)) { let g = await gltf(f.file); if (f.look || usedScenes.has(g.scene)) { const sc = freshCopy(g.scene); sc.traverse((o) => { if (o.isMesh) o.material = o.material.clone(); }); g = { ...g, scene: sc }; } usedScenes.add(g.scene); if (!g.animations.length && !oldRigClips) { try { oldRigClips = (await gltf('chr_ngoc_adventurer_v04')).animations; } catch (e) { oldRigClips = []; } } let bun = false; g.scene.traverse((o) => { if (o.isBone && o.name === 'bun') bun = true; }); const npc = new Npc(g, ...f.at, bun && oldRigClips && oldRigClips.length ? oldRigClips : ngoc.animations); dressFriend(npc.root, f); scene.add(npc.root); friends.push({ ...f, npc }); }      // (25/11) Lily, Rose, Anna are on the OLD skeleton (v04, with a 'bun' bone): Ngọc v05's clips lifted their hips and folded their legs away
   // (27/11, turn 66) the hero's two friends, Kit and Mai (core/buddies.js): borrowed models at a child's size until their own arrive
   // (29/11) Kit and Mai have their own Tripo models (A1, A2 of docs/YEU_CAU_MO_HINH_TRIPO.md, rigged by Tripo, moved onto Ngoc's bones by tools/tripo/rig_girl.py, which also bakes their height into the file: size 1)
   for (const [id, file, tint, mul, size] of [['kit', 'npc_kit_boy_v01', null, 1.15, 1], ['mai', 'npc_mai_girl_v01', null, 1.15, 1]]) {

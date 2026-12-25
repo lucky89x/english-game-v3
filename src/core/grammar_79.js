@@ -307,7 +307,7 @@ export const GRAMMAR_79 = {
     { q: 'I wish I ___ the answer to this question.', options: ['know', 'knew', 'will know'], a: 1, why: 'wish + quá khứ đơn: know → knew.' },
     { q: 'Omar was selling silk at the bazaar when the Sand Dragon ___.', options: ['appears', 'appearing', 'appeared'], a: 2, why: 'việc xen vào (when) → quá khứ đơn: appeared.' },
     { q: 'The camels ___ water at the oasis when we arrived.', options: ['were drinking', 'was drinking', 'are drinking'], a: 0, why: 'the camels (số nhiều) → were + V-ing.' },
-    { q: 'While Zara the elder ___ a story, the children listened quietly.', options: ['were telling', 'was telling', 'is telling'], a: 1, why: 'while + việc đang diễn ra; she → was + V-ing.' },
+    { q: 'While Zara the storyteller ___ a story, the children listened quietly.', options: ['were telling', 'was telling', 'is telling'], a: 1, why: 'while + việc đang diễn ra; she → was + V-ing.' },
     { q: 'What ___ Omar doing at the Sun Temple yesterday afternoon?', options: ['were', 'did', 'was'], a: 2, why: 'Omar (số ít), V-ing → What was ... doing?' },
     { q: 'I wish I ___ a camel. Walking on the hot sand is hard!', options: ['had', 'have', 'having'], a: 0, why: 'wish + quá khứ đơn: have → had.' },
     { q: 'The wind ___ hard while we were crossing the dunes.', options: ['were blowing', 'was blowing', 'is blowing'], a: 1, why: 'the wind (số ít), trong quá khứ → was + V-ing.' },

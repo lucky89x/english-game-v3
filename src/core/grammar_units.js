@@ -142,7 +142,7 @@ export const GRAMMAR_MORE = {
     { q: 'How ___ ethnic minority groups live in this highland area?', options: ['much', 'many', 'a lot of'], a: 1, why: 'groups đếm được, số nhiều → How many.' },
     { q: 'There is not ___ water in the oasis this summer.', options: ['many', 'a few', 'much'], a: 2, why: 'water không đếm được, câu phủ định → much.' },
     { q: '___ did Omar sell at the bazaar yesterday? He sold silk and spices.', options: ['What', 'Where', 'Who'], a: 0, why: 'hỏi về vật → What.' },
-    { q: 'Zara the elder knows ___ stories about the Sun Temple.', options: ['much', 'a lot of', 'a little'], a: 1, why: 'stories đếm được → a lot of; much và a little chỉ đi với danh từ không đếm được.' },
+    { q: 'Zara the storyteller knows ___ stories about the Sun Temple.', options: ['much', 'a lot of', 'a little'], a: 1, why: 'stories đếm được → a lot of; much và a little chỉ đi với danh từ không đếm được.' },
     { q: '___ the Sand Dragon sleeping under the dunes? Yes, it is.', options: ['Does', 'Do', 'Is'], a: 2, why: 'câu hỏi Yes/No với V-ing: Is + S + V-ing?' },
     { q: '___ took the camels to the oasis this morning? Zara did.', options: ['Who', 'When', 'Where'], a: 0, why: 'hỏi người làm việc đó (chủ ngữ) → Who.' },
   ],

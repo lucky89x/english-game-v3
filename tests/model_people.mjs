@@ -1,0 +1,8 @@
+// (25/12, turn 156) Who the models of people are, for tests/game_hostlooks.test.mjs and tests/game_friendlooks.test.mjs. A new model: look at it, then write it here.
+/** The models of the game by what a child sees. OLD: a white beard; BEARD: a dark one; MAN: a man without a beard; the rest are women, girls and fairies. */
+export const OLD = ['npc_ben_merchant_v02', 'npc_sam_fisherman_v02', 'npc_forge_blacksmith_v01', 'npc_forest_herbalist', 'npc_brann_firewatcher_v01', 'npc_desert_elder_v02', 'npc_tom_elder_v03', 'npc_tom_elder_v04', 'npc_village_professor'];
+export const BEARD = ['npc_bram_blacksmith_v01', 'npc_desert_smith_v01', 'npc_desert_merchant_v01'];
+export const MAN = ['npc_sam_fisherman_v03', 'npc_professor_v02', 'npc_ben_merchant_v03', 'npc_kit_boy_v01', 'npc_minh_boy_v01', 'npc_tin_knight_v01', 'npc_gingerbread_v01'];
+export const WOMAN = ['npc_hana_orchard_v01', 'npc_nova_inventor_v01', 'npc_anna_bard_v03', 'npc_flora_fairy_v01', 'npc_little_red_hood_v01', 'npc_lily_druid_v03', 'npc_mia_tailor_v01', 'npc_mia_tailor_v02', 'npc_rose_baker_v03', 'npc_luma_dreamweaver_v01', 'npc_opal_miner_v01', 'npc_herbalist_v02', 'npc_bella_girl_v01', 'npc_sora_girl_v01', 'npc_mai_girl_v01', 'npc_star_godmother_v01', 'npc_desert_merchant_v02', 'npc_desert_guide_v01', 'npc_lily_druid_v02', 'npc_desert_elder_v01', 'npc_anna_bard_v02', 'npc_rose_baker_v02', 'npc_moon_rabbit_v01'];
+/** The models whose hair, top and bottom are grey *_tint materials: without `parts` the person stands in plain grey. */
+export const GREY = ['npc_mia_tailor_v01', 'npc_lily_druid_v02', 'npc_desert_guide_v01', 'npc_desert_merchant_v01', 'npc_desert_smith_v01', 'npc_desert_elder_v01', 'npc_anna_bard_v02', 'npc_rose_baker_v02'];

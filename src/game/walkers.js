@@ -1,9 +1,11 @@
-// Villagers walking up and down the village roads so the streets feel alive (feedback 17/11). They use the light
-// villager models (about 10k triangles each) with a slight colour change each, walk on the right-hand side of the
+// Villagers walking up and down the village roads so the streets feel alive (feedback 17/11). They are five
+// people with clothes of their own (core/friendlooks.js WALKER_LOOKS), walk on the right-hand side of the
 // road, stop when Ngọc stands in their way and greet her in short English lines (E). Only in the village.
 import * as THREE from 'three';
 import * as L from '../core/layout.js';
 import { cullable } from '../render/cull.js';
+import { WALKER_LOOKS } from '../core/friendlooks.js';
+import { dressHost } from './hostlook.js';
 
 /** Routes along the village roads (walked there and back). */
 export const ROUTES = [
@@ -13,8 +15,6 @@ export const ROUTES = [
   [[-2, 34], [-8, 42], [-16, 46], [-26, 44]],
   [[-1.5, 30], [-16, 30]],
 ];
-const MODELS = ['npc_sam_fisherman_v02', 'npc_ben_merchant_v02', 'npc_forge_blacksmith_v01', 'npc_sam_fisherman_v02', 'npc_ben_merchant_v02'];
-const TINTS = [[0.92, 1.0, 1.08], [1.06, 0.98, 0.9], [0.95, 1.05, 0.95], [1.08, 0.94, 1.0], [0.9, 0.95, 1.05]];
 const HELLO = ['Good morning!', 'What a lovely day!', 'The market is busy today.', 'Have a nice day!', 'Hello there, little hero!', 'I love walking by the river.', 'See you later!'];
 
 export class Walkers {
@@ -22,9 +22,9 @@ export class Walkers {
   constructor(scene, load) { this.scene = scene; this.load = load; this.list = []; this.region = 'village'; }
   async init() {
     for (let i = 0; i < ROUTES.length; i++) {
-      const gltf = await this.load(MODELS[i]), root = gltf.scene, mixer = new THREE.AnimationMixer(root), act = {};
+      const [file, look] = WALKER_LOOKS[i], gltf = await this.load(file), root = gltf.scene, mixer = new THREE.AnimationMixer(root), act = {};
       for (const c of gltf.animations) act[c.name] = mixer.clipAction(c);
-      root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(...TINTS[i])); } });
+      root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); dressHost(root, { look });      // load() gives a body with its own materials
       root.scale.setScalar(0.92 + (i % 3) * 0.04); cullable(root, gltf.animations);
       const route = ROUTES[i], w = { root, mixer, act, cur: '', route, seg: 0, dir: 1, t: (i * 0.37) % 1, x: route[0][0], z: route[0][1], speed: 1.15 + (i % 3) * 0.15, wait: 0, line: i };
       this.scene.add(root); this.list.push(w); this.play(w, 'Walk');

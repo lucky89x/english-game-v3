@@ -1,4 +1,5 @@
 import { all as allResidents } from '../core/residents.js';
+import { FRIEND_LOOKS } from '../core/friendlooks.js';
 // Original quest texts for "Echoes of the Forest" (Chapter II opening), one version per grade.
 // English is the language being learned; Vietnamese appears only in hint levels 3-4 and for controls.
 // key = the phrase that hint level 2 highlights. Grade 6 clues name the place; grade 9 clues paraphrase it.
@@ -156,7 +157,7 @@ export const FRIENDS = {
   // (24/11) two new people from the user's designs: the professor by the Village Hall (opens the word book) and the herbalist at the forest camp (potions)
   professor: { who: 'Professor Finn', file: 'npc_professor_v02', mul: 1.15, at: [-4.6, -16, 0.35], region: 'village', role: 'book', lines: ['Good day! I am Professor Finn. I love words.', 'Open my word book and read the new words aloud. A good reader is a good explorer!'] },
   herbalist: { who: 'Hazel', file: 'npc_herbalist_v02', mul: 1.15, at: [-29.5, 50.5, 0.7], region: 'forest', shop: 'healer', lines: ['Hello, traveller! I am Hazel, the forest herbalist.'] },
-  greengrocer: { who: 'Poppy', file: 'npc_lily_druid_v02', tint: { hair: '#f0b030', top: '#e8603a', bottom: '#fff0d0' }, at: [-9.4, 24.8, Math.PI / 2], region: 'village', role: 'produce', lines: ['Hello! I am Poppy. I sell fruit and vegetables.', 'Fresh apples, sweet oranges and green cabbages! Take a look.'] },
+  greengrocer: { who: 'Poppy', file: 'npc_lily_druid_v02', at: [-9.4, 24.8, Math.PI / 2], region: 'village', role: 'produce', lines: ['Hello! I am Poppy. I sell fruit and vegetables.', 'Fresh apples, sweet oranges and green cabbages! Take a look.'] },
   forge: { who: 'Bram', file: 'npc_bram_blacksmith_v01', mul: 1.15, at: [6.2, -13.4, -0.5], shop: 'forge', lines: ['Clang, clang! I am Bram, the blacksmith. What would you like?'] },
   lily: { who: 'Lily', file: 'npc_lily_druid_v03', mul: 1.15, at: [-12.5, 26.5, 1.2], lines: ['Hi! I am Lily. I look after the plants.', 'The flowers are happy today. Can you smell them?'] },
   rose: { who: 'Rose', file: 'npc_rose_baker_v03', mul: 1.15, at: [5.8, -8.6, 0.6], shop: 'rose', lines: ['Hello! I am Rose. My bread is warm and soft. What would you like?'] },
@@ -165,8 +166,8 @@ export const FRIENDS = {
   zara: { who: 'Zara', file: 'npc_desert_merchant_v02', mul: 1.15, at: [-4, 36, 2.6], region: 'desert', role: 'keeper', lines: [] },
   omar: { who: 'Omar', file: 'npc_desert_elder_v02', mul: 1.15, at: [6.5, 34.4, 0], region: 'desert', role: 'merchant', lines: ['Welcome, traveller! Good blades and cool water. Take a look!'] },
   bjorn: { who: 'Bjorn', file: 'npc_forge_blacksmith_v01', at: [-5, 34, 2.4], region: 'mountain', role: 'keeper', lines: [] },
-  greta: { who: 'Greta', file: 'npc_forest_herbalist', at: [9, 26.4, 0], region: 'mountain', role: 'merchant', lines: ['Come in from the cold! I have warm armour and hot soup.'] },
-  ada: { who: 'Professor Ada', file: 'npc_village_professor', at: [-5, 36, 2.6], region: 'ruins', role: 'keeper', lines: [] },
+  greta: { who: 'Greta', file: 'npc_star_godmother_v01', at: [9, 26.4, 0], region: 'mountain', role: 'merchant', lines: ['Come in from the cold! I have warm armour and hot soup.'] },
+  ada: { who: 'Professor Ada', file: 'npc_nova_inventor_v01', at: [-5, 36, 2.6], region: 'ruins', role: 'keeper', lines: [] },
   milo: { who: 'Milo', file: 'npc_desert_smith_v01', at: [10, 30.4, 0], region: 'ruins', role: 'merchant', lines: ['I dig up old swords and make them shine again. Have a look!'] },
   aria: { who: 'Aria', file: 'npc_desert_guide_v01', at: [-4, 42, 2.8], region: 'sky', role: 'keeper', lines: [] },
   nimbus: { who: 'Nimbus', file: 'npc_desert_merchant_v01', at: [10, 44.4, 0], region: 'sky', role: 'merchant', lines: ['Sky-forged gear, light as a cloud! What would you like?'] },
@@ -176,13 +177,13 @@ export const FRIENDS = {
   owl7: { who: 'Owl', file: 'npc_owl_v01', at: [8, 54, 3.6], region: 'sky', role: 'owl', lines: [] },
   // (26/11, turn 63) maps 8-12 (the people borrow models of the game until each land has its own: see docs/YEU_CAU_MO_HINH_TRIPO.md)
   flora: { who: 'Flora', file: 'npc_flora_fairy_v01', mul: 1.15, at: [-5, 40, 2.6], region: 'fairy', role: 'keeper', lines: [] },
-  thistle: { who: 'Thistle', file: 'npc_mia_tailor_v01', tint: { hair: '#6cbf5a', top: '#f6e0f0', bottom: '#8a5ab0' }, at: [9, 30.4, 0], region: 'fairy', role: 'merchant', lines: ['Petal blades and dew armour, fresh this morning! Have a look.'] },
+  thistle: { who: 'Thistle', file: 'npc_mia_tailor_v01', at: [9, 30.4, 0], region: 'fairy', role: 'merchant', lines: ['Petal blades and dew armour, fresh this morning! Have a look.'] },
   brann: { who: 'Brann', file: 'npc_brann_firewatcher_v01', mul: 1.15, at: [-6, 42, 2.4], region: 'volcano', role: 'keeper', lines: [] },
-  cinder: { who: 'Cinder', file: 'npc_desert_smith_v01', at: [10, 38.4, 0], region: 'volcano', role: 'merchant', lines: ['Hot from the forge! Ember blades do not melt. What would you like?'] },
+  cinder: { who: 'Cinder', file: 'npc_mia_tailor_v01', at: [10, 38.4, 0], region: 'volcano', role: 'merchant', lines: ['Hot from the forge! Ember blades do not melt. What would you like?'] },
   opal: { who: 'Opal', file: 'npc_opal_miner_v01', mul: 1.15, at: [-5, 40, 2.6], region: 'crystal', role: 'keeper', lines: [] },
   flint: { who: 'Flint', file: 'npc_desert_merchant_v01', at: [10, 38.4, 0], region: 'crystal', role: 'merchant', lines: ['I cut these blades from the clearest crystals. Take a look!'] },
   nova: { who: 'Nova', file: 'npc_nova_inventor_v01', mul: 1.15, at: [-5, 44, 2.6], region: 'city', role: 'keeper', lines: [] },
-  bolt: { who: 'Bolt', file: 'npc_desert_smith_v01', at: [9, 46.4, 0], region: 'city', role: 'merchant', lines: ['Beep! Welcome, customer. Neon gear is on sale today.'] },
+  bolt: { who: 'Bolt', file: 'npc_tin_knight_v01', at: [9, 46.4, 0], region: 'city', role: 'merchant', lines: ['Beep! Welcome, customer. Neon gear is on sale today.'] },
   luma: { who: 'Luma', file: 'npc_luma_dreamweaver_v01', mul: 1.15, at: [-5, 44, 2.6], region: 'dream', role: 'keeper', lines: [] },
   dozy: { who: 'Dozy', file: 'npc_tin_knight_v01', mul: 1.15, at: [9, 46.4, 0], region: 'dream', role: 'merchant', lines: ['Yawn… oh, hello! Starlight gear… very soft… very strong. Take a look.'] },
   // (06/12, turn 111) fairy-tale people of the Dream Kingdom (Tripo J8-J11, folk tales without copyright): they only chat
@@ -197,8 +198,10 @@ export const FRIENDS = {
   owl12: { who: 'Owl', file: 'npc_owl_v01', at: [8, 56, 3.6], region: 'dream', role: 'owl', lines: [] },
   anna: { who: 'Anna', file: 'npc_anna_bard_v03', mul: 1.15, at: [-3.6, 7.6, 0.9], lines: ['Hi, I am Anna! I love singing in the square.', 'Listen… the river sings too. La la la!'] },
   // (14/12, Gói 3 B1) the people who live at the far landmarks of maps 4-12 (core/residents.js): a notebook page, a message to carry
-  ...Object.fromEntries(allResidents().map((r) => [r.id, { who: r.who, file: r.file, tint: r.tint, mul: 1.1, at: r.at, region: r.land, resident: r.id, lines: [r.hello.en] }])),
+  ...Object.fromEntries(allResidents().map((r) => [r.id, { who: r.who, file: r.file, mul: 1.1, at: r.at, region: r.land, resident: r.id, lines: [r.hello.en] }])),
 };
+
+for (const f of Object.values(FRIENDS)) if (FRIEND_LOOKS[f.who]) f.look = FRIEND_LOOKS[f.who];      // (25/12, turn 156) clothes and hair by name, the same on the map and as a guest at home (game/hostlook.js dressFriend)
 
 // Opening story (18/11: "a story introduction when a child first starts"). Original text; read aloud like every
 // talk, with one Vietnamese line per page so a new player understands why the adventure starts.
@@ -218,8 +221,8 @@ export const LAND_TALK = {
   desert: { who: 'Zara', boss: 'boss5', lost: 'questions',
     easy: ['Welcome to the Golden Desert! I am Zara.', 'The Dark Wind took our questions. Nobody can ask "Where?" or "How much?" now.', 'The Sand Dragon has them in the Sun Temple, in the north. Get strong on the dunes first!'],
     hard: ['Welcome to the Golden Desert, Word Keeper. My name is Zara, and I look after this oasis.', 'The Dark Wind has stolen our questions. Nobody here can ask where the water is or how much anything costs.', 'The Sand Dragon is keeping them in the Sun Temple to the north. You should train on the dunes before you go there.'],
-    vi: ['Bà Zara, người giữ ốc đảo.', 'Gió Đen lấy mất các CÂU HỎI của sa mạc: không ai hỏi được "Ở đâu?", "Bao nhiêu?".', 'Rồng Cát giữ mảnh La Bàn ở Đền Mặt Trời (phía Bắc, cấp 24). Bảng săn ở cạnh cổng, cửa hàng của Omar trong chợ, Cú Mèo đậu gần cổng.'],
-    after: ['Where are you going next? How are you? Ha! I can ask again. Thank you, Word Keeper!', 'Bà Zara lại hỏi được rồi! Mảnh La Bàn đang chỉ về Núi tuyết.'] },
+    vi: ['Cô Zara, người giữ ốc đảo.', 'Gió Đen lấy mất các CÂU HỎI của sa mạc: không ai hỏi được "Ở đâu?", "Bao nhiêu?".', 'Rồng Cát giữ mảnh La Bàn ở Đền Mặt Trời (phía Bắc, cấp 24). Bảng săn ở cạnh cổng, cửa hàng của Omar trong chợ, Cú Mèo đậu gần cổng.'],
+    after: ['Where are you going next? How are you? Ha! I can ask again. Thank you, Word Keeper!', 'Cô Zara lại hỏi được rồi! Mảnh La Bàn đang chỉ về Núi tuyết.'] },
   mountain: { who: 'Bjorn', boss: 'boss6', lost: 'comparisons',
     easy: ['Hello! I am Bjorn. Welcome to the Snowy Peaks.', 'The Dark Wind took our comparing words. Is this road safer? Is that peak higher? We cannot say!', 'The Ice Dragon sleeps on the summit, in the north. Follow the valley road.'],
     hard: ['Good to see you! I am Bjorn, and this is the lodge of the Snowy Peaks.', 'The Dark Wind has taken our comparing words, so nobody can say which path is safer or which peak is the highest.', 'The Ice Dragon is sleeping on the summit. Follow the valley road north, and take the warmest armour you can find.'],
@@ -244,8 +247,8 @@ export const LAND_TALK = {
   volcano: { who: 'Brann', boss: 'boss10', lost: 'warnings',
     easy: ['Stop! Mind the lava. I am Brann, the fire-watcher.', 'The Dark Wind took our warnings. When the mountain shakes, I cannot shout "Watch out!"', 'The Magma Titan stands at the Fire Gate, in the north. The road zigzags between the lava pools.'],
     hard: ['Careful where you step! I am Brann, and I have been watching Fire Mountain for thirty years.', 'The Dark Wind has taken our warnings. The ground was shaking last night, and I could not shout "Watch out!" to anyone.', 'The Magma Titan is standing at the Fire Gate in the north. Follow the zigzag road, and stay away from the lava pools.'],
-    vi: ['Chú Brann, người canh lửa.', 'Gió Đen lấy mất các LỜI CẢNH BÁO: núi rung mà không ai hô được "Coi chừng!".', 'Người Khổng Lồ Dung Nham đứng ở Cổng Lửa (phía Bắc, cấp 54). Đường zíc zắc giữa các hồ dung nham (không lội qua được); bảng săn cạnh cổng, quầy của Cinder cạnh lửa trại.'],
-    after: ['Watch out! Mind your head! Ha ha, I can warn people again. Fire Mountain is sleeping again, thanks to you.', 'Chú Brann lại cảnh báo được mọi người. Mảnh La Bàn đang chỉ xuống Hang tinh thể.'] },
+    vi: ['Bác Brann, người canh lửa.', 'Gió Đen lấy mất các LỜI CẢNH BÁO: núi rung mà không ai hô được "Coi chừng!".', 'Người Khổng Lồ Dung Nham đứng ở Cổng Lửa (phía Bắc, cấp 54). Đường zíc zắc giữa các hồ dung nham (không lội qua được); bảng săn cạnh cổng, quầy của Cinder cạnh lửa trại.'],
+    after: ['Watch out! Mind your head! Ha ha, I can warn people again. Fire Mountain is sleeping again, thanks to you.', 'Bác Brann lại cảnh báo được mọi người. Mảnh La Bàn đang chỉ xuống Hang tinh thể.'] },
   crystal: { who: 'Opal', boss: 'boss11', lost: 'messages',
     easy: ['Hi! I am Opal. I am a miner, like my mum.', 'The Dark Wind made the echo crystals silent. We cannot send messages to our friends far away.', 'The Crystal Dragon is in the Dragon\'s Hollow, in the north. Walk round the Glow Lake first.'],
     hard: ['Hi! I am Opal, the youngest miner in the Crystal Cave.', 'The Dark Wind has silenced the echo crystals, so we can no longer send messages to people who live far away.', 'The Crystal Dragon is sleeping in the Dragon\'s Hollow at the end of the north tunnel. I think it will wake up if you go near.'],

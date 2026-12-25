@@ -61,7 +61,7 @@ export function nextGoal(p) {
   if (!fl.boss2) return 'Lên cấp 19–20 trong Rừng Ký Ức (cấp 10–20) và đánh bại Golem Cổ ở khoảng trống phía Đông Bắc.';
   if (!(p.gates && p.gates[20])) return 'Lên cấp 20 và vượt bài thi của Cú Mèo để lên hạng Dẫn đường.';
   const g = p.gates || {};
-  if (!fl.boss5) return 'Sa mạc cát vàng (cấp 20–25): đi theo đường mòn phía tây Rừng (qua đường đua) tới cổng Sa mạc, gặp bà Zara, đánh quái trên cồn cát rồi hạ Rồng Cát ở Đền Mặt Trời.';
+  if (!fl.boss5) return 'Sa mạc cát vàng (cấp 20–25): đi theo đường mòn phía tây Rừng (qua đường đua) tới cổng Sa mạc, gặp cô Zara, đánh quái trên cồn cát rồi hạ Rồng Cát ở Đền Mặt Trời.';
   if (!g[25]) return 'Lên cấp 25 và vượt bài thi của Cú Mèo ở Sa mạc để lên hạng Hộ vệ, mở Núi tuyết.';
   if (!fl.boss6) return 'Núi tuyết (cấp 25–30): gặp bác Bjorn ở nhà nghỉ, lên dần theo thung lũng và hạ Rồng Băng ở đỉnh núi.';
   if (!g[30]) return 'Lên cấp 30 và vượt bài thi của Cú Mèo ở Núi tuyết để lên hạng Hiệp sĩ, mở Di tích cổ.';
@@ -71,7 +71,7 @@ export function nextGoal(p) {
   if (!g[45]) return 'Lên cấp 45 và vượt bài thi của Cú Mèo ở Vương quốc trên trời để lên hạng Nhà vô địch.';
   // (26/11, turn 63) maps 8-12
   for (const [flag, top, vi, how, next] of [['boss9', 50, 'Đảo thần tiên (cấp 45–50)', 'gặp tiên Flora ở cổng tiên, đi theo hai nhánh đường hình chiếc lá và hạ Nữ hoàng Gai ở Vườn Gai', 'Thung lũng núi lửa'],
-    ['boss10', 55, 'Thung lũng núi lửa (cấp 50–55)', 'gặp chú Brann ở Trại Than Hồng, leo đường zíc zắc giữa các hồ dung nham và hạ Người Khổng Lồ Dung Nham ở Cổng Lửa', 'Hang tinh thể'],
+    ['boss10', 55, 'Thung lũng núi lửa (cấp 50–55)', 'gặp bác Brann ở Trại Than Hồng, leo đường zíc zắc giữa các hồ dung nham và hạ Người Khổng Lồ Dung Nham ở Cổng Lửa', 'Hang tinh thể'],
     ['boss11', 60, 'Hang tinh thể (cấp 55–60)', 'gặp Opal ở trại thợ mỏ, đi vòng Hồ Phát Sáng và hạ Rồng Pha Lê ở Hốc Rồng', 'Thành phố tương lai'],
     ['boss12', 65, 'Thành phố tương lai (cấp 60–65)', 'gặp nhà phát minh Nova ở nhà ga, đi theo đại lộ và hạ Người Máy Canh Gác ở Trung tâm điều khiển', 'Vương quốc mộng mơ'],
     ['boss13', 70, 'Vương quốc mộng mơ (cấp 65–70)', 'gặp Luma ở cổng mộng mơ, đi theo các con đường hình ngôi sao và gặp Chúa tể Im Lặng trước Lâu đài Ngôi Sao', '']]) {

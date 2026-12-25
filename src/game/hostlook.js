@@ -46,3 +46,10 @@ export function dressHost(root, { tint, look } = {}) {
   const t = new THREE.Color(...(tint || [1, 1, 1]));
   root.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) { if (m.color) m.color.multiply(t); if (look && look.dye && m.map) dye(m, look.dye); } });
 }
+/** (turn 156) Dresses a friend, a resident or her copy (the guest at home): f.look (core/friendlooks.js), f.mul brightens a Tripo model. A body with a look must have its own materials.
+ *  The first friend with a model wears the materials of the file itself, so a copy made later has been brightened already: `raw` remembers the colour of the file,
+ *  and a guest at home is neither lighter nor darker than in her land. */
+export function dressFriend(root, f) {
+  root.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.color) { if (m.userData.raw) m.color.fromArray(m.userData.raw); else m.userData.raw = m.color.toArray(); } });
+  dressHost(root, { look: f.look, tint: f.mul ? [f.mul, f.mul, f.mul] : null });
+}
