@@ -8,7 +8,7 @@ import { sayCard, richText, hearAt, levelEnd, levelMask } from '../levels.js';
 import { readTime } from '../speech.js';
 
 const { TAU, chance } = K, N = M.N; export const DEEP = '#1d1638', SPARK = '#ffe27a', W = 560;
-export const FLINT = { ...K.LOOKS.grandpa, hat: 'miner', beard: 'short', cut: 'short', top: '#7a6a4a' }, GARNET = { ...K.LOOKS.dad, hat: 'miner', kind: 'overall', top: '#c8583a', legs: '#4a5a86', hair: '#6a3f22' };
+export const FLINT = { ...K.LOOKS.grandpa, hat: 'miner', beard: 'short', cut: 'short', top: '#7a6a4a' }, GARNET = { ...K.LOOKS.grandpa, glasses: false, beard: 'full', cut: 'side', hat: 'miner', kind: 'apron', apron: '#8a4f2a', top: '#f1e6d2', legs: '#6a5a3a' };
 /** The colours of a cave: [wall behind, lighter, floor, rocks]. */
 const TINTS = [['#3a2c66', '#54428c', '#6b4d5e', ['#9d8fc4', '#8c8cc0', '#a893b8', '#8595c4', '#9488b4']], ['#1f4a5c', '#2f6a78', '#5a5a52', ['#83b0b4', '#78a4b8', '#92b0a8', '#7c9cb4', '#8aa8ac']], ['#5a2744', '#84405a', '#6e4238', ['#cc9a94', '#bc8a98', '#d0a488', '#b48aa8', '#c49488']], ['#2c4a34', '#466c48', '#5e5a40', ['#a0b48a', '#94aa94', '#b0b088', '#8ca89c', '#a4ac88']]];
 export const tintOf = (g) => (!g.step || g.step.trial ? 0 : g.step.extra ? 3 : g.step.no - 1);

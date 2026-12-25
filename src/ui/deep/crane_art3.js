@@ -1,6 +1,7 @@
 // (24/12, turn 154) The pictures of levels 4 (the tower) and 5 (the ship) of Quayside Crane: the blocks, the big ship, Ellie, the plan card with a line for
 // every wish, the panel with two buttons. Units: 560 x 560 for level 4; level 5 is drawn a little smaller (SITE.Z) so that the quay and the ship stand side by side.
 import * as K from '../art/kit.js';
+import { HOST_FACES } from '../art/hosts.js';
 import * as P from '../art/pics.js';
 import { hearAt } from '../levels.js';
 import { row } from '../crane.js';
@@ -134,14 +135,14 @@ function plan(c, g, t) {
   const J = g.job; K.card(c, CARD.x, CARD.y, CARD.w, CARD.h, {}); if (!g.fit) g.fit = fitLines(c, J.lines); const F = g.fit, ck = g.ck;
   J.lines.forEach((l, i) => {
     const r = F.out[i], mid = r.y + r.h / 2, bad = g.badLine === i, now = g.ph === 'check' && ck.i === i, ok = g.ticks > i; if (bad || now) K.box(c, CARD.x + 5, r.y - 1.5, 467, r.h + 3, 6, bad ? '#ffd9cc' : '#fff0a8', bad ? '#e0602e' : '#e0a820', 1.8);
-    if (J.level === 5) K.stampPortrait(c, l.by, 22, mid, Math.min(11.5, F.gap * 0.6 + 1), { t: 0 }); else if (!ok && !bad) K.oval(c, 22, mid, 4, 4, '#a8703a', null); if (ok) K.tick(c, 22, mid, 8.6); else if (bad) K.cross(c, 22, mid, 8.6);
+    if (J.level === 5) K.stampPortrait(c, l.by === 'fisher' ? HOST_FACES.Gus : l.by, 22, mid, Math.min(11.5, F.gap * 0.6 + 1), { t: 0 }); else if (!ok && !bad) K.oval(c, 22, mid, 4, 4, '#a8703a', null); if (ok) K.tick(c, 22, mid, 8.6); else if (bad) K.cross(c, 22, mid, 8.6);
     let from = 0; r.rows.forEach((s, k) => {
       const y = r.y + (k + 0.5) * F.gap; c.font = `700 ${F.px}px sans-serif`; const at = l.text.indexOf(s, from); from = at + s.length;
       if (g.helper) for (const w of l.marks) { const a = l.text.indexOf(w), p = Math.max(a, at) - at, q = Math.min(a + w.length, at + s.length) - at; if (a < 0 || q <= p) continue; const u = LEFT + 4 + c.measureText(s.slice(0, p)).width; K.line(c, [[u, y + F.px * 0.56], [u + c.measureText(s.slice(p, q)).width, y + F.px * 0.56]], K.C.orange, 2.8); c.font = `700 ${F.px}px sans-serif`; }
       K.label(c, s, LEFT + 4, y, F.px, K.TEXT, { align: 'left', weight: 700 });
     });
   });
-  const wrong = g.shown && !g.shown.ok && !g.shown.show; K.stampPortrait(c, 'fisher', 510, 100, 32, { t, mood: wrong ? 'oh' : g.shown && g.shown.ok ? 'glad' : 'happy' }); K.label(c, 'Gus', 510, 143, 15, '#6a4420'); hearAt(c);
+  const wrong = g.shown && !g.shown.ok && !g.shown.show; K.stampPortrait(c, HOST_FACES.Gus, 510, 100, 32, { t, mood: wrong ? 'oh' : g.shown && g.shown.ok ? 'glad' : 'happy' }); K.label(c, 'Gus', 510, 143, 15, '#6a4420'); hearAt(c);
 }
 
 // ---------------------------------------------------------------- the panel
@@ -166,7 +167,7 @@ function buttons(c, g, t) {
 }
 function foot(c, g, t) {
   wood.draw(c, 0, PANEL); const s = g.shown; if (!s) { lamps(c, g, PANEL + 15); status(c, g, t); buttons(c, g, t); return; }
-  const ok = s.ok, y = PANEL + 6; K.at(c, 0, (1 - ease(clamp(g.t2 / 0.25))) * 60, {}, () => { K.card(c, 8, y, 544, 98, { ...(s.show ? {} : { tone: ok ? 'good' : 'bad' }), r: 16 }); if (s.show) K.stampPortrait(c, 'fisher', 40, y + 48, 22, { t, mood: 'happy' }); else if (ok) K.tick(c, 40, y + 48, 19, true, clamp(g.t2 / 0.4)); else K.cross(c, 40, y + 48, 19, true, clamp(g.t2 / 0.4)); const next = s.min <= 0; K.para(c, s.text, 70, y + 6, 358, s.vi ? 58 : 84, { max: 21, min: 16, align: 'left' }); if (s.vi) K.label(c, s.vi, 70, y + 78, 14, '#6a4a30', { align: 'left', weight: 700, max: 360 }); if (next) K.button(c, { x: 440, y: y + 23, w: 100, h: 50 }, s.back ? 'Repair' : 'Next', { key: 'Enter', tone: ok ? 'green' : 'orange', px: 18 }); });
+  const ok = s.ok, y = PANEL + 6; K.at(c, 0, (1 - ease(clamp(g.t2 / 0.25))) * 60, {}, () => { K.card(c, 8, y, 544, 98, { ...(s.show ? {} : { tone: ok ? 'good' : 'bad' }), r: 16 }); if (s.show) K.stampPortrait(c, HOST_FACES.Gus, 40, y + 48, 22, { t, mood: 'happy' }); else if (ok) K.tick(c, 40, y + 48, 19, true, clamp(g.t2 / 0.4)); else K.cross(c, 40, y + 48, 19, true, clamp(g.t2 / 0.4)); const next = s.min <= 0; K.para(c, s.text, 70, y + 6, 358, s.vi ? 58 : 84, { max: 21, min: 16, align: 'left' }); if (s.vi) K.label(c, s.vi, 70, y + 78, 14, '#6a4a30', { align: 'left', weight: 700, max: 360 }); if (next) K.button(c, { x: 440, y: y + 23, w: 100, h: 50 }, s.back ? 'Repair' : 'Next', { key: 'Enter', tone: ok ? 'green' : 'orange', px: 18 }); });
 }
 /** The surprise in the middle of the visit. */
 function news(c, g, t) {

@@ -3,6 +3,7 @@
 // the Grand Prix (level 4: briefings, table, podium) in ./race_cup.js.
 // While the kart drives there is no English at all (the father's decision): only Vietnamese words and pictures.
 import * as K from '../art/kit.js';
+import { HOST_FACES } from '../art/hosts.js';
 import * as R from '../../core/deep/race.js';
 import { W, H, kart, thing, pitBoard, pitReview, NEXT } from './race_pit.js';
 import { hearAt, levelEnd, levelMask, HEAR_HIT } from '../levels.js';
@@ -14,7 +15,7 @@ export const deepGame = null;
 /** The colours of a land: grass, road side. '' = the village. */
 const LAND = { '': ['#86c662', '#a4d078'], harbor: ['#ecd9a0', '#f4e6ba'], forest: ['#5d9a4c', '#7ab060'], desert: ['#e8cc86', '#f2dca4'], city: ['#76879a', '#92a2b4'], dream: ['#c4b2ee', '#d8caf6'] };
 /** The faces of the hosts in kit.js LOOKS. */
-export const FACE = { village: 'racer', harbor: 'woman', forest: 'explorer', desert: 'hassan', city: 'builder', dream: 'painter' };
+export const FACE = { village: 'racer', harbor: HOST_FACES.Marina, forest: HOST_FACES.Rowan, desert: 'hassan', city: HOST_FACES.Turbo, dream: HOST_FACES.Comet };
 export const COLS = ['#e8583e', '#3f8ad6', '#f0b43a', '#8a5cc0', '#4f9a4a', '#f08ab4'];
 
 // ---------------------------------------------------------------- the road from above, for the cards and the map
@@ -94,6 +95,6 @@ function track(c, theme) {
   if (theme !== 'city') for (const [x, y, h] of [[80, 172, 44], [330, 166, 44], [546, 172, 38]]) { if (theme === 'desert' || theme === 'harbor') K.palm(c, x, y, h * 1.2); else if (theme === 'forest') K.pine(c, x, y, h * 1.2); else K.tree(c, x, y, h); } cone(c, 236, 304, 0.6); cone(c, 446, 306, 0.6);
 }
 const grounds = new Map();
-export const MAP = { title: '🏎 Kart Race', look: 'racer', music: 'race', scene(c, t, theme = '') {
+export const MAP = { title: '🏎 Kart Race', look: 'racer', faceOf: (theme) => ({ name: R.HOST[theme || 'village'] || R.HOST.village, look: FACE[theme || 'village'] || FACE.village }), music: 'race', scene(c, t, theme = '') {
   const id = LAND[theme] ? theme : ''; if (!grounds.has(id)) grounds.set(id, K.layer(560, 560, (d) => track(d, id))); grounds.get(id).draw(c); [0, 1, 2].forEach((i) => { const x = ((t * (62 + i * 7) + i * 190) % 700) - 70; K.at(c, x, 180 + Math.sin(x * 0.02) * 4 - i % 2 * 3, {}, () => above(c, 0, 0, 0.62, COLS[i], Math.PI / 2)); });
 } };

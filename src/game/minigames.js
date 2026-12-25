@@ -7,6 +7,7 @@ import { today } from '../core/review.js';
 import { gameMusic, endMusic } from '../audio.js';
 import { addGood } from '../core/goods.js';
 import { STARTS, GUEST, SHOPS, setGuest } from '../core/hosts.js';
+import { dressHost } from './hostlook.js';
 import { starLine, starNews, hasNew, openedNote, GOLD_NOTE, GREEN_NOTE } from '../core/gamebook.js';
 import { weekNo } from '../core/landgames.js';
 import { ORCHARD_TREES, ORCHARD_CROWN, ORCHARD_R, MINI_BUILDINGS } from '../core/regions/village.js';
@@ -83,7 +84,7 @@ export class MiniGames {
   async addHost(s) {
     const gltf = await this.load(s.host.file), root = gltf.scene, mixer = new THREE.AnimationMixer(root), act = {};
     for (const c of gltf.animations) act[c.name] = mixer.clipAction(c);
-    root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(...s.host.tint)); } });
+    root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); dressHost(root, s.host);      // (25/12) load() gives a body with its own materials: painted once, here
     const y = L.REGIONS[s.region || 'village'].walkHeight(s.x, s.z); root.position.set(s.x - 0.6, y, s.z + 0.4); root.rotation.y = 0.6; this.roots[s.region || 'village'].add(root);
     if (act.Idle) act.Idle.play();
     cullable(root, gltf.animations);

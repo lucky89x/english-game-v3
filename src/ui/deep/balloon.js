@@ -1,6 +1,7 @@
 // (22/12, turn 142) Balloon Ride, the deeper game: the board (docs/KE_HOACH_MINI_GAME_SAU.md, 2.15). The rules and the sentences are in
 // core/deep/balloon.js, the pictures in ui/deep/balloon_art.js. Here: what the hands do, how the rows come down, the fuel, the wind, what counts.
 import * as B from '../../core/deep/balloon.js';
+import { HOST_FACES } from '../art/hosts.js';
 import { DICT } from '../../core/explain.js';
 import { Again, pickFresh } from '../../core/levels.js';
 import { inBox, prizeNote, hold, skip, wane, rest, say, again } from '../landgames.js';
@@ -17,7 +18,7 @@ const FRESH = 0.3, readIn = (s) => Math.max(readTime(s), s.split(' ').length * 0
 export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, helper = false, first = false, cards = [], guest = false } = {}) {
   if (level > 3) return farGame(rnd, { grade, level, st, helper, first, cards, guest });
   const row = B.LEVELS[level - 1], fresh = (list, k) => pickFresh(list, k, st || {}, rnd), flight = B.makeFlight({ cards, st, level, meaning: (w) => DICT.get(w) || '', fresh, rnd });
-  const g = { title: '🎈 Balloon Ride', help: `← → (phím 1–5, bấm vào cột): lái. ↑ hoặc bấm lại vào cột: đốt lửa, chữ tới ngay. Hứng chữ KẾ TIẾP của từ. Hứng nhầm tốn thêm nhiên liệu. P: xem lại từ (tốn 2). R: nghe lại. ${['', 'Bình khí viết đúng: thêm 3 cho từ sau, viết sai: mất 2. ', 'Trái là west, phải là east; gió light đẩy 1 cột, strong đẩy 2 cột. '][level - 1]}${prizeNote('balloon', guest)}`, music: 'lofi', tap: true, look: 'captain', hostName: 'Felix',
+  const g = { title: '🎈 Balloon Ride', help: `← → (phím 1–5, bấm vào cột): lái. ↑ hoặc bấm lại vào cột: đốt lửa, chữ tới ngay. Hứng chữ KẾ TIẾP của từ. Hứng nhầm tốn thêm nhiên liệu. P: xem lại từ (tốn 2). R: nghe lại. ${['', 'Bình khí viết đúng: thêm 3 cho từ sau, viết sai: mất 2. ', 'Trái là west, phải là east; gió light đẩy 1 cột, strong đẩy 2 cột. '][level - 1]}${prizeNote('balloon', guest)}`, music: 'lofi', tap: true, look: HOST_FACES.Felix, hostName: 'Felix',
     level, levelRow: row, helper, first, flight, need: B.NEED, total: B.FLIGHT, tray: Array(B.FLIGHT).fill(''), phase: 'start', step: null, at: 0, n: 0, right: 0, pts: 0, gain: 0, col: 2, from: 2, word: null, i: 0, fuel: 0, tank: 0, row: null, burn: false, queue: [], hover: 0, showT: 0, peekT: 0, noFuel: 0, slips: 0, wordSlips: 0, cans: 0, peeks: 0, blown: 0, spare: 0, report: null, secret: null, found: false, shown: null, calm: 0, over: false, endT: 0, t: 0, hits: 0 };
   const back = new Again(2), seen = [], list = B.mixed([0, 1, 2, 3, 4], rnd), winds = B.windPlan(rnd), known = new Set((st && st.seen) || []), book = ((st && Array.isArray(st.book) && st.book) || []).filter((w) => B.SECRETS.some((s) => s.w === w)); g.book = book.length;
   // level 1 and 3: short words first; level 2: the order of the list on the plan is not the order of the flight
@@ -121,7 +122,7 @@ const BLOWING = 1.5, SHOW = 3.6;
 
 function farGame(rnd, { grade, level, st, helper, first, cards, guest }) {
   const five = level === 5, row = B.LEVELS[level - 1], fresh = (list, k) => pickFresh(list, k, st || {}, rnd), o = { cards, st, meaning: (w) => DICT.get(w) || '', fresh, rnd }, plan = five ? B.makeStorm(o) : { rounds: B.makeJourney(o), secret: null, gold: [] };
-  const g = { title: '🎈 Balloon Ride', help: `← → (phím 1–5, bấm vào cột): lái. ↑ hoặc bấm lại vào cột: bay lên lấy. Chưa bấm thì chưa lấy, con cứ nghĩ kỹ. P: xem lại từ (tốn 2). R: nghe lại. ${five ? 'Chữ bay mất: lấy lại cho ô viền cam. Chữ bị tráo: bay tới dưới chữ SAI rồi đốt nó đi. ' : 'Lấy mảnh viết ĐÚNG cho ô viền cam. Các từ của một chặng dùng chung một bình nhiên liệu. '}${prizeNote('balloon', guest)}`, music: five ? 'chiptune' : 'lofi', tap: true, look: 'captain', hostName: 'Felix',
+  const g = { title: '🎈 Balloon Ride', help: `← → (phím 1–5, bấm vào cột): lái. ↑ hoặc bấm lại vào cột: bay lên lấy. Chưa bấm thì chưa lấy, con cứ nghĩ kỹ. P: xem lại từ (tốn 2). R: nghe lại. ${five ? 'Chữ bay mất: lấy lại cho ô viền cam. Chữ bị tráo: bay tới dưới chữ SAI rồi đốt nó đi. ' : 'Lấy mảnh viết ĐÚNG cho ô viền cam. Các từ của một chặng dùng chung một bình nhiên liệu. '}${prizeNote('balloon', guest)}`, music: five ? 'chiptune' : 'lofi', tap: true, look: HOST_FACES.Felix, hostName: 'Felix',
     level, levelRow: row, helper, first, five, plan, need: B.NEED, total: B.ROUNDS, tray: Array(B.ROUNDS).fill(''), stage: Array(B.ROUNDS).fill(''), phase: 'start', step: null, at: 0, n: 0, right: 0, pts: 0, col: 2, w: 0, word: null, spec: {}, parts: [], filled: [], bads: [], i: 0, pick: 0, sure: [], fuel: 0, tank: 0, row: null, burn: false, queue: [], hover: 0, showT: 0, peekT: 0, noFuel: 0, tired: 0, idle: 0, slips: 0, wordSlips: 0, peeks: 0, blown: 0, locks: 0, neat: true, shout: null, found: false, finds: 0, shown: null, calm: 0, over: false, endT: 0, t: 0, place: 0, want: null, aimed: false };
   const back = new Again(2), seen = [], hard = new Set(), known = new Set((st && st.seen) || []), book = ((st && Array.isArray(st.book) && st.book) || []).filter((w) => B.SECRETS.some((s) => s.w === w)); g.book = book.length; g.had = !!plan.secret && book.includes(plan.secret.w);
   const specOf = (n, k) => (five ? B.STORMS[n][k] : { mix: plan.rounds[n][k].mix }), trial = five ? [{ word: B.TRIAL5, spec: { blow: 2 } }] : [{ word: B.TRIAL4, spec: {} }];
@@ -243,4 +244,4 @@ function farGame(rnd, { grade, level, st, helper, first, cards, guest }) {
   const art = farPainter(g); g.draw = (c, w, h, t) => art(c, t); g.ideaPic = (c, t) => farIdea(c, level, t);
   return g;
 }
-export const MAP = { title: '🎈 Balloon Ride', look: 'captain', music: 'lofi', scene: mapScene };
+export const MAP = { title: '🎈 Balloon Ride', look: HOST_FACES.Felix, music: 'lofi', scene: mapScene };

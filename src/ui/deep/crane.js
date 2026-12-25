@@ -2,6 +2,7 @@
 // reasons: core/deep/crane.js. Pictures: crane_art.js (the site, the crane) and crane_art2.js (cards, idea pictures, the level map).
 // Levels 4 (the tower) and 5 (the ship) share build(): the whole plan stands on the card, the child builds in her own order and says when it is ready. Pictures: crane_art3.js.
 import * as K from '../art/kit.js';
+import { HOST_FACES } from '../art/hosts.js';
 import * as P from '../art/pics.js';
 import { inBox, prizeNote, hold, skip, wane, rest, room, say, again, HEAR_HIT } from '../landgames.js';
 import { levelMask } from '../levels.js';
@@ -21,7 +22,7 @@ const soundOf = { place: 'wrong', load: 'wrong', order: 'wrong' };
 
 /** Level 1: the board of today, 560 x 420 or 452, in the upper part of a square board; below it the lamps of the eight orders and the landings. */
 function first(rnd, grade, { helper, guest, row, level }) {
-  const g0 = craneGame(rnd, grade, guest, { hear: B.hear, plain: true, calm: helper }), h = 560 / g0.aspect, g = { title: g0.title, help: g0.help, music: 'harbor', learn: 'reading', directTouch: true, look: 'fisher', hostName: 'Gus', levelRow: row, level, helper, inner: g0, t: 0 };
+  const g0 = craneGame(rnd, grade, guest, { hear: B.hear, plain: true, calm: helper }), h = 560 / g0.aspect, g = { title: g0.title, help: g0.help, music: 'harbor', learn: 'reading', directTouch: true, look: HOST_FACES.Gus, hostName: 'Gus', levelRow: row, level, helper, inner: g0, t: 0 };
   for (const k of ['over', 'endT', 'right', 'ph', 'k']) Object.defineProperty(g, k, { get: () => g0[k], set: (v) => { g0[k] = v; } });
   g.pts = () => g0.right * 10 + g0.stars * 5; g.result = () => { const goal = g0.right >= NEED; return { goal, clean: g0.right === R.TASKS, skill: goal && g0.rough <= R.HARD_MOST && !helper, helper }; };
   g.info = () => `${g0.k < 0 ? 'Chơi thử' : `${Math.min(g0.k + 1, R.TASKS)}/${R.TASKS}`} · ✔ ${g0.right} · ${g.pts()}đ`;
@@ -37,7 +38,7 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, helper = fal
   const hard = grade >= 8, plan = R.MAKERS[level].plan(hard, rnd), talkative = level === 3, back = new Again(2), said = new Set(), seenIds = new Set(), rope = () => ROPE[g.k < 3 ? 0 : 1].rope;
   const g = {
     title: '🏗️ Quayside Crane', help: `Phím ⬅ ➡ (A, D) lái cần cẩu. Space: móc món hàng ở dưới, rồi Space nữa để thả. Chuột hoặc ngón tay: bấm chỗ muốn tới, rồi bấm nút.${talkative ? ' WAIT: chờ bộ đàm nói xong. R: nghe lại, bấm R nữa để xem lời trước.' : ' R: đọc lại.'} ${prizeNote('crane', guest)}`,
-    music: 'harbor', learn: 'reading', directTouch: true, look: 'fisher', hostName: 'Gus', levelRow: row, level, helper, hard, plan, k: trial ? -1 : 0, n: 0, ph: 'start', site: null, q: null, got: [], right: 0, pts: 0, rough: 0, stars: 0, shown: null, news: null, calm: 0, line: '', t: 0, age: 0, cam: 0,
+    music: 'harbor', learn: 'reading', directTouch: true, look: HOST_FACES.Gus, hostName: 'Gus', levelRow: row, level, helper, hard, plan, k: trial ? -1 : 0, n: 0, ph: 'start', site: null, q: null, got: [], right: 0, pts: 0, rough: 0, stars: 0, shown: null, news: null, calm: 0, line: '', t: 0, age: 0, cam: 0,
     s: { x: HOME, v: 0, a: 0, w: 0 }, heard: [], look0: 0, carry: null, lift: null, fall: null, goal: null, hold: null, under: null, squash: null, cat: null, gull: null, moves: [], msgs: [], msg: null, gus: null, wait: 0, left: 1, limit: 1, tip: null, tries: 0, over: false, endT: 0, clear: true, fx: new K.Fx(), marks: [], extra: null, polly: false, wipe: 1, hits: [],
   };
   g.ropeNow = () => { const L = rope(), l = g.lift; if (!l) return L; const top = A.FLOOR - R.infoOf(l.q0.load || l.load).h - A.PIVOT - A.SLING, k = l.t < 0.4 ? ease(l.t / 0.4) : 1 - ease(clamp((l.t - 0.4) / 0.4)); return L + (Math.max(L, top) - L) * k; };
@@ -60,7 +61,7 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, helper = fal
     if (g.k < 0) { if (g.tries === 0) { g.site = R.siteFor(level, hard, plan, 0, rnd); g.keep = R.tryOrder(g.site, level, rnd); g.start = JSON.stringify(g.site); } else g.site = JSON.parse(g.start); g.q = g.keep; begin(); return; }
     g.extra = null; const due = g.k < R.TASKS ? back.due(g.n) : null; if (due) { g.extra = due; make(due.idea); begin(); return; }
     if (g.k >= R.TASKS) { finish(); return; }
-    if (talkative && g.k === 4 && !g.polly) { g.polly = true; g.ph = 'news'; g.news = { t: 0, text: 'Oh no! Polly the parrot has found a radio, and she repeats old orders. Listen to me, not to Polly!', vi: 'Vẹt Polly nhặt được một cái bộ đàm và cứ nhại lại lệnh cũ. Chỉ nghe chú Gus thôi con nhé!' }; g.calm = 0.5; say(g, g.news.text); sfx('cutin'); return; }
+    if (talkative && g.k === 4 && !g.polly) { g.polly = true; g.ph = 'news'; g.news = { t: 0, text: 'Oh no! Polly the parrot has found a radio, and she repeats old orders. Listen to me, not to Polly!', vi: 'Vẹt Polly nhặt được một cái bộ đàm và cứ nhại lại lệnh cũ. Chỉ nghe bác Gus thôi con nhé!' }; g.calm = 0.5; say(g, g.news.text); sfx('cutin'); return; }
     make(null); begin();
   };
   const finish = () => { g.ph = 'end'; g.over = true; const goal = g.right >= NEED; g.result = { goal, clean: g.right === R.TASKS, skill: goal && g.rough <= R.HARD_MOST && !helper, helper }; sfx(goal ? 'fanfare' : 'pickup'); if (goal) g.fx.confetti(280, 60, 30); say(g, goal ? 'Great work! You are a real crane driver.' : 'Good try! Read slowly, and come back soon.'); };
@@ -185,7 +186,7 @@ function build(rnd, { grade, level, helper, trial, guest, row }) {
   const hard = grade >= 8, tower = level === 4, S = C.SITE[level], unit = tower ? 'Tháp' : 'Chuyến', seenIds = new Set(), missIds = new Set(), used = [];
   const g = {
     title: '🏗️ Quayside Crane', help: `Phím ⬅ ➡ (A, D) lái cần cẩu, Space: móc lên, thả xuống. ${tower ? 'Đọc hết bản vẽ rồi mới xếp; muốn gỡ viên trên cùng thì móc nó lên, X: gỡ hết.' : 'Đọc hết rồi hãy xếp; muốn dỡ món nào khỏi tàu thì móc nó lên lại.'} Xong thì bấm Enter. Chuột, ngón tay: bấm món đồ, bấm chỗ thả, bấm nút. R: nghe đọc. ${prizeNote('crane', guest)}`,
-    music: 'harbor', learn: 'reading', directTouch: true, look: 'fisher', hostName: 'Gus', levelRow: row, word: tower ? 'lights are on' : 'flags are up', level, helper, hard, k: trial ? -1 : 0, ph: 'start', job: null, stand: [], quay: [], offs: {}, born: 0, marks: [], right: 0, pts: 0, slips: 0, tries: 0, badLine: null, ticks: 0, ck: null, shown: null, news: null, told: false, leave: null, pushed: false, win: null, calm: 0, line: '', t: 0, age: 0, t2: 0,
+    music: 'harbor', learn: 'reading', directTouch: true, look: HOST_FACES.Gus, hostName: 'Gus', levelRow: row, word: tower ? 'lights are on' : 'flags are up', level, helper, hard, k: trial ? -1 : 0, ph: 'start', job: null, stand: [], quay: [], offs: {}, born: 0, marks: [], right: 0, pts: 0, slips: 0, tries: 0, badLine: null, ticks: 0, ck: null, shown: null, news: null, told: false, leave: null, pushed: false, win: null, calm: 0, line: '', t: 0, age: 0, t2: 0,
     s: { x: 60, v: 0, a: 0, w: 0 }, carry: null, lift: null, fall: null, goal: null, hold: null, under: null, squash: null, tilt: { a: 0, v: 0 }, w: { x: 0, v: 0 }, moves: [], moving: null, aimAt: -1, tip: null, bump: 0, over: false, endT: 0, clear: true, fx: new K.Fx(), fit: null, wantCheck: false, sure: false, acc: 0,
   };
   const ROPE4 = tower ? 46 : 38, HANG = { rope: ROPE4, damp: 3 }, tell = (s, t = 2.8) => { g.tip = { s, t, t0: g.t }; }, size = (l) => C.sizeOf(level, l), trialNow = () => g.k < 0;
@@ -321,4 +322,4 @@ function build(rnd, { grade, level, helper, trial, guest, row }) {
   g.done = () => (g.over && g.endT > 4 ? { id: 'crane', score: g.right, right: g.right, asked: R.TASKS, ...g.result, pts: g.pts, seen: [...seenIds], miss: [...missIds].slice(0, 6), text: tower ? `Quayside Crane: ${g.right} of ${R.LIGHTS} lights are on!` : `Quayside Crane: ${g.right} of ${R.LIGHTS} flags are up!` } : null);
   g.mask = () => levelMask(g.result); g.draw = (c, w, h, t) => { if (!g.job && g.ph !== 'end') { B.mapScene(c, t); return; } if (g.ph === 'end') { B.finish(c, g, g.endT); g.fx.draw(c); return; } C.board(c, g, g.t || t); }; g.ideaPic = (c, t) => B.IDEAS[level - 1](c, t, hard); return g;
 }
-export const MAP = { title: '🏗️ Quayside Crane', look: 'fisher', music: 'harbor', scene: (c, t) => B.mapScene(c, t) };
+export const MAP = { title: '🏗️ Quayside Crane', look: HOST_FACES.Gus, music: 'harbor', scene: (c, t) => B.mapScene(c, t) };

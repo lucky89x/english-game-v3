@@ -9,7 +9,7 @@ import { THINGS, FAMILY, CARGO, BOATS, WALL, GAP, clock, placeIn, houseFits, hou
 const ROWS = [
   { en: 'On the hook', vi: 'Treo trên móc', idea: { en: 'Read the order. Stop the swing. Then let it go!', vi: 'Đọc lệnh, phanh sớm, chờ đồ hết đung đưa rồi mới thả.' }, goal: 'Làm đúng 6 trong 8 lệnh', clean: 'Làm đúng cả 8 lệnh', skill: 'Đặt mạnh tay nhiều nhất 2 lần' },
   { en: 'Which one first?', vi: 'Món nào trước?', idea: { en: 'Two loads in one order. Which one goes first?', vi: 'Con tự chọn món để cẩu. Đọc kỹ xem món nào phải đi trước!' }, goal: 'Làm đúng 6 trong 8 lệnh', clean: 'Làm đúng cả 8 lệnh', skill: 'Đặt mạnh tay nhiều nhất 2 lần' },
-  { en: 'Radio Gus', vi: 'Chú Gus gọi bộ đàm', idea: { en: 'Gus is on the radio, and he often changes his mind!', vi: 'Đồ đang treo thì chú Gus đổi ý. Nghe hết rồi hãy thả!' }, goal: 'Làm đúng 6 trong 8 lệnh', clean: 'Làm đúng cả 8 lệnh', skill: 'Đặt mạnh tay nhiều nhất 2 lần' },
+  { en: 'Radio Gus', vi: 'Bác Gus gọi bộ đàm', idea: { en: 'Gus is on the radio, and he often changes his mind!', vi: 'Đồ đang treo thì bác Gus đổi ý. Nghe hết rồi hãy thả!' }, goal: 'Làm đúng 6 trong 8 lệnh', clean: 'Làm đúng cả 8 lệnh', skill: 'Đặt mạnh tay nhiều nhất 2 lần' },
   { en: 'The tall tower', vi: 'Ngọn tháp cao', idea: { en: 'Read the whole plan first. Then build the tower!', vi: 'Đọc hết bản vẽ rồi mới xếp. Chỉ có một cách xếp đúng cả bản vẽ!' }, goal: 'Được 6 trong 8 đèn (mỗi tháp 2 đèn)', clean: 'Cả 4 tháp đúng ngay lần kiểm tra đầu', skill: 'Đặt lệch nhiều nhất 3 viên' },
   { en: 'The level ship', vi: 'Con tàu thăng bằng', idea: { en: 'Everybody must be happy, and the ship must be level.', vi: 'Xếp hàng đúng ý từng người, và hai đầu tàu phải nặng bằng nhau!' }, goal: 'Được 6 trong 8 lá cờ (mỗi chuyến 2 cờ)', clean: 'Cả 4 chuyến đúng ngay lần kiểm tra đầu', skill: 'Dỡ hàng khỏi tàu nhiều nhất 3 lần' },
 ];
@@ -17,7 +17,7 @@ export const LEVELS = ROWS;
 export const ALL = ROWS;
 export const WORDS = 'kg:ki-lô-gam|squawk:quác quác (tiếng vẹt kêu)|dishwasher:máy rửa bát|cabin:buồng lái (trên tàu)|weigh:nặng (bao nhiêu cân)';
 export const NAMES = ['Gus', 'Polly', 'Ellie'];
-export const HELPER = { en: 'I will underline the important words for you.', vi: 'Chú Gus gạch chân những chữ quan trọng trong mỗi lệnh. Con có muốn được giúp không? (Sao kỹ năng để lần sau.)' };
+export const HELPER = { en: 'I will underline the important words for you.', vi: 'Bác Gus gạch chân những chữ quan trọng trong mỗi lệnh. Con có muốn được giúp không? (Sao kỹ năng để lần sau.)' };
 export const TASKS = 8, HARD_MOST = 2, SOFT = { swing: 7, v: 45 };
 
 const pick = (a, rnd) => a[Math.floor(rnd() * a.length)];

@@ -2,6 +2,7 @@
 // parachutes, a stamp for every stage. Level 5: the Storm King, the broken words, the secret word, and a sky that clears a little after every storm.
 // Only drawing: the rules and the clock are in ui/deep/balloon.js. The balloon, the soap bubbles and the small visitors come from balloon_art.js.
 import * as K from '../art/kit.js';
+import { HOST_FACES } from '../art/hosts.js';
 import * as P from '../art/pics.js';
 import { richText, hearAt, levelEnd, levelMask } from '../levels.js';
 import { COL, PEEK_BOX, BURN_BOX, flat, fields, farLand, silk, basket, soap, gull, castle, whale, small, side, puffCloud } from './balloon_art.js';
@@ -170,11 +171,11 @@ export function farPainter(g) {
   }
   // ---- cards
   function clue(c, t) {
-    if (!g.word || g.phase === 'hello' || g.phase === 'king') return; const s = g.shown, st = g.step, secret = g.phase === 'secret'; K.card(c, 12, 8, 536, 84, { tone: secret ? 'sun' : 'sky' }); if (secret) K.inside(c, () => c.arc(44, 50, 25, 0, 7), () => { c.fillStyle = '#cfe0f2'; c.fillRect(10, 20, 70, 70); king(c, 44, 56, 0.3, { tone: 1, t, mood: 'sad' }); }); else K.stampPortrait(c, 'captain', 44, 50, 25, { mood: s && !s.talk ? (s.ok ? 'glad' : 'calm') : A.age < 2.4 && !s ? 'talk' : 'happy', t });
+    if (!g.word || g.phase === 'hello' || g.phase === 'king') return; const s = g.shown, st = g.step, secret = g.phase === 'secret'; K.card(c, 12, 8, 536, 84, { tone: secret ? 'sun' : 'sky' }); if (secret) K.inside(c, () => c.arc(44, 50, 25, 0, 7), () => { c.fillStyle = '#cfe0f2'; c.fillRect(10, 20, 70, 70); king(c, 44, 56, 0.3, { tone: 1, t, mood: 'sad' }); }); else K.stampPortrait(c, HOST_FACES.Felix, 44, 50, 25, { mood: s && !s.talk ? (s.ok ? 'glad' : 'calm') : A.age < 2.4 && !s ? 'talk' : 'happy', t });
     const note = secret ? 'Từ bí mật: đọc câu đố, lấy chữ vàng theo thứ tự' : `${st.trial ? 'Bay thử, chưa tính điểm · ' : st.extra ? 'Từ này quay lại · ' : ''}${g.word.vi}`; richText(c, g.phase === 'show' ? 'A new word! Look at it well.' : g.clue.replace('___', '_____'), 80, 12, 388, 52, { max: 21, min: 15.5, align: 'left' }); K.label(c, note, 80, 77, 16, SOFT, { align: 'left', weight: 700, max: 454 }); hearAt(c);
   }
   function talking(c, t) {
-    const s = g.shown; if (!s || !s.talk) return; K.at(c, 280, 292, { s: Math.max(0.05, K.pop(clamp(A.shT / 0.25))) }, () => K.at(c, -280, -292, {}, () => { if (s.who === 'king') { K.bubble(c, 56, 296, 436, 76, KX - 20, 268, { tone: 'paper' }); K.label(c, 'Storm King', 76, 311, 15, '#5a4a9a', { align: 'left' }); K.para(c, s.line, 72, 320, 404, 48, { max: 22, min: 17 }); } else K.speech(c, 50, 236, 446, 88, s.line, { look: 'captain', name: 'Felix', t, talk: A.shT < 2, max: 22, min: 17 }); }));
+    const s = g.shown; if (!s || !s.talk) return; K.at(c, 280, 292, { s: Math.max(0.05, K.pop(clamp(A.shT / 0.25))) }, () => K.at(c, -280, -292, {}, () => { if (s.who === 'king') { K.bubble(c, 56, 296, 436, 76, KX - 20, 268, { tone: 'paper' }); K.label(c, 'Storm King', 76, 311, 15, '#5a4a9a', { align: 'left' }); K.para(c, s.line, 72, 320, 404, 48, { max: 22, min: 17 }); } else K.speech(c, 50, 236, 446, 88, s.line, { look: HOST_FACES.Felix, name: 'Felix', t, talk: A.shT < 2, max: 22, min: 17 }); }));
     if (s.min <= 0 && s.t > 0.4) K.label(c, 'bấm để đi tiếp', 280, s.who === 'king' ? 386 : 342, 15, '#ffffff', { halo: NAVY });
   }
   /** What the King shouts about his next wind: it stays until the word is whole. */

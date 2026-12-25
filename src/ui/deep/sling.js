@@ -6,8 +6,11 @@ import { Again, pickFresh } from '../../core/levels.js';
 import { inBox, hold, skip, wane, rest, say, again } from '../landgames.js';
 import { HEAR_HIT } from '../levels.js';
 import { readTime } from '../speech.js';
+import { HOST_FACES } from '../art/hosts.js';
 import { painter, ideaPics, mapScene } from './sling_art.js';
 
+/** Who runs the range in this land ('' is the village). */
+export const hostOf = (theme) => { const name = { mountain: 'Ingrid', volcano: 'Ash' }[theme] || 'Rex'; return { name, look: HOST_FACES[name] }; };
 export const BOW = { x: 280, y: 486 }, FAST = 1150, DISC = 22, PLATE = 17, BULL = 0.4, LANES = [154, 228, 302], WHEEL = { x: 280, y: 226, rx: 164, ry: 70 }, GOLD = { x: 312, y: 508, w: 88, h: 48 };
 /** Level 5: the part of the sky in which the golden shields of the dragon fly, and the room between two of them in one lane. */
 export const SKY = { x: 10, w: 540, gap: 40 };
@@ -41,7 +44,7 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   for (const q of P.steps) if (q === 'v') { steps.push({ kind: 'volley', rule: ruleOf(P.kinds[nv % P.kinds.length]), n: P.waves ? P.waves[nv].reduce((a, w) => a + w[0], 0) : S.RIGHT_IN[nv % 2], waves: P.waves && P.waves[nv] }); nv += 1; } else if (q === 'f') steps.push({ kind: 'volley', rule: ruleOf('turn'), n: P.last.n, flip: P.last.pairs }); else if (q === 'd') { steps.push({ kind: 'verb', verb: verbs[nd], mode: P.modes[nd], at: nd }); nd += 1; } else { steps.push({ kind: 'gap', item: gaps[ng], wheel: q === 'w', at: ng }); ng += 1; }
   steps.push({ kind: P.modes ? 'fire' : 'grand' });
   const NV = steps.filter((x) => x.kind === 'volley' && !x.trial).length;
-  const g = { title: '🎯 Archery Range', music: 'sling', directTouch: true, look: 'archer', hostName: 'Rex', theme, levelRow: S.LEVELS[level - 1], level, P, helper,
+  const g = { title: '🎯 Archery Range', music: 'sling', directTouch: true, look: hostOf(theme).look, hostName: hostOf(theme).name, theme, levelRow: S.LEVELS[level - 1], level, P, helper,
     help: 'Đọc câu trên bảng rồi bắn tấm bia mang từ đúng; trong đợt bia, bắn nhầm thì mất một bia. Chuột hoặc ngón tay: giữ cây cung, kéo ngược về sau, thả ra để bắn. Bàn phím: ← → ngắm, ↑ ↓ chỉnh nhẹ, Space bắn. R: nghe lại. Trúng vòng giữa được gấp ba điểm.' + (level === 4 ? ' Đợt cuối: cứ trúng một bia là luật lại đổi ngược. Lúc bánh xe dừng, dễ trúng tâm nhất.' : level === 5 ? ' Khiên của rồng: bắn lần lượt từng dạng động từ theo câu rồng nói; mỗi động từ được sai một lần.' : ''),
     phase: 'start', step: null, at: 0, t: 0, n: 0, right: 0, pts: 0, gain: 0, marks: [], boards: [], targets: [], falling: [], pop: [], hits: 0, shots: P.free || SHOTS, arrow: null, aim: null, keys: false, angle: 0, awake: false, quiet: 0, left: 0, limit: 1, turn: 0,
     q: null, rule: null, tally: 0, stones: 0, volleys: [], note: null, sq: null, saved: 0, bulls: 0, gold: P.gold, golden: false, goldBulls: 0, shown: null, calm: 0, endT: 0, over: false, big: null,
@@ -190,4 +193,4 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   return g;
 }
 /** The ground of the level map: the range without anybody shooting. */
-export const MAP = { title: '🎯 Archery Range', look: 'archer', music: 'sling', scene: mapScene };
+export const MAP = { title: '🎯 Archery Range', look: hostOf('').look, faceOf: hostOf, music: 'sling', scene: mapScene };

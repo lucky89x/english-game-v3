@@ -1,6 +1,7 @@
 // (24/12, turn 154) Quayside Crane with levels: the whole board of levels 2 and 3 (cards, lamps, small map, button), the panel under level 1,
 // the end, the pictures of the idea cards and the ground of the level map. The site and the crane are in crane_art.js.
 import * as K from '../art/kit.js';
+import { HOST_FACES } from '../art/hosts.js';
 import * as P from '../art/pics.js';
 import { hearAt, levelEnd, levelMask, richText, sayCard } from '../levels.js';
 import { infoOf, TASKS } from '../../core/deep/crane.js';
@@ -22,7 +23,7 @@ function lamps(c, x, y, marks, now, rough, { gap = 25, r = 9 } = {}) {
 }
 /** Below the board of level 1. */
 export function panel(c, g, h, t) {
-  c.save(); c.translate(0, h); c.scale(1, (560 - h) / 130); wood.draw(c, 0, 0); c.restore(); const y = h + (560 - h) / 2, marks = (g.results || []).map((q) => (q.ok ? 'right' : 'wrong')); K.stampPortrait(c, 'fisher', 48, y, Math.min(34, (560 - h) * 0.36), { t, mood: 'happy' }); lamps(c, 116, y - 14, marks, g.k, g.rough || 0);
+  c.save(); c.translate(0, h); c.scale(1, (560 - h) / 130); wood.draw(c, 0, 0); c.restore(); const y = h + (560 - h) / 2, marks = (g.results || []).map((q) => (q.ok ? 'right' : 'wrong')); K.stampPortrait(c, HOST_FACES.Gus, 48, y, Math.min(34, (560 - h) * 0.36), { t, mood: 'happy' }); lamps(c, 116, y - 14, marks, g.k, g.rough || 0);
   K.label(c, g.k < 0 ? 'Lần này chỉ thử, chưa tính điểm.' : `Đúng ${NEED} trong ${TASKS} lệnh là qua màn. Thả thật nhẹ nhé!`, 100, y + 20, 15, '#fff3d6', { align: 'left', halo: '#5e3818', max: 440 });
 }
 
@@ -43,8 +44,8 @@ const CARDTONE = { polly: ['#e2f5d2', '#2a7a3e'], gus: ['#fffbea', '#6a4420'] };
 function message(c, g, t) {
   const m = g.msg; if (!m) return; const B = A.CARD, polly = m.by === 'polly', age = t - g.msgT, talk = g.ph === 'drive' && age < Math.min(4, m.text.length * 0.055), pop = age < 0.35 ? 1 + Math.sin(age / 0.35 * Math.PI) * 0.025 : 1, wrong = g.shown && !g.shown.ok, marks = wrong || g.helper ? m.marks : [];
   K.at(c, 280, B.y + B.h / 2, { s: pop }, () => K.at(c, -280, -B.y - B.h / 2, {}, () => {
-    if (polly) { K.card(c, B.x, B.y, B.w, B.h, { tone: CARDTONE.polly }); A.pollyFace(c, B.x + 46, B.y + B.h / 2, 34, t, talk); K.label(c, 'Polly', B.x + 92, B.y + 17, 15, '#1e6a30', { align: 'left' }); richText(c, m.text, B.x + 92, B.y + 25, B.w - 92 - 80, B.h - 52, { max: 23, min: 16 }); K.label(c, 'Muốn xem lại lời chú Gus: bấm R', B.x + 92, B.y + B.h - 15, 14, '#2a6a3a', { align: 'left', weight: 700 }); }
-    else sayCard(c, B.x, B.y, B.w, B.h, m.text, { look: 'fisher', name: g.level === 3 ? `Gus · radio${g.heard.length > 1 ? ` ${g.heard.indexOf(m) + 1}/${g.heard.length}` : ''}` : 'Gus', t, talk, right: 78, max: 23, min: 16, marks, style: wrong ? 'glow' : 'line', mood: wrong ? 'oh' : 'happy' });
+    if (polly) { K.card(c, B.x, B.y, B.w, B.h, { tone: CARDTONE.polly }); A.pollyFace(c, B.x + 46, B.y + B.h / 2, 34, t, talk); K.label(c, 'Polly', B.x + 92, B.y + 17, 15, '#1e6a30', { align: 'left' }); richText(c, m.text, B.x + 92, B.y + 25, B.w - 92 - 80, B.h - 52, { max: 23, min: 16 }); K.label(c, 'Muốn xem lại lời bác Gus: bấm R', B.x + 92, B.y + B.h - 15, 14, '#2a6a3a', { align: 'left', weight: 700 }); }
+    else sayCard(c, B.x, B.y, B.w, B.h, m.text, { look: HOST_FACES.Gus, name: g.level === 3 ? `Gus · radio${g.heard.length > 1 ? ` ${g.heard.indexOf(m) + 1}/${g.heard.length}` : ''}` : 'Gus', t, talk, right: 78, max: 23, min: 16, marks, style: wrong ? 'glow' : 'line', mood: wrong ? 'oh' : 'happy' });
   })); if (g.level === 3 && g.ph === 'drive') { const on = g.busy() || g.lift; K.oval(c, 508, 72, 9, 9, on ? '#e8402e' : '#3fae4a', '#4a2a16', 2); K.label(c, on ? 'WAIT' : 'OK', 508, 92, 15, on ? '#a8281a' : '#1e6a30'); }
   hearAt(c);
 }
@@ -69,7 +70,7 @@ export function board(c, g, t) {
 /** The end of every level: the harbour, the people and the stars. */
 export function finish(c, g, endT) {
   mapScene(c, g.t); K.veil(c, 560, 560, 0.2); const r = typeof g.result === 'function' ? g.result() : g.result, pts = typeof g.pts === 'function' ? g.pts() : g.pts, glad = r.goal;
-  ['fisher', 'nam', 'vy', 'grandma', 'captain'].forEach((n, i) => K.stampPerson(c, n, 88 + i * 96, 530 + (i % 2) * 10, 118, { mood: glad ? 'glad' : 'happy', arm: glad ? (i % 2 ? 'up' : 'wave') : 'down', hop: glad ? Math.max(0, Math.sin(g.t * 4 + i * 1.4)) * 0.18 : 0 }));
+  [HOST_FACES.Gus, 'nam', 'vy', 'grandma', 'captain'].forEach((n, i) => K.stampPerson(c, n, 88 + i * 96, 530 + (i % 2) * 10, 118, { mood: glad ? 'glad' : 'happy', arm: glad ? (i % 2 ? 'up' : 'wave') : 'down', hop: glad ? Math.max(0, Math.sin(g.t * 4 + i * 1.4)) * 0.18 : 0 }));
   levelEnd(c, g.levelRow, { title: glad ? 'Crane driver!' : 'Nearly there!', line: `${g.right} of ${TASKS} ${g.word || 'orders done right'}${glad ? '!' : `. You need ${NEED}!`}`, mask: levelMask(r), pts, k: endT / 0.35, t: g.t });
 }
 

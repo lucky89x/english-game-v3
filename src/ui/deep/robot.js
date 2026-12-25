@@ -8,6 +8,7 @@
 // of the first two again with her repaired robot (g.fixed). Level 5 is fairGame below: two robots for one text, twice; then the news; then two calls, for
 // which the child sends one of her own four robots (phase 'send').
 import * as S from '../../core/deep/robot.js';
+import { HOST_FACES } from '../art/hosts.js';
 import { Again, pickFresh } from '../../core/levels.js';
 import { HEAR_HIT } from '../levels.js';
 import { inBox, prizeNote, hold, skip, wane, rest, say, again } from '../landgames.js';
@@ -41,7 +42,7 @@ function orderGame(rnd, { grade = 6, level = 1, st = null, helper = false, first
   const row = S.LEVELS[level - 1], used = [], ids = S.plan(level, grade).map((pool) => { const [f] = pickFresh(pool.filter((x) => !used.includes(x.id) && (x.part !== 'back' || used.includes(x.id.slice(0, 2)))), 1, st || {}, rnd); used.push(f.id); return f.id; });
   const can = ids.map((id, i) => (level === 3 && i >= 2 && S.changeable(S.makeOrder(id, rnd)) ? i : -1)).filter((i) => i >= 0), turnAt = can.length ? can[Math.floor(rnd() * can.length) % can.length] : -1;
   const steps = [...(first ? [{ kind: 'trial' }] : []), ...ids.map((id, i) => ({ kind: 'order', id, turn: i === turnAt }))], back = new Again(2, 1), seen = [];
-  const g = { title: '🤖 Robot Builder', help: level === 4 ? `Khách mang robot cũ tới. Đọc (R: nghe lại): việc làm tốt thì GIỮ bộ phận đó, việc hỏng thì THAY. Đúng 2 thay đổi; bấm bộ phận mới lần nữa là trả lại cái cũ; tay thì gỡ ra trước. ↑ ↓ chọn hàng, phím số chọn hình, Enter: chạy thử. Cờ lê: ${S.SPARES[3]} cái. ${prizeNote('robot', guest)}` : `Đọc xem robot phải LÀM gì (R: nghe lại). Chọn đầu, tay, chân, màu: bấm vào hình, hoặc ↑ ↓ chọn hàng rồi bấm phím số (← → và Space cũng được). "Test it!" (Enter) cho robot chạy thử. Hỏng thì dùng 1 cờ lê để sửa, cả lượt có ${S.SPARES[level - 1]} cái. ${prizeNote('robot', guest)}`, music: 'synthwave', learn: 'reading', tap: true, look: 'builder', hostName: 'Nova',
+  const g = { title: '🤖 Robot Builder', help: level === 4 ? `Khách mang robot cũ tới. Đọc (R: nghe lại): việc làm tốt thì GIỮ bộ phận đó, việc hỏng thì THAY. Đúng 2 thay đổi; bấm bộ phận mới lần nữa là trả lại cái cũ; tay thì gỡ ra trước. ↑ ↓ chọn hàng, phím số chọn hình, Enter: chạy thử. Cờ lê: ${S.SPARES[3]} cái. ${prizeNote('robot', guest)}` : `Đọc xem robot phải LÀM gì (R: nghe lại). Chọn đầu, tay, chân, màu: bấm vào hình, hoặc ↑ ↓ chọn hàng rồi bấm phím số (← → và Space cũng được). "Test it!" (Enter) cho robot chạy thử. Hỏng thì dùng 1 cờ lê để sửa, cả lượt có ${S.SPARES[level - 1]} cái. ${prizeNote('robot', guest)}`, music: 'synthwave', learn: 'reading', tap: true, look: HOST_FACES.Nova, hostName: 'Nova',
     levelRow: row, level, helper, phase: 'start', step: null, at: 0, n: 0, right: 0, once: 0, pts: 0, gain: 0, marks: [], q: null, robot: S.bare(), row: 0, col: 0, book: '', spares: S.SPARES[level - 1], fixing: null, repaired: 0, tries: 0, turned: 0, trk: null, tip: null, model: null, album: [], fixed: {}, full: 0, shown: null, calm: 0, wait: 0, endT: 0, over: false, press: '', pressT: 0, trial: false, extra: false, mx: -1, my: -1 };
   // ---- the steps of a visit
   const next = () => {
@@ -114,7 +115,7 @@ function orderGame(rnd, { grade = 6, level = 1, st = null, helper = false, first
 function fairGame(rnd, { grade = 6, level = 5, st = null, helper = false, first = false, guest = false } = {}) {
   const row = S.LEVELS[level - 1], acts = [1, 2].map((a) => pickFresh(S.teamsOf(a, grade), 1, st || {}, rnd)[0]), kind = S.newsFor(grade, st, rnd), seen = [], lost = new Set(), used = [];
   const steps = [...(first ? [{ kind: 'trial', t: S.TEAM_TRIAL }] : []), { kind: 'team', act: 1, t: acts[0] }, { kind: 'team', act: 2, t: acts[1] }, { kind: 'news' }, { kind: 'call' }, { kind: 'call' }];
-  const g = { title: '🤖 Robot Builder', help: `Lắp HAI robot theo một lời dặn: he là robot trai, she là robot gái, both là cả hai. Đổi robot: phím Q hoặc bấm vào robot. ↑ ↓ chọn hàng, phím số chọn hình, Enter: chạy thử. Buổi tối con gửi một robot của mình đi giúp, thay đúng số bộ phận ghi trên bảng. Cờ lê: ${S.SPARES[4]} cái. ${prizeNote('robot', guest)}`, music: 'synthwave', learn: 'reading', tap: true, look: 'builder', hostName: 'Nova',
+  const g = { title: '🤖 Robot Builder', help: `Lắp HAI robot theo một lời dặn: he là robot trai, she là robot gái, both là cả hai. Đổi robot: phím Q hoặc bấm vào robot. ↑ ↓ chọn hàng, phím số chọn hình, Enter: chạy thử. Buổi tối con gửi một robot của mình đi giúp, thay đúng số bộ phận ghi trên bảng. Cờ lê: ${S.SPARES[4]} cái. ${prizeNote('robot', guest)}`, music: 'synthwave', learn: 'reading', tap: true, look: HOST_FACES.Nova, hostName: 'Nova',
     levelRow: row, level, helper, fair: true, news: kind, act: 1, phase: 'start', step: null, at: 0, n: 0, right: 0, once: 0, pts: 0, gain: 0, marks: [], q: null, robot: S.bare(), team: [], bots: [], cur: 0, only: -1, queue: [], crew: [], away: [], pick: 0, call: null, row: 0, col: 0, book: '', spares: S.SPARES[4], fixing: null, repaired: 0, tries: 0, trk: null, tip: null, model: null, modelName: '', full: 0, newsT: 0, shown: null, calm: 0, wait: 0, endT: 0, over: false, press: '', pressT: 0, trial: false, extra: false, mx: -1, my: -1 };
   const tell = (line, t = 3.6) => { g.tip = { line, t }; }, crewRobots = () => g.crew.map((x) => x.robot), fresh = () => Object.assign(g, { shown: null, tip: null, model: null, trk: null, row: 0, col: 0, book: '', fixing: null, repaired: 0, tries: 0, calm: 0.5, gain: 0, only: -1 });
   const turnTo = (i) => { g.bots[g.cur] = g.robot; g.cur = i; g.q = g.team[i]; g.robot = g.bots[i]; g.tip = null; const r = S.ROWS.findIndex((x) => (x.id === 'hands' ? g.robot.hands.length < g.q.hands : !g.robot[x.id])); g.row = Math.max(0, r); g.col = 0; g.book = ''; };
@@ -188,4 +189,4 @@ function fairGame(rnd, { grade = 6, level = 5, st = null, helper = false, first 
   const art = fairPainter(g); g.draw = (c, w, h, t) => art(c, t); g.ideaPic = (c, t) => IDEAS2[1](c, t); return g;
 }
 /** The level map: the city with the test track. */
-export const MAP = { title: '🤖 Robot Builder', look: 'builder', music: 'synthwave', scene: mapScene };
+export const MAP = { title: '🤖 Robot Builder', look: HOST_FACES.Nova, music: 'synthwave', scene: mapScene };

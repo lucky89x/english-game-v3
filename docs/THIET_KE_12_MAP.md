@@ -62,12 +62,12 @@ Có **16 nhóm trò** (23 trò nếu tính riêng 4 trò chữ của Hội Đèn
 | **Câu cá** | tên cá trong sổ cá | 10 / 40 / 120 | Làng (bến sông) · Biển (cầu tàu nhỏ, có thuyền) |
 | **Style · Café · Salon** (3 trò phục vụ khách) | đọc yêu cầu của khách bằng tiếng Anh | 15 / 70 / 220 | Biển: tiệm quần áo, quán cà phê, tiệm làm đẹp ở Cảng Mặt Trời |
 | **Bazaar Bargain** (bán hàng: cộng tiền) | câu hỏi How much…?, số đếm viết bằng chữ, số nhiều | 10 / 50 / 150 | Sa mạc (cô Layla, cạnh cổng phía Tây) |
-| **Snow Slide** (trượt tuyết 3 làn) | so sánh hơn: chọn dạng đúng của tính từ | 10 / 50 / 150 | Núi tuyết (anh Olaf) |
+| **Snow Slide** (trượt tuyết 3 làn) | so sánh hơn: chọn dạng đúng của tính từ | 10 / 50 / 150 | Núi tuyết (bác Olaf) |
 | **Rune Decoder** (xếp phiến đá thành câu) | trật tự từ trong câu | 10 / 50 / 150 | Di tích (cô Iris) |
 | **Balloon Ride** (hứng chữ cái theo thứ tự) | nghe, nhớ và đánh vần từ của Unit | 10 / 50 / 150 | Trời (chú Felix) |
 | **Gem Mine** (đào 10 nhát trên tường 25 ô) | ô khoá hỏi nghĩa của từ | 10 / 50 / 150 | Hang tinh thể (bác Garnet) |
 | **Robot Builder** (đọc đơn, tô màu robot) | màu sắc, the same as, not, câu If | 10 / 50 / 150 | Thành phố (kỹ sư Nova) |
-| **Quayside Crane** (22/12: lái cần cẩu, thả món đồ đung đưa đúng chỗ) | giới từ, sở hữu cách; lớp 8–9 so sánh | 10 / 50 / 150 | Biển (chú Gus, cạnh cần cẩu) |
+| **Quayside Crane** (22/12: lái cần cẩu, thả món đồ đung đưa đúng chỗ) | giới từ, sở hữu cách; lớp 8–9 so sánh | 10 / 50 / 150 | Biển (bác Gus, cạnh cần cẩu) |
 | **Torchlight Tag** (22/12: trốn tìm bằng đèn pin) | ngoại hình, hiện tại tiếp diễn; lớp 8–9 từ nối | 10 / 50 / 150 | Rừng (bạn Robin, cạnh trại) |
 | **Camels Can Read** (22/12: cắm biển chữ cho lạc đà) | chỉ đường, giới từ, so sánh; lớp 8–9 few/little, many/much | 10 / 50 / 150 | Sa mạc (bác Salim, gần cổng) |
 | **Pyramid Doors** (22/12: đẩy đá, tránh xác ướp để mở cửa; 30 phòng) | đọc chỉ dẫn: giới từ, must/mustn't, only when; lớp 8–9 unless, mệnh đề quan hệ, bị động | 10 / 50 / 150 | Sa mạc (giáo sư Digby, cửa kim tự tháp lớn) |

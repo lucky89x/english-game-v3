@@ -2,6 +2,7 @@
 // Every board keeps its own drawing state in g.art (kept pictures, sparks, when something happened); nothing here changes the game.
 // g.theme (set before the first frame) dresses the board for the land it is played in: blocks 'ruins', candy 'sky' and 'dream'.
 import * as K from './kit.js';
+import { HOST_FACES } from './hosts.js';
 import * as BL from '../../core/blocks.js';
 import * as B3 from '../deep/blocks_art3.js';
 
@@ -119,7 +120,7 @@ export function drawBlocks(c, g, t = 0) {
     else K.para(c, 'Xóa một hàng để nhận từ mới!', -92, -26, 184, 84, { max: 19, min: 15, col: '#7a5a34' });
   });
   const mood = g.over ? 'sorry' : a.joy ? 'glad' : high ? 'oh' : 'happy';
-  K.person(c, ruins ? 'explorer' : 'builder', 380, 548, 122, { mood, arm: g.over ? 'down' : a.joy ? 'up' : high ? 'cover' : 'point', t, hop: a.joy ? Math.abs(Math.sin(a.joy * 7)) * 0.35 : 0 });
+  K.person(c, ruins ? HOST_FACES.Tobias : HOST_FACES.Max, 380, 548, 122, { mood, arm: g.over ? 'down' : a.joy ? 'up' : high ? 'cover' : 'point', t, hop: a.joy ? Math.abs(Math.sin(a.joy * 7)) * 0.35 : 0 });
   for (const [k, x, y] of [[5, 442, 522], [6, 470, 522], [2, 456, 496]]) block(c, k, x, y);
   a.fx.draw(c);
   if (g.over) { K.box(c, OX, OY, BW, BH, 2, `rgba(40,20,10,${0.5 * K.clamp(a.end * 3)})`, null); K.at(c, OX + BW / 2, 262, { s: Math.max(0.01, K.pop(K.clamp(a.end * 3.4))) }, () => { K.card(c, -116, -50, 232, 100, { r: 18, lw: 4 }); K.label(c, 'Game over!', 0, -14, 32, '#c23a22'); K.label(c, `Score ${g.score}`, 0, 22, 20, K.TEXT); }); }

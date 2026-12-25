@@ -2,6 +2,7 @@
 // the soap bubbles come from ui/art/sky.js (turn 140); new are three skies (the fields, the evening sea, the windy hills), the fuel, the golden letters,
 // the weather report with its wind, the cans, the flight plan and the visitors in the sky.
 import * as K from '../art/kit.js';
+import { HOST_FACES } from '../art/hosts.js';
 import * as P from '../art/pics.js';
 import { richText, hearAt, levelEnd, levelMask } from '../levels.js';
 import { noEnglishVoice } from '../speech.js';
@@ -209,7 +210,7 @@ export function painter(g) {
   }
   function clue(c, t) {
     const talk = A.age < 2.4 && !A.sh, st = g.step, secret = g.phase === 'secret', cans = g.phase === 'cans', s = A.sh;
-    K.card(c, 12, 8, 536, cardH, { tone: secret ? 'sun' : 'sky' }); K.stampPortrait(c, 'captain', 44, 8 + cardH / 2, 25, { mood: s ? (s.ok ? 'glad' : 'calm') : talk ? 'talk' : 'happy', t });
+    K.card(c, 12, 8, 536, cardH, { tone: secret ? 'sun' : 'sky' }); K.stampPortrait(c, HOST_FACES.Felix, 44, 8 + cardH / 2, 25, { mood: s ? (s.ok ? 'glad' : 'calm') : talk ? 'talk' : 'happy', t });
     const text = g.phase === 'show' ? 'A new word! Look at it well.' : g.clue.replace('___', '_____'), note = secret ? 'Từ bí mật: đọc câu đố, hứng chữ vàng theo thứ tự' : cans ? g.word.vi : `${st.trial ? 'Bay thử, chưa tính điểm · ' : st.extra ? 'Từ này quay lại · ' : ''}${g.word.vi}`;
     richText(c, text, 80, 12, 388, cardH - 32, { max: 21, min: 15.5, align: 'left' }); K.label(c, note, 80, cardH - 7, 16, SOFT, { align: 'left', weight: 700, max: 454 }); hearAt(c);
   }
@@ -222,7 +223,7 @@ export function painter(g) {
     if (s.min <= 0 && s.t > 0.4) K.label(c, 'bấm để đi tiếp', 280, y + 82, 15, '#ffffff', { halo: NAVY });
   }
   function plan(c, t) {
-    K.at(c, 280, 280, { s: 1 }, () => { K.card(c, -210, -266, 420, 446, { r: 18, lw: 4 }); K.ribbon(c, 'Our flight plan', 0, -266 + 6, { px: 25, col: C.orange }); K.stampPortrait(c, 'captain', -168, -204, 27, { mood: A.age < 3 ? 'talk' : 'happy', t }); K.para(c, 'Learn these five words. Then we fly!', -130, -232, 250, 56, { max: 20, min: 16, align: 'left' });
+    K.at(c, 280, 280, { s: 1 }, () => { K.card(c, -210, -266, 420, 446, { r: 18, lw: 4 }); K.ribbon(c, 'Our flight plan', 0, -266 + 6, { px: 25, col: C.orange }); K.stampPortrait(c, HOST_FACES.Felix, -168, -204, 27, { mood: A.age < 3 ? 'talk' : 'happy', t }); K.para(c, 'Learn these five words. Then we fly!', -130, -232, 250, 56, { max: 20, min: 16, align: 'left' });
       g.flight.words.forEach((w, k) => { const y = -146 + k * 62; K.box(c, -190, y - 24, 380, 54, 10, k % 2 ? '#fff3cf' : '#eaf5fc', '#d8b878', 1.8); K.badge(c, k + 1, -166, y + 3, 14, '#3f8fc8'); K.label(c, w.word, -140, y - 6, 26, TEXT, { align: 'left', max: 310 }); K.label(c, w.vi, -140, y + 17, 16, SOFT, { align: 'left', weight: 700, max: 310 }); }); });
     K.button(c, READY_BOX, "I'm ready!", { key: 'Enter', tone: 'green', px: 24 }); K.hearButton(c, { x: 484, y: 22, w: 48, h: 28 }, noEnglishVoice());
   }

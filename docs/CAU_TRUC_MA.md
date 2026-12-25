@@ -191,3 +191,7 @@ Báo cáo: `docs/RA_SOAT_MAT_TRE_EM.md` (40 mục). Đã sửa mục 1–23, 24 
 - Mũi tên tới chủ trò: `main.js wishGoal/startWish`, trạng thái `game.wish`.
 - Quà: mốc là trường `stars` của món đồ trong `core/rules.js`; `STAR_THINGS` (`core/house.js`), chỗ đứng `core/homespots.js`; `starGifts`, `starNews`, `JAR_STEPS`, `jarStep` (`core/gamebook.js`); nút `stars_1..8` và `spin` trong GLB do `world/interior.js`, `world/homewalk.js` bật, quay; dựng lại bằng `tools/lands/build_star_gifts.py`.
 - Bài thử so dòng phím E phải dùng `startsWith` (đuôi có số sao).
+
+## Hình dáng của chủ trò (lượt 156, 25/12)
+- `core/hostlooks.js` (`HOST_LOOKS`, `lookKey`): màu tóc và quần áo, dữ liệu thuần; `parts` cho mô hình có vật liệu `*_tint`, `dye` cho mô hình một ảnh (tìm màu theo hue và chỗ trên người rồi sơn lại trong shader, da giữ nguyên). `game/hostlook.js dressHost` sơn; `game/minigames.js addHost` gọi.
+- Mặt vẽ: `ui/art/hosts.js HOST_FACES` (bàn chơi, bản đồ màn, sổ trò chơi, thư trong Style Studio cùng một mặt). Cỡ người: `core/sizes.js`. Giữ bằng `tests/game_hostlooks.test.mjs`.

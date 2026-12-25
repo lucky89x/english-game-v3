@@ -14,6 +14,7 @@ export const FIT = {
   // (22/12) grown-ups who were no taller than the 1.62 m hero (keepers, hosts of the mini games, visitors); the fairies stay small
   npc_opal_miner_v01: [1.55, 1.7], npc_luma_dreamweaver_v01: [1.55, 1.7], npc_anna_bard_v03: [1.60, 1.7], npc_lily_druid_v03: [1.56, 1.7], npc_brann_firewatcher_v01: [1.60, 1.72],
   npc_forge_blacksmith_v01: [1.62, 1.72], npc_nova_inventor_v01: [1.62, 1.7],
+  npc_mia_tailor_v01: [1.57, 1.68],      // (25/12) Iris, Pixel, Thistle
 };
 /** Scale for a model file (1 when it is already the right size). */
 export const sizeOf = (file) => { const f = FIT[file]; return f ? +(f[1] / f[0]).toFixed(3) : 1; };

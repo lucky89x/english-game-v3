@@ -5,6 +5,7 @@
 // (23/12, turn 144) Levels 4-6: between two moments of play something may happen (g.scene): the cat is found, the mole says hello, the ground comes up
 // (or goes down), the chest opens, a piece turns to gold. Scenes wait in g.scenes and run one after the other when no verdict is on the board.
 import * as BL from '../../core/blocks.js';
+import { HOST_FACES } from '../art/hosts.js';
 import * as S from '../../core/deep/blocks.js';
 import { Again, pickFresh } from '../../core/levels.js';
 import { HEAR_HIT } from '../levels.js';
@@ -23,7 +24,7 @@ const LEFT = ['ArrowLeft', 'KeyA'], RIGHT = ['ArrowRight', 'KeyD'], TURN = ['Arr
 export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, helper = false, first = false, cards = [], theme = '', guest = false } = {}) {
   const row = S.LEVELS[level - 1], R = S.RULES[level], ruins = theme === 'ruins', fresh = (list, k) => pickFresh(list.map((id) => ({ id })), k, st || {}, rnd).map((x) => x.id);
   const steps = [...(first ? [{ trial: true, ids: TRIAL[level][grade >= 8 ? 'B' : 'A'] }] : []), ...S.planOf(level, grade, fresh)], pool = [...(cards || [])].filter(Boolean).sort(() => rnd() - 0.5), wall = S.newWall(), dig = R.ruin ? S.ruin(wall, rnd) : 0, notesOf = R.ruin ? S.DIG : R.gold ? S.TOWER_FREE : R.rise ? S.RISE_FREE : S.FREE;
-  const g = { title: ruins ? '🧱 Rune Blocks' : '🧱 Max the Builder', music: 'blocks', tap: true, directTouch: true, look: ruins ? 'explorer' : 'builder', hostName: ruins ? 'Tobias' : 'Max', theme, guest,
+  const g = { title: ruins ? '🧱 Rune Blocks' : '🧱 Max the Builder', music: 'blocks', tap: true, directTouch: true, look: ruins ? HOST_FACES.Tobias : HOST_FACES.Max, hostName: ruins ? 'Tobias' : 'Max', theme, guest,
     help: `Đọc lời dặn (phím R: nghe lại) rồi đặt khối: ← → di chuyển, ↑ xoay, ↓ rơi nhanh, Space thả ngay${R.box ? ', C cất vào hộp' : ''}. Trên màn hình: kéo khối, chạm để xoay, vuốt xuống để thả. Đúng ${S.NEED}/${S.ROUNDS} lời dặn và ${dig ? 'mở được rương' : `xây ${R.rows} hàng`} là xong công trình.${HINT[level] || ''}`,
     levelRow: row, level, rules: R, wall, board: wall.b, queue: [], piece: null, box: null, swapped: false, phase: 'play', order: null, at: 0, n: 0, right: 0, parts: [], score: 0, lines: 0, rows: 0, need: dig || R.rows, best: 0, broken: 0, cranes: 0, lifting: 0, took: null,
     free: first ? 2 : 3, note: notesOf[0], quiet: 0, timer: 0, landed: null, held: null, shown: null, calm: 0, line: '', words: [], word: null, wordT: 0, known: [], asked: [], gap: null, choice: null, left: 0, wrap: false, gain: 0, bonus: 0, extra: 0, endT: 0, over: false, helper,
@@ -160,4 +161,4 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
 }
 
 /** The level map: the building yard, in the Village or among the old temples. */
-export const MAP = { title: '🧱 Max the Builder', look: 'builder', music: 'blocks', scene: mapScene };
+export const MAP = { title: '🧱 Max the Builder', look: HOST_FACES.Max, faceOf: (theme) => (theme === 'ruins' ? { name: 'Tobias', look: HOST_FACES.Tobias } : { name: 'Max', look: HOST_FACES.Max }), music: 'blocks', scene: mapScene };

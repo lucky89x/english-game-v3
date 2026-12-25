@@ -2,6 +2,7 @@
 // robotArt(place) gives { update(g, dt), draw(c, g, t) }. update compares the game with the last frame and starts the small motions;
 // nothing here changes a colour, the time or the score.
 import * as K from './kit.js';
+import { HOST_FACES } from './hosts.js';
 import * as P from './pics.js';
 import * as A3 from '../deep/robot_art3.js';
 import { ROBOT_COLOURS, ROBOT_PARTS, PRIZES } from '../../core/landgames.js';
@@ -145,7 +146,7 @@ export function robotArt(place) {
     ROBOT_PARTS.forEach((p, i) => tag(c, p, i, paint[p], wrong && mine ? (mine[p] === g.q.want[p] ? 'ok' : 'no') : right ? 'ok' : ''));
     if (!sh && !g.over && slide >= 1) { const z = (t * 0.45) % 1; K.at(c, 352 + z * 16, 206 - z * 24, { s: 0.6 + z * 0.5, a: Math.sin(z * Math.PI) }, () => K.line(c, [[-5, -5], [5, -5], [-5, 5], [5, 5]], '#3f6f88', 3)); }
     // the order, told by the owner of the workshop
-    order.draw(c); K.stampPortrait(c, 'builder', 62, 89, 36, { t, mood: right ? 'glad' : wrong ? 'sad' : low ? 'oh' : 'happy' });
+    order.draw(c); K.stampPortrait(c, HOST_FACES.Nova, 62, 89, 36, { t, mood: right ? 'glad' : wrong ? 'sad' : low ? 'oh' : 'happy' });
     const state = sh || g.over ? (press < 0.16 ? 'pressed' : 'off') : g.mx >= BUILD.x && g.mx <= BUILD.x + BUILD.w && g.my >= BUILD.y && g.my <= BUILD.y + BUILD.h ? 'hover' : 'normal'; copy(c, 'build|' + state, BUILD.x, BUILD.y, BUILD.w, BUILD.h, (d) => K.button(d, { x: 0, y: 0, w: BUILD.w, h: BUILD.h }, 'BUILD', { key: 'Enter', tone: 'green', px: 22, state }));
     if (sh) { const s = K.pop(K.clamp(age / 0.25)); K.at(c, 280, 517, { s: Math.max(0.01, s) }, () => { const w = right ? 170 : 296; K.card(c, -w / 2, -15, w, 30, { tone: right ? 'good' : 'paper', r: 13, lw: 2.6, lift: 2 }); K.tick(c, -w / 2 + 20, 0, 9); K.label(c, right ? 'Perfect!' : 'This is the right robot', 12, 1, 19, right ? '#144a22' : K.TEXT); }); }
     else K.steps(c, 280 - (ROUNDS - 1) * 13, 517, Array.from({ length: ROUNDS }, (_, i) => log[i] || (i === g.k ? 'now' : '')), 26, 8);

@@ -2,6 +2,7 @@
 // catwalk at the harbour by night, the seagull; the doll that stands for the writer of a letter, the letter with its P.S., the faces and the places.
 // The clothes, the figure and most places come from style_art.js. Figure units as there: the feet at (0, 0), the middle of the head at (0, -290).
 import * as K from '../art/kit.js';
+import { HOST_FACES } from '../art/hosts.js';
 import * as P from '../art/pics.js';
 import * as R from './style_art3.js';
 import { shades, choice, tab, slot, onDot } from '../art/shops.js';
@@ -45,8 +46,8 @@ const gullHead = (c, mood, wink) => { if (R.thing(c, 'head_gull')) { K.at(c, 0, 
 const ballHead = (c) => { if (R.thing(c, 'head_doll')) { K.label(c, '?', 0, -288, 50, '#c0548a', { halo: '#fffaf0' }); return; } K.limb(c, [[0, -250], [0, -262]], 14, '#b98654'); K.oval(c, 0, -290, 37, 39, '#e9d6b4', INK, 2.8); K.oval(c, -11, -304, 11, 9, 'rgba(255,255,255,.6)', null); for (const k of [-1, 1]) K.arc(c, k * 60, -290, 40, k > 0 ? 2.5 : -0.65, k > 0 ? 3.8 : 0.65, 'rgba(150,110,60,.45)', 2); K.label(c, '?', 0, -288, 50, '#c0548a', { halo: '#fffaf0' }); };
 const DOLL = { id: 'doll', skin: '#e9d6b4', bare: '#e0caa2', foot: '#b98654', cut: 'none', head: ballHead };
 const LOOKS = { owl: { id: 'owl', skin: '#b98a58', bare: '#9a6e42', belly: '#f0d8a8', foot: '#f0a13a', cut: 'none', head: owlHead }, gull: { id: 'gull', skin: '#e8edf4', bare: '#ffffff', belly: '#eef2f8', foot: '#f29a3a', cut: 'none', head: gullHead },
-  hana: { ...K.LOOKS.farmer, id: 'hana', top: '#e2463a', legs: '#6cb04a', cut: 'bob' }, gus: { ...K.LOOKS.builder, id: 'gus', skin: K.SKIN[1], hair: K.HAIR.grey, tash: true, old: true, top: '#e8a13a', cut: 'side' } };
-export const lookOf = (who) => { const k = WRITERS[who].look; return LOOKS[k] || { ...K.LOOKS[k], id: k }; };
+  hana: { ...K.LOOKS.farmer, id: 'hana', top: '#e2463a', legs: '#6cb04a', cut: 'bob' }, rex: { ...HOST_FACES.Rex, id: 'rex' }, max: { ...HOST_FACES.Max, id: 'max' }, mimi: { ...HOST_FACES.Mimi, id: 'mimi' }, barney: { ...HOST_FACES.Barney, id: 'barney' }, gus: { ...HOST_FACES.Gus, id: 'gus' } };
+export const lookOf = (who) => { const k = WRITERS[who].look; return LOOKS[who] || LOOKS[k] || { ...K.LOOKS[k], id: k }; };
 /** The face of a writer in a ring. */
 function face(c, who, x, y, r, mood, t) { const L = lookOf(who); if (!L.head) { K.stampPortrait(c, L, x, y, r, { mood, t }); return; } K.oval(c, x, y, r, r, who === 'owl' ? '#5a5a9a' : '#9fd8f2', '#6a4420', 3); K.inside(c, () => c.arc(x, y, r - 1.5, 0, 7), () => K.at(c, x, y, { s: r / 50 }, () => { K.limb(c, [[0, 34], [0, 80]], 60, L.bare); K.at(c, 0, 296, {}, () => L.head(c, mood, t % 3.7 < 0.13)); })); }
 

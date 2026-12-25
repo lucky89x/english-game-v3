@@ -2,6 +2,7 @@
 // looks at the game and keeps the motion. The bricks have the colours and signs of the old board (ui/art/classic.js). The well at the left, the building
 // that grows at the right: a course of bricks for every row, a part for every order. ruins: the same yard among the old temples (Rune Blocks).
 import * as K from '../art/kit.js';
+import { HOST_FACES } from '../art/hosts.js';
 import * as BL from '../../core/blocks.js';
 import * as S from '../../core/deep/blocks.js';
 import { sayCard, hearAt, levelEnd, levelMask, richText } from '../levels.js';
@@ -130,7 +131,7 @@ function building(c, lv, ruins, { grow = 0, parts = [], t = 0, lit = false, glow
 // ---------------------------------------------------------------- the board
 export function boardArt(g) {
   A3.want();
-  const ruins = g.theme === 'ruins', L = g.rules, lv = g.level, fx = new K.Fx(), who = ruins ? 'explorer' : 'builder', A = { grow: 0, shT: 9 };
+  const ruins = g.theme === 'ruins', L = g.rules, lv = g.level, fx = new K.Fx(), who = ruins ? HOST_FACES.Tobias : HOST_FACES.Max, A = { grow: 0, shT: 9 };
   const late = () => (lv === 6 ? (g.n > 3 ? 2 : g.n > 1 ? 1 : 0) : 0), scaleOf = () => A2.zoomOf(lv, A.grow);
   const back = K.layer(560, 560, (c) => { place(c, ruins, GROUND, late()); K.shadow(c, SITE, GROUND + 5, 116, 10, 0.24); if (!A3.deck(c, SITE, GROUND, ruins ? '#d8b27c' : '#cf9a5c')) K.poly(c, [[SITE - 112, GROUND + 9], [SITE - 100, GROUND - 1], [SITE + 104, GROUND - 1], [SITE + 112, GROUND + 9]], ruins ? '#cfa870' : '#c8a878', INK, 2.2); frame(c, ruins); signs(c, ruins, L.box); });
   const house = K.layer(YARD.w + 10, 230, (c) => { const sh = g.shown && !g.shown.gap && !g.shown.again && !g.shown.step.trial && !g.shown.step.extra, k = sh ? K.clamp((A.shT - 0.15) / 0.55) : 1; K.at(c, SITE - YARD.x, GROUND - YARD.y, { s: scaleOf() }, () => building(c, lv, ruins, { glow: late() > 1, grow: A.grow, parts: g.parts.map((v, i) => (i === 4 && k >= 1 ? '' : v)), fresh: sh ? g.parts.length - 1 : -1, k })); });

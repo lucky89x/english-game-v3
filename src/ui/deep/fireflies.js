@@ -7,6 +7,7 @@
 // sentence says, then the reason) or broken (the light goes out at the first word that cannot follow). The first wrong sentence costs the wish; the second try is for the
 // record; after two wrong ones Twinkle lights a right one. The first broken sentence of a visit costs nothing (g.mercy). 'event': the surprise (moth, dream, somebody moves). 'wait': the next board is not ready yet (it is made in small bites).
 import * as S from '../../core/deep/fireflies.js';
+import { HOST_FACES } from '../art/hosts.js';
 import { say, again, inBox, rest } from '../landgames.js';
 import { HEAR_HIT } from '../levels.js';
 import { readTime } from '../speech.js';
@@ -34,7 +35,7 @@ export const HINTS = 4;
 /** made: { rounds, boards } of another visit (g.made), so that the tests can play the same boards again. */
 export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, helper = false, first = false, made = null } = {}) {
   const row = S.ROWS[level - 1], five = level > 3, rounds = made ? (five ? structuredClone(made.rounds) : made.rounds) : [...(first ? [S.trialRound(level)] : []), ...(five ? S.makeVisit5 : S.makeVisit)(level, grade, st, rnd)], seen = [], miss = new Set(), said = new Set(), seeds = rounds.map(() => Math.floor(rnd() * 2 ** 31)), jobs = [], boards = made && !five ? made.boards : [], kept = made && made.kept || new Map();
-  const g = { title: 'Firefly Path', help: HELP, music: 'lofi', tap: true, look: 'fairy', hostName: 'Twinkle', levelRow: row, level, grade, helper, rounds, stage: 'wait', t: 0, clock: 0, at: 0, q: null, board: null, grid: [], path: [], cur: 12, hold: false, tries: 0, hints: HINTS, lit: 0,
+  const g = { title: 'Firefly Path', help: HELP, music: 'lofi', tap: true, look: HOST_FACES.Twinkle, hostName: 'Twinkle', levelRow: row, level, grade, helper, rounds, stage: 'wait', t: 0, clock: 0, at: 0, q: null, board: null, grid: [], path: [], cur: 12, hold: false, tries: 0, hints: HINTS, lit: 0,
     n: 0, right: 0, pts: 0, words: 0, long: 0, spans: 0, marks: [], tip: null, line: '', shown: null, last: null, ev: null, press: '', pressT: 0, calm: 0, trial: false, over: false, endT: 0, shake: 0, idle: 0, told: [], five, dark: 0, order: [], shownFor: () => 0, jewels: [], mine: {}, st: { left: S.lampsOf(grade), used: [], guests: 0 } };
   // ---- the boards are made while the child plays
   const chance = (s) => () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -126,4 +127,4 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   const art = painter(g); g.draw = (c, w, h, t) => art(c, t); g.ideaPic = (c, t) => IDEAS[level - 1](c, t); return g;
 }
 /** The level map: the pond glade at night. */
-export const MAP = { title: 'Firefly Path', look: 'fairy', music: 'lofi', scene };
+export const MAP = { title: 'Firefly Path', look: HOST_FACES.Twinkle, music: 'lofi', scene };

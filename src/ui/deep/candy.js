@@ -6,6 +6,7 @@
 // numbers (S.take), the tray gets ice and rainbow sweets (S.dress), and at level 6 the four jars belong to one letter (S.makeParty).
 // What scripts of the older game use is still here: g.board (49 colours), g.moves (writing 0 ends the visit), g.score, the tray is 7 × 7 in the top square.
 import * as S from '../../core/deep/candy.js';
+import { HOST_FACES } from '../art/hosts.js';
 import { shapeBonus } from '../../core/match3.js';
 import { Again, pickFresh } from '../../core/levels.js';
 import { HEAR_HIT } from '../levels.js';
@@ -15,7 +16,7 @@ import { painter, idea, scene, W, H, CELL, AT } from './candy_art.js';
 
 const N = 7, SWAP = 0.16, BURST = 0.3, BOW = 0.85, FALL = 0.32, SHAPE_WORD = { 4: 'Sweet!', 5: 'Tasty!', 6: 'Divine!', L: 'Delicious!' };
 /** The shop in each land: its owner, the face, the name of the game. */
-const SHOPS = { '': { name: 'Mimi', look: 'waiter', title: 'Candy Match' }, sky: { name: 'Skye', look: 'woman', title: 'Cloud Candy' }, dream: { name: 'Sandy', look: 'vy', title: 'Dream Candy' } };
+const SHOPS = { '': { name: 'Mimi', look: HOST_FACES.Mimi, title: 'Candy Match' }, sky: { name: 'Skye', look: HOST_FACES.Skye, title: 'Cloud Candy' }, dream: { name: 'Sandy', look: 'vy', title: 'Dream Candy' } };
 const KIDS = ['nam', 'ben', 'lily', 'tom', 'zoe', 'mia'], GROWN = ['mum', 'dad', 'man', 'farmer', 'painter', 'amina', 'chef'], STARS = ['captain', 'racer', 'explorer', 'queen', 'hassan'];
 
 /** Below the lid, in Vietnamese: how to go about this kind of order (levels 4-6). */
@@ -145,4 +146,5 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   };
   const art = painter(g); g.draw = (c, w, h, t) => art(c, t); g.ideaPic = (c, t) => idea(level, c, t); g.jars = jars; g.swapTo = trySwap; next(); return g;
 }
-export const MAP = { title: 'Candy Match', look: 'waiter', music: 'candy', scene };
+/** (25/12, turn 155) The level map shows the host of this land, as the shop does. */
+export const MAP = { title: 'Candy Match', look: HOST_FACES.Mimi, faceOf: (theme) => SHOPS[theme] || SHOPS[''], music: 'candy', scene };
