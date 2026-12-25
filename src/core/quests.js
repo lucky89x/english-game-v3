@@ -71,12 +71,13 @@ export const anyTime = (p, q) => { const m = /^(.+)_(hunt|read|own|lesson|boss|e
 export const mainToClaim = (p) => MAIN.filter((q) => q.done(p) && !mainState(p)[q.id]);
 export function claimMain(p, id) { const q = MAIN.find((x) => x.id === id); if (!q || !q.done(p) || mainState(p)[id]) return null; mainState(p)[id] = true; return { gold: q.gold, exp: questExp(p.stats.level, q) }; }      // (25/11) reward written in old units, scaled to the bar of the hero's level; (12/12) or a `share` of the bar (the forest and the lands)
 
-/** Daily pool: event name, how many, text. */
+/** Daily pool: event name, how many, text. (25/12, turn 155) One mini game is enough for a day: a visit now lasts 5 to 9 minutes (it was two when a
+ *  game lasted a minute or two). An old save with 1 of 2 done can simply claim the job. */
 export const DAILY = [
   { id: 'kill', ev: 'kill', need: 5, en: 'Defeat 5 monsters', vi: 'Hạ 5 con quái (ở vùng nào cũng được).' },
   { id: 'bubble', ev: 'bubble', need: 3, en: 'Learn 3 words from word bubbles', vi: 'Chạm 3 bong bóng chữ "Abc" dọc đường.' },
   { id: 'chest', ev: 'chest', need: 2, en: 'Open 2 word chests', vi: 'Mở 2 rương khóa chữ.' },
-  { id: 'mini', ev: 'mini', need: 2, en: 'Play 2 mini games', vi: 'Chơi 2 trò chơi với các chủ trò (dấu ♪ trên bản đồ nhỏ, vùng nào cũng có).' },
+  { id: 'mini', ev: 'mini', need: 1, en: 'Play a mini game', vi: 'Chơi xong 1 trò chơi với một chủ trò (dấu ♪ trên bản đồ nhỏ, vùng nào cũng có).' },
   { id: 'right', ev: 'right', need: 5, en: 'Answer 5 English questions right', vi: 'Trả lời đúng 5 câu tiếng Anh (Cú Mèo, khiên boss, hũ chữ, rương…).' },
   { id: 'star', ev: 'star', need: 1, en: 'Find a hidden star', vi: 'Tìm một ngôi sao vàng còn giấu trong làng.' },
   { id: 'song', ev: 'song', need: 1, en: 'Sing a song with Anna', vi: 'Vào nhà Anna, nghe trọn một bài hát.' },
@@ -88,7 +89,7 @@ export const DAILY = [
   { id: 'sea_fish', map: 2, ev: 'sea_fish', need: 3, en: 'Catch 3 sea creatures', vi: 'Câu được 3 con (cá, tôm, mực…) ở cuối cầu tàu nhỏ.' },
   { id: 'sea_treasure', map: 2, ev: 'treasure', need: 1, en: 'Find a treasure on Treasure Isle', vi: 'Ra Đảo Kho Báu, đọc bản đồ tiếng Anh và đào một kho báu.' },
   { id: 'sea_job', map: 2, ev: 'sea_job', need: 1, en: 'Finish a job on the harbour board', vi: 'Nhận và hoàn thành một việc ở bảng săn quái cạnh quảng trường cảng.' },
-  { id: 'sea_games', map: 2, ev: 'sea_game', need: 2, en: 'Play 2 harbour shop games', vi: 'Chơi 2 trò ở Style Boutique, Seaside Café hoặc Beauty Salon.' },
+  { id: 'sea_games', map: 2, ev: 'sea_game', need: 1, en: 'Play a harbour shop game', vi: 'Chơi xong 1 trò ở Style Boutique, Seaside Café hoặc Beauty Salon.' },
 ];
 const hash = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const HOME_MAPS = ['village', 'harbor', 'isle', 'forest'], VILLAGE_ONLY = ['star', 'song', 'shop'];

@@ -1,7 +1,7 @@
 // (22/12, turn 142) Style Studio, the deeper game: the rules of play (docs/KE_HOACH_MINI_GAME_SAU.md, 2.9). The customers and what they wish are in
 // core/deep/style.js, the pictures in ui/deep/style_art.js. Without LEVELS the old game of ui/style.js runs.
 // A visit: 4 customers. phase 'dress': choose a piece and a colour, no clock. SHOW ME (Enter): the customer answers every wish; is one missing, the
-// child changes the outfit once and presses THAT'S IT. I'M SURE (Space): no answer first, no change, twice the points. phase 'trip': the customer goes
+// child changes the outfit once and presses THAT'S IT. I'M SURE (Space twice): no answer first, no change, twice the points. phase 'trip': the customer goes
 // where she wanted to go, and there it shows. 'over': the photos and the stars. A customer who went away unhappy sends somebody with the same kind of
 // wish later: record points only. Levels 4 and 5 (several outfits, the seagull, who wrote the letter?) are bigGame below, with ui/deep/style_art2.js.
 import * as S from '../../core/deep/style.js';
@@ -14,13 +14,21 @@ import { painter2, AT2, IDEAS2 } from './style_art2.js';
 import { painter, AT, SHOPPERS, IDEAS, colsOf, pieceAt, scene } from './style_art.js';
 
 const keyOf = (w) => Object.keys(w).sort().map((k) => k + w[k]).join();
+/** (25/12, turn 155) Space places or picks something in most other games, here it means "no second try, twice the points": the first press only asks,
+ *  a second one within three seconds is sure. Any other key or a press in between takes the question back. The button with the mouse works at once. */
+const ASK_SURE = 'Press Space again: no second try!';
+const spaceSure = (g, tell, ready) => {
+  if (g.phase !== 'dress' || g.calm > 0) return; const dressed = (g.ws || [g.worn]).every((w) => Object.keys(w).length);
+  if (g.trial || g.notes || !dressed || (g.tip && g.tip.sure)) { ready(true); return; }
+  tell(ASK_SURE, 3); g.tip.sure = true;
+}, unsure = (g) => { if (g.tip && g.tip.sure) g.tip = null; };
 
 export function deepGame(rnd = Math.random, o = {}) { return o.level > 3 ? bigGame(rnd, o) : firstGame(rnd, o); }
 function firstGame(rnd, { grade = 6, level = 1, st = null, helper = false, first = false } = {}) {
   const row = S.LEVELS[level - 1], items = S.itemsOf(level), used = [], prices = level === 3 ? S.newPrices(rnd) : null;
   const ids = S.plan(level, grade).map((pool) => { const [f] = pickFresh(pool.filter((x) => !used.includes(x.id)), 1, st || {}, rnd); used.push(f.id); return f.id; });
   const steps = [...(first ? [{ kind: 'trial' }] : []), ...ids.map((id) => ({ kind: 'guest', id }))], pick = (l) => l[Math.floor(rnd() * l.length) % l.length];
-  const g = { title: '👗 Style Studio', help: `Khách nói mình thích gì, đi đâu, có bao nhiêu xu (R: nghe lại). Chọn món đồ (← →), chọn màu (1–9, 0); bấm lại để cởi ra. "Show me!" (Enter): khách nhận xét, con được sửa 1 lần. "I'm sure!" (Space): chắc chắn, không sửa, điểm gấp đôi.`,
+  const g = { title: '👗 Style Studio', help: `Khách nói mình thích gì, đi đâu, có bao nhiêu xu (R: nghe lại). Chọn món đồ (← →), chọn màu (1–9, 0); bấm lại để cởi ra. "Show me!" (Enter): khách nhận xét, con được sửa 1 lần. "I'm sure!" (Space hai lần): chắc chắn, không sửa, điểm gấp đôi.`,
     music: 'synthwave', tap: true, look: 'tailor', hostName: 'Mia', levelRow: row, helper, money: level === 3, items, phase: 'start', step: null, at: 0, n: 0, right: 0, once: 0, sure: 0, pts: 0, score: 0, marks: [], q: null, sel: items[0], worn: {}, who: SHOPPERS[0], queue: [],
     trial: false, extra: false, notes: null, trip: null, tip: null, album: [], slips: 0, shown: null, calm: 0, endT: 0, over: false, press: '', pressT: 0 };
   const line = SHOPPERS.map((l) => [rnd(), l]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), back = new Again(2, 1), seen = [], good = [], kinds = new Set();
@@ -56,15 +64,15 @@ function firstGame(rnd, { grade = 6, level = 1, st = null, helper = false, first
   /** Where the hand of the first try points: the piece, its colour, a piece too many (a press takes it off), the button. */
   g.guide = () => { if (!g.trial || !g.answer) return null; if (S.right(g.q, g.worn)) return g.notes ? AT.ready : AT.show; const it = Object.keys(g.answer).find((k) => g.worn[k] !== g.answer[k]), spare = Object.keys(g.worn).find((k) => !(k in g.answer)), at = it || spare; if (!at) return null; return at !== g.sel ? AT.tab(items.indexOf(at), items.length) : AT.card(S.COLOURS.indexOf(it ? g.answer[it] : g.worn[spare])); };
   // ---- hands
-  g.hear = () => { if (g.phase === 'dress' && g.q) g.line = g.q.text; again(g); };
+  g.hear = () => { unsure(g); if (g.phase === 'dress' && g.q) g.line = g.q.text; again(g); };
   g.info = () => `${Math.min(g.n + (g.over || g.phase === 'trip' ? 0 : 1), S.ROUNDS)}/${S.ROUNDS} · ✔ ${g.right} · ${g.pts}đ`;
   g.key = (code) => {
-    if (g.over || !g.q || skip(g)) return; if (g.phase !== 'dress') return; const i = items.indexOf(g.sel), n = items.length, w = colsOf(n), c = pickIndex(code);
-    if (code === 'Enter' || code === 'NumpadEnter') ready(false); else if (code === 'Space') ready(true); else if (code === 'ArrowLeft' || code === 'KeyA') choose((i + n - 1) % n); else if (code === 'ArrowRight' || code === 'KeyD') choose((i + 1) % n); else if (code === 'ArrowUp' || code === 'ArrowDown' || code === 'KeyW' || code === 'KeyS') choose((i + w) % (2 * w));
+    if (g.over || !g.q || skip(g)) return; if (g.phase !== 'dress') return; if (code !== 'Space') unsure(g); const i = items.indexOf(g.sel), n = items.length, w = colsOf(n), c = pickIndex(code);
+    if (code === 'Enter' || code === 'NumpadEnter') ready(false); else if (code === 'Space') spaceSure(g, tell, ready); else if (code === 'ArrowLeft' || code === 'KeyA') choose((i + n - 1) % n); else if (code === 'ArrowRight' || code === 'KeyD') choose((i + 1) % n); else if (code === 'ArrowUp' || code === 'ArrowDown' || code === 'KeyW' || code === 'KeyS') choose((i + w) % (2 * w));
     else if (code === 'Backspace' || code === 'Delete') { if (g.worn[g.sel]) wear(S.COLOURS.indexOf(g.worn[g.sel])); } else if (c >= 0) wear(c); else if (code === 'Digit0' || code === 'Numpad0') wear(9);
   };
   g.click = (x, y) => {
-    if (g.over || !g.q) return; if (inBox(x, y, HEAR_HIT)) { g.hear(); return; } if (skip(g)) return; if (g.phase !== 'dress') return;
+    if (g.over || !g.q) return; if (inBox(x, y, HEAR_HIT)) { g.hear(); return; } if (skip(g)) return; if (g.phase !== 'dress') return; unsure(g);
     const t = items.findIndex((_, i) => inBox(x, y, AT.tab(i, items.length))); if (t >= 0) { choose(t); return; } const k = S.COLOURS.findIndex((_, i) => inBox(x, y, AT.card(i))); if (k >= 0) { wear(k); return; }
     if (g.notes ? inBox(x, y, AT.ready) : inBox(x, y, AT.show)) ready(false); else if (!g.notes && inBox(x, y, AT.sure)) ready(true); else if (inBox(x, y, AT.body)) { const it = pieceAt(g.worn, x, y); if (it) g.sel = it; }
   };
@@ -89,8 +97,8 @@ function bigGame(rnd, { grade = 6, level = 4, st = null, helper = false, first =
   const row = S.LEVELS[level - 1], items = S.itemsOf(level), show = level === 4, used = first && !show ? [{ trio: S.TRY5.writer }] : [], n = show ? 3 : 1, pick = (l) => l[Math.floor(rnd() * l.length) % l.length];
   const ids = S.plan2(level, grade).map((pool) => { const [f] = pickFresh(pool.filter((x) => !used.some((u) => u.trio === x.trio || u.theme === x.theme)), 1, st || {}, rnd); used.push(f); return f.id; }), done = [...ids];
   const steps = [...(first ? [{ kind: 'trial' }] : []), ...ids.map((id, i) => ({ kind: 'guest', id, turn: i === (show ? 2 : 1) }))];
-  const g = { title: '👗 Style Studio', help: show ? 'Luật của cô Mia là cho CẢ BA người mẫu. Chọn người (Q, E), món (← →), màu (1–9, 0). "Show me!" (Enter): được sửa 1 lần. "I\'m sure!" (Space): không sửa, điểm gấp đôi. R: nghe lại.'
-    : 'Thư không ghi tên: con đọc rồi mặc đồ cho hình nộm (← → chọn món, 1–9, 0 chọn màu). "Show me!" (Enter): được sửa 1 lần. "I\'m sure!" (Space): không sửa, điểm gấp đôi. Sau đó đoán ai viết thư (1–3). R: nghe lại.',
+  const g = { title: '👗 Style Studio', help: show ? 'Luật của cô Mia là cho CẢ BA người mẫu. Chọn người (Q, E), món (← →), màu (1–9, 0). "Show me!" (Enter): được sửa 1 lần. "I\'m sure!" (Space hai lần): không sửa, điểm gấp đôi. R: nghe lại.'
+    : 'Thư không ghi tên: con đọc rồi mặc đồ cho hình nộm (← → chọn món, 1–9, 0 chọn màu). "Show me!" (Enter): được sửa 1 lần. "I\'m sure!" (Space hai lần): không sửa, điểm gấp đôi. Sau đó đoán ai viết thư (1–3). R: nghe lại.',
   music: 'synthwave', tap: true, look: 'tailor', hostName: 'Mia', levelRow: row, helper, level, show, rounds: show ? S.ROUNDS : S.LETTERS_A_DAY, need: show ? S.NEED : S.LETTERS_A_DAY - 1, items, phase: 'start', step: null, at: 0, n: 0, right: 0, once: 0, sure: 0, found: 0, pts: 0, score: 0, marks: [], q: null, sel: items[0], m: 0, ws: [], models: [],
   trial: false, extra: false, notes: null, trip: null, tip: null, ev: null, choice: null, face: 0, album: [], slips: 0, shown: null, calm: 0, endT: 0, over: false, press: '', pressT: 0 };
   const line = SHOPPERS.map((l) => [rnd(), l]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), back = new Again(2, show || !first ? 1 : 0), seen = [], good = [], kinds = new Set();
@@ -141,19 +149,19 @@ function bigGame(rnd, { grade = 6, level = 4, st = null, helper = false, first =
     const i = g.answer.findIndex((w, k) => keyOf(w) !== keyOf(g.ws[k])); if (i < 0) return null; if (show && i !== g.m) return AT2.body(i); const a = g.answer[i], w = g.ws[i], it = Object.keys(a).find((k) => w[k] !== a[k]), spare = Object.keys(w).find((k) => !(k in a)), at = it || spare; return at !== g.sel ? AT2.tab(items.indexOf(at)) : AT2.card(S.COLOURS.indexOf(it ? a[it] : w[spare]));
   };
   // ---- hands
-  g.hear = () => { if ((g.phase === 'dress' || g.phase === 'guess') && g.q) g.line = words(); again(g); };
+  g.hear = () => { unsure(g); if ((g.phase === 'dress' || g.phase === 'guess') && g.q) g.line = words(); again(g); };
   g.info = () => `${Math.min(g.n + (g.over || g.phase !== 'dress' && g.phase !== 'turn' ? 0 : 1), g.rounds)}/${g.rounds} · ✔ ${g.right} · ${g.pts}đ`;
   /** The bird is flying: a press lets the child go on as soon as the news is on the board. */
   const busy = () => { if (g.phase !== 'turn') return false; if (g.ev.came && g.ev.t > 1.7) { g.phase = 'dress'; g.calm = 0.3; } return true; };
   g.key = (code) => {
     if (g.over || !g.q || busy() || skip(g)) return; const c = pickIndex(code), len = items.length, i = items.indexOf(g.sel);
     if (g.phase === 'guess') { const f = g.q.faces.length; if (c >= 0) guess(c); else if (code === 'ArrowLeft' || code === 'KeyA') g.face = (Math.max(g.face, 0) + f - 1) % f; else if (code === 'ArrowRight' || code === 'KeyD') g.face = (g.face + 1) % f; else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') { if (g.face >= 0) guess(g.face); } return; }
-    if (g.phase !== 'dress') return; if (code === 'Enter' || code === 'NumpadEnter') ready(false); else if (code === 'Space') ready(true); else if (code === 'KeyQ') model(g.m - 1); else if (code === 'KeyE' || code === 'Tab') model(g.m + 1); else if (code === 'ArrowLeft' || code === 'KeyA') choose((i + len - 1) % len); else if (code === 'ArrowRight' || code === 'KeyD') choose((i + 1) % len); else if (code === 'ArrowUp' || code === 'ArrowDown' || code === 'KeyW' || code === 'KeyS') choose((i + 7) % 14);
+    if (g.phase !== 'dress') return; if (code !== 'Space') unsure(g); if (code === 'Enter' || code === 'NumpadEnter') ready(false); else if (code === 'Space') spaceSure(g, tell, ready); else if (code === 'KeyQ') model(g.m - 1); else if (code === 'KeyE' || code === 'Tab') model(g.m + 1); else if (code === 'ArrowLeft' || code === 'KeyA') choose((i + len - 1) % len); else if (code === 'ArrowRight' || code === 'KeyD') choose((i + 1) % len); else if (code === 'ArrowUp' || code === 'ArrowDown' || code === 'KeyW' || code === 'KeyS') choose((i + 7) % 14);
     else if (code === 'Backspace' || code === 'Delete') { const w = g.ws[g.m][g.sel]; if (w) wear(S.COLOURS.indexOf(w)); } else if (c >= 0) wear(c); else if (code === 'Digit0' || code === 'Numpad0') wear(9);
   };
   g.click = (x, y) => {
     if (g.over || !g.q) return; if (inBox(x, y, HEAR_HIT)) { g.hear(); return; } if (busy() || skip(g)) return;
-    if (g.phase === 'guess') { const i = g.q.faces.findIndex((_, k) => inBox(x, y, AT2.who(k))); if (i >= 0) { g.face = i; guess(i); } return; } if (g.phase !== 'dress') return;
+    if (g.phase === 'guess') { const i = g.q.faces.findIndex((_, k) => inBox(x, y, AT2.who(k))); if (i >= 0) { g.face = i; guess(i); } return; } if (g.phase !== 'dress') return; unsure(g);
     const t = items.findIndex((_, i) => inBox(x, y, AT2.tab(i))); if (t >= 0) { choose(t); return; } const k = S.COLOURS.findIndex((_, i) => inBox(x, y, AT2.card(i))); if (k >= 0) { wear(k); return; }
     if (g.notes ? inBox(x, y, AT2.ready) : inBox(x, y, AT2.show)) { ready(false); return; } if (!g.notes && inBox(x, y, AT2.sure)) { ready(true); return; }
     for (let i = 0; i < n; i++) if (show ? inBox(x, y, AT2.body(i)) || inBox(x, y, AT2.wish(i)) : inBox(x, y, AT2.doll)) { if (i !== g.m) model(i); else { const it = pieceAt(g.ws[i], x, y, AT2.feet(show, i)); if (it) g.sel = it; } return; }

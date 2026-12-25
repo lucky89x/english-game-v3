@@ -305,3 +305,17 @@
   - Mỗi trùm vùng 4–12 có MỘT chiêu riêng, luôn báo trước ít nhất 1,3 giây bằng hình trên mặt đất: vòng tròn (Rồng Cát, Titan), sóng phải nhảy hoặc lăn qua (Rồng Băng, Rồng Pha Lê), bức tường mở bằng cách đứng lên đúng chữ (Khổng Lồ Đá, Quản Giáo Sắt, Hush), bóng râm (Rồng Mặt Trời), hai cây con (Nữ Hoàng Gai). Bé không né thì mất máu ngang trước đây (chênh không quá 10%); bé đọc đúng thì trùm choáng vài giây. Khiên chữ vẫn ở 75, 50, 25%.
   - Chúa tể Im Lặng là cậu bé Hugh bị tổn thương: ở khiên của ông, con chọn câu TỬ TẾ trong ba câu đúng ngữ pháp (`core/kindwords.js`), ông không cười nhạo.
   - Kit có 12 lời cảm ơn, giữ đúng điều đã hứa khi giao việc (`buddies.js kitThanks`).
+
+(cr) **(25/12, lượt 155, `docs/RA_SOAT_TRO_CO_MAN.md`)** **Khung chung quanh mọi bàn chơi, nút bấm và trang của bố.**
+  - Đang chơi một màn mà bấm Esc hay "Thoát" thì game hỏi "Con muốn nghỉ à? Màn này sẽ phải chơi lại từ đầu.": Enter chơi tiếp, Esc thoát (không nhận trong 0,6 giây đầu); lúc hỏi bàn chơi đứng yên. Thẻ ý tưởng đang mở thì Esc chỉ đóng thẻ. Thoát ngay như cũ: bản đồ màn, trò không có màn, trò đã xong, Pyramid Doors, và 5 giây đầu của màn đã quen.
+  - Thẻ kết thúc của màn chờ con bấm OK (Enter, Space, chạm), lâu nhất 25 giây; lời sau trò ghi "Còn thiếu: …" cho các sao chưa có.
+  - Bàn chơi bị lỗi thì tự đóng, trả lại đủ vàng đã trả và nói rõ không phải tại con. 20 lỗi khác nhau gần nhất giữ trên máy, đi kèm file góp ý F1; game không tự gửi đi đâu.
+  - Dòng cạnh tên trò không ghi kỷ lục; điểm viết là "điểm", không viết "đ". Từ lần thứ hai vào một màn, hướng dẫn thu còn một dòng và nút "? Cách chơi"; đã có quà rồi thì không nhắc quà nữa.
+  - Nhận giúp đỡ thì lần đó không tính sao thứ ba, và lời mời luôn nói trước điều này.
+  - Từ của Unit làm sai trong trò có màn (`res.miss`, `res.lost`) được đưa lại vào lịch ôn, không thêm EXP.
+  - Một lượt mini game nay dài 5–9 phút, nên việc hằng ngày "chơi mini game" và "chơi trò ở cảng" chỉ cần **1 lượt**; việc nhỏ của Bella, Minh, Sora cần 1, 1 và 2 lượt. Câu cá: **một vé tính là một lượt**, không tính từng con cá; bỏ đi khi con cá cuối đang cắn vẫn tính.
+  - Trò MỚI: Space là đặt hoặc chọn, Enter là nút lớn; việc không sửa lại được thì không để một lần bấm Space là xong (Style Studio: Space hai lần trong 3 giây mới là "I'm sure!").
+  - Lớp 6–7: con số hay thứ tự câu chuyện không được phụ thuộc vào thì hoàn thành (have spent, had lost); dùng quá khứ đơn. Câu tính tiền chỉ được hiểu một cách.
+  - Trang "Tuần này của con": câu ở bài học và câu trong mini game ghi hai dòng riêng; nhận xét "có thể bé đang đoán" chỉ dựa vào câu ngoài mini game; có thêm số sao, trò đang vướng, các câu bé bấm "Chưa hiểu", một dòng báo lỗi trong 14 ngày. Lời khuyên nhiều nhất ba dòng, dòng nào cũng phải đúng và nói rõ làm gì tiếp.
+  - Gợi ý của câu đố tìm chỗ là một nút "💡 Gợi ý (H)"; đang nói chuyện thì nút không ăn. Trên màn hình cảm ứng, nút trong hộp thoại, chữ cái và mảnh câu to ít nhất 44 px. Câu gợi ý, bản đồ nhỏ, nút tròn, thanh chiêu và cần điều khiển không đè lên nhau từ 768x1024 và 1024x600 trở lên. Trò mới nào cũng phải chơi được chỉ bằng chạm (`tap` hoặc `directTouch`, có unit test giữ).
+  - Thiếu tệp thì màn hình đầu nói rõ cách sửa và rằng tiến độ không mất, không đứng mãi ở "Đang tải…".

@@ -20,7 +20,7 @@ ROWS.push(
   { en: 'You write the rule', vi: 'Con viết luật cho phòng', idea: { en: 'One word is missing in the rule on the wall. Write the word that helps you!', vi: 'Luật thiếu một từ. Con viết từ nào để mở được cửa?' }, goal: 'Mở 4 trên 6 cửa ngay lần đầu', clean: 'Mở cả 6 cửa ngay lần đầu', skill: '3 cửa mở xong mà còn thừa nến' },
 );
 export const LEVELS = ROWS;
-export const HELPER = { en: 'One more piece of candle in every room', vi: 'thêm một mẩu nến ở mỗi phòng' };
+export const HELPER = { en: 'I will give you one more piece of candle in every room.', vi: 'Mỗi phòng con được thêm một mẩu nến.' };
 export const LETTERS = 6, NEED = 4, MAX_H = 5, HAND = 2;
 export const bandOf = (grade) => (grade >= 8 ? 'B' : 'A');
 export const PAY = { room: 20, late: 8, candle: 5, heart: 1 };

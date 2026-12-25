@@ -251,3 +251,11 @@ test('mine, last levels: the door keeps the crystals of all caves, a box with a 
   const rnd = prng(31); for (const grade of BAND) for (let k = 0; k < 400; k++) { const c = M.makeDoorCave({ grade, no: 1 + k % 3, rnd }), at = { ...c.things, ...Object.fromEntries(c.big.map((b) => [b.stone, b.cell])) }; for (const b of c.big) { const n = ALL.filter((i) => c.wall[i] !== 'thing' && M.fits(at, b.q, i) && i !== at[b.q.a] && i !== at[b.q.b]); const later = c.big.slice(c.big.indexOf(b) + 1).map((x) => x.cell); assert.deepEqual(n.filter((i) => !later.includes(i)), [b.cell], b.said); } }
   assert.equal(M.gemsOf(1), '1 gem'); assert.equal(M.gemsOf(0), '0 gems');
 });
+
+test('mine: a word that goes wrong at the shut rock is given back in `lost`, apart from the notes the game chooses again', () => {
+  let locks = 0; for (let s = 1; s < 9; s++) {
+    const bad = [], wrong = visit({ ...HANDS.reader, word: (g) => { bad.push(g.lock.card.id); return (g.lock.a + 1) % 3; } }, prng(s), { level: 1, grade: 6 }); locks += bad.length;
+    assert.deepEqual([...wrong.lost].sort(), [...new Set(bad)].sort()); assert.ok(wrong.lost.every((id) => CARDS[6].some((c) => c.id === id) && !wrong.miss.includes(id))); assert.ok(wrong.lost.every((id) => wrong.words.some((c) => c.id === id)));
+    assert.deepEqual(visit(HANDS.reader, prng(s), { level: 1, grade: 6 }).lost, []);
+  } assert.ok(locks > 3, String(locks));
+});

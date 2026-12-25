@@ -9,6 +9,7 @@ if (!file) { console.error('usage: node tools/notes_read.mjs <file.json> [pictur
 const data = parse(fs.readFileSync(file, 'utf8'));
 if (!data) { console.error('not a notes file exported by the game: ' + file); process.exit(1); }
 console.log(`${data.notes.length} notes · made ${data.made || '?'} · build ${data.game.build || '?'} · quality ${data.game.quality || '?'} · screen ${data.game.screen || '?'} · ${data.game.gpu || ''}`);
+for (const e of Array.isArray(data.game.errors) ? data.game.errors : []) console.log(`error ${new Date(e.at || 0).toISOString().slice(0, 16)} ${e.map || '?'}${e.board ? ` · ${e.board} ${e.level || ''}` : ''}: ${e.msg}${e.stack || ''}`);
 console.log(exportText(data.notes, new Date(data.made || Date.now())));
 const done = data.notes.filter((n) => n.done); if (done.length) console.log(`\n(${done.length} notes are marked done: ${done.map((n) => '#' + n.id).join(' ')})`);
 if (out) {

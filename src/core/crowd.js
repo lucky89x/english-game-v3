@@ -54,19 +54,20 @@ const MAPS = ['village', 'harbor', 'forest', 'desert', 'mountain', 'ruins', 'sky
 export const TALLIES = ['bubble', 'chest', 'mini', 'right'];
 /** Adds an event to the profile's running totals (only the kinds the favours count). */
 export function count(p, ev, n = 1) { if (!TALLIES.includes(ev)) return; const t = p.tally || (p.tally = {}); t[ev] = (t[ev] || 0) + n; }
-const TASK_VI = { bubble: (n) => `Đọc ${n} bong bóng chữ.`, chest: (n) => `Mở ${n} rương khoá chữ.`, mini: (n) => `Chơi xong ${n} ván mini game.`, right: (n) => `Trả lời đúng ${n} câu hỏi tiếng Anh (câu nào cũng tính).` };
+const TASK_VI = { bubble: (n) => `Đọc ${n} bong bóng chữ.`, chest: (n) => `Mở ${n} rương khoá chữ.`, mini: (n) => `Chơi xong ${n} trò chơi với các chủ trò (dấu ♪ trên bản đồ nhỏ).`, right: (n) => `Trả lời đúng ${n} câu hỏi tiếng Anh (câu nào cũng tính).` };
+// (25/12, turn 155) mini games: 1, 1 and 2 (they were 2, 3 and 4 when a game lasted a minute or two; a visit now lasts 5 to 9 minutes)
 const F = [      // [who, kind, how many, what they say, thanks]
   ['minh', 'bubble', 5, 'I am making a word list, but I am slow. Can you read five word bubbles for me?', 'Five new lines for my list. Thanks a lot!'],
   ['sora', 'chest', 3, 'I cannot open the word chests here. Can you open three and tell me how?', 'So you spell the word! Now I understand. Thank you!'],
-  ['bella', 'mini', 2, 'Are the games in this land fun? Please play two and tell me!', 'They sound great. I will play them tonight!'],
+  ['bella', 'mini', 1, 'Are the games in this land fun? Please play one and tell me!', 'It sounds great. I will play it tonight!'],
   ['minh', 'right', 20, 'The sand hides the questions. Answer twenty questions right and show me it can be done!', 'Twenty! You are much better than me.'],
   ['sora', 'bubble', 8, 'My hands are too cold to hold a book. Can you read eight word bubbles for me?', 'I feel warmer already. Thank you!'],
   ['bella', 'chest', 4, 'I am afraid of the old chests in the ruins. Can you open four of them?', 'No ghosts inside? Good. Thank you!'],
-  ['minh', 'mini', 3, 'I want to know which game is the best up here. Can you play three?', 'Now I know where to spend my gold!'],
+  ['minh', 'mini', 1, 'I want to know if the games up here are good. Can you play one for me?', 'Now I know where to spend my gold!'],
   ['sora', 'right', 30, 'The fairies only talk to good students. Can you answer thirty questions right?', 'The fairies are smiling at you. Thank you!'],
   ['bella', 'bubble', 10, 'It is too hot to walk around. Can you read ten word bubbles for me?', 'You are the coolest explorer in the valley!'],
   ['minh', 'chest', 5, 'It is so dark in this cave. Can you find and open five chests?', 'You have sharp eyes. Thanks, friend!'],
-  ['sora', 'mini', 4, 'The city has so many games! Can you try four of them for me?', 'What a report! Thank you very much.'],
+  ['sora', 'mini', 2, 'The city has so many games! Can you try two of them for me?', 'What a report! Thank you very much.'],
   ['bella', 'right', 40, 'This is the last land. Show me forty right answers, Word Keeper!', 'Forty! Lord Hush should be afraid of you.'],
 ];
 export const FAVOURS = F.map(([who, kind, need, en, thanks], i) => ({ id: 'fav' + (i + 1), who, map: i + 1, region: MAPS[i], kind, need, en, thanks, vi: TASK_VI[kind](need) }));

@@ -29,7 +29,7 @@ export const LEVELS = [
   { en: 'The Dream Knot', vi: 'Giấc mơ của riêng con', goal: 'Được 6 trên 8 điểm', clean: 'Đủ 8 điểm, không sai lần nào', skill: 'Rút đúng sợi chỉ lạc ngay lần đầu',
     idea: { en: "Weave your own dream! Pull out the line that can't be true, and watch your film.", vi: 'Tự dệt giấc mơ, rút bỏ câu KHÔNG THỂ đúng rồi xem phim!' } },
 ];
-export const HELPER = { en: 'I will underline the important words on the page.', vi: 'Bà Nell gạch chân những chữ quan trọng trên trang sách. Con có muốn giúp không? (Sao kỹ năng để lần sau.)' };
+export const HELPER = { en: 'I will underline the important words on the page.', vi: 'Bà Nell gạch chân những chữ quan trọng trên trang sách. Con có muốn bà giúp không? (Sao kỹ năng để lần sau.)' };
 export const WORDS = 'ticket:vé|biscuit:bánh quy|dived:lặn xuống, lao xuống|knocked:gõ (cửa)|explained:giải thích|disappointed:thất vọng|apologised:xin lỗi|bored:buồn chán|replied:trả lời|handsome:đẹp trai|strawberries:những quả dâu tây|tongues:những cái lưỡi|museum:viện bảo tàng|mummies:những xác ướp|mummy:xác ướp|stood:đứng|fog:sương mù|ran:chạy|concert:buổi hoà nhạc|jungle:rừng rậm|thirteen:mười ba|paintings:những bức tranh|bicycle:xe đạp|seemed:có vẻ|belonged:thuộc về|glove:găng tay|sale:sự bán hàng (for sale: để bán)|frightened:sợ hãi|knees:đầu gối|weighed:cân nặng|extremely:vô cùng|clever:thông minh|invented:phát minh ra|anybody\'s:của bất cứ ai|anybody:bất cứ ai|classmates:các bạn cùng lớp|brilliant:rất giỏi|ashamed:xấu hổ|pushed:đẩy|mud:bùn|lunchtime:giờ ăn trưa|serious:nghiêm túc|seriously:một cách nghiêm túc|licked:liếm|thread:sợi chỉ|screamed:hét lên|melting:đang tan chảy|butterfly:con bướm|penguin:chim cánh cụt|parrot:con vẹt|turtles:những con rùa|turtle:con rùa|grew:lớn lên, mọc lên|threads:những sợi chỉ|torn:bị rách|stitch:mũi khâu|knot:nút thắt';
 export const NAMES = [];
 
@@ -80,14 +80,14 @@ export const PLOTS = [
         z: [[['They said that pizza had been their favourite food for years.', 'nobody there had ever seen pizza'], ['They explained that they had eaten every piece at once.', 'wore it as hats']], [['They said that they had eaten ice cream every summer since they were small.', 'nobody there had ever seen ice cream'], ['They were sorry that they had not made anything out of it.', 'made a snowman']]] } } },
   { id: 'museum', level: 1,
     A: { title: "The Dinosaur's Tooth",
-      l: ['Ella fell asleep in the museum, and when she woke up, it was dark.', 'Behind her, the big dinosaur was crying.', 'He told Ella that he had lost one of his teeth.'],
+      l: ['Ella fell asleep in the museum, and when she woke up, it was dark.', 'Behind her, the big dinosaur was crying.', '"I lost one of my teeth!" he said to Ella.'],
       f: ['Ella looked for the tooth in the room of the mummies.', 'Ella looked for the tooth in the room of the old ships.'],
       e: ['A mummy was sitting there and cleaning the tooth with a brush.', 'A captain was sitting on the tooth because he thought it was a chair.'],
       z: ["The mummy gave it back, and now he cleans the dinosaur's teeth every night.", "The captain gave it back, and now he sits on the dinosaur's tail."],
       w: { n1: [['The sun was shining, and the museum was full of children.', 'it was dark'], ["Ella wasn't tired, so she stayed awake all evening.", 'fell asleep'], ["The tooth was as long as Ella's arm.", '?Which tooth?']],
         n2: [['The dinosaur was so small that Ella put him in her pocket.', 'the big dinosaur'], ['He was happy, and he laughed all night long.', 'was crying'], ['Ella put the tooth back in his mouth.', '?Which tooth?']],
         e: [[['Ella stayed next to the dinosaur and never left him.', 'in the room of the mummies'], ["Ella didn't want to look for anything, so she went home and watched TV.", 'looked for the tooth']], [['Ella stayed next to the dinosaur and never left him.', 'in the room of the old ships'], ["Ella didn't want to look for anything, so she went home and watched TV.", 'looked for the tooth']]],
-        z: [[["Ella never found the tooth because the room was empty.", 'cleaning the tooth'], ['The mummy asked Ella for her brush because he had never had one in his life.', 'with a brush']], [['Ella never found the tooth because the room was empty.', 'sitting on the tooth'], ['The captain had to stand because he had nothing to sit on.', 'was sitting on the tooth']]] } },
+        z: [[["Ella never found the tooth because the room was empty.", 'cleaning the tooth'], ['The mummy asked Ella for her brush because he didn\'t have one.', 'with a brush']], [['Ella never found the tooth because the room was empty.', 'sitting on the tooth'], ['The captain had to stand because he had nothing to sit on.', 'was sitting on the tooth']]] } },
     B: { title: "The Dinosaur's Tooth",
       l: ['Ella had fallen asleep in the museum, and when she woke up, the doors were locked.', 'In the dark hall behind her, a huge dinosaur was crying.', 'He explained that somebody had taken one of his teeth.'],
       f: ['Ella promised to find it, and she started in the room where the mummies slept.', 'Ella promised to find it, and she started in the room where the old ships stood.'],
@@ -160,7 +160,7 @@ export const PLOTS = [
       k2: { s: 'He wanted to play football, ___ the ball flew away, ___ the game was over in ten seconds.', o: ['but', 'so', 'because', 'or'], a: ['but', 'so'], m: ['wanted to play', 'over in ten seconds'] },
       f: ['The ball fell into a deep, dark hole,', 'so', 'but'], e: ['Nico needed a torch to find it.', 'it was shining like a lamp.'],
       x: [['everybody could see it well.', 'it was very easy to find.'], ['nobody could see it.', 'it was hard to find.']], m: 'dark hole',
-      z: [{ s: 'He was very quiet ___ a little moon mouse was sleeping on the ball.', o: ['because', 'or', 'although', 'until'], a: ['because'], m: 'was sleeping' }, { s: 'It was shining ___ a little moon mouse had put a lamp in it.', o: ['because', 'so', 'but', 'or'], a: ['because'], m: 'had put a lamp in it' }] },
+      z: [{ s: 'He was very quiet ___ a little moon mouse was sleeping on the ball.', o: ['because', 'or', 'although', 'until'], a: ['because'], m: 'was sleeping' }, { s: 'It was shining ___ a little moon mouse put a lamp in it.', o: ['because', 'so', 'but', 'or'], a: ['because'], m: 'put a lamp in it' }] },
     B: { title: 'Football on the Moon',
       l: ['Nico won a competition, and the first prize was a weekend on the Moon.'],
       k1: { s: 'He was able to jump over houses there ___ he weighed so little.', o: ['because', 'although', 'unless', 'until'], a: ['because'], m: 'weighed so little' },

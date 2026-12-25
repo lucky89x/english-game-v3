@@ -28,7 +28,7 @@ export function chestGame(rnd = Math.random, o = {}) {
   const { card, profile = null, voice = false } = o; if (!card || !card.word || !spellable(card.word)) return null;
   const rank = G.rankOf(profile), region = profile && profile.region, want = o.kind && G.has(o.kind, card, voice || o.kind === 'sound') ? o.kind : G.pickKind(card, profile, voice, rnd), first = !rank.met[want];
   const L = G.makeLock(want, card, rnd, { first, hard: G.knows(profile, card.id) }), kind = L.kind, find = G.FINDS[(rank.n * 5 + String(card.word).length) % G.FINDS.length];
-  const g = { title: '🔒 Word Chest', help: HELP[kind], card, kind, state: L, lock: L, endT: 0, clock: 0, dead: 0, enterDead: 0, msg: null, news: first && kind !== 'tiles', find, region, pinT: 9, press: null, roll: [], pullT: 1, sayT: -1 };
+  const g = { title: '🔒 Word Chest', tap: true, help: HELP[kind], card, kind, state: L, lock: L, endT: 0, clock: 0, dead: 0, enterDead: 0, msg: null, news: first && kind !== 'tiles', find, region, pinT: 9, press: null, roll: [], pullT: 1, sayT: -1 };
   const w = L.kind === 'tiles' ? L.tiles : [];
   if (kind === 'tiles') { const cols = Math.min(7, w.length), rows = Math.ceil(w.length / cols); g.size = Math.min(70, Math.floor(500 / cols) - 8); g.tiles = w; g.tileAt = (i) => { const r = Math.floor(i / cols), n = Math.min(cols, w.length - r * cols); return [280 - (n * (g.size + 8)) / 2 + (i % cols) * (g.size + 8) + 4, (rows > 1 ? 390 : 416) + r * (g.size + 10)]; }; }
   if (kind === 'twins') g.keyAt = (i) => { const n = L.holes[Math.min(L.at, L.holes.length - 1)].opts.length, wide = 164; return { x: 280 - (n * (wide + 14) - 14) / 2 + i * (wide + 14), y: 396, w: wide, h: 142 }; };

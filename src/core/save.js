@@ -127,7 +127,7 @@ export function recordSkill(profile, skill, correct, hints) {
  *  so a mini game still moves no daily quest and pays nothing. right of asked questions were answered right. */
 export function recordGame(profile, skill, right, asked) {
   const n = Math.max(0, Math.floor(asked) || 0), ok = Math.max(0, Math.min(n, Math.floor(right) || 0)); if (!n) return;
-  Weekly.note(profile, { asked: n, right: ok }, dayKey());
+  Weekly.note(profile, { asked: n, right: ok, visits: 1, gAsked: n, gRight: ok }, dayKey());      // (25/12) counted apart, so the parent sees lessons and games as two lines
   const row = profile.skills[skill] || (profile.skills[skill] = { attempts: 0, correct: 0, firstTry: 0, hints: 0 });
   row.attempts += n; row.correct += ok; row.firstTry += ok;
 }

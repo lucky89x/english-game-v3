@@ -86,9 +86,11 @@ const HANDS = {
   random: { wear: someOf, again: other, sure: (r) => r() < 0.4 }, still: { wear: () => ({ hat: 'red' }), again: (g) => ({ hat: g.worn.hat === 'red' ? 'blue' : 'red' }), sure: () => false },
   blind: { wear: (g, r) => someOf(g, r, 2), again: other, sure: () => false }, half: { wear: keywords, again: other, sure: (r) => r() < 0.3 }, reader: { wear: (g, r) => wearFor(reads(g.q.text), g.q, r), again: () => assert.fail('a reader needs no second try'), sure: () => true },
 };
+/** I'M SURE with the keyboard: Space asks first, a second Space means it. */
+const sure = (g) => { const p = g.phase, n = g.n; g.key('Space'); assert.ok(g.phase === p && g.n === n, 'one press of Space judges nothing'); if (g.phase === 'dress') g.key('Space'); };
 function visit(hand, rnd, o, each = null) {
   const g = deepGame(rnd, o); let guard = 0;
-  while (!g.over && guard++ < 400) { if (!g.q || g.shown || g.calm > 0) { g.update(g.shown ? 9 : 0.6); continue; } const n = g.notes; if (each) each(g); for (let t = 0; t < 9 && (!n || g.notes === n) && g.phase === 'dress'; t++) { g.worn = (n ? hand.again : hand.wear)(g, rnd); if (!list(g.worn).length) continue; g.key(!n && hand.sure(rnd) ? 'Space' : 'Enter'); if (!n) break; g.calm = 0; } }
+  while (!g.over && guard++ < 400) { if (!g.q || g.shown || g.calm > 0) { g.update(g.shown ? 9 : 0.6); continue; } const n = g.notes; if (each) each(g); for (let t = 0; t < 9 && (!n || g.notes === n) && g.phase === 'dress'; t++) { g.worn = (n ? hand.again : hand.wear)(g, rnd); if (!list(g.worn).length) continue; if (!n && hand.sure(rnd)) sure(g); else g.key('Enter'); if (!n) break; g.calm = 0; } }
   assert.ok(g.over, 'the visit ends'); g.update(4); return g.done();
 }
 const VISITS = +process.env.VISITS || 200;
@@ -107,7 +109,7 @@ function put(g, want, how) {
 }
 for (const how of ['keys', 'finger']) test(`style: a whole first visit with ${how} only, every picture drawn`, () => {
   for (const level of [1, 2, 3]) for (const grade of BAND) {
-    const rnd = prng(level * 10 + grade), lv = lvl(level, { first: true }), g = withLevel(deepGame(rnd, { ...lv, grade }), 'style', lv), press = (k, b) => (how === 'keys' ? g.key(k) : tap(g, b)), said = (t) => frame(g, t).join(' '); let guard = 0, at = 900; const film = (sec) => { let x = ''; for (let i = 0; i < sec * 10; i++) { run(g, 0.1); x = said(at += 0.1); } return x; }; const saw = new Set();
+    const rnd = prng(level * 10 + grade), lv = lvl(level, { first: true }), g = withLevel(deepGame(rnd, { ...lv, grade }), 'style', lv), press = (k, b) => (how !== 'keys' ? tap(g, b) : k === 'Space' ? sure(g) : g.key(k)), said = (t) => frame(g, t).join(' '); let guard = 0, at = 900; const film = (sec) => { let x = ''; for (let i = 0; i < sec * 10; i++) { run(g, 0.1); x = said(at += 0.1); } return x; }; const saw = new Set();
     said(0); run(g, 0.8); assert.ok(said(1).includes(S.LEVELS[level - 1].en)); if (how === 'keys') g.key('Enter'); else g.click(280, 470); assert.ok(!g.card.open); run(g, 0.2); assert.equal(g.phase, 'dress'); assert.ok(g.trial); saw.add('trial');
     run(g, 0.6); assert.ok(said(2).includes('Just a try!')); press('Space', AT.sure); assert.equal(g.phase, 'dress', 'no I AM SURE in the try'); press('Enter', AT.show); assert.equal(g.phase, 'dress'); assert.equal(g.notes, null); assert.ok(said(2.2).includes('Choose some clothes first!'));
     for (let i = 0; i < 12 && g.phase === 'dress'; i++) { const b = g.guide(); assert.ok(b, 'the hand always shows a place'); tap(g, b); } assert.equal(g.phase, 'trip'); assert.ok(g.trip.ok); assert.equal(g.pts, 0); assert.equal(g.n, 0); said(3); press('Enter', AT.show); assert.equal(g.phase, 'trip', 'the message stays for a moment');
@@ -218,7 +220,7 @@ const HANDS2 = {
 };
 function visit2(hand, rnd, o, each = null) {
   const g = deepGame(rnd, o); let guard = 0;
-  while (!g.over && guard++ < 600) { if (each) each(g); if (!g.q || g.shown || g.calm > 0 || g.phase === 'turn') { g.update(g.shown ? 9 : 0.6); continue; } if (g.phase === 'guess') { g.key('Digit' + (hand.who(g, rnd) + 1)); continue; } const n = g.notes; for (let t = 0; t < 9 && g.phase === 'dress' && (!n || g.notes === n); t++) { const ws = (n ? hand.again : hand.wear)(g, rnd); if (!ws || ws.some((w) => !list(w).length)) continue; g.ws = ws; g.key(!n && hand.sure(rnd) ? 'Space' : 'Enter'); if (!n) break; g.calm = 0; } }
+  while (!g.over && guard++ < 600) { if (each) each(g); if (!g.q || g.shown || g.calm > 0 || g.phase === 'turn') { g.update(g.shown ? 9 : 0.6); continue; } if (g.phase === 'guess') { g.key('Digit' + (hand.who(g, rnd) + 1)); continue; } const n = g.notes; for (let t = 0; t < 9 && g.phase === 'dress' && (!n || g.notes === n); t++) { const ws = (n ? hand.again : hand.wear)(g, rnd); if (!ws || ws.some((w) => !list(w).length)) continue; g.ws = ws; if (!n && hand.sure(rnd)) sure(g); else g.key('Enter'); if (!n) break; g.calm = 0; } }
   assert.ok(g.over, 'the visit ends'); g.update(4); return g.done();
 }
 for (const level of [4, 5]) test(`style level ${level}: guessing and half reading do not win, reading does, a child who slips wins (${VISITS} visits each)`, () => {
@@ -237,7 +239,7 @@ function put2(g, want, how) {
 }
 for (const how of ['keys', 'finger']) for (const level of [4, 5]) test(`style level ${level}: a whole first visit with ${how} only, every picture drawn`, () => {
   for (const grade of BAND) {
-    const lastOne = level === 4 ? 3 : 1, need = level === 4 ? 3 : 2, rnd = prng(level * 10 + grade), lv = lvl(level, { first: true, st: lvOf({ mini: { lv: { style: { stars: [3, 1, 1, 1], pts: [9, 9, 9, 9] } } } }, 'style', 5) }), g = withLevel(deepGame(rnd, { ...lv, grade }), 'style', lv), press = (k, b) => (how === 'keys' ? g.key(k) : tap(g, b)); let guard = 0, at = 900; const said = (t) => frame(g, t).join(' '), saw = new Set(), film = (sec) => { let x = ''; for (let i = 0; i < sec * 10; i++) { run(g, 0.1); x += ' ' + said(at += 0.1); } return x; };
+    const lastOne = level === 4 ? 3 : 1, need = level === 4 ? 3 : 2, rnd = prng(level * 10 + grade), lv = lvl(level, { first: true, st: lvOf({ mini: { lv: { style: { stars: [3, 1, 1, 1], pts: [9, 9, 9, 9] } } } }, 'style', 5) }), g = withLevel(deepGame(rnd, { ...lv, grade }), 'style', lv), press = (k, b) => (how !== 'keys' ? tap(g, b) : k === 'Space' ? sure(g) : g.key(k)); let guard = 0, at = 900; const said = (t) => frame(g, t).join(' '), saw = new Set(), film = (sec) => { let x = ''; for (let i = 0; i < sec * 10; i++) { run(g, 0.1); x += ' ' + said(at += 0.1); } return x; };
     said(0); run(g, 0.8); assert.ok(said(1).includes(S.LEVELS[level - 1].en)); if (how === 'keys') g.key('Enter'); else g.click(280, 470); run(g, 0.9); assert.ok(g.trial); assert.equal(g.phase, 'dress'); assert.ok(said(2).includes('Just a try!')); press('Space', AT2.sure); assert.equal(g.phase, 'dress'); press('Enter', AT2.show); assert.equal(g.phase, 'dress'); assert.equal(g.notes, null); assert.ok(said(2.2).includes(level === 4 ? 'number two' : 'clothes first'));
     for (let i = 0; i < 14 && g.phase === 'dress'; i++) { const b = g.guide(); assert.ok(b, 'the hand always shows a place'); tap(g, b); run(g, 0.1); } assert.equal(g.phase, 'trip'); assert.ok(g.trip.ok); assert.equal(g.pts, 0);
     while (!g.over && guard++ < 700) {
@@ -270,4 +272,16 @@ test('style levels 4 and 5: an old save with three levels opens level 4; helper;
 test('style level 5: the clue is in the letter, the heading does not give Mia away, the first letter is not by the writer of the try', () => {
   for (const l of S.LETTERS) for (const grade of [6, 8]) { const q = S.makeTask(5, l.id, grade, prng(4)); assert.ok(q.text.includes(q.clue), l.id); assert.ok(q.writer !== 'mia' || !/Mia/.test(q.dear + q.text), l.id); assert.ok(q.dear.length > 5 && !/have the colour of/.test(q.text), l.id); }
   for (let i = 0; i < 60; i++) { const g = deepGame(prng(i), { level: 5, grade: i % 2 ? 6 : 8, first: true }); g.key('Enter'); run(g, 1); for (let n = 0; n < 200 && (g.trial || !g.q); n++) { if (g.phase === 'dress' && !(g.calm > 0)) { g.ws = S.solve2(g.q, { max: 1, rnd: prng(i) })[0]; g.key('Enter'); } else if (g.phase === 'guess') g.key('Digit' + (g.q.faces.indexOf(g.q.writer) + 1)); run(g, 0.5); } assert.ok(!g.trial && g.q, `${g.trial} ${g.n}`); assert.notEqual(g.q.writer, S.TRY5.writer); }
+});
+
+test('style: one press of Space only asks; the second within three seconds is sure; anything in between takes it back; the mouse works at once', () => {
+  for (const level of [1, 2, 3, 4, 5]) {
+    const ready = (seed) => { const g = deepGame(prng(seed), { level, grade: 6 }); run(g, 0.8); assert.equal(g.phase, 'dress'); assert.ok(!g.q.turn); return g; }, wear = (g) => { if (level > 3) g.ws = solved(g, prng(1)); else g.worn = wearFor(reads(g.q.text), g.q, prng(1)); }, B = level > 3 ? AT2 : AT;
+    let g = ready(1); g.key('Space'); assert.ok(g.tip && !g.tip.sure, 'without clothes it says what is missing'); assert.equal(g.phase, 'dress');
+    g = ready(2); wear(g); g.key('Space'); assert.equal(g.phase, 'dress'); assert.equal(g.notes, null); assert.equal(g.press, ''); goodLine(g.tip.line, 40); assert.ok(frame(g, 2).join(' ').replace(/\s+/g, ' ').includes('Space')); g.key('Space'); assert.equal(g.phase, 'trip'); assert.ok(g.trip.ok && g.trip.sure && g.trip.points === S.PAY.sure);
+    g = ready(3); wear(g); g.key('Space'); run(g, 3.2); assert.equal(g.tip, null); g.key('Space'); assert.equal(g.phase, 'dress', 'after three seconds it asks again');
+    g = ready(4); wear(g); g.key('Space'); g.key('ArrowRight'); assert.equal(g.tip, null); g.key('Space'); assert.equal(g.phase, 'dress', 'who moves on with the arrows did not mean it'); tap(g, B.tab(0, g.items.length)); g.key('Space'); assert.equal(g.phase, 'dress'); g.hear(); assert.equal(g.tip, null); g.key('Space'); assert.equal(g.phase, 'dress', 'who listens again is not sure yet');
+    g = ready(5); wear(g); g.key('Space'); g.key('Enter'); assert.ok(g.trip && !g.trip.sure, 'Enter is still SHOW ME');
+    g = ready(6); wear(g); tap(g, B.sure); assert.ok(g.trip && g.trip.sure, 'the button needs one press'); assert.ok(/Space hai lần/.test(g.help));
+  }
 });

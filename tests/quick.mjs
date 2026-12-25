@@ -1,4 +1,4 @@
-// Quick browser checks (3–5 min) for small changes: node tests/quick.mjs [--only boot,combat,unit,owl,exam,arcade,map2,harbor,extras,forest,bag,shop,intro,admin,voice,world,lands,residents,sam,friends,touch,home,review1,eyes,own] [--lands desert,sky]
+// Quick browser checks (3–5 min) for small changes: node tests/quick.mjs [--only boot,combat,unit,owl,exam,arcade,map2,harbor,extras,forest,bag,shop,intro,admin,voice,world,lands,residents,sam,friends,touch,home,review1,eyes,own,levels,broken] [--lands desert,sky]
 // Each group sets up the state it needs through the debug API, so groups run on their own. The full story
 // (Chapter I, bridge, forest quest, reload) stays in tests/e2e.mjs, run once per batch of changes.
 import { serve, open } from './shot.mjs';
@@ -20,6 +20,8 @@ const answerGate = async () => {          // the three words asked before Candy 
 };
 const passCards = async () => { for (let k = 0; k < 8 && await page.isVisible('#dialog .card-w'); k++) { await page.keyboard.press('KeyE'); await wait(220); } };   // "new word" cards come before a question
 const closeDialogs = async () => { for (let k = 0; k < 14 && await page.isVisible('#dialog'); k++) { await page.keyboard.press('KeyE'); await wait(180); } };
+/** (25/12, turn 155) Out of a board as a child does it: Escape closes the card of the idea, then asks, then leaves. */
+const leaveBoard = async () => { for (let k = 0; k < 4 && await ev(() => __eq.arcade.open); k++) { await page.waitForFunction(() => !__eq.arcade.veil || __eq.arcade.now() - __eq.arcade.veilAt > 0.7); await page.keyboard.press('Escape'); await wait(300); } check(await ev(() => !__eq.arcade.open), 'Escape leaves the board'); };
 const run = async (name, fn) => { if (only && !only.includes(name)) return; const t = Date.now(); await fn(); console.log(`  [${name}] ${((Date.now() - t) / 1000).toFixed(0)} s`); };
 const buildNow = async () => { for (let n = 0; n < 12; n++) { const d = await ev(() => { const inp = __eq.ui.input; if (!inp || inp.kind !== 'build' || inp.picked.length >= inp.tiles.length) return -1; const want = inp.answer[inp.picked.length], left = inp.tiles.map((t, j) => (t.used ? -1 : j)).filter((j) => j >= 0); return left.findIndex((j) => inp.tiles[j].t === want); }); if (d < 0) break; await page.keyboard.press('Digit' + (d + 1)); } };      // (13/12, turn 116) puts the pieces of the sentence on screen in their right order (Digit keys)
 
@@ -296,6 +298,16 @@ await run('fair', async () => {        // (23/12, turn 147) the lantern fair of 
   check(await ev(() => document.getElementById('music').classList.contains('hidden') && __eq.errors.length === 0), 'Esc leaves the music room, no script errors ' + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
 });
 
+await run('broken', async () => {        // (25/12, turn 155) a board that breaks gives the gold back and says so; a broken frame does not stop the game; the errors stay for the father
+  await closeDialogs(); await ev(() => { localStorage.removeItem('eq_errors_v1'); const p = __eq.profile; p.stats.level = 12; p.stats.hp = 99999; p.stats.gold = 500; }); const gold = () => ev(() => __eq.profile.stats.gold), shot = async (n) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/broken_${n}.png` }); };
+  await ev(async () => { const A = await import('./src/ui/arcade.js'), g = A.blocksGame(); g.fee = 30; __eq.arcade.start(g); }); await wait(300); await ev(() => { __eq.arcade.game.draw = () => { throw new Error('test draw'); }; }); await page.waitForFunction(() => !__eq.arcade.open && __eq.ui.busy); await wait(300); await shot('board');
+  check(await gold() === 530 && /30 gold back/.test(await page.textContent('#dialog')) && /không phải tại con/.test(await page.textContent('#dialog')), 'A broken board closes, gives 30 gold back and says so'); await closeDialogs();
+  await ev(() => { __eq.player.update = () => { throw new Error('test frame'); }; }); await page.waitForFunction(() => { const b = document.getElementById('crashbox'); return b && !b.classList.contains('hidden'); }); await shot('frame'); check(/Bấm F5/.test(await page.textContent('#crashbox')), 'Three broken frames: a box says what to do');
+  await ev(() => { delete __eq.player.update; }); await page.waitForFunction(() => document.getElementById('crashbox').classList.contains('hidden')).catch(() => {}); check(await ev(() => document.getElementById('crashbox').classList.contains('hidden')), 'The game goes on by itself when the error is gone');
+  const l = await ev(() => JSON.parse(localStorage.getItem('eq_errors_v1') || '[]')); check(l.length === 2 && l[0].msg === 'test draw' && l[0].board.includes('Blocks') && l[1].msg === 'test frame' && l[1].map === 'village' && l[1].stack.length > 5, 'Both errors are kept once each, with the place: ' + JSON.stringify(l).slice(0, 260));
+  await ev(() => { localStorage.removeItem('eq_errors_v1'); __eq.errors.length = 0; });
+});
+
 await run('levels', async () => {        // (22/12, turn 142) the levels of a mini game in the real game: the card of the idea, the stars, the map before the gate; SHOTS=<dir> takes pictures
   await closeDialogs(); await ev(() => { const p = __eq.profile; p.god = true; p.flags.map2 = p.flags.forest_open = true; p.stats.level = 12; p.stats.hp = 99999; p.stats.gold = 9000; p.gates = { 5: true, 10: true }; p.mini = { ...(p.mini || {}), best: {}, lv: {} }; __eq.friendsStay = true; __eq.dayNight.force = 13; if (__eq.region !== 'forest') return __eq.enterRegion('forest'); });
   await page.waitForFunction(() => __eq.region === 'forest' && __eq.started, null, { timeout: 480000 }); await wait(800); await closeDialogs();
@@ -310,7 +322,10 @@ await run('levels', async () => {        // (22/12, turn 142) the levels of a mi
   const g0 = await gold(); await press(); await page.waitForFunction(() => __eq.arcade.open, null, { timeout: 120000 }).catch(() => {}); await wait(700); await shot('map');
   check(await ev(() => __eq.arcade.open && __eq.arcade.game.isMap) && await gold() === g0, 'Second visit: the map of the levels comes first and costs nothing');
   await page.keyboard.press('Digit2'); await wait(500); await page.keyboard.press('Enter'); await wait(900); await answerGate(); await page.waitForFunction(() => __eq.arcade.open && !__eq.arcade.game.isMap, null, { timeout: 120000 }).catch(() => {}); await wait(600); await shot('two');
-  check(await ev(() => __eq.arcade.open && __eq.arcade.game.title.includes('Màn 2')), 'Level 2 was chosen with the keys and starts after the gate'); await page.keyboard.press('Escape'); await wait(500); await closeDialogs();
+  check(await ev(() => __eq.arcade.open && __eq.arcade.game.title.includes('Màn 2')), 'Level 2 was chosen with the keys and starts after the gate');
+  await page.keyboard.press('Escape'); await wait(500); if (await ev(() => __eq.arcade.game?.card?.open === false && !__eq.arcade.veil)) { await page.keyboard.press('Escape'); await wait(500); }      // (25/12, turn 155) Escape closes the card first, then it asks
+  await shot('ask'); check(await page.isVisible('#arcveil') && await ev(() => __eq.arcade.veil === 'ask'), 'Escape in a level asks before it throws the level away');
+  await page.waitForFunction(() => __eq.arcade.now() - __eq.arcade.veilAt > 0.7); await page.keyboard.press('Escape'); await wait(500); await closeDialogs();
   check(await ev(() => !__eq.arcade.open && __eq.profile.mini.lv.shroom.top === 2 && __eq.errors.length === 0), 'Escape leaves the level, the stars stay, no script errors ' + await ev(() => __eq.errors.join(' | ').slice(0, 300)));
 });
 
@@ -429,12 +444,12 @@ await run('harbor', async () => {        // Map 2 in Sunny Harbor: sea monsters,
   check((await page.textContent('#prompt')).includes('Café'), 'Seaside Café door has its prompt');
   await ev(() => { __eq.profile.stats.gold = 500; }); await page.keyboard.press('KeyE'); await wait(500); await answerGate(); await wait(500);
   check(await ev(() => __eq.arcade.open && __eq.arcade.game.title.includes('Café')), 'E at the café door: fee and questions, then the cooking game');
-  await page.keyboard.press('Escape'); await wait(300);
+  await leaveBoard();
   await ev(() => __eq.teleport(-12, -18.4)); await wait(600);
   check((await page.textContent('#prompt')).includes('Salon'), 'Beauty Salon door has its prompt');
   await ev(() => { __eq.profile.stats.gold = 500; }); await page.keyboard.press('KeyE'); await wait(500); await answerGate(); await wait(500);
   check(await ev(() => __eq.arcade.open && __eq.arcade.game.title.includes('Salon')), 'E at the salon door: fee and questions, then the beauty game');
-  await page.keyboard.press('Escape'); await wait(300);
+  await leaveBoard();
   check(await ev(() => __eq.errors.length === 0), 'Harbor: no script errors');
   await ev(() => __eq.enterRegion('village')); await page.waitForFunction(() => __eq.region === 'village' && __eq.started, null, { timeout: 480000 }); await wait(600);
   check(await ev(() => __eq.wild.mobs.filter((m) => m.g.visible).every((m) => m.region === 'village')), 'Back in the village: the sea monsters are gone');
@@ -829,7 +844,7 @@ await run('touch', async () => {         // T4: a tablet page (?touch=1) with th
   check(Math.hypot(p1.x - p0.x, p1.z - p0.z) > 1.2, 'Pushing the joystick walks Ngọc');
   await tp.evaluate(() => __eq.teleport(1.6, 9.2)); await tp.waitForTimeout(500);
   await tp.locator('#touch [data-k="KeyE"]').dispatchEvent('pointerdown'); await tp.locator('#touch [data-k="KeyE"]').dispatchEvent('pointerup'); await tp.waitForTimeout(300);
-  check((await tp.textContent('#dialog')).includes('I am Tom'), 'The E button talks to Tom');
+  check((await tp.textContent('#dialog')).includes('I am Tom'), 'The E button talks to Tom'); await tp.waitForFunction(() => !document.querySelector('#touch .stick').offsetParent); check(!(await tp.isVisible('#touch .stick')), 'Tablet: the stick and the buttons are gone while somebody speaks');
   for (let k = 0; k < 6 && await tp.isVisible('#dialog'); k++) { await tp.click('#dialog'); await tp.waitForTimeout(200); }
   await tp.evaluate(async () => { const A = await import('./src/ui/arcade.js'); __eq.arcade.start(A.blocksGame()); }); await tp.waitForTimeout(400);
   const y0 = await tp.evaluate(() => __eq.arcade.game.piece.x);

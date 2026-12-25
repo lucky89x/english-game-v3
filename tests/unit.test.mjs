@@ -2620,7 +2620,7 @@ test('13/12, "Đợt 1: học cho ra học": the sentence with a gap, the typed 
 test('13/12, the parent\'s page "Tuần này của con": the counts of a day, the week, the words missed most, what to do', async () => {
   const W = await import('../src/core/weekly.js'), PT = await import('../src/core/playtime.js');
   const p = { words: {}, skills: {}, stats: { level: 3 } }, today = '2026-12-13', num = 20800;
-  assert.deepEqual(W.weekReport(p, today, num).advice, ['Tuần này bé chưa chơi ngày nào.']);
+  assert.match(W.weekReport(p, today, num).advice.join('|'), /^Tuần này bé chưa chơi ngày nào\. Hẹn bé [^|]+$/);
   // answers are counted where every answer of the game is recorded (Save.recordSkill), under the day of the machine
   S.recordSkill(p, 'vocabulary', true, 0); S.recordSkill(p, 'grammar', false, 0); const key = PT.dayKey();
   assert.deepEqual(p.week.d[key].slice(0, 2), [2, 1]);
@@ -2646,6 +2646,47 @@ test('13/12, the parent\'s page "Tuần này của con": the counts of a day, th
 });
 
 
+test('25/12, turn 155: the parent\'s page tells lessons and mini games apart, names where a child is stuck and what was not understood, and stays true for every kind of week', async () => {
+  const W = await import('../src/core/weekly.js'), PT = await import('../src/core/playtime.js'), D = await import('../src/core/deep/index.js'), { AdminPanel } = await import('../src/ui/admin.js');
+  const today = PT.dayKey(), days = PT.lastDays(today, 7), num = R.today(), mk = (name) => { const p = S.newProfile(name, 6); p.time = { d: {} }; return p; }, play = (p, d, m) => { p.time.d[d] = [m * 12, m * 6, m * 20, m * 12, 0, m * 10]; };
+  assert.deepEqual(W.FIELDS, ['asked', 'right', 'typed', 'typedRight', 'built', 'builtRight', 'lessons', 'visits', 'stars', 'gAsked', 'gRight'], 'new fields only at the end: the rows of old saves keep their meaning');
+  assert.deepEqual(Object.keys(W.GAME_NAMES).sort(), D.DEEP_IDS.filter((x) => x !== 'chest').sort(), 'every game with levels has a name');
+  const page = (p) => { const a = Object.create(AdminPanel.prototype); a.api = { profiles: () => [p] }; a.weekOpen = p.id; const h = a.weekRows(); assert.ok(!/undefined|NaN|null|\[object/.test(h), h); return h.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '); };
+  // a game counts itself: one visit, its answers, and the total as before
+  const g = mk('G'); S.recordGame(g, 'reading', 5, 11); S.recordSkill(g, 'grammar', true, 0); { const t = W.weekReport(g, today, num).total; assert.deepEqual([t.asked, t.right, t.visits, t.gAsked, t.gRight, t.lAsked, t.lRight, t.mixed], [12, 6, 1, 11, 5, 1, 1, false]); }
+  // only games, badly: nobody calls it guessing in the lessons; what helps is the lesson of the day, the helper and the lines
+  const games = mk('An'); for (const d of [days[0], days[2], days[4], days[6]]) { play(games, d, 40); W.note(games, { asked: 22, right: 9, visits: 2, gAsked: 22, gRight: 9 }, d); } W.note(games, { stars: 2 }, today);
+  games.mini = { lv: { courier: { top: 3, stars: [3, 1], got: [7, 1], pts: [90, 70], tries: 3 }, crane: { top: 2, stars: [2], got: [3], pts: [90, 20], tries: 1 }, shroom: { top: 2, stars: [3], got: [7], pts: [50, 0], tries: 1 }, chest: { stars: [3] }, bad: 5 } };
+  games.hardLines = [{ en: 'Too old.', at: num - 7 }, null, { en: 7, at: num }, ...Array.from({ length: 10 }, (_, i) => ({ en: `Line ${i} <b>.`, at: num - 6 + Math.floor(i / 2) }))];
+  { const r = W.weekReport(games, today, num), all = r.advice.join('|'); assert.equal(r.total.lAsked, 0); assert.ok(!/đoán|Tỉ lệ đúng|học đều/.test(all), all); assert.match(all, /chưa học bài học hằng ngày nào/); assert.match(all, /Night Mail .*Yes, please!/); assert.match(all, /Chưa hiểu/); assert.ok(r.advice.length <= 3);
+    assert.equal(r.games.stars, 9); assert.deepEqual(r.games.stuck.map((x) => [x.id, x.level, x.tries, x.help]), [['courier', 3, 3, true], ['crane', 2, 1, false]]); assert.deepEqual(r.lines, [9, 8, 7, 6, 5, 4, 3, 2].map((i) => `Line ${i} <b>.`)); assert.equal(r.total.stars, 2);
+    const t = page(games); assert.match(t, /Mini game có câu tiếng Anh: 8 lượt, 88 câu, đúng 36/); assert.match(t, /thêm 2 , có tất cả 9/); assert.match(t, /Đang vướng: Night Mail 3 lượt liền/); assert.match(t, /Line 9 &lt;b&gt;/); assert.ok(!t.includes('Too old')); }
+  // good games must not hide weak lessons
+  const weak = mk('Em'); for (const d of days) { play(weak, d, 30); W.note(weak, { asked: 10, right: 5, lessons: 1 }, d); W.note(weak, { asked: 20, right: 19, visits: 2, gAsked: 20, gRight: 19 }, d); } { const r = W.weekReport(weak, today, num); assert.ok(r.total.pct >= 80); assert.equal(r.total.lPct, 50); assert.match(r.advice[0], /ở bài học, rương và các câu hỏi trước khi vào trò là 50 %/); }
+  // a child who only plays still answers three questions before every game: the words must be true for her, too
+  const gate = mk('Gà'); for (const d of days) { play(gate, d, 30); W.note(gate, { asked: 6, right: 3 }, d); W.note(gate, { asked: 11, right: 9, visits: 1, gAsked: 11, gRight: 9 }, d); } { const all = W.weekReport(gate, today, num).advice.join('|'); assert.match(all, /chưa học bài học hằng ngày nào/); assert.match(all, /câu hỏi trước khi vào trò là 50 %/); assert.match(page(gate), /câu hỏi trước khi vào trò: 42 câu, đúng 21/); }
+  // only lessons, good ones; few days; an empty week
+  const less = mk('Bình'); for (const d of days.slice(2)) { play(less, d, 20); W.note(less, { asked: 11, right: 10, lessons: 1 }, d); } assert.deepEqual(W.weekReport(less, today, num).advice, ['Tuần này bé học đều và làm đúng nhiều. Giữ nhịp này.']); assert.match(page(less), /Mini game có câu tiếng Anh: 0 lượt Từ vựng/);
+  const few = mk('Ít'); play(few, today, 20); W.note(few, { asked: 9, right: 9, lessons: 1 }, today); assert.match(W.weekReport(few, today, num).advice.join(), /mới chơi 1 ngày/); assert.match(page(mk('Chi')), /chưa chơi ngày nào/);
+  // an old save: rows of seven numbers, no levels, no lines; the page says that the games are still inside, and a new game on an old row keeps its numbers
+  const old = mk('Dũng'); delete old.mini; for (const d of days) { play(old, d, 30); (old.week = old.week || { d: {} }).d[d] = [10, 5, 0, 0, 0, 0, 1]; } { const r = W.weekReport(old, today, num); assert.equal(r.total.mixed, true); assert.equal(r.total.lAsked, 70); assert.match(r.advice[0], /gồm cả câu trong mini game/); assert.deepEqual(r.games, { stars: 0, stuck: [] }); assert.deepEqual(r.lines, []); { const t = page(old); assert.match(t, /gồm cả mini game/); assert.match(t, /Mini game có câu tiếng Anh \(đếm từ bản cập nhật 25\/12\): 0 lượt/); } }
+  S.recordGame(old, 'reading', 4, 8); assert.deepEqual(old.week.d[today], [18, 9, 0, 0, 0, 0, 1, 1, 0, 8, 4]); assert.deepEqual(JSON.parse(JSON.stringify(old.week.d[today])), old.week.d[today], 'no holes in the row');
+  // the line about errors: only when there are some, never a crash
+  const was = globalThis.localStorage, put = (v) => { Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'eq_errors_v1' ? v : null) }, configurable: true, writable: true }); return AdminPanel.prototype.errorRow.call({}); };
+  try { for (const v of [null, '', '[]', '{', '7', '{"a":1}', '[null,{"at":5}]']) assert.equal(put(v), '', String(v)); const h = put(JSON.stringify([{ at: 5e11, msg: 'years ago' }, { at: Date.now() - 6e7, msg: '<x>' }, { at: Date.now() - 5e6, msg: 'b' }, null, 7])); assert.match(h, /Lỗi gần đây của game: 2 \(mới nhất \d\d\/\d\d \d\d:\d\d\).*F1/); assert.ok(!h.includes('<x>')); } finally { Object.defineProperty(globalThis, 'localStorage', { value: was, configurable: true, writable: true }); }
+});
+test('25/12, turn 155: one mini game is a job for a day, 1, 1 and 2 for the explorers; old saves lose nothing; a fishing ticket is one game', async () => {
+  const Q = await import('../src/core/quests.js'), C = await import('../src/core/crowd.js');
+  for (const id of ['mini', 'sea_games']) { const q = Q.DAILY.find((x) => x.id === id); assert.equal(q.need, 1); assert.ok(/Chơi xong 1 trò/.test(q.vi) && /^Play a /.test(q.en)); }
+  assert.deepEqual(C.FAVOURS.filter((f) => f.kind === 'mini').map((f) => [f.id, f.need]), [['fav3', 1], ['fav7', 1], ['fav11', 2]]); assert.ok(C.FAVOURS.filter((f) => f.kind === 'mini').every((f) => (f.need === 1 ? /\bone\b/ : /\btwo\b/).test(f.en)));
+  // taken when two games were asked for, one played since: ready now
+  const p = S.newProfile('F', 6); p.tally = { mini: 4 }; p.favours = { done: { }, active: { bella: { id: 'fav3', base: 3 } } }; assert.equal(C.favourState(p, 'bella').status, 'ready'); assert.ok(C.favourTurnIn(p, 'bella').gold > 0);
+  // a daily job at 1 of 2 in an old save can be claimed
+  const day = '2026-12-25', d = Q.dailyOf(p, day); d.ids = ['mini', 'kill', 'right']; d.prog.mini = 1; assert.equal(Q.dailyDone(p, day), 1); assert.ok(Q.claimDaily(p, day, 'mini'));
+  const f = srcOf('game/fishing.js'); assert.equal(f.split('this.onTicketDone()').length, 2); assert.match(f, /if \(this\.casts <= 0\) \{ this\.stop\('Hết mồi rồi!.*'\); return; \}/);
+  // the game is over and the state is idle before the call; leaving with the last fish on the line still counts, leaving earlier does not
+  assert.match(f, /const done = this\.casts <= 1 && \['reel', 'jump', 'result'\]\.includes\(this\.state\);[^]*this\.state = 'idle';[^]*if \(done && this\.onTicketDone\) this\.onTicketDone\(\);/);
+});
 test('13/12, turn 116 (Gói 1): thickets on the open grass of the village; harbour houses face their road; grade 6 Units 1 and 12 have twenty grammar sentences', async () => {
   const V = await import('../src/core/regions/village.js'), O = await import('../src/core/regions/outer.js'), G = await import('../src/core/grammar.js'), T = await import('../src/core/tasks.js');
   const RV = L.REGIONS.village;

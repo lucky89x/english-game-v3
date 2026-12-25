@@ -17,7 +17,7 @@ export const LEVELS = ROWS;
 export const ALL = ROWS;
 export const WORDS = 'kg:ki-lô-gam|squawk:quác quác (tiếng vẹt kêu)|dishwasher:máy rửa bát|cabin:buồng lái (trên tàu)|weigh:nặng (bao nhiêu cân)';
 export const NAMES = ['Gus', 'Polly', 'Ellie'];
-export const HELPER = { en: 'I will underline the important words for you.', vi: 'Chú Gus gạch chân những chữ quan trọng trong mỗi lệnh. Con có muốn giúp không? (Sao kỹ năng để lần sau.)' };
+export const HELPER = { en: 'I will underline the important words for you.', vi: 'Chú Gus gạch chân những chữ quan trọng trong mỗi lệnh. Con có muốn được giúp không? (Sao kỹ năng để lần sau.)' };
 export const TASKS = 8, HARD_MOST = 2, SOFT = { swing: 7, v: 45 };
 
 const pick = (a, rnd) => a[Math.floor(rnd() * a.length)];

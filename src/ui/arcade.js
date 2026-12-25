@@ -11,38 +11,130 @@ import { drawRange } from './art/range.js';
 import { drawCave } from './art/cave.js';
 import { load as loadPics } from './art/pics.js';
 
+// (25/12, turn 155) the frame round every board: the question before a level is thrown away, the '?' with the help, the OK under the end card.
+// Its style stands here, beside the code that uses it.
+const FRAME_CSS = `
+#arcstage { position:relative; }
+#arcveil { position:absolute; inset:0; z-index:2; display:flex; align-items:center; justify-content:center; border-radius:12px; background:rgba(46,24,10,.55); }
+#arcveil .ask { box-sizing:border-box; width:min(400px, calc(100% - 20px)); max-height:calc(100% - 12px); overflow:auto; padding:18px 18px 16px; text-align:center; border:4px solid #7a5530; border-radius:18px; background:#fff8e6; box-shadow:0 6px 20px rgba(40,20,0,.35); }
+#arcveil p { margin:0 0 14px; font-size:19px; line-height:1.4; font-weight:700; color:#4a2e14; } #arcveil b { display:block; font-size:24px; margin-bottom:4px; color:#a0541a; }
+#arcveil.how p { font-size:17px; font-weight:600; text-align:left; } #arcveil.how b { text-align:center; } #arcveil.how .ask { width:min(500px, calc(100% - 20px)); }
+#arcveil .row { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; } #arcveil button { min-height:46px; padding:8px 18px; font-size:18px; }
+#arcveil .go, #arcok { background:#7cc45a; border-color:#3f7a2a; color:#143a08; } #arcveil .go:hover, #arcok:hover, #arcveil .go:focus-visible, #arcok:focus-visible { background:#93d86f; }
+#arcveil.how .off { display:none; }
+#arcfoot { position:relative; display:flex; align-items:center; gap:10px; margin-top:8px; } #arcfoot .help { margin-top:0; flex:1; min-width:0; }
+#arcfoot.fold { min-height:38px; } #arcfoot.fold .help { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#arcmore { display:none; flex:none; padding:3px 12px; font-size:14px; border-width:2px; border-radius:10px; white-space:nowrap; } #arcfoot.fold #arcmore { display:block; }
+#arcok { display:none; position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); padding:5px 26px; font-size:18px; white-space:nowrap; } #arcfoot.end { min-height:38px; } #arcfoot.end #arcok { display:block; animation:arcok 1.6s ease-in-out infinite; } #arcfoot.end .help, #arcfoot.end #arcmore { visibility:hidden; }
+@keyframes arcok { 50% { box-shadow:0 0 0 6px rgba(124,196,90,.35); } }
+#arcade.slim:not(.big) { --cv:min(640px, calc(100vw - 48px), calc((100vh - 126px) * min(1, var(--ar)))); }
+#arcade.low { --most:640px; --cv:min(var(--most), calc(100vw - 48px), calc((100vh - var(--frame)) * var(--ar))); } #arcade.low.big { --most:1180px; }
+@media (max-height: 640px) { #arcade .head { gap:8px; } #arcade .head button { padding:4px 8px; font-size:15px; } }
+@media (max-width: 560px) { #arcade .head { flex-wrap:wrap; gap:0 8px; } #arcade .head b { flex:1; } #arcade .head span { order:3; flex:0 0 100%; } #arcveil .ask { padding:10px 12px; } #arcveil.how p { margin-bottom:8px; font-size:15px; line-height:1.35; } #arcveil b { font-size:21px; } }
+@media (pointer: coarse) { #arcmore { min-height:38px; min-width:44px; } #arcok { min-height:44px; } }
+`;
+const ENTER = ['Enter', 'NumpadEnter', 'Space'], SOUND = { x: 474, y: 12, w: 72, h: 48 };      // SOUND: the loudspeaker of a board (HEAR_HIT of landgames.js)
+const LEAVE = '<b>Con muốn nghỉ à?</b>Màn này sẽ phải chơi lại từ đầu.', PRIZE = / ?(Đúng|Được) \d+[^.]*lần đầu: nhận một món đồ trang trí cho nhà\.?/;
+const show = (e, on) => { if (e) e.classList.toggle('hidden', !on); };
+
+/** What a game may say to the frame, besides its own functions: level (a level around it: Escape asks first, the end card waits for OK),
+ *  foldHelp (the child has played this level before: one line of help and a '?'), noPrize (she owns the prize: the help is silent about it),
+ *  endT = 99 (she closed the end card herself), reading >= 0 (a book lies open on the end card: the frame leaves the keys to it). */
 export class Arcade {
+  /** onFinish(game, result or null, error): error only when the board broke. */
   constructor(onFinish) {
     this.onFinish = onFinish; this.game = null;
+    const css = document.createElement('style'); css.textContent = FRAME_CSS; if (document.head) document.head.appendChild(css);
     const el = document.createElement('div'); el.id = 'arcade'; el.className = 'hidden';
-    el.innerHTML = '<div class="card box"><div class="head"><b id="arctitle"></b><span id="arcinfo"></span><button id="arcquit">Thoát ✕</button></div><canvas id="arccv" width="560" height="560"></canvas><div class="help" id="archelp"></div></div>';
+    el.innerHTML = '<div class="card box"><div class="head"><b id="arctitle"></b><span id="arcinfo"></span><button id="arcquit">Thoát ✕</button></div><div id="arcstage"><canvas id="arccv" width="560" height="560"></canvas><div id="arcveil" class="hidden"><div class="ask"><p></p><div class="row"><button class="go">Chơi tiếp (Enter)</button><button class="off">Thoát (Esc)</button></div></div></div></div><div id="arcfoot"><div class="help" id="archelp"></div><button id="arcmore">? Cách chơi</button><button id="arcok">OK · Enter</button></div></div>';
     document.body.appendChild(el); this.el = el; this.cv = el.querySelector('#arccv'); this.ctx = this.cv.getContext('2d');
     // (21/11) "Candy Match looks blurry": the board is drawn at the screen's pixel density (560 logical units, up to 3× pixels)
     this.W = 560; this.H = 560; const sharp = () => { const k = Math.min(3, Math.max(1, (globalThis.devicePixelRatio || 1) * 1.15)), n = Math.round(this.W * k), m = Math.round(this.H * k); if (this.cv.width !== n || this.cv.height !== m) { this.cv.width = n; this.cv.height = m; } this.k = n / this.W; }; sharp(); this.sharp = sharp;
     const at = (e) => { const r = this.cv.getBoundingClientRect(); return [(e.clientX - r.left) * this.W / r.width, (e.clientY - r.top) * this.H / r.height]; };
-    this.cv.addEventListener('click', (e) => { if (this.game && this.game.click) this.game.click(...at(e)); });
+    this.cv.addEventListener('click', (e) => this.click(...at(e)));
     this.cv.addEventListener('pointerdown', (e) => { if (this.game && this.game.down) { this.cv.setPointerCapture(e.pointerId); this.game.down(...at(e)); } });
     this.cv.addEventListener('pointermove', (e) => { if (this.game && this.game.drag) this.game.drag(...at(e)); });
     this.cv.addEventListener('pointerup', (e) => { if (this.game && this.game.up) this.game.up(...at(e)); });
     this.cv.addEventListener('pointercancel', (e) => { this.game?.up?.(...at(e)); });
-    el.querySelector('#arcquit').addEventListener('click', () => this.quit());
+    // a button that was pressed gives the keys back to the board: the next Space must not press it again
+    const press = (sel, run) => { const b = el.querySelector(sel); if (b) b.addEventListener('click', () => { if (b.blur) b.blur(); run(); }); };
+    press('#arcquit', () => { if (this.veil === 'ask') this.sure(); else { this.uncover(); this.quit(); } });
+    press('#arcveil .go', () => this.uncover()); press('#arcveil .off', () => this.leave());
+    press('#arcmore', () => { if (this.game && !this.veil && !this.held) this.cover('help'); }); press('#arcok', () => { if (this.held) this.wantEnd = true; });
+    // the end card waits so long (seconds) before a key closes it, and closes by itself after so long; a test does not wait
+    this.holdMin = 1; this.holdMax = globalThis.navigator && navigator.webdriver ? 0.5 : 25;
   }
   get open() { return !!this.game; }
+  /** Real seconds (the tests put their own clock here). */
+  now() { return (globalThis.performance ? performance.now() : Date.now()) / 1000; }
   start(game) { loadPics(); const tune = game.music || [['🍬', 'candy'], ['🧱', 'blocks'], ['🎯', 'sling'], ['🏎', 'race'], ['🍳', 'jazz'], ['💇', 'lofi'], ['👗', 'synthwave'], ['🎣', 'fish'], ['🔒', 'chiptune']].find(([k]) => game.title.startsWith(k))?.[1]; if (tune) gameMusic(tune);      // (21/11) each mini game has its own tune
-    this.H = this.W / (game.aspect || 1); this.el.style.setProperty('--ar', String(game.aspect || 1)); this.game = game; this.t = 0; this.cv.style.touchAction = game.directTouch ? 'none' : ''; this.el.classList.toggle('big', !!game.big); this.el.classList.remove('hidden'); this.el.querySelector('#arctitle').textContent = game.title; const help = this.el.querySelector('#archelp'); help.style.minHeight = ''; help.textContent = this.helpText = game.help; if (game.directTouch) this.update(0); }
+    this.uncover(); this.held = null; this.heldT = 0; this.acted = this.wantEnd = false; const foot = this.el.querySelector('#arcfoot'), fold = !!(game.level && game.foldHelp); if (foot) { foot.classList.remove('end'); foot.classList.toggle('fold', fold); } this.el.classList.toggle('slim', fold);
+    this.H = this.W / (game.aspect || 1); this.el.style.setProperty('--ar', String(game.aspect || 1)); this.game = game; this.t = 0; this.cv.style.touchAction = game.directTouch ? 'none' : ''; this.el.classList.toggle('big', !!game.big); this.el.classList.remove('hidden'); this.el.querySelector('#arctitle').textContent = game.title; const help = this.el.querySelector('#archelp'); help.style.minHeight = ''; help.textContent = this.helpOf(this.helpText = game.help); this.fit(); if (game.directTouch) this.update(0); }
+  /** On a low window with three lines of help the card stood a few pixels over the edge: the board gives way (--frame: everything but the board). */
+  fit() {
+    this.el.classList.remove('low'); const box = this.el.querySelector('.box'); if (!box || !box.offsetHeight) return;
+    for (let i = 0; i < 4 && box.offsetHeight > globalThis.innerHeight - 6; i++) { this.el.style.setProperty('--frame', `${box.offsetHeight - this.cv.offsetHeight + 10 + i * 4}px`); this.el.classList.add('low'); }      // again: on a narrower card the help may need one more line
+  }
+  helpOf(text) { return this.game && this.game.noPrize ? String(text).replace(PRIZE, '').trim() : text; }
   /** (22/12, turn 137) Esc or the button. A game that is over keeps its result even when the child leaves while the score is still showing
-   *  (the prize and the record used to be lost); a game in the middle ends with nothing, as before. */
-  quit() { const g = this.game; if (g && (g.over || g.endT > 0)) { g.endT = 99; g.hold = 0; const r = g.done(); if (r) { this.close(r); return; } } this.close(null); }
-  close(result) { const g = this.game; this.game = null; endMusic(); stopEngine(); stop(); if (g && g.dispose) g.dispose(); this.el.classList.add('hidden'); if (g) this.onFinish(g, result); }
-  key(code) { if (!this.game) return false; if (code === 'Escape') this.quit(); else if (code === 'KeyR' && this.game.hear) this.game.hear(); else if (this.game.key) this.game.key(code); return true; }
+   *  (the prize and the record used to be lost). (25/12, turn 155) In the middle of a level it asks first: one Escape threw away the fee and
+   *  up to nine minutes. A map, a game without levels and the first five seconds end with nothing, as before. */
+  quit() {
+    const g = this.game; if (this.held) { this.close(this.held); return; }
+    if (g && (g.over || g.endT > 0)) { const was = [g.endT, g.hold]; g.endT = 99; g.hold = 0; let r = null; try { r = g.done(); } catch (e) { this.fail(e); return; } if (r) { this.close(r); return; } [g.endT, g.hold] = was; }
+    if (g && g.level && (this.t > 5 || (g.card && 'open' in g.card))) { this.cover('ask'); return; }
+    this.close(null);
+  }
+  /** The veil over the board: 'ask' (leave this level?) or 'help' (how to play). Nothing moves behind it, so nobody loses a second by reading. */
+  cover(kind) {
+    this.veil = kind; this.veilAt = this.now(); engineSpeed(0.05); const v = this.el.querySelector && this.el.querySelector('#arcveil'); if (!v) return;
+    v.classList.toggle('how', kind === 'help'); const p = v.querySelector('p'); if (kind === 'ask') p.innerHTML = LEAVE; else { p.innerHTML = '<b>Cách chơi</b>'; p.appendChild(document.createTextNode(this.helpOf(this.game.help))); } show(v, true);
+  }
+  uncover() { this.veil = ''; if (this.el && this.el.querySelector) show(this.el.querySelector('#arcveil'), false); }
+  leave() { this.uncover(); this.close(null); }
+  /** Escape or the button at the top once more: a double press or a double click is not an answer. */
+  sure() { if (this.now() - this.veilAt >= 0.6) this.leave(); }
+  /** error: the board broke; the game hands the fee back (main.js). */
+  close(result, error = null) {
+    const g = this.game; this.game = null; this.held = null; this.veil = ''; endMusic(); stopEngine(); stop();
+    if (g && g.dispose) try { g.dispose(); } catch (e) { this.report(e, g); }
+    this.el.classList.add('hidden'); if (g) try { this.onFinish(g, result, error); } catch (e) { this.report(e, g); }
+  }
+  /** Tells the console and the list of errors (onError of main.js). */
+  report(e, g = this.game) { console.error('arcade game failed', e); if (this.onError) try { this.onError(e, g); } catch { /* the list is only a help */ } }
+  /** A broken game closes instead of freezing the screen (18/11). When it breaks behind its own end card the result is there already and is kept. */
+  fail(e) { this.report(e); if (this.held) this.close(this.held); else this.close(null, e || new Error('?')); }
+  key(code) {
+    const g = this.game; if (!g) return false;
+    if (this.veil) { if (ENTER.includes(code) || (code === 'Escape' && this.veil === 'help')) this.uncover(); else if (code === 'Escape') this.sure(); return true; }
+    if (code === 'Escape') { if (g.card && g.card.open === true) g.card.open = false; else this.quit(); return true; }
+    if (code === 'KeyR' && g.hear) { g.hear(); return true; }
+    this.act(() => { if (g.key) g.key(code); }, ENTER.includes(code)); return true;
+  }
+  click(x, y) { const g = this.game; if (!g || this.veil) return; const b = SOUND, sound = !!g.hear && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; this.act(() => { if (g.click) g.click(x, y); }, !sound); }
+  /** Something the child does goes to the game; while the end card waits, Enter, Space or a tap also closes it (unless a book is open on it).
+   *  acted: this very press ended the game (the OK of the Kart Race). A child who only presses Enter again and again must still see her stars. */
+  act(run, ends) { const g = this.game, book = g.reading >= 0; run(); if (this.game !== g) return; if (ends && g.level && !this.acted) this.acted = !!this.held || !!g.done(); if (this.held && ends && !book && !(g.reading >= 0) && this.heldT >= this.holdMin) this.wantEnd = true; }
   update(dt, held = new Set()) {
-    const g = this.game; if (!g) return;
-    this.t += dt;
-    try { g.update(dt, held); this.sharp(); this.ctx.setTransform(this.k, 0, 0, this.k, 0, 0); this.ctx.imageSmoothingQuality = 'high'; g.draw(this.ctx, this.W, this.H, this.t); }
-    catch (e) { console.error('arcade game failed', e); this.close(null); return; }      // a broken game closes instead of freezing the screen (18/11)
-    this.el.querySelector('#arcinfo').textContent = g.info();
-    if (g.help !== this.helpText) { const help = this.el.querySelector('#archelp'); help.style.minHeight = help.offsetHeight + 'px'; help.textContent = this.helpText = g.help; }      // (22/12, turn 137) a game of several stages shows the help of the stage it is in; the card never gets shorter, so the board stays where it is
-    const res = g.done(); if (res) this.close(res);
+    const g = this.game; if (!g || this.veil) return;
+    this.t += dt; let res = null;
+    try {
+      g.update(dt, held); this.sharp(); this.ctx.setTransform(this.k, 0, 0, this.k, 0, 0); this.ctx.imageSmoothingQuality = 'high'; g.draw(this.ctx, this.W, this.H, this.t);
+      this.el.querySelector('#arcinfo').textContent = g.info();
+      if (g.help !== this.helpText) { const help = this.el.querySelector('#archelp'); if (!g.foldHelp) help.style.minHeight = help.offsetHeight + 'px'; help.textContent = this.helpOf(this.helpText = g.help); const box = this.el.querySelector('.box'); if (box && box.offsetHeight > globalThis.innerHeight) this.fit(); }      // (22/12, turn 137) a game of several stages shows the help of the stage it is in; the card never gets shorter, so the board stays where it is
+      res = this.ending(g, dt);
+    } catch (e) { this.fail(e); return; }
+    this.acted = false; if (res) this.close(res);
+  }
+  /** The result when the board should close now. (25/12, turn 155) The end card of a level used to vanish after two or three seconds, before the
+   *  three star goals were read: it waits for OK, Enter, Space or a tap. A child who has just ended the game herself is not asked again. */
+  ending(g, dt) {
+    const now = this.now(), step = Math.max(dt, Math.min(3, now - (this.heldAt || now))); this.heldAt = now;
+    if (!this.held) { const r = g.done(); if (!r || !g.level || this.acted || g.endT >= 99) return r; this.held = r; this.heldT = 0; this.wantEnd = false; return null; }
+    const foot = this.el.querySelector('#arcfoot');
+    if (this.acted || g.endT >= 99) { const r = g.done(); if (!r) { this.held = null; if (foot) foot.classList.remove('end'); return null; } if (g.endT >= 99) return r; }      // she opened the Dream Book again, or pressed the game's own button
+    const book = g.reading >= 0; if (!book) this.heldT += step; if (foot) foot.classList.toggle('end', !book && this.heldT >= this.holdMin);
+    return this.wantEnd || this.heldT >= this.holdMax ? this.held : null;
   }
 }
 

@@ -18,6 +18,9 @@ export const CASTS = 8;
 export class Fishing {
   /** api: { scene, player, ui, sfx, profile(), tier(), onCatch(item) -> text, speak(en), gate(go) (the four words), loadStatic(name), loadAnimated(name) } */
   constructor(api) {
+    // (25/12, turn 155) onTicketDone(): called once when the last cast of a ticket is over, also when the child leaves while the last fish is
+    // still on the line. The whole ticket is ONE mini game, not every fish.
+    this.onTicketDone = null;
     this.api = api; this.state = 'idle'; this.t = 0; this.spot = null; this.float = new THREE.Group(); this.float.visible = false;
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 9), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 })), top = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xe8443a, roughness: 0.5 }));
     top.position.y = 0.0; this.float.add(ball, top);
@@ -155,7 +158,10 @@ export class Fishing {
     this.float.position.set(w.x, L.WATER_LEVEL + 0.04, w.z); this.float.visible = this.rod.visible = this.line.visible = true;
     this.api.ui.toast('🎣 Con thả cần câu. Chờ cá cắn nhé!'); gameMusic('fish');
   }
-  stop(msg) { if (!this.active) return; this.clearCatch(); this.fpos = null; this.pending = null; endMusic(); this.state = 'idle'; this.boat.visible = false; const p = this.api.player; if (p.seat) { p.seat = null; if (this.back) p.place(this.back.x, this.back.z); } this.back = null; this.float.visible = this.rod.visible = this.line.visible = false; this.hud.style.display = 'none'; if (msg) this.api.ui.toast(msg); }
+  stop(msg) {
+    if (!this.active) return; const done = this.casts <= 1 && ['reel', 'jump', 'result'].includes(this.state); this.clearCatch(); this.fpos = null; this.pending = null; endMusic(); this.state = 'idle'; this.boat.visible = false; const p = this.api.player; if (p.seat) { p.seat = null; if (this.back) p.place(this.back.x, this.back.z); } this.back = null; this.float.visible = this.rod.visible = this.line.visible = false; this.hud.style.display = 'none'; if (msg) this.api.ui.toast(msg);
+    if (done && this.onTicketDone) this.onTicketDone();
+  }
   /** E, Space or a click. */
   act() {
     if (this.state === 'wait') { this.stop('Con thu cần câu về.'); return true; }
@@ -192,7 +198,7 @@ export class Fishing {
       if (this.t >= TIME) { this.state = 'jump'; this.t = 0; this.hook = { x: fx2, y: surf + 0.04 + bob + lift, z: fz2 }; this.startJump(); }
     } else if (this.state === 'jump') this.updateJump(dt);
     else if (this.state === 'result' && this.catchObj) this.holdCatch(dt, t);
-    if (this.state === 'result' && this.t > 2.4) { this.clearCatch(); this.fpos = null; this.casts -= 1; if (this.casts <= 0) { this.api.ui.toast('Hết mồi rồi! Muốn câu tiếp thì gặp lại chú Sam nhé.'); this.stop(); return; } this.state = 'wait'; this.t = 0; this.biteAt = 2.5 + Math.random() * 4.5; }
+    if (this.state === 'result' && this.t > 2.4) { this.clearCatch(); this.fpos = null; this.casts -= 1; if (this.casts <= 0) { this.stop('Hết mồi rồi! Muốn câu tiếp thì gặp lại chú Sam nhé.'); return; } this.state = 'wait'; this.t = 0; this.biteAt = 2.5 + Math.random() * 4.5; }
     fw.position.y = L.WATER_LEVEL + 0.04 + bob + lift;
     this.rings.forEach((r, i) => { const k = ((t * (this.state === 'bite' ? 1.8 : 0.7) + i * 0.5) % 1); r.scale.setScalar(1 + k * (this.state === 'bite' ? 4 : 2.2)); r.material.opacity = ring * (1 - k) * 0.7; r.position.y = 0.02 - bob; });
     // rod in the hands, line to the float

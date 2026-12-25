@@ -27,7 +27,7 @@ export const LEVELS = [
   { en: 'King Mushroom', vi: 'Vua Nấm', goal: 'Tìm lại 6 trên 8 viên ngọc', clean: 'Đủ cả 8 viên, lệnh của con một lần là rõ', skill: 'Làm đúng lệnh ba việc của Vua Nấm',
     idea: { en: 'The king has lost his jewels! Follow his orders, win them back and wear the crown.', vi: 'Mỗi lệnh đúng được một viên ngọc. Đủ 6 viên: đội vương miện!' } },
 ];
-export const HELPER = { en: 'I will underline the important words for you.', vi: 'Cô Clover gạch chân những chữ quan trọng và cho thêm thời gian. Con có muốn giúp không? (Sao kỹ năng để lần sau.)' };
+export const HELPER = { en: 'I will underline the important words for you.', vi: 'Cô Clover gạch chân những chữ quan trọng và cho thêm thời gian. Con có muốn được giúp không? (Sao kỹ năng để lần sau.)' };
 export const WORDS = 'touched:đã chạm vào|closes:khép lại, đóng lại|closed:đang khép lại; đã đóng|neighbour:hàng xóm; cây bên cạnh|nearest:gần nhất|tricked:đã lừa|trick:mẹo; lừa|isn\'t:không phải là, không đang|hasn\'t:chưa|clover:cỏ ba lá; cô Clover|frog:con ếch|snail:con ốc sên|butterfly:con bướm|ladybird:con bọ rùa|mushroom:cây nấm|mushrooms:những cây nấm|underline:gạch chân|crying:đang khóc|waving:đang vẫy tay|row:hàng|jewel:viên ngọc|jewels:những viên ngọc|atishoo:hắt xì!|sneezed:đã hắt hơi|unless:trừ khi, nếu không|otherwise:nếu không thì|neither:không (cây này cũng không cây kia)|nor:cũng không|either:hoặc (một trong hai)|except:trừ, ngoại trừ|crown:vương miện|king:nhà vua|everyone:mọi người';
 export const NAMES = ['Mushroom'];
 

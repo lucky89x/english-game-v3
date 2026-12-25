@@ -240,6 +240,10 @@ const sbox = await page.locator('#arccv').boundingBox(), sk = sbox.width / 560, 
 await page.mouse.move(sbox.x + 280 * sk, sbox.y + 470 * sk); await page.mouse.down(); await page.mouse.move(sbox.x + 300 * sk, sbox.y + 560 * sk, { steps: 4 }); await page.mouse.up(); await wait(300);
 check(await ev((s) => __eq.arcade.game.title.includes('Archery') && __eq.arcade.game.shots === s - 1, sh0), 'Archery (was Slingshot): a real drag-and-release shoots an arrow');
 await snap('03h_slingshot'); await page.keyboard.press('Escape'); await wait(300);
+if (await ev(() => __eq.arcade.open)) {      // (25/12, turn 155) in a level the first Escape asks; a second one leaves, but not in the first 0.6 s
+  check(await page.isVisible('#arcveil') && (await page.textContent('#arcveil')).includes('Con muốn nghỉ à?'), 'Escape in a level asks first'); await page.keyboard.press('Enter'); await wait(300); check(await ev(() => __eq.arcade.open && !__eq.arcade.veil), 'Enter plays on');
+  await page.keyboard.press('Escape'); await page.waitForFunction(() => __eq.arcade.veil && __eq.arcade.now() - __eq.arcade.veilAt > 0.7); await page.keyboard.press('Escape'); await wait(300);
+}
 check(await ev(() => !__eq.arcade.open && __eq.mini.data.best.sling === undefined), 'Esc quits a board game with no reward');
 // falling blocks: real arrow keys
 await rich(); await ev(() => __eq.teleport(-81.4, 32.6)); await wait(450); await page.keyboard.press('KeyE'); await wait(800); await answerGate(); await wait(600); await closeCard();      // (20/11) four words before Blocks too

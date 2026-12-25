@@ -50,6 +50,7 @@ export class AdminPanel {
       <div class="row">Lớp: ${[6, 7, 8, 9].map((g) => `<button data-a="grade" data-v="${g}">${g === p.grade ? '✔ ' : ''}Lớp ${g}</button>`).join('')}</div>
       <h4>🏠 Vào nhà từng người chơi (toàn quyền: sơn, mua, nâng cấp, gỡ đồ, bày trí, không tốn vàng của bé)</h4><div class="row">${(this.api.profiles ? this.api.profiles() : []).filter((o) => !o.admin).map((o) => `<button data-a="visit" data-v="${o.id}">🏠 ${o.name} (lớp ${o.grade}, ${o.stats.gold} vàng)</button>`).join('') || 'Chưa có người chơi nào.'}</div>
       <h4>🗑 Xoá người chơi (xoá luôn nhà, đồ và tiến độ của bé đó)</h4><div class="row">${(this.api.profiles ? this.api.profiles() : []).filter((o) => !o.admin).map((o) => `<button data-a="del" data-v="${o.id}" style="${this.armedDel === o.id ? 'background:#8a2a22' : ''}">${this.armedDel === o.id ? 'Chắc chắn xoá ' : 'Xoá '}${o.name}</button>`).join('') || '<small>Chưa có bé nào.</small>'}</div>
+      ${this.errorRow()}
       ${this.weekRows()}
       ${this.timeRows()}
       ${this.backupRows()}
@@ -61,6 +62,15 @@ export class AdminPanel {
       ${Object.entries(by).map(([r, list]) => `<h4>Đi tới · ${r === 'village' ? 'Làng Khởi Đầu (Map 1)' : r === 'forest' ? 'Rừng Ký Ức' : r === 'harbor' ? 'Cảng Mặt Trời (Map 2)' : r}</h4><div class="row">${list.map((pl, i) => `<button data-a="go" data-v="${r}|${i}">${pl.name}</button>`).join('')}</div>`).join('')}`;
     this.list = by;
   }
+  /** (25/12, turn 155) One line when the game itself went wrong in the last two weeks: main.js keeps the last twenty different errors in this browser
+   *  for good, so older ones (mended long ago) are left out here. */
+  errorRow() {
+    try {
+      const list = JSON.parse(localStorage.getItem('eq_errors_v1') || '[]'), times = (Array.isArray(list) ? list : []).map((x) => Number(x && x.at) || 0).filter((x) => x > Date.now() - 14 * 864e5); if (!times.length) return '';
+      const d = new Date(Math.max(...times)), two = (x) => String(x).padStart(2, '0');
+      return `<div class="row" style="color:#ffd28a">⚠ Lỗi gần đây của game: ${times.length} (mới nhất ${two(d.getDate())}/${two(d.getMonth() + 1)} ${two(d.getHours())}:${two(d.getMinutes())}). Bấm F1 rồi "💾 Xuất file" và gửi cho Claude.</div>`;
+    } catch { return ''; }
+  }
   /** (13/12, turn 115) "Tuần này của con": one child's last seven days for the parent (core/weekly.js): minutes, answers, words, the ten
    *  words missed most, and what to do. One button a child; the panel is narrow, so everything is short lines. */
   weekRows() {
@@ -69,16 +79,19 @@ export class AdminPanel {
     let out = head + `<div class="row">${kids.map((o) => `<button data-a="week" data-v="${esc(o.id)}" style="${this.weekOpen === o.id ? 'background:#2a5a8a' : ''}">📅 ${esc(o.name)}</button>`).join('')}</div>`;
     const o = kids.find((k) => k.id === this.weekOpen); if (!o) return out + '<div class="row" style="color:#9cc4ff">Bấm tên một bé để xem tuần của bé đó.</div>';
     const r = Weekly.weekReport(o, Playtime.dayKey(), dayNumber()), t = r.total, vi = (id) => (this.api.wordVi ? this.api.wordVi(id, o) : '');
-    const day = (d) => `<div>${d.label}: ${d.minutes || d.asked ? `<b>${d.minutes} phút</b>${d.asked ? ` · ${d.asked} câu, đúng ${d.right}` : ''}${d.lessons ? ' · 📘 có học bài' : ''}` : '<span style="opacity:.55">không chơi</span>'}</div>`;
+    const day = (d) => `<div>${d.label}: ${d.minutes || d.asked ? `<b>${d.minutes} phút</b>${d.asked ? ` · ${d.asked} câu${d.gAsked ? ` (mini game ${d.gAsked})` : ''}, đúng ${d.right}` : ''}${d.lessons ? ' · 📘 bài' : ''}` : '<span style="opacity:.55">không chơi</span>'}</div>`;
     out += `<div class="adweek" style="margin:4px 0 8px;padding:6px 8px;border:1px solid #6a8ab0;border-radius:8px;background:#253445">
       <div><b>${esc(o.name)}</b> <small>(lớp ${o.grade} · cấp ${o.stats.level} · đang học Unit ${Save.unitOf(o)})</small></div>
-      <div>Chơi <b>${t.played}/7 ngày</b>, ${t.minutes} phút; với tiếng Anh ${t.english} phút${t.minutes ? ` (${t.share} %)` : ''} · bài học hằng ngày: <b>${t.lessons}</b></div>
-      <div>Trả lời <b>${t.asked}</b> câu, đúng ${t.right}${t.asked ? ` (<b>${t.pct} %</b>)` : ''}${t.typed ? ` · gõ từ đúng ngay ${t.typedRight}/${t.typed}` : ''}${t.built ? ` · xếp câu đúng ${t.builtRight}/${t.built}` : ''}</div>
-      <div>Từ vựng: đã gặp ${r.count.met} · mới trong tuần ${r.count.fresh} · đã vững <b>${r.count.firm}</b> · tới hạn ôn ${r.count.due}</div>
-      <div style="margin-top:4px;color:#9cc4ff">Từng ngày</div>${r.days.map(day).join('')}
+      <div>Chơi <b>${t.played}/7 ngày</b>, ${t.minutes} phút; với tiếng Anh ${t.english} phút${t.minutes ? ` (${t.share} %)` : ''} · bài học hằng ngày: <b>${t.lessons}</b></div>
+      <div>📘 ${t.mixed ? 'Bài học, rương, câu hỏi trước khi vào trò… (những ngày trước bản cập nhật 25/12 gồm cả mini game)' : 'Bài học, rương, Cú Mèo, câu hỏi trước khi vào trò'}: <b>${t.lAsked}</b> câu${t.lAsked ? `, đúng ${t.lRight} (<b>${t.lPct} %</b>)` : ''}${t.typed ? ` · gõ từ đúng ngay ${t.typedRight}/${t.typed}` : ''}${t.built ? ` · xếp câu đúng ${t.builtRight}/${t.built}` : ''}</div>
+      <div>🎮 Mini game có câu tiếng Anh${t.mixed ? ' (đếm từ bản cập nhật 25/12)' : ''}: <b>${t.visits}</b> lượt${t.gAsked ? `, ${t.gAsked} câu, đúng ${t.gRight} (<b>${t.gPct} %</b>)` : ''}${t.stars || r.games.stars ? ` · sao: ${t.stars ? `thêm <b>${t.stars}</b>, ` : ''}có tất cả ${r.games.stars}` : ''}</div>
+      ${r.games.stuck.length ? `<div>Đang vướng: ${r.games.stuck.slice(0, 3).map((s) => `<b>${esc(s.name)}</b> ${s.tries > 1 ? `${s.tries} lượt liền chưa đạt đích (đang mở tới màn ${s.level})` : `đã chơi màn ${s.level}, chưa có sao`}`).join(' · ')}</div>` : ''}
+      <div>Từ vựng: đã gặp ${r.count.met} · mới trong tuần ${r.count.fresh} · đã vững <b>${r.count.firm}</b> · tới hạn ôn ${r.count.due}</div>
+      <div style="margin-top:4px;color:#9cc4ff">Từng ngày (📘 bài: có học bài hằng ngày)</div>${r.days.map(day).join('')}
       <div style="margin-top:4px;color:#9cc4ff">Từ sai nhiều nhất (còn chưa vững)</div><div>${r.hard.length ? r.hard.map((h) => `<b>${esc(h.word)}</b>${vi(h.id) ? ` (${esc(vi(h.id))})` : ''} sai ${h.wrong}`).join(' · ') : 'Chưa có từ nào sai.'}</div>
+      ${r.lines.length ? `<div style="margin-top:4px;color:#9cc4ff">Câu con bấm "Chưa hiểu" (mới nhất ở trên)</div>${r.lines.map((x) => `<div>• ${esc(x.length > 140 ? x.slice(0, 137).replace(/\s+\S*$/, '') + ' …' : x)}</div>`).join('')}` : ''}
       <div style="margin-top:4px;color:#9cc4ff">Nên làm</div>${r.advice.map((a) => `<div>• ${esc(a)}</div>`).join('')}
-      <small>Số câu, gõ từ, xếp câu và "mới trong tuần" đếm từ bản cập nhật ngày 13/12; phút chơi đếm từ 02/12.</small></div>`;
+      <small>Số câu, gõ từ, xếp câu và "mới trong tuần" đếm từ bản cập nhật ngày 13/12; phút chơi đếm từ 02/12; lượt và câu trong mini game tách riêng từ bản cập nhật 25/12. Trong mini game bé được thử và sai, nên tỉ lệ đúng thấp hơn bài học là bình thường.</small></div>`;
     return out;
   }
   /** (02/12, review step 4.1) How each child's time was really spent, today and over the last seven days (core/playtime.js). */

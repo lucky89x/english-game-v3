@@ -55,9 +55,11 @@ export function whereLine(w = {}) {
 }
 const two = (n) => String(n).padStart(2, '0');
 export const fileName = (d = new Date()) => `english-quest-gop-y-${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}.json`;
+/** (25/12, turn 155) The errors the game kept (main.js noteError), cut to size: { at, map, board, level, msg, stack }. */
+const cleanErrors = (list) => (Array.isArray(list) ? list : []).slice(-20).map((e) => ({ at: Number(e && e.at) || 0, map: str(e && e.map, 20), board: str(e && e.board, 60), level: Number(e && e.level) || 0, msg: str(e && e.msg, 300), stack: str(e && e.stack, 400) }));
 /** The file the parent sends back: every note, with its place and picture. */
 export function exportFile(list, meta = {}, now = new Date()) {
-  return JSON.stringify({ kind: FILE_KIND, version: VERSION, made: now.toISOString(), game: { build: str(meta.build, 40), quality: str(meta.quality, 12), screen: str(meta.screen, 20), gpu: str(meta.gpu, 120) }, notes: list.map(cleanNote) }, null, 1);
+  return JSON.stringify({ kind: FILE_KIND, version: VERSION, made: now.toISOString(), game: { build: str(meta.build, 40), quality: str(meta.quality, 12), screen: str(meta.screen, 20), gpu: str(meta.gpu, 120), ...(meta.errors && meta.errors.length ? { errors: cleanErrors(meta.errors) } : {}) }, notes: list.map(cleanNote) }, null, 1);
 }
 /** The same notes as plain words (no pictures), to paste into a chat. */
 export function exportText(list, now = new Date()) {

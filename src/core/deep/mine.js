@@ -25,7 +25,7 @@ export const LEVELS = [
   { en: 'The crystal door', vi: 'Đèn của ai? mine, his, hers, theirs', goal: 'Đủ 10 viên để mở cửa pha lê', clean: 'Đủ 9 viên pha lê, không đào hụt trước đó', skill: 'Hai hang đào đúng thứ tự vẽ trên cửa',
     idea: { en: 'Who wrote the note? Then you know whose lamp is "mine". Go from lamp to crystal!', vi: 'Ai viết giấy? mine là đèn của người đó, hers: của cô ấy, theirs: của họ.' } },
 ];
-export const HELPER = { en: 'I will underline the important words and give you one more pickaxe in every cave.', vi: 'Bác Garnet gạch chân những chữ quan trọng và cho thêm một cái cuốc mỗi hang. Con có muốn giúp không? (Sao kỹ năng để lần sau.)' };
+export const HELPER = { en: 'I will underline the important words and give you one more pickaxe in every cave.', vi: 'Bác Garnet gạch chân những chữ quan trọng và cho thêm một cái cuốc mỗi hang. Con có muốn được giúp không? (Sao kỹ năng để lần sau.)' };
 export const WORDS = 'cart:xe goòng, xe đẩy|shovel:cái xẻng|ruby:hồng ngọc|emerald:ngọc lục bảo|sapphire:ngọc xanh (sa-phia)|diamond:kim cương|column:cột dọc|pickaxe:cuốc chim|barrel:cái thùng gỗ|drum:cái trống|mole:con chuột chũi|dug:đã đào (quá khứ của dig)|joke:trò đùa, chuyện cười|jokes:trò đùa, chuyện cười|crystal:pha lê, viên pha lê|crystals:các viên pha lê|boing:bô-ing (tiếng lò xo bật)|comb:cái lược|clap:vỗ tay';
 export const NAMES = ['Flint', 'Button', 'Opal'];
 

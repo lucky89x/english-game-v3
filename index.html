@@ -41,6 +41,7 @@
   #clue .who { font-size:13px; color:#9a6a35; } #clue .en { font-size:21px; font-weight:800; line-height:1.3; }
   #clue .en mark { background:#ffe27a; border-radius:6px; padding:0 4px; color:inherit; }
   #clue .vi { font-size:14px; margin-top:4px; color:#6b4a26; } #clue .tip { font-size:12px; color:#9a8060; margin-top:3px; }
+  #clue button.tip { font:700 12.5px system-ui, sans-serif; border:2px solid #c9a76a; border-radius:9px; background:#fff6df; color:#5a3a14; padding:2px 10px; margin-top:4px; cursor:pointer; } #clue button.tip:hover { background:#ffe9b0; }
   #mapbox { position:fixed; right:14px; top:14px; padding:6px; } #mapbox canvas { display:block; border-radius:10px; cursor:pointer; }
   #mapbox .cap { font-size:11px; text-align:center; color:#9a8060; margin-top:2px; } #mapbox .cap button { width:22px; height:22px; border-radius:11px; border:1.5px solid #b98a52; background:#fff4dc; color:#4a2a10; font-weight:800; cursor:pointer; padding:0; line-height:1; }
   #prompt { position:fixed; left:50%; bottom:150px; transform:translateX(-50%); padding:6px 14px; font-weight:700; font-size:15px; }
@@ -90,7 +91,21 @@
   #loading { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:linear-gradient(#7ec3f5,#c9ecff); font-weight:800; font-size:20px; gap:12px; }
   #loading .bar { width:280px; height:16px; border:3px solid var(--line); border-radius:10px; background:#fffaf0; overflow:hidden; } #loading .bar i { display:block; height:100%; width:0; background:var(--gold); transition:width .2s; }
   .hidden { display:none !important; }
-  @media (max-width: 900px) { #clue { top:120px; width:calc(100vw - 28px); } #mapbox canvas { width:150px; height:150px; } }
+  /* (25/12) a narrow window: the small map shows only − and + under it, and the clue stands where nothing lies over it: between the two corners, under the map beside the round buttons, or under everything */
+  @media (max-width: 900px) { #clue { left:286px; right:192px; width:auto; min-width:0; transform:none; } #mapbox canvas { width:150px; height:150px; } #mapbox .cap { font-size:0; display:flex; justify-content:space-between; } #mapbox .cap button { font-size:13px; } }
+  @media (max-width: 780px) { #clue { top:236px; left:254px; right:14px; } }
+  @media (max-width: 560px) { #clue { top:304px; left:14px; } }
+  /* (25/12) the talk lies over the quest button and the round buttons when it is wide enough to meet them */
+  @media (max-width: 1240px) { body:has(#dialog:not(.hidden)) :is(#xbar, #jbtn) { z-index:19; } }
+  body:has(#dialog:not(.hidden)) #clue button.tip { opacity:.45; cursor:default; }      /* it rests while a talk is open, as the key H does */
+  /* (25/12) fingers need bigger buttons. A computer with a mouse says "fine" here and stays as it was */
+  @media (pointer: coarse) {
+    #dialog button, #dialog .ask button, #dialog .kr button, #dialog .line button, #dialog .pile button, #dialog .why button[data-say]:not(.wd) { min-width:44px; min-height:44px; }
+    #dialog .ask { gap:10px; } #dialog .ask button { padding:3px 14px; font-size:15px; } #dialog .kr { flex-wrap:wrap; } #dialog .why .wd { min-height:38px; padding:4px 10px; } #dialog .why .wds { gap:6px; }
+    #dialog .tools { position:relative; right:auto; top:auto; float:right; margin:-18px -6px 4px 12px; } #dialog .tools button { font-size:17px; }
+    #mapbox .cap { font-size:0; display:flex; justify-content:space-between; margin-top:4px; } #mapbox .cap button { width:38px; height:38px; border-radius:19px; font-size:18px; }
+    #clue button.tip { min-height:44px; padding:2px 18px; font-size:15px; } #gear.closed button { min-width:44px; min-height:44px; } #jbtn { min-height:44px; }
+  }
 </style>
 </head>
 <body>
@@ -105,6 +120,22 @@
 <div id="perf" class="hidden"></div>
 <div id="menu" class="hidden"><div class="card" id="menucard"></div></div>
 <div id="loading"><div>English Quest</div><div class="bar"><i id="loadbar"></i></div><div id="loadtext" style="font-size:14px;font-weight:600">Đang tải…</div></div>
-<script type="module" src="./src/main.js"></script>
+<script>
+  // (25/12) One missing or broken file stops the whole chain of modules, so main.js cannot say so itself: this small script does.
+  // main.js has started when it has changed the loading text; the last sentence is for a computer that is only slow.
+  (function () {
+    var text = document.getElementById('loadtext'), bar = document.querySelector('#loading .bar'), app = location.protocol === 'app:', said = text.textContent, rank = 0;
+    // rank: 1 = slow, 2 = an error, 3 = a file is missing. A weaker sentence never takes the place of a stronger one
+    var say = function (words, r) {
+      if (r <= rank || text.textContent !== said) return; said = words; rank = r; text.textContent = words;
+      text.style.cssText = 'max-width:min(460px, calc(100vw - 40px)); padding:12px 18px; text-align:center; font-size:17px; line-height:1.45; font-weight:700; background:#fffaf0; border:3px solid #b07a3c; border-radius:14px'; if (r > 1) bar.style.display = 'none';
+    };
+    window.eqMissing = function () { say(app ? 'Thiếu tệp của game. Hãy đóng game và chạy lại bộ cài; tiến độ không mất.' : 'Thiếu tệp của game. Hãy kiểm tra mạng rồi bấm F5 để tải lại; tiến độ không mất.', 3); };
+    // a SyntaxError here is a file cut short or of another version; anything else is this computer (no 3D, for example)
+    window.addEventListener('error', function (e) { if (!e.message) return; if (e.error instanceof SyntaxError) window.eqMissing(); else say('Game chưa mở được. Hãy đóng game rồi mở lại; tiến độ không mất. Nếu vẫn chưa được, con nhờ bố mẹ xem dòng này: ' + e.message.replace(/^Uncaught (Error: )?/, ''), 2); });
+    setTimeout(function () { say('Game tải lâu hơn mọi khi. Con chờ thêm một chút nhé. Nếu vẫn chưa vào được, hãy đóng game rồi mở lại; tiến độ không mất.', 1); }, 90000);
+  })();
+</script>
+<script type="module" src="./src/main.js" onerror="eqMissing()"></script>
 </body>
 </html>

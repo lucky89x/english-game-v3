@@ -21,7 +21,7 @@ export const LEVELS = [
   { en: 'Your clue', vi: 'Gợi ý của con', idea: { en: "Now you make the clue! It must fit only the friend with the star.", vi: 'Ghép chữ thành gợi ý. Chỉ bạn có ngôi sao được khớp thôi nhé!' }, goal: 'Gợi ý đúng 7 trên 8 lần (sửa lại: 1 lần)', clean: 'Gợi ý đúng cả 8 lần (sửa lại: 1 lần)', skill: 'Cả ván gợi ý nhầm nhiều nhất 1 lần' },
 ];
 export const ROWS = LEVELS;
-export const HELPER = { en: 'I can underline the important words tonight.', vi: 'Robin gạch chân chữ quan trọng, đèn cũng lâu hết pin hơn. Con có muốn giúp không? (Sao kỹ năng để lần sau.)' };
+export const HELPER = { en: 'I can underline the important words tonight.', vi: 'Robin gạch chân chữ quan trọng, đèn cũng lâu hết pin hơn. Con có muốn được giúp không? (Sao kỹ năng để lần sau.)' };
 
 // ================================================================ level 2: the map
 /** Columns of the things in the parts 1 and 2 (between them: the openings), the two things on our side, and the ground lines of the three parts. */

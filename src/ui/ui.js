@@ -23,7 +23,11 @@ export class UI {
       if (e.target.closest('[data-act="why"]')) { this.why(); return; }
       if (e.target.closest('[data-act="got"]')) { this.advance(); return; }
       const sw = e.target.closest('[data-say]'); if (sw) { speak(sw.dataset.say, true, 0.75); return; }
-      if (!e.target.closest('button') && !e.target.closest('.why')) this.advance(); }); }
+      if (!e.target.closest('button') && !e.target.closest('.why')) this.advance(); });
+    this.onHint = null;          // set by main: the same thing as the key H
+    // (25/12) the hint of a clue is a button: a finger has no key H. The button lets go of the focus, so that the next Space jumps and does not ask again
+    // Like the key H it does nothing while a talk or a menu is open; the second half of a double click does not cost a second hint
+    $('clue').addEventListener('click', (e) => { const b = e.target.closest('[data-act="hint"]'); if (!b) return; b.blur(); if (this.modal || e.detail > 1) return; this.onHint && this.onHint(); }); }
   get modal() { return this.busy || !$('menu').classList.contains('hidden'); }
 
   // ---------------------------------------------------------------- profiles
@@ -89,7 +93,7 @@ export class UI {
     const canHint = clue.hints !== false;
     el.innerHTML = `<div class="who">${esc(clue.who || 'Pip')} says:</div><div class="en">${text}</div>` +
       (level >= 2 ? `<div class="vi">${esc(meaning)}</div>` : '') + (level >= 3 ? '<div class="vi">Chỗ cần tới đã hiện dấu ★ trên bản đồ nhỏ.</div>' : '') +
-      (canHint ? `<div class="tip">${level < 3 ? 'H: xin gợi ý' + (level ? ' thêm' : '') : 'Đã dùng hết gợi ý'}</div>` : (clue.tip ? `<div class="tip">${esc(clue.tip)}</div>` : ''));
+      (canHint ? (level < 3 ? `<button class="tip" data-act="hint">💡 Gợi ý${level ? ' thêm' : ''} (H)</button>` : '<div class="tip">Đã dùng hết gợi ý</div>') : (clue.tip ? `<div class="tip">${esc(clue.tip)}</div>` : ''));
   }
   prompt(text) { const want = !text || this.busy ? '' : text; if (want === this.lastPrompt) return; this.lastPrompt = want; const el = $('prompt'); if (!want) el.classList.add('hidden'); else { el.textContent = want; el.classList.remove('hidden'); } }   // only touch the page when the text changes
 

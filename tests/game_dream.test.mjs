@@ -246,3 +246,8 @@ test('dream level 4: the first visit has a small try for each of the two new thi
   const kinds = []; const r = late({ ...NEW.reader, match: (g) => (g.step.trial ? rotate(goodWho(g)) : goodWho(g)), tell: (g) => (g.step.trial ? lureTell(g) : goodTell(g)) }, prng(4), { level: 4, grade: 6, first: true }, (g) => { if (g.step.trial && !g.tries) kinds.push(g.phase); }); assert.deepEqual(kinds, ['who', 'tell']); assert.equal(r.score, 8); assert.ok(r.clean && r.skill); assert.deepEqual(r.miss, []);
   assert.ok(!late(NEW.reader, prng(4), { level: 4, grade: 6 }, (g) => assert.ok(!g.step.trial)).g.step?.trial);
 });
+
+test('dream: grades 6 and 7 read their stories without "had" plus a third form', () => {
+  const lines = []; const walk = (x) => { if (typeof x === 'string') lines.push(x); else if (x && typeof x === 'object') Object.values(x).forEach(walk); }; for (const p of D.PLOTS) walk(p.A); assert.ok(lines.length > 60);
+  for (const s of lines) assert.ok(!/\bhad (not |never |already |just )?(\w+ed|been|lost|had|taken|seen|gone|made|given|found|put|eaten|told|come|left|forgotten)\b/.test(s), s);
+});

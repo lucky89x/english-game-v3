@@ -177,3 +177,11 @@ Báo cáo: `docs/RA_SOAT_MAT_TRE_EM.md` (40 mục). Đã sửa mục 1–23, 24 
 - Thử: `tests/game_<id>_levels.test.mjs` (có người đọc thứ hai giải lại từ câu chữ; `VISITS=2000`); trong game thật: `LAST=crane,torch,camels node tests/quick.mjs --only last` và nhóm `three`.
 - **Màn 4–5 (24/12)**: `crane.js` (tháp: thử hết mọi cách xếp để chỉ một tháp đúng; tàu: liệt kê mọi cách xếp đúng), hình `crane_art3.js`, atlas có trang hai `b_crane2_2.webp`; `torch.js` (`HOLES`, `safeWays`, `parse`, `hits`, `SECOND`, `wrongSide`), cảnh `torch_sneak`, `torch_clue`; `camels.js` (`setWord`, `wordSign`, `changedFrom` cho chữ trên biển; `townMaker` sinh từng lát trong lúc con chơi). Chữ trên biển phụ thuộc lớp: đừng nhớ cách xếp chữ theo nội dung câu mà theo khoá của biển.
 - Dựng lại atlas lạc đà: chạy hết `b_camels2.py` trước rồi mới `pack.py`.
+
+## Khung chung của bàn chơi, lỗi, trang của bố, nút bấm (lượt 155, 25/12)
+- **Lỗi**: `main.js` (`crashed`, `noteError`, `sorry`): `frame()` có try/catch; ba khung hỏng liền thì đóng bàn chơi hoặc hiện ô "Game gặp lỗi. Bấm F5…". Khoá localStorage `eq_errors_v1`; `core/notes.js exportFile` kèm vào file F1, `tools/notes_read.mjs` in ra. Trang đầu `index.html` có đoạn script nhỏ báo thiếu tệp; nó biết game đã chạy nhờ `boot()` đổi chữ `#loadtext` ĐẦU TIÊN (đừng bỏ).
+- **Bàn chơi**: `ui/arcade.js` (hỏi trước khi thoát, thẻ kết thúc chờ OK, hướng dẫn thu gọn, `sure()`), `ui/levels.js withLevel`, `main.js afterLevel` (sao mới vào tuần, từ sai vào lịch ôn).
+- **Độ nét tự chỉnh** trong `main.js`: giảm khi hai lần nửa giây liền chậm, tăng lại ở 60 Hz; mức game tự hạ không lưu.
+- **Tuần của con**: `core/weekly.js` (`FIELDS` chỉ thêm ở CUỐI: visits, stars, gAsked, gRight), `core/save.js recordGame`, `ui/admin.js weekRows`. **Câu cá**: `game/fishing.js onTicketDone`.
+- **Ngón tay**: khối `@media (pointer: coarse)` trong `index.html`, `ui/touch.js`, `ui/ui.js onHint`.
+- Thử: `tests/game_frame.test.mjs`, `tests/game_fingers.test.mjs`, quick nhóm `broken` (bàn chơi hỏng, ô F5) trong game thật.

@@ -37,7 +37,7 @@ export class ForestQuest {
       ui.dialogue(TOM_INTRO(profile.name), () => this.start());
     } else if (this.step === 'done') {
       ui.dialogue([{ who: 'Tom', en: 'You gave the forest its words back. Thank you!', vi: 'Con đã trả lại lời nói cho khu rừng. Cảm ơn con!' }, { who: 'Tom', en: 'The forest told you where the Compass piece is. The Ancient Golem has it!', vi: 'Khu rừng đã cho con biết mảnh La Bàn ở đâu. Golem Cổ đang giữ nó!' }]);
-    } else ui.dialogue([{ who: 'Tom', en: 'Pip knows the way. Read the clue again.', vi: 'Xem lời Pip ở khung phía trên. Nhấn H để xin gợi ý.' }]);
+    } else ui.dialogue([{ who: 'Tom', en: 'Pip knows the way. Read the clue again.', vi: 'Xem lời Pip ở khung phía trên. Bấm nút 💡 (phím H) để xin gợi ý.' }]);
   }
   start() {
     const q = this.q, rnd = mulberry32(Date.now() & 0xffff), pool = spots.map((s) => s.id);

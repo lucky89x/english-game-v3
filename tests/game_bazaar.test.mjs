@@ -220,7 +220,7 @@ function most(text, tag, said = 0) {
   const s = text.toLowerCase(), all = (s.match(new RegExp(`\\b${NW}\\b`, 'g')) || []).map(value), [a, b, c] = all, re = (t) => new RegExp(t).test(s);
   if (re('half of that')) return tag / 2; if (re('halfway')) { assert.equal(a, tag); return (a + b) / 2; } if (re('cheaper|off\\b|your price, less')) return tag - all[all.length - 1]; if (re('and three twos|and two twos|and four twos')) return a + 2 * b;
   if (re('each of us')) return a * b; if (re('i said|to the .* i offered you')) { assert.ok(all.includes(said), s); return said + (a === said ? b : a); }
-  if (re("won't give me any|if my friend had paid")) return a; if (re('and my mum gave me')) return a + b - c; if (re("i've got the same|we've each got")) return 2 * a - b; if (re('twice as much')) return 3 * a; if (re('i was given .* birthday')) return a - b - c;
+  if (re("won't give me any|if my friend had paid")) return a; if (re('my mum gave me .* more\. but i must keep')) return a + b - c; if (re("i've got the same|we've each got")) return 2 * a - b; if (re('twice as much')) return 3 * a; if (re('i was given .* birthday')) return a - b - c;
   if (re('i need|we need|spent|lost|at least|lower than that|i\'ll keep')) return a - b; if (re('can give me|more than that|lent me another|higher|in that one|so with these')) return a + b; assert.equal(all.length, 1, s); return a;
 }
 const FACT = { food: 'apple egg carrot bread fish melon cake orange lemon', tree: 'apple orange lemon', fruit: 'apple melon orange lemon', baker: 'bread cake', orange: 'orange carrot', breaks: 'egg teapot', cook: 'fish egg', round: 'apple orange melon', again: 'basket teapot' }, inFact = (k, g) => FACT[k].split(' ').includes(g.en === 'loaf of bread' ? 'bread' : g.en);
@@ -363,4 +363,10 @@ test('bazaar 4-6: what was missed comes back once in levels 4 and 5; first tries
   for (let l = 4; l <= 6; l++) { const g = deepGame(prng(l), lvl(l, 8, { helper: true })), upd = g.update; let k = 0; g.update = (dt, h) => { upd(dt, h); if (k++ % 9 === 0) frame(g, k); }; late(g, 'sure', prng(1)); assert.ok(g.result.goal && g.result.clean && !g.result.skill); assert.ok(deepGame(prng(1), lvl(l, 6, { guest: true })).help !== g.help); }
   for (let l = 4; l <= 6; l++) { const g = withLevel(deepGame(prng(l), lvl(l, 6, { first: true })), 'bazaar', lvl(l, 6, { first: true })); frame(g, 0); g.update(0.1, new Set()); frame(g, 4); g.key('Enter'); run(g, 1); frame(g, 2); for (const t of [0.5, 2.5, 4.6]) { const f = fakeCanvas(); g.ideaPic(f.ctx, t); } }
   const g = deepGame(prng(5), lvl(4)); run(g, 1); assert.equal(lastSaid(), clean(g.q.text)); g.click(HEAR_HIT.x + 5, HEAR_HIT.y + 20); assert.equal(g.price, 0); assert.equal(g.done(), null, 'leaving in the middle gives nothing');
+});
+
+test('bazaar, grades 6 and 7: the money of a sentence never hangs on "have spent" or "had" against "have got"', () => {
+  const n = (a, b) => a + Math.floor((b - a) / 2); n.rnd = prng(3); const said = (id) => { const f = S.HAG.find((x) => x.id === id), r = f.make({ T: 20, m: 9, n }) || f.make({ T: 20, m: 9, n: Object.assign((a) => a, { rnd: prng(1) }) }); return r; };
+  for (const f of S.HAG.filter((x) => x.bands === 'A')) { const r = said(f.id); assert.ok(r, f.id); assert.ok(!/\b(have|has|'ve|'s) (just |already )?(spent|found|given|lost|paid|taken)\b/.test(r[0]), r[0]); assert.ok(r[0].includes(r[2]), `${f.id}: the mark stands in the line`); goodLine(r[0], 110); }
+  assert.match(said('g16')[0], /^I had .* and then my mum gave me \w+ more\. But I must keep/); assert.match(said('g7')[0], /this morning, but I spent/);
 });

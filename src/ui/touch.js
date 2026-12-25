@@ -3,6 +3,8 @@
 // same keys the keyboard does, so the game logic does not change. Shown on touch screens, or with ?touch=1.
 const capture = (el, id) => { try { el.setPointerCapture(id); } catch { /* synthetic events have no pointer */ } };
 // (22/12) inside a house only E (out) and run stay, left of the home's own buttons (#hometools), which they used to cover
+// (25/12) the spell bar never lies under the pad: on a middle screen it stands on the left, under the stick; on an upright one above stick and pad, with the prompt over it
+// ("body" in front: ui/skills.js may add its own style later than this one)
 const CSS = `
 #touch { position:fixed; inset:0; pointer-events:none; z-index:30; user-select:none; -webkit-user-select:none; touch-action:none; }
 #touch .stick { position:absolute; left:22px; bottom:96px; width:132px; height:132px; border-radius:50%; background:rgba(255,248,230,.35); border:3px solid rgba(90,60,30,.45); pointer-events:auto; touch-action:none; }
@@ -18,6 +20,8 @@ body.inroom #touch .pad { right:176px; grid-template-columns:62px; grid-template
 body.inroom #touch .pad button:not([data-k="KeyE"]):not([data-k="ShiftLeft"]) { display:none; }
 body.inroom #touch .pad [data-k="KeyE"] small { font-size:0; } body.inroom #touch .pad [data-k="KeyE"] small::after { content:'ra'; font-size:12px; }
 #touch.hide { display:none; }
+@media (max-width: 1000px) { body #hotbar { left:72px; transform:none; } }
+@media (max-width: 839px) { body #hotbar { left:50%; transform:translateX(-50%); bottom:240px; } body #prompt { bottom:338px; } }
 `;
 const ACTIONS = [['KeyE', 'E<br><small>nói</small>', 'big'], ['KeyJ', '⚔'], ['Space', '⤒'], ['KeyQ', '🍞'], ['KeyI', '🎒'], ['KeyB', '📖'], ['KeyK', '↷<br><small>né</small>'], ['ShiftLeft', '»<br><small>chạy</small>', 'hold']];
 const DPAD = [['ArrowLeft', '◀'], ['ArrowUp', '▲'], ['ArrowDown', '▼'], ['ArrowRight', '▶']];

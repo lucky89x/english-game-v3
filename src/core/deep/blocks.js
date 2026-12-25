@@ -34,7 +34,7 @@ export const LEVELS = [
  *  the wall is high there (half the way to fall) and there is more to think about; a child who is quick drops the piece anyway. */
 export const RULES = [null, { rows: 4, free: 2, box: false, stones: 0, fall: 0.5, floor: 0.3 }, { rows: 6, free: 3, box: true, stones: 0, fall: 0.46, floor: 0.28 }, { rows: 6, free: 3, box: true, stones: 0.42, fall: 0.44, floor: 0.27 },
   { rows: 9, free: 6, box: true, stones: 0, fall: 0.8, floor: 0.62, ruin: true, cranes: 3 }, { rows: 15, free: 5, box: true, stones: 0, fall: 0.72, floor: 0.55, rise: 3 }, { rows: 20, free: 6, box: true, stones: 0, fall: 0.72, floor: 0.55, rise: 2, gold: true }];
-export const HELPER = { en: 'I will underline the important words, and my crane will be slower.', vi: 'Bác Max gạch chân những chữ quan trọng và cho khối rơi chậm hơn. Con có muốn giúp không? (Sao kỹ năng để lần sau.)' };
+export const HELPER = { en: 'I will underline the important words, and my crane will be slower.', vi: 'Bác Max gạch chân những chữ quan trọng và cho khối rơi chậm hơn. Con có muốn được giúp không? (Sao kỹ năng để lần sau.)' };
 export const WORDS = 'crack:làm nứt; nứt|cracks:làm nứt|cracked:đã nứt|swap:đổi chỗ, tráo|lay:đặt nằm|flat:nằm ngang, phẳng|sort:phân loại|whichever:cái nào cũng được, cái nào mà|against:dựa sát vào|chimney:ống khói|lighthouse:ngọn hải đăng|wait:chờ|builder:thợ xây|mole:chuột chũi|moles:những con chuột chũi|dig:đào|cellar:tầng hầm|column:cột|columns:các cột|outer:ngoài cùng|instead:thay vào đó|anywhere:bất cứ đâu|opposite:đối diện';
 export const NAMES = ['Max', 'Tobias'];
 

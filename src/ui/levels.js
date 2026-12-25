@@ -141,13 +141,21 @@ export function ideaCard(row, level, { pic = null, look = '', name = '' } = {}) 
 }
 
 // ---------------------------------------------------------------- a level around a game
-/** Puts a level around a game: its name shows the level, its line the record, the first visit begins with the card of the idea, and the result
- *  carries the level and the helper. lv: { level, rows, st, helper, first }. The game may bring ideaPic(c, t), the picture of the card, and
+/** What a level still wants from the child, one line for the talk after a visit ('' when she has all three stars). got: the stars she has
+ *  (1 goal, 2 clean, 4 skill). Without the goal the other two do not count yet, so only the goal is named. */
+export function stillMissing(row, got) {
+  if (!row) return ''; const list = got & 1 ? [got & 2 ? '' : row.clean, got & 4 ? '' : row.skill].filter(Boolean) : [row.goal];
+  return list.length ? `Còn thiếu: ${list.join(' · ')}.` : '';
+}
+/** Points on the line beside the title: '40đ' looks like money in Vietnam. */
+export const inWords = (line) => String(line).replace(/(\d)đ(?= |$)/g, '$1 điểm');
+/** Puts a level around a game: its name shows the level, the first visit begins with the card of the idea, and the result carries the level and
+ *  the helper. (25/12, turn 155) The record is on the map and in the talk after the visit; beside the title it was cut off. lv: { level, rows, st, helper, first }. The game may bring ideaPic(c, t), the picture of the card, and
  *  look / hostName for the face beside it. Takes the place of withTier: in a level the LEVEL sets the numbers, never the level of the hero. */
 export function withLevel(g, id, lv) {
-  const { level, rows, st, helper = false, first = false } = lv, row = rows[level - 1], best = (st.pts || [])[level - 1] || 0;
-  g.title = `${g.title} · Màn ${level}`; g.level = level; g.levelRow = row; g.gameId = id; g.winAt = goalOf(id);
-  const { info, done } = g; g.info = () => info() + (best ? ` · kỷ lục ${best}` : ''); g.done = () => { const r = done(); return r ? { ...r, level, helper: !!helper } : r; };
+  const { level, rows, helper = false, first = false } = lv, row = rows[level - 1];
+  g.title = `${g.title} · Màn ${level}`; g.level = level; g.levelRow = row; g.gameId = id; g.winAt = goalOf(id); g.foldHelp = !first;
+  const { info, done } = g; g.info = () => inWords(info()); g.done = () => { const r = done(); return r ? { ...r, level, helper: !!helper } : r; };
   if (!first) return g;
   const card = ideaCard(row, level, { pic: g.ideaPic, look: g.look, name: g.hostName }), { update, draw } = g; g.card = card;
   g.update = (dt, held) => { if (card.open) card.update(dt); else update(dt, held); }; g.draw = (c, w, h, t) => { draw(c, w, h, t); if (card.open) card.draw(c, t); };

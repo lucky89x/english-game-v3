@@ -35,7 +35,7 @@ export const LEVELS = [
   { en: 'The repair shop', vi: 'Tiệm sửa robot', goal: GOAL, clean: CLEAN, skill: SKILL, idea: { en: 'This robot did some things well and some things badly. Change only two parts!', vi: 'Làm tốt thì giữ, làm hỏng thì thay: đúng 2 chỗ!' } },
   { en: 'The City Fair', vi: 'Ngày hội thành phố', goal: 'Đúng 5 trên 6 việc', clean: 'Đúng cả 6 việc', skill: 'Đúng 5 việc, không dùng cờ lê', idea: { en: 'Build two robots together! What must he do, and what must she do? You will need them all tonight!', vi: 'Lắp hai robot một lúc. Tối nay cần cả đội đấy!' } },
 ];
-export const HELPER = { en: 'I will draw a line under the important words for you.', vi: 'Cô Nova gạch chân những chữ quan trọng trong lời khách. Con có muốn giúp không? (Sao kỹ năng để lần sau.)' };
+export const HELPER = { en: 'I will draw a line under the important words for you.', vi: 'Cô Nova gạch chân những chữ quan trọng trong lời khách. Con có muốn được giúp không? (Sao kỹ năng để lần sau.)' };
 export const WORDS = 'mop:cây lau nhà|hose:vòi phun nước|spray:phun, xịt nước|radar:ra-đa (máy dò tìm)|garage:nhà để xe, ga-ra|magnet:nam châm|drill:máy khoan|cellar:tầng hầm|staircase:cầu thang|muddy:lấm bùn|pyjamas:bộ đồ ngủ|hotel:khách sạn|iron:sắt|screws:đinh ốc|sunglasses:kính râm|thirst:cơn khát|fifth:thứ năm (thứ tự)|ninth:thứ chín|sixty:sáu mươi|yourself:chính bạn, tự mình|bump:cộp, đâm sầm|oops:ối|bonk:cốp (tiếng va đầu)|splash:tõm (tiếng rơi xuống nước)|springs:lò xo (chân lò xo)|legs:đôi chân|spanner:cờ lê (đồ sửa máy)|spanners:những cái cờ lê|partner:bạn cùng làm, cộng sự';
 export const NAMES = ['Rusty', 'Bonnie', 'Sparky', 'Dot'];
 

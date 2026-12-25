@@ -99,7 +99,7 @@ import { pyramidGame } from './ui/pyramid.js';
 import * as Levels from './core/levels.js';
 import { DEEP } from './core/deep/index.js';
 import { BOARDS } from './ui/deep/index.js';
-import { levelMap, withLevel } from './ui/levels.js';
+import { levelMap, withLevel, stillMissing } from './ui/levels.js';
 import { Crowd, stepTo, faceTo, spotNear } from './game/crowd.js';
 import * as CrowdRules from './core/crowd.js';
 import { Peers } from './game/peers.js';
@@ -141,8 +141,21 @@ const QUALITY = {
 };
 const errors = [];
 const where = (x) => (x && x.stack ? ' @ ' + String(x.stack).split('\n').slice(1, 4).map((l) => l.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+\//, '')).join(' < ') : '');      // (21/11) the first frames, so a test report says where
-addEventListener('error', (e) => errors.push(String(e.message) + where(e.error)));
-addEventListener('unhandledrejection', (e) => errors.push(String(e.reason) + where(e.reason)));
+// (25/12, turn 155) the last twenty different errors stay on this machine, so that the father can send them with his notes (F1) and sees in the
+// admin panel that there were some. Nothing leaves the machine by itself.
+const ERRORS_KEY = 'eq_errors_v1', ERRORS_MAX = 20;
+function savedErrors() { try { const l = JSON.parse(localStorage.getItem(ERRORS_KEY) || '[]'); return Array.isArray(l) ? l.filter((x) => x && typeof x === 'object') : []; } catch { return []; } }
+/** Notes one error: always in `errors` (the tests read it), and once for each different message in the storage of this machine. */
+function noteError(msg, err) {
+  const text = String(msg).slice(0, 300); errors.push(text + where(err));
+  try {
+    const at = { map: '', board: '', level: 0 };
+    try { at.map = started ? L.NAME : ''; const g = arcade && arcade.game; if (g) { at.board = String(g.gameId || g.title || '').slice(0, 60); at.level = Number(g.level) || 0; } } catch { /* the game is still loading */ }
+    localStorage.setItem(ERRORS_KEY, JSON.stringify([...savedErrors().filter((x) => x.msg !== text), { at: Date.now(), ...at, msg: text, stack: where(err).slice(0, 400) }].slice(-ERRORS_MAX)));
+  } catch { /* no room or no storage: the game goes on */ }
+}
+addEventListener('error', (e) => noteError(e.message, e.error));
+addEventListener('unhandledrejection', (e) => noteError(e.reason, e.reason));
 
 const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -249,7 +262,7 @@ const faceTex = async (name) => { const t = await texLoader.loadAsync(`./assets/
 const ui = new UI(), store = Save.load();
 if ((Save.loadInfo.recovered && Save.loadInfo.recovered !== 'newer-file') || Save.loadInfo.lost) setTimeout(() => ui.toast(Save.loadInfo.lost ? '⚠ Không đọc được bản lưu cũ (đã cất riêng, chưa xoá). Báo bố mẹ trước khi tạo người chơi mới!' : '⚠ Bản lưu bị lỗi: đã khôi phục từ bản sao gần nhất.'), 1500);
 let profile = null, quest = null, story = null, world = null, player = null, cam = null, tom = null, sam = null, ben = null, pip = null, crystals = null, minimap = null, letterProp = null, itemProps = {}, friends = [], mini = null, wild = null, arcade = null, chests = null, spots = null, unitCards = [], cardOfFn = () => null;
-let shopWin = null, walkers = null, talkW = -1, touch = null, quality = localStorage.getItem('eq-quality') || 'medium', perfOn = false, started = false, switching = false, wordIds = {}, jarKey = '';
+let shopWin = null, walkers = null, talkW = -1, touch = null, quality = firstQuality(), perfOn = false, started = false, switching = false, wordIds = {}, jarKey = '';
 const keys = new Set();
 let raceAssets = null;
 const game = { playLevels, friendsStay: false, noPeek: false, noGates: false, errors, voiceDisable, get reader() { return reader; }, SK, games: { raceGame, raceGame3d, slingGame, candyGame }, goHome: (o, mine) => goHome(o || profile, mine !== false), get room() { return room; }, get homes() { return homes; }, get buddies() { return buddies; }, get crowd() { return crowd; }, get notes() { return notesUI; }, get online() { return online; }, get peers() { return peers; }, get onlineUI() { return onlineUI; }, Farm, get trail() { return guide && guide.trail; }, get goal() { return guideGoal; }, get tom() { return tom; }, get sam() { return sam; }, get ben() { return ben; }, get sam() { return sam; }, get fishing() { return fishing; }, get profile() { return profile; }, get quest() { return quest; }, get story() { return story; }, get player() { return player; }, get cam() { return cam; }, get minimap() { return minimap; }, ui, L, stats: { fps: 0, ms: 0, calls: 0, tris: 0 },
@@ -260,23 +273,33 @@ if (navigator.webdriver || /[?&]debug=1/.test(location.search)) globalThis.__eq 
 // Dynamic resolution (18/11: "high graphics without stutter"): all the effects stay on, only the number of pixels
 // drawn follows the machine. A slow half-second lowers the render scale a step (at most every 2 s, down to 60%);
 // steady fast frames raise it again (every 5 s). Changing it reallocates the effect buffers, so steps are rare.
+// (25/12, turn 155) On a 60 Hz screen a frame never takes less than 16.7 ms, so the old rule (rise under 12.5 ms) could not raise the picture
+// again and every hitch left it coarser until the next start. Now steady 60 frames a second raise it, and going down takes two slow half-seconds
+// in a row: one hitch (a map that loads, another program) is not a slow machine. The first three seconds in a new region do not count.
 const MIN_SCALE = 0.8;      // (24/11) never below 80%: lower looked blurry on the finely painted characters
-let baseRatio = 1, renderScale = 1, drsT = 0, drsUp = -1e9, drsLock = false, drsClock = 0;
+let baseRatio = 1, renderScale = 1, drsT = 0, drsUp = -1e9, drsLock = false, drsClock = 0, drsSlow = 0, drsRest = 3;
 function adaptResolution(stats, dt) {
-  drsT += dt; drsClock += dt; if (quality === 'low' || !started || switching || document.hidden) return;
-  const want = stats.ms > 22 ? -0.05 : stats.ms < 12.5 && stats.worst < 25 && !drsLock ? 0.05 : 0;
+  drsT += dt; drsClock += dt; if (quality === 'low' || !started || switching || document.hidden) { drsSlow = 0; drsRest = 3; return; }
+  if (drsRest > 0) { drsRest -= dt; return; }
+  drsSlow = stats.ms > 22 ? drsSlow + 1 : 0;
+  const want = drsSlow >= 2 ? -0.05 : stats.ms < 17.5 && stats.worst < 25 && !drsLock ? 0.05 : 0;
   if (!want || (want < 0 && drsT < 2) || (want > 0 && drsT < 15)) return;
   // (29/11) "the screen flickers now and then": every step reallocates the picture buffers (a blink). A machine on the edge went up
   // and down every few seconds; now going up waits 15 s, and a drop soon after a rise stops the rises for this session.
-  if (want < 0 && drsClock - drsUp < 40) drsLock = true; if (want > 0) drsUp = drsClock;
   const next = Math.min(1, Math.max(MIN_SCALE, renderScale + want));
   if (Math.abs(next - renderScale) < 0.01) return;      // (26/11) this line had been swallowed by a comment: the canvas was resized every 2 s for nothing
+  // (25/12, turn 155) only a real step counts: a 'rise' at full sharpness used to count too, so the first hitch locked the picture for ever
+  if (want < 0 && drsClock - drsUp < 40) drsLock = true; if (want > 0) drsUp = drsClock;
   renderScale = next; drsT = 0; renderer.setPixelRatio(baseRatio * renderScale); resize();
 }
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
-function setQuality(name) {
+/** The level the game starts with. (25/12, turn 155) Only a level somebody chose is kept: a 'low' the game took by itself (from before this
+ *  update) was never given back, so it is tried again. */
+function firstQuality() { const q = localStorage.getItem('eq-quality'); return !q || (q === 'low' && !localStorage.getItem('eq-quality-manual')) ? 'medium' : q; }
+/** keep: false when the game itself takes the step (it holds for this session only). */
+function setQuality(name, keep = true) {
   quality = QUALITY[name] ? name : 'medium'; const q = QUALITY[quality];
-  localStorage.setItem('eq-quality', quality);
+  if (keep) localStorage.setItem('eq-quality', quality);
   const dpr = devicePixelRatio || 1;
   baseRatio = q.ratio < 1 ? dpr * q.ratio : Math.min(dpr, q.ratio); renderScale = 1; renderer.setPixelRatio(baseRatio);
   renderer.shadowMap.enabled = q.shadow > 0; sun.castShadow = q.shadow > 0;
@@ -295,14 +318,23 @@ let gearOpen = false;
 /** (26/11) The keys, in the game itself (they were only in the README): shown once to a new player and from the gear panel. */
 const KEY_PAGES = {
   fight: { who: '⌨ Fight · Đánh quái', en: 'Click a monster or press J to hit. K to roll away. 1 2 3 4 for magic.', vi: 'Bấm chuột vào quái hoặc phím J: đánh · K: lăn né · Tab: đổi mục tiêu · 1-4: phép (T: sách phép) · Q: ăn bánh hồi máu · 5-8: bình thuốc.' },
+  // (25/12, turn 155) the same pages for a tablet: the stick, the round buttons, two fingers
+  touch: {
+    move: { who: '👆 Move · Đi lại', en: 'Push the stick to walk. Push it far to run. ⤒ jumps.', vi: 'Cần tròn bên trái: đẩy để đi, đẩy hết cỡ để chạy · nút ⤒: nhảy · kéo một ngón tay trên màn hình: xoay góc nhìn · hai ngón chụm lại hay mở ra: xa, gần. Chạm vào bản đồ nhỏ để tự đi tới đó.' },
+    talk: { who: '👆 Talk · Nói chuyện', en: 'Tap E to talk, open and pick up. Follow the gold arrow!', vi: 'Nút E: nói chuyện, mở, nhặt. Chạm vào khung chữ để đọc tiếp. Mũi tên vàng chỉ việc cần làm tiếp.' },
+    fight: { who: '👆 Fight · Đánh quái', en: 'Tap ⚔ to hit. Tap ↷ to roll away. Tap 🍞 to eat.', vi: 'Nút ⚔: đánh con quái ở gần · ↷: lăn né · 🍞: ăn bánh hồi máu · chạm vào ô phép ở dưới màn hình: dùng phép.' },
+    bag: { who: '👆 Bag · Túi đồ', en: 'Tap 🎒 to open your bag. Tap 📖 to open your word book.', vi: '🎒: túi đồ (mặc giáp, cầm kiếm) · 📖: sổ từ. Các nút tròn khác: bản đồ thế giới, thú cưng, tủ quần áo.' },
+  },
   bag: { who: '⌨ Bag · Túi đồ', en: 'V opens your bag. B opens your word book.', vi: 'V: túi đồ (mặc giáp, cầm kiếm) · U: tủ quần áo · B: sổ từ · P: thú cưng · Esc: đóng bảng · F11: toàn màn hình.' },
 };
+/** One page of the keys, in the words of the machine: fingers on a tablet. */
+const keyPage = (id) => (touch ? KEY_PAGES.touch[id] : KEY_PAGES[id]);
 function showKeys(first) {
   ui.dialogue([
     ...(first ? [{ who: 'Pip', en: 'Hi! Let me show you how to move and talk.', vi: 'Xin chào! Mình chỉ cho bạn cách đi và nói chuyện nhé. (Xem lại lúc nào cũng được: ⚙ → ⌨ Phím)' }] : []),
-    { who: '⌨ Move · Đi lại', en: 'W A S D to walk. Hold Shift to run. Space to jump.', vi: 'W A S D: đi · giữ Shift: chạy · Space: nhảy. Giữ chuột kéo để xoay góc nhìn, lăn chuột để phóng to. Bấm vào bản đồ nhỏ để tự đi tới đó.' },
-    { who: '⌨ Talk · Nói chuyện', en: 'Press E to talk, open and pick up. Follow the gold arrow!', vi: 'E: nói chuyện, mở, nhặt, lật trang. Mũi tên vàng chỉ việc cần làm tiếp. N: sổ nhiệm vụ · O: bản đồ thế giới.' },
-    ...(first ? [] : [KEY_PAGES.fight, KEY_PAGES.bag]),
+    ...(touch ? [keyPage('move'), keyPage('talk')] : [{ who: '⌨ Move · Đi lại', en: 'W A S D to walk. Hold Shift to run. Space to jump.', vi: 'W A S D: đi · giữ Shift: chạy · Space: nhảy. Giữ chuột kéo để xoay góc nhìn, lăn chuột để phóng to. Bấm vào bản đồ nhỏ để tự đi tới đó.' },
+    { who: '⌨ Talk · Nói chuyện', en: 'Press E to talk, open and pick up. Follow the gold arrow!', vi: 'E: nói chuyện, mở, nhặt, lật trang. Mũi tên vàng chỉ việc cần làm tiếp. N: sổ nhiệm vụ · O: bản đồ thế giới.' }]),
+    ...(first ? [] : [keyPage('fight'), keyPage('bag')]),
   ]);
   if (first && profile) { profile.keysTold = {}; save(); }      // (23/12, turn 149) twelve pages before the first step were too many: fighting is taught beside the first monsters, the bag at the first thing in it (quietNews)
 }
@@ -586,7 +618,7 @@ function swimHud() {
 function onFishCaught(item) {
   if (L.NAME === 'harbor' || L.NAME === 'isle') { catchFish([item.id]); return item.junk ? 'vào túi (V)' : 'vào túi đồ (V) · bán ở chợ cá hoặc Village Shop'; }
   // (21/11) "a caught fish goes into the bag; the hero sells it at the shop": the river fish go to the same bucket
-  Sea.keep(profile, item); if (!item.junk) { track('sea_fish'); } track('mini'); save(); refresh(); return 'vào túi đồ (V) · bán ở Village Shop';
+  Sea.keep(profile, item); if (!item.junk) track('sea_fish'); save(); refresh(); return 'vào túi đồ (V) · bán ở Village Shop';      // (25/12, turn 155) a mini game is a whole ticket, not each fish (fishing.onTicketDone)
 }
 /** Keys 5-8 and the potion slots: drinks or eats what is in the quick slot. */
 function usePotion(i) {
@@ -610,7 +642,7 @@ async function enterRegion(name, at, back, view) {
   const from = L.NAME;
   try { await enterRegionNow(name, at, view); }
   catch (e) {
-    console.error('enterRegion', name, e); errors.push('enterRegion ' + name + ': ' + String(e && e.message || e)); switching = false;
+    console.error('enterRegion', name, e); noteError('enterRegion ' + name + ': ' + String(e && e.message || e), e); switching = false;
     if (!back && from && from !== name) { ui.toast('Không tải được vùng mới. Quay lại chỗ cũ…'); return enterRegion(from, null, true); }
     ui.toast('Lỗi khi tải vùng. Bấm F5 để tải lại game (tiến độ đã được lưu).');
   } finally { switching = false; }
@@ -1041,8 +1073,8 @@ function quietNews() {
   else { const q = done.find((x) => !told[x.id]); if (q) { told[q.id] = 1; save(); ui.toast(`🎁 Con làm xong nhiệm vụ "${q.en}" rồi! Bấm N để nhận thưởng.`); sfx('fanfare'); return; } }
   if (!switching && Own.closingWaits(profile, () => !Q.mainCurrent(profile))) { sfx('fanfare'); closingTalk(); return; }      // (23/12, point 40) here and not in refresh(): the last quest ends in an exam talk or in the open quest book, and the thanks must not come over (or under) either
   const keys = profile.keysTold;      // only a child who met the short first lesson of keys has it
-  if (keys && !keys.fight && wild && wild.on(L.NAME, profile) && wild.mobs.some((m) => !m.dead && m.region === L.NAME && Math.hypot(m.x - player.pos.x, m.z - player.pos.z) < 22)) { keys.fight = 1; save(); ui.dialogue([{ who: 'Pip', en: 'Look, monsters! Do you want to fight? Here is how.', vi: 'Có quái phía trước! Con muốn đánh thì làm thế này nhé.' }, KEY_PAGES.fight]); return; }
-  if (keys && !keys.bag && (bag(profile).owned.length || bag(profile).food)) { keys.bag = 1; save(); ui.dialogue([KEY_PAGES.bag]); return; }
+  if (keys && !keys.fight && wild && wild.on(L.NAME, profile) && wild.mobs.some((m) => !m.dead && m.region === L.NAME && Math.hypot(m.x - player.pos.x, m.z - player.pos.z) < 22)) { keys.fight = 1; save(); ui.dialogue([{ who: 'Pip', en: 'Look, monsters! Do you want to fight? Here is how.', vi: 'Có quái phía trước! Con muốn đánh thì làm thế này nhé.' }, keyPage('fight')]); return; }
+  if (keys && !keys.bag && (bag(profile).owned.length || bag(profile).food)) { keys.bag = 1; save(); ui.dialogue([keyPage('bag')]); return; }
   if (!profile.toldSword && !firstStory() && profile.stats.gold >= 45 && !bag(profile).weapon && L.NAME === 'village') { profile.toldSword = 1; save(); ui.toast('⚔️ Con đủ tiền mua kiếm gỗ rồi (45 vàng, ở Village Shop). Có kiếm đánh mạnh hơn nhiều!'); return; }
   if (profile.guestTold !== day && !firstStory() && Guests.todayGuest(profile, day)) { profile.guestTold = day; save(); ui.toast('🏠 Hôm nay có khách tới nhà con. Ghé nhà xem ai nhé!'); }
 }
@@ -1586,7 +1618,7 @@ function gameGate(who, game, then, N = 3) {
   const qs = [...words.map((c) => ({ c })), ...gram.map((g) => ({ g }))];
   const day = Review.today(), pays = !Save.atCap(profile) && !(profile.gateDay && profile.gateDay.day === day && profile.gateDay.done && profile.gateDay.done[game]);      // (22/12, turn 138) the host promises EXP only when the gate will really pay it
   let missed = 0;
-  const go = (free) => { if (!free) profile.stats.gold -= fee; save(); refresh(); sfx('fanfare'); then(); };
+  const go = (free) => { if (!free) profile.stats.gold -= fee; paidFee = free ? 0 : fee; save(); refresh(); sfx('fanfare'); then(); };
   if (!qs.length) { go(); return; }
   const ask = (n) => {
     if (n >= qs.length) {      // (26/11) every answer right at the first try: the game is free, and the first time today for this game it pays EXP
@@ -1619,19 +1651,35 @@ function chooseLevel(id, who, feeKey, go, more = {}) {
   const begin = (level) => gameGate(who, feeKey, () => {
     const st = Levels.lvOf(profile, id, n), help = DEEP[id].HELPER, run = (helper) => go({ id, level, rows, st, helper, first: !Levels.visited(st, level), grade: profile.grade });
     if (!help || !Levels.helperDue(st)) { run(false); return; }
-    ui.choose({ who, en: 'Would you like some help this time?', vi: help.vi }, ['Yes, please!', 'No, thank you.'], (i) => run(i === 0));      // two visits in a row without the goal: one helper, never the answer
+    ui.choose({ who, en: 'Would you like some help this time?', vi: `${help.vi.replace(/ ?\([^()]*\)\.?$/, '')} (Lần này không tính sao thứ ba.)` }, ['Yes, please!', 'No, thank you.'], (i) => run(i === 0));      // two visits in a row without the goal: one helper, never the answer
   });
   const st = Levels.lvOf(profile, id, n); if (st.top < 2) { begin(1); return; }
   const face = M.faceOf ? M.faceOf(more.theme || '') : { name: who, look: more.look || M.look || 'nam' }, map = levelMap(rows, st, { title: more.title || M.title || '', name: face.name, look: face.look, scene: M.scene ? (c, t) => M.scene(c, t, more.theme || '') : null, music: M.music }); map.onResult = (r) => begin(r.level); arcade.start(map);
 }
+/** (25/12, turn 155) What the last gate took: it goes with the game it opened, which gives it back when its board breaks. */
+let paidFee = 0;
 /** A mini game with levels when they are written, today's game when not. build(lv): makes today's game (or a promise of it; lv is null without
  *  levels). set: what the board gets besides ({ guest: the land a visiting game comes from, theme: the land it is played in }). */
 function playLevels(id, who, feeKey, build, set = {}, more = {}) {
   chooseLevel(id, who, feeKey, (lv) => {
-    const make = lv && BOARDS[id] && BOARDS[id].deepGame, run = (g) => arcade.start(Object.assign(lv && !g.gameId ? withLevel(g, id, lv) : g, set)); let g;
-    if (make) try { g = make(Math.random, { ...lv, cards: unitCards, theme: set.theme || '', guest: !!set.guest }); } catch (e) { console.error(`the levels of ${id} failed`, e); lv = null; }      // the gate has been paid: today's game stands in
-    if (!g) g = build(lv); if (g && typeof g.then === 'function') g.then(run); else run(g);
+    const make = lv && BOARDS[id] && BOARDS[id].deepGame, fee = paidFee, run = (g) => arcade.start(Object.assign(lv && !g.gameId ? withLevel(g, id, lv) : g, { fee, foldHelp: !!lv && !lv.first, noPrize: !set.guest && ownsPrize(id) }, set)); let g; paidFee = 0;
+    if (make) try { g = make(Math.random, { ...lv, cards: unitCards, theme: set.theme || '', guest: !!set.guest }); } catch (e) { console.error(`the levels of ${id} failed`, e); noteError(`the levels of ${id} failed: ${e.message}`, e); lv = null; }      // the gate has been paid: today's game stands in
+    const lost = (e) => { noteError(`${id} did not open: ${e && e.message}`, e); if (arcade.open) arcade.close(null, e); else sorry(fee); };      // the board could not even be made: the fee comes back too
+    try { if (!g) g = build(lv); if (g && typeof g.then === 'function') g.then(run).catch(lost); else run(g); } catch (e) { lost(e); }
   }, { theme: set.theme, ...more });
+}
+/** (25/12, turn 155) A board broke: she gets her gold back and hears why the game is gone. */
+function sorry(back) {
+  profile.stats.gold += back; save(); refresh();
+  ui.dialogue([{ who: 'Pip', en: back ? `Sorry, this game has a problem. Here is your ${back} gold back!` : 'Sorry, this game has a problem. Please try again!', vi: back ? `Trò này vừa bị lỗi nên phải dừng, không phải tại con. Trả lại con ${back} vàng. Con thử lại hoặc chơi trò khác nhé!` : 'Trò này vừa bị lỗi nên phải dừng, không phải tại con. Con không mất vàng. Con thử lại hoặc chơi trò khác nhé!' }]);
+}
+/** Does the thing of this game already stand in her home? (The help is then silent about the prize.) */
+function ownsPrize(id) { const p = LandGames.PRIZES[id]; return !!p && ((profile.home && profile.home.items) || []).includes(p.item); }
+/** (25/12, turn 155) What a visit to a level leaves behind besides the stars: new stars for the parent's week, and the unit words that went wrong
+ *  come back in the spaced review. No EXP. lev: what Levels.finish gave. */
+function afterLevel(res, lev) {
+  if (lev && lev.newStar) Weekly.note(profile, { stars: lev.newStar }, Playtime.dayKey());
+  for (const id of new Set([res.miss, res.lost].flatMap((l) => (Array.isArray(l) ? l : [])))) if (/^g\d_u\d\d:/.test(id)) Review.record(profile.words, id, { correct: false, hints: 0, ms: 0 });
 }
 function hostQuiz(who, words) {
   const pool = unitCards.length >= 4 ? unitCards : words, list = [...words].sort(() => Math.random() - 0.5).slice(0, 3); let right = 0;
@@ -2312,6 +2360,7 @@ async function boot() {
   player.swimBlock = (x, z, from) => L.NAME === 'village' && profile && !profile.flags.bridge_fixed && (x < L.riverX(z)) !== (from.x < L.riverX(z));      // the far bank stays closed until the bridge is mended
   player.onSwim = onSwim;
   fishing = new Fishing({ scene, player, ui, sfx, profile: () => profile, tier: () => tierOf(profile.stats.level), speak: (en) => speak(en, true, 0.85), onCatch: onFishCaught, gate: (go) => gameGate('Sam', 'fishing', go), loadStatic: staticModel, loadAnimated: animatedModel });      // (23/11) four new words before fishing, the user's boat, rod, float and fish
+  fishing.onTicketDone = () => track('mini');      // (25/12, turn 155) a ticket of casts that is used up is ONE mini game
   tom = new Npc(tomG, 2.6, 7.6, -0.4); sam = new Npc(samG, 14, 17, 1.2); ben = new Npc(benG, BEN_MARKET.npc[0], BEN_MARKET.npc[1], Math.PI / 2); scene.add(tom.root, sam.root, ben.root);
   // (06/12, turn 108) Tom, Sam, Ben are Tripo models now (F1-F3 of docs/YEU_CAU_MO_HINH_TRIPO_DOT2.md): +15 % colour like the other Tripo people
   for (const n of [tom, sam, ben]) n.root.traverse((o) => { if (o.isMesh && o.material.color) o.material.color.multiplyScalar(1.15); });
@@ -2383,11 +2432,14 @@ async function boot() {
   letterProp.position.set(hall[0] + 1.2, L.REGIONS.village.groundHeight(hall[0] + 1.2, hall[1]) + 0.5, hall[1]); letterProp.visible = false; scene.add(letterProp);
   for (const id of ['rope', 'chain', 'log', 'boulder']) { const [x, z] = BRIDGE_SPOTS[id], m = bridgeItem(id); m.position.set(x, L.REGIONS.village.groundHeight(x, z), z); m.visible = false; scene.add(m); itemProps[id] = m; }
   cam = new OrbitCamera(camera, canvas);
-  if (touchWanted()) touch = initTouch({ keys, press: (code) => onKey({ code, preventDefault() {} }), cam, canvas, hand: homeHand, state: () => ({ playing: started && !switching && !(arcade?.game?.directTouch || arcade?.game?.tap), arcade: !!(arcade && arcade.open) }) });
-  arcade = new Arcade((g, res) => {       // (24/11) a finished board game keeps the record only; quitting does nothing
+  ui.onHint = () => { if (quest) quest.hint(); };      // (25/12, turn 155) the hint button of a clue does what key H does
+  if (touchWanted()) touch = initTouch({ keys, press: (code) => onKey({ code, preventDefault() {} }), cam, canvas, hand: homeHand, state: () => ({ playing: started && !switching && !ui.busy && !(arcade?.game?.directTouch || arcade?.game?.tap), arcade: !!(arcade && arcade.open) }) });
+  arcade = new Arcade((g, res, error) => {       // (24/11) a finished board game keeps the record only; quitting does nothing
+    if (error) { const back = g.fee || 0; g.fee = 0; sorry(back); return; }      // (25/12, turn 155) the board broke
     if (!res) return;
     if (g.onResult) return g.onResult(res);
     const rows = (g.level && DEEP[g.gameId] && DEEP[g.gameId].LEVELS) || [], lev = rows.length ? Levels.finish(profile, g.gameId, rows.length, g.level, res) : null;      // (22/12, turn 141) stars, record and the next level, for a guest game too; before the best score is written, which opens level 2 for the winners of the old game
+    afterLevel(res, lev); const still = lev ? stillMissing(rows[g.level - 1], Levels.lvOf(profile, g.gameId, rows.length).got[g.level - 1]) : '';
     const best = mini.data.best, record = best[res.id] === undefined || res.score > best[res.id]; if (record) best[res.id] = res.score;
     if (g.learn && res.asked) Save.recordGame(profile, g.learn === 'listening' && !voiceOn() ? 'reading' : g.learn, res.right, res.asked);      // (22/12, turn 137) the answers of a language game are in the parent's week; still no EXP and no gold
     else if (!g.learn && res.study && res.asked) Save.recordGame(profile, res.study, res.right, res.asked);      // (22/12, turn 141) a game that is mostly play: its few English answers count, its minutes do not
@@ -2395,9 +2447,10 @@ async function boot() {
     const won = LandGames.PRIZES[res.id] && ITEMS[LandGames.PRIZES[res.id].item], owned = won && ((profile.home && profile.home.items) || []).includes(LandGames.PRIZES[res.id].item), gap = !won ? '' : g.guest ? LandGames.guestNote(res.id, res.score, owned, won.vi, g.guest) : LandGames.prizeGap(res.id, res.score, owned, won.vi);      // (22/12, turn 137) how many points were missing for the prize
     save(); refresh();      // (24/11) no gold and no EXP for a mini game: the child paid to enter
     track('mini'); if (['style', 'cafe', 'salon'].includes(res.id)) track('sea_game'); if (res.fish) catchFish(res.fish); for (const f of res.found || []) seaFound(f); if (res.unlock && res.unlock.length) gainItems(res.unlock); for (const c of res.words || []) (profile.seen || (profile.seen = {}))[c.id] = Review.today();      // words met inside the game count as seen
-    ui.dialogue([{ who: 'Ngọc', en: res.text, vi: [res.vi || '', prize, lev ? lev.note : record && res.score > 0 ? 'Kỷ lục mới của con!' : '', prize ? '' : gap || (lev ? '' : payNote())].filter(Boolean).join(' ') }],
+    ui.dialogue([{ who: 'Ngọc', en: res.text, vi: [res.vi || '', prize, lev ? lev.note : record && res.score > 0 ? 'Kỷ lục mới của con!' : '', still && !(gap && !lev.goal) ? still : '', prize ? '' : gap || (lev ? '' : payNote())].filter(Boolean).join(' ') }],
       () => { if (prize) comfortNews(); if (res.words && res.words.length >= 2 && !LandGames.PRIZES[res.id]) hostQuiz(g.host || (res.id === 'blocks' ? 'Max' : 'Leo'), res.words); });
   });
+  arcade.onError = (e) => noteError(e && e.message || e, e);
   spots = new WordSpots({ scene, profile: () => profile, cards: () => unitCards, learn: learnWord });
   chests = new Chests({ scene, profile: () => profile, cards: () => unitCards, dueIds: () => Review.dueIds(profile.words),
     open: (c, card) => {
@@ -2456,7 +2509,7 @@ async function boot() {
   post.fx = [spells.root, spells.parts.glow.pts, spells.parts.soft.pts]; post.busy = () => spells.root.children.length > 1 || spells.parts.count > 0;      // (14/12, lượt 118, V1) drawn after the world, reading its depth
   packUI = new PackUI({ profile: () => profile, sfx, toast: (t) => ui.toast(t), changed: () => { save(); refresh(); }, hpMax: () => Save.maxHp(profile), focus: creatorCamera, look: () => { setSword(); setWear(); }, swing: () => player.swing() });      // (21/11) the hero stands beside the bag and shows each piece
   skillUI = new SkillUI({ profile: () => profile, spells, sfx, usePotion, toast: (t) => ui.toast(t), atk: () => playerAtk(profile), changed: () => { save(); refresh(); } });      // the Blender monsters replace the shapes a moment after the game starts (not awaited: a slow download must not hold the boot)
-  mini = new MiniGames({ scene, player, ui, sfx, track, gate: (who, game, go) => gameGate(who, game, go), levels: { choose: chooseLevel, finish: (id, level, res) => Levels.finish(profile, id, DEEP[id].LEVELS.length, level, res) }, profile: () => profile, save, onNote: refresh, board: (id, st) => {
+  mini = new MiniGames({ scene, player, ui, sfx, track, gate: (who, game, go) => gameGate(who, game, go), levels: { choose: chooseLevel, finish: (id, level, res) => { const lev = Levels.finish(profile, id, DEEP[id].LEVELS.length, level, res); afterLevel(res, lev); return lev; } }, profile: () => profile, save, onNote: refresh, board: (id, st) => {
     if (st && st.game) {      // (26/11, turn 63) the game masters of maps 4-12: a game of the arcade under the land's own name
       const who = st.host.name, k = st.game, tr = tierOf(profile.stats.level), lantern = { fireflies, vault, courier, workshop }[k];
       const own = { bazaar: () => bazaarGame(Math.random, profile.grade), slide: () => slideGame(), mine: () => mineGame(unitCards), rune: () => runeGame(), balloon: () => balloonGame(unitCards), robot: () => robotGame(), rescue: () => rescueGame(Math.random, profile.grade, !!st.guest), dream: () => dreamGame(Math.random, profile.grade, !!st.guest), shroom: () => shroomGame(Math.random, profile.grade, !!st.guest), fairygames: () => fairyGame(Math.random, profile.grade, !!st.guest), crane: () => craneGame(Math.random, profile.grade, !!st.guest), torch: () => torchGame(Math.random, profile.grade, !!st.guest), camels: () => camelsGame(Math.random, profile.grade, !!st.guest), fishing: () => fishGame(Math.random, tr), pyramid: () => Object.assign(pyramidGame(Math.random, profile.grade, mini.data.pyramid, !!st.guest), { onProgress: (p) => { mini.data.pyramid = p; save(); } }) }[k];      // (27/11, turn 68) games made for a land
@@ -2469,7 +2522,7 @@ async function boot() {
   await mini.addHosts(ownLook);      // a host by each mini game
   notesUI = new NotesPanel({ allowed: () => !!(profile && profile.admin), guard: (on) => { if (!profile) return; if (on) { noteGod = !!profile.god; profile.god = true; } else profile.god = noteGod; }, context: noteContext, capture: noteCapture, pickWorld: notePick, go: noteGo, marks: noteMarks, toast: (t) => ui.toast(t), sfx,
     spells: () => SK.SPELLS.map((n) => ({ id: n.id, en: n.en || n.id, vi: n.vi || '', el: n.el })), demo: (id) => (room ? 'place' : spells.demo(id)), slow: (k) => { spells.slow = k; },
-    meta: () => ({ build: (document.querySelector('meta[name="eq-build"]') || {}).content || '', quality, screen: `${innerWidth}x${innerHeight}`, gpu: (() => { try { const gl = renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; } catch { return ''; } })() }),
+    meta: () => ({ build: (document.querySelector('meta[name="eq-build"]') || {}).content || '', quality, screen: `${innerWidth}x${innerHeight}`, gpu: (() => { try { const gl = renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; } catch { return ''; } })(), errors: savedErrors() }),
     saveFile: (name, text) => { try { if (globalThis.eqDesktop && globalThis.eqDesktop.saveNotes) return globalThis.eqDesktop.saveNotes(name, text) || ''; } catch { /* fall back to a download */ } const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); return ''; } });      // (27/11, turn 72) the admin's review notes on F1
   admin = new AdminPanel({ wordVi: (id, o) => { const c = o && o.grade === profile.grade && cardOfFn ? cardOfFn(id) : null; return c ? c.vi : ''; }, online: { get: onlineSet, set: (o) => { try { if (o.off != null) localStorage.setItem('eq-online-off', o.off ? '1' : '0'); if (o.own != null) localStorage.setItem('eq-online-server', o.own); } catch { /* no storage */ } if (online && online.code && !onlineServer()) online.leave(); if (toolbar) toolbar.sync(profile); } }, profile: () => profile, profiles: () => store.profiles, backups: adminBackups, backupRead: adminBackupRead, restore: adminRestore, visitHome: (o) => goHome(o, true, false, true), deleteProfile: adminDelete, places: adminPlaces, go: adminGo, unlockAll: adminUnlock, setStep: adminStep,
     resetForest: () => { delete profile.quests.forest; if (L.NAME === 'forest') enterRegion('forest'); }, setGrade: (g) => { profile.grade = g; save(); chooseProfile(profile); },
@@ -2477,11 +2530,11 @@ async function boot() {
   minimap = new Minimap($('minimap'), (path) => { player.route = path.slice(1); });
   placeActors(); player.place(L.SPAWN.x, L.SPAWN.z);
   if (SOFTWARE_GL && !navigator.webdriver && !localStorage.getItem('eq-quality-manual')) quality = 'low';      // no graphics card: start light, the parent can raise it in the gear panel
-  setQuality(quality);
+  setQuality(quality, false);
   $('loading').classList.add('hidden');
   ui.showMenu(store, chooseProfile);
   if (SOFTWARE_GL && !navigator.webdriver) setTimeout(() => ui.toast(globalThis.eqDesktop ? 'Máy không có card đồ họa: game đã chọn đồ họa Thấp cho mượt.' : 'Trình duyệt đang vẽ bằng CPU, game sẽ giật. Bật "Tăng tốc phần cứng" trong Cài đặt trình duyệt.'), 1500);
-  renderer.setAnimationLoop(frame);
+  renderer.setAnimationLoop(() => { try { frame(); badFrames = 0; if (crashBox) crashBox.classList.add('hidden'); } catch (e) { crashed(e); } });
   if (globalThis.eqDesktop && globalThis.eqDesktop.onHidden) globalThis.eqDesktop.onHidden((h) => { hiddenWin = h; });
   // (02/12, review bug 26) should Windows not report the window as restored, the game would stay paused for ever: a window that has the focus is not hidden
   addEventListener('focus', () => { hiddenWin = false; }); document.addEventListener('visibilitychange', () => { if (!document.hidden) hiddenWin = false; });
@@ -2491,6 +2544,21 @@ let worst = 0, worstNow = 0, mapT = 1, promptT = 0, boardT = 0, last = performan
 const AUTO = !navigator.webdriver && !localStorage.getItem('eq-quality-manual');     // step the graphics down by itself until the child picks a level
 let hiddenWin = false, playT = 0, restN = 0, frozenNow = false;
 const REST_MIN = 40;
+let badFrames = 0, crashBox = null; const crashMsgs = new Set();
+/** (25/12, turn 155) One error in one frame used to end the drawing for ever (three.js asks for the next frame only after this one). Now the game
+ *  goes on with the next frame. Three broken frames in a row: an open board is closed first (its fee comes back), then everything is saved once
+ *  and a line says what to do. The line goes away when the game runs again. */
+function crashed(e) {
+  const msg = String(e && e.message || e); if (crashMsgs.size < 50 && !crashMsgs.has(msg)) { crashMsgs.add(msg); console.error('frame', e); noteError(msg, e); }
+  badFrames += 1; if (badFrames !== 3) return;
+  if (arcade && arcade.open) { badFrames = 0; arcade.close(null, e); return; }
+  if (!crashBox) {
+    try { save(); } catch { /* the last save stays */ }
+    crashBox = document.createElement('div'); crashBox.id = 'crashbox'; crashBox.className = 'card'; crashBox.style.cssText = 'position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:90;padding:18px 24px;text-align:center;font-size:19px;font-weight:800;max-width:min(460px,90vw)';
+    crashBox.innerHTML = '<div style="margin-bottom:12px">Game gặp lỗi. Bấm F5 để chơi tiếp, tiến độ đã lưu.</div><button>Chơi tiếp (F5)</button>'; crashBox.querySelector('button').onclick = () => location.reload(); document.body.appendChild(crashBox);
+  }
+  crashBox.classList.remove('hidden');
+}
 function frame() {
   const now = performance.now(), raw = (now - last) / 1000; let real = Math.min(0.25, raw); last = now;
   if (hiddenWin) return;
@@ -2633,8 +2701,8 @@ function frame() {
     adaptResolution(game.stats, acc);
     if (AUTO && started && !switching && !document.hidden && quality !== 'low' && !localStorage.getItem('eq-quality-manual')) {
       slow = game.stats.fps < 26 && renderScale <= MIN_SCALE + 0.01 ? slow + 1 : 0;      // only after the resolution can go no lower (26/11: it compared with 0.61 while the floor was 0.8, so the quality never dropped)
-      if (slow >= 6) { slow = 0; setQuality(quality === 'high' ? 'medium' : 'low'); ui.toast('Đã hạ đồ họa cho mượt hơn'); }
+      if (slow >= 6) { slow = 0; setQuality(quality === 'high' ? 'medium' : 'low', false); ui.toast('Đã hạ đồ họa cho mượt hơn'); }
     }
     acc = 0; frames = 0; worst = worstNow; worstNow = 0; }
 }
-boot().catch((e) => { errors.push(String(e && e.stack || e)); $('loadtext').textContent = 'Lỗi khi tải game: ' + e.message; console.error(e); });
+boot().catch((e) => { noteError(e, e); $('loadtext').textContent = 'Lỗi khi tải game: ' + e.message; console.error(e); });
