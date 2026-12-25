@@ -140,3 +140,7 @@ test('main.js: a level of graphics the game took by itself is not kept for ever;
   const first = (m) => new Function('localStorage', cut('function firstQuality()', '/** keep: false') + '; return firstQuality();')({ getItem: (k) => m[k] ?? null }); assert.deepEqual([{}, { 'eq-quality': 'low' }, { 'eq-quality': 'low', 'eq-quality-manual': '1' }, { 'eq-quality': 'high' }, { 'eq-quality': 'medium' }].map(first), ['medium', 'medium', 'low', 'high', 'medium']);
   assert.ok(main.includes("setQuality(quality === 'high' ? 'medium' : 'low', false)")); assert.ok(main.includes("if (keep) localStorage.setItem('eq-quality', quality);")); assert.ok(main.includes('  setQuality(quality, false);'));
 });
+test('frame: on a phone on its side the board stands beside the words, the buttons before the help', async () => {
+  const css = (await import('node:fs')).readFileSync(new URL('../src/ui/arcade.js', import.meta.url), 'utf8').replace(/\r/g, ''), at = css.indexOf('@media (max-height: 520px) and (min-aspect-ratio: 5/4)'); assert.ok(at > css.indexOf('#arcade.low.big'), 'after the rules for a low window, so that it wins');
+  const side = css.slice(at, css.indexOf('\n}', at)); assert.match(side, /#arcade, #arcade\.big, #arcade\.slim:not\(\.big\), #arcade\.low, #arcade\.low\.big \{/); assert.match(side, /#arcwhy, #arcade #arcfoot #arcmore \{ order:-1/); assert.match(side, /max-height:calc\(100vh - 6px\)/);
+});

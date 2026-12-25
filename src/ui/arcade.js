@@ -42,6 +42,15 @@ const FRAME_CSS = `
 @media (max-height: 640px) { #arcade .head { gap:8px; } #arcade .head button { padding:4px 8px; font-size:15px; } }
 @media (max-width: 560px) { #arcade .head { flex-wrap:wrap; gap:0 8px; } #arcade .head b { flex:1; } #arcade .head span { order:3; flex:0 0 100%; } #arcveil .ask { padding:10px 12px; } #arcveil.how p { margin-bottom:8px; font-size:15px; line-height:1.35; } #arcveil b { font-size:21px; } }
 @media (max-width: 560px) { #arcfoot.lev { flex-wrap:wrap; gap:6px 8px; } #arcfoot.lev .help { flex:0 0 100%; } #arcfoot.lev #arcwhy { margin-left:auto; } #arcwords .line { flex-wrap:wrap; gap:6px; } #arcwords .line b, #arcwords .long .line b { flex:0 0 100%; font-size:16.5px; } #arcwords .line button { margin-left:auto; } #arcwords .wd.name { display:none; } #arcwords .foot small { display:none; } }
+/* (25/12, turn 157) a phone on its side: the board takes the whole height and the words stand beside it (it was 116 pixels wide under them) */
+@media (max-height: 520px) and (min-aspect-ratio: 5/4) {
+  #arcade, #arcade.big, #arcade.slim:not(.big), #arcade.low, #arcade.low.big { --side:clamp(150px, 27vw, 230px); --cv:min(calc((100vh - 24px) * var(--ar)), calc(100vw - var(--side) - 46px)); }
+  #arcade .box { display:grid; grid-template-columns:var(--cv) var(--side); grid-template-rows:auto minmax(0, 1fr); column-gap:10px; width:auto; padding:5px 8px; max-height:calc(100vh - 6px); }
+  #arcade #arcstage { grid-column:1; grid-row:1 / 3; align-self:center; }
+  #arcade .head { grid-column:2; grid-row:1; flex-wrap:wrap; gap:4px 8px; margin:2px 0 6px; } #arcade .head b { flex:1 1 60px; min-width:0; font-size:14px; line-height:1.2; } #arcade .head span { order:3; flex:0 0 100%; font-size:13px; white-space:normal; }
+  #arcade #arcfoot, #arcade #arcfoot.lev { grid-column:2; grid-row:2; flex-wrap:wrap; align-content:flex-start; margin:0; min-height:0; overflow-y:auto; gap:6px; } #arcade #arcfoot .help { flex:0 0 100%; min-height:0 !important; font-size:12.5px; line-height:1.35; }
+  #arcade #arcfoot.fold .help { white-space:normal; } #arcade #arcfoot #arcwhy, #arcade #arcfoot #arcmore { order:-1; margin-left:0; }
+}
 @media (pointer: coarse) { #arcmore, #arcwhy, #arcwords button { min-height:44px; min-width:44px; } #arcok { min-height:44px; } #arcwords .wd { min-height:38px; padding:4px 10px; } #arcwords .wds { gap:6px; } }
 `;
 const ENTER = ['Enter', 'NumpadEnter', 'Space'], SOUND = { x: 474, y: 12, w: 72, h: 48 };      // SOUND: the loudspeaker of a board (HEAR_HIT of landgames.js)
