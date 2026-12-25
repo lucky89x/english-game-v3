@@ -7,8 +7,8 @@ import { speak, stop } from './speech.js';
 import { ADMIN_PASS } from './admin.js';
 import { rankName, rankOf } from '../core/saga.js';
 import { levelCap } from '../core/progress.js';
-// Ngọc and her friends on the profile screen (rendered from the game models by tools/chibi05/menu_heroes.py)
-const HEROES = '<div class="heroes"><img src="./assets/ui/menu_heroes.png" alt="Ngọc và các bạn" onerror="this.parentNode.remove()"></div>';
+// The heroes on the profile screen (rendered from the game models by tools/chibi05/menu_heroes.py)
+const HEROES = '<div class="heroes"><img src="./assets/ui/menu_heroes.webp" alt="Ruby, Luna, Mika và Leo" onerror="this.parentNode.remove()"></div>';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -61,10 +61,12 @@ export class UI {
       let grade = 0;
       card.innerHTML = `<h1>English Quest</h1>${HEROES}<h2>Tên của con</h2><input id="mname" type="text" maxlength="20" placeholder="Ví dụ: Minh">
         <h2>Con đang học lớp mấy?</h2><div class="grades">${Save.GRADES.map((g) => `<button data-g="${g}">Lớp ${g}</button>`).join('')}</div>
-        <button id="mgo" disabled>Bắt đầu phiêu lưu!</button> <button id="mback">Quay lại</button>`;
-      card.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { grade = Number(b.dataset.g); card.querySelectorAll('[data-g]').forEach((x) => x.classList.toggle('on', x === b)); $('mgo').disabled = false; }));
+        <div class="say" id="msay" aria-live="polite">Con chọn lớp trước nhé.</div><button id="mgo" disabled>Bắt đầu phiêu lưu!</button> <button id="mback">Quay lại</button>`;
+      card.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { grade = Number(b.dataset.g); card.querySelectorAll('[data-g]').forEach((x) => x.classList.toggle('on', x === b)); $('mgo').disabled = false; $('msay').textContent = ''; }));
       $('mback').onclick = list;
-      $('mgo').onclick = () => { const p = Save.newProfile($('mname').value, grade); store.profiles.push(p); Save.persist(store); $('menu').classList.add('hidden'); onChoose(p); };
+      $('mname').onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (!$('mgo').disabled) $('mgo').click(); else { const s = $('msay'); s.classList.remove('hey'); void s.offsetWidth; s.classList.add('hey'); } } };      // Enter after the name starts the game, or points at what is still missing
+      let asked = false;          // without a name the child would be 'Người chơi' for the whole game: ask once, then let them go on
+      $('mgo').onclick = () => { if (!$('mname').value.trim() && !asked) { asked = true; $('msay').textContent = 'Con tên là gì? Gõ tên vào ô ở trên nhé.'; $('mname').focus(); return; } const p = Save.newProfile($('mname').value, grade); store.profiles.push(p); Save.persist(store); $('menu').classList.add('hidden'); onChoose(p); };
       $('mname').focus();
     };
     list();
@@ -75,10 +77,12 @@ export class UI {
     const st = profile.stats, need = Save.expNeed(st.level), hpMax = Save.maxHp(profile), hp = Math.min(hpMax, st.hp ?? hpMax);
     $('hud').classList.remove('hidden');
     $('hud').innerHTML = `<div class="top"><div class="portrait"><i></i><span class="lv">${st.level}</span></div>
-      <div class="who"><b>${esc(profile.name)}</b><small>${(() => { const r = rankName(profile); return rankOf(profile) ? `${r.icon} ${r.en} · ` : ''; })()}Lớp ${profile.grade} · ${esc(place)}</small>
+      <div class="who"><b>${esc(profile.name)}</b><small>${(() => { const r = rankName(profile); return rankOf(profile) ? `${r.icon} ${r.en} · ` : ''; })()}Lớp ${profile.grade}</small><small class="pl" title="${esc(place)}">📍 ${esc(place)}</small>
         <div class="bar hp" title="Máu"><u style="width:${Math.round(hp / hpMax * 100)}%"></u><em>${Math.round(hp)}/${hpMax}</em></div>
         <div class="bar xp" title="${Save.atCap(profile) ? (st.level >= 70 ? 'Con đã đạt cấp cao nhất của game!' : 'Đã tối đa cấp ' + levelCap(profile) + ' ở vùng này: không còn EXP, vàng giảm dần về 0. Sang vùng mới để chơi tiếp') : 'Kinh nghiệm'}"><u style="width:${Math.min(100, Math.round(st.exp / need * 100))}%"></u><em>${Save.atCap(profile) ? (st.level >= 70 ? 'CẤP CAO NHẤT' : 'TỐI ĐA cấp ' + levelCap(profile) + ' ở vùng này') : `EXP ${st.exp}/${need}`}</em></div></div></div>
-      <div class="chips"><span class="chip gold" title="Vàng"><i>●</i>${st.gold}</span><span class="chip word" title="Từ đã học"><i>✎</i>${learned}</span>${extra ? `<span class="chip star">${esc(extra)}</span>` : ''}${food ? `<span class="chip food" title="Bánh (phím Q)"><i>🍞</i>${food}</span>` : ''}</div>`;
+      <div class="chips"><span class="chip gold" title="Vàng"><i>●</i>${st.gold}</span><span class="chip word" title="Từ đã học"><i>✎</i>${learned}</span>${String(extra || '').split(/ {2,}/).filter(Boolean).map((x) => { const m = /^(Sao giấu|Pha lê) (.+)$/.exec(x); return `<span class="chip star"${m ? ` title="${m[1]}"` : ''}>${m ? `<i>${m[1] === 'Pha lê' ? '🔮' : '⭐'}</i><span class="sr">${m[1]} </span>${esc(m[2])}` : esc(x)}</span>`; }).join('')}${food ? `<span class="chip food" title="Bánh (phím Q)"><i>🍞</i>${food}</span>` : ''}</div>`;
+    // (25/12) the quest button and the round buttons stand under the card, however many rows it has
+    if (!this.hudSize && window.ResizeObserver) { this.hudSize = new ResizeObserver(() => { const h = $('hud').offsetHeight; if (h) document.documentElement.style.setProperty('--hud', h + 'px'); }); this.hudSize.observe($('hud')); }
   }
   /** Big centre banner for a level up or a reward. */
   toast(text, low = false) { const el = $('toast'); if (!el) return; el.textContent = text; el.classList.toggle('low', low); el.style.animationDuration = Math.min(7, Math.max(2.2, 1 + String(text).length * 0.06)).toFixed(1) + 's'; el.style.fontSize = String(text).length > 60 ? '21px' : ''; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }      // (26/11) a long line stays long enough to be read
@@ -87,7 +91,7 @@ export class UI {
     const el = $('clue');
     if (!clue && !note) { el.classList.add('hidden'); return; }
     el.classList.remove('hidden');
-    if (!clue) { el.innerHTML = typeof note === 'object' ? `<div class="en" style="font-size:17px">${esc(note.en)}</div><div style="font-size:14px;opacity:.85;margin-top:3px">${esc(note.vi)}</div>` : `<div class="en" style="font-size:17px">${esc(note)}</div>`; return; }      // (26/11) a note may carry its Vietnamese line
+    if (!clue) { el.innerHTML = typeof note === 'object' ? `<div class="en" style="font-size:17px">${esc(note.en)}</div><div class="vi" style="font-size:14px;opacity:.85;margin-top:3px">${esc(note.vi)}</div>` : `<div class="en" style="font-size:17px">${esc(note)}</div>`; return; }      // (26/11) a note may carry its Vietnamese line
     let text = esc(clue.text);
     if (level >= 1) text = text.replace(esc(clue.key), `<mark>${esc(clue.key)}</mark>`);
     const canHint = clue.hints !== false;

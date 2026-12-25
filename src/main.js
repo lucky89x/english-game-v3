@@ -2306,7 +2306,7 @@ function onKey(e) {
   }
   // (30/11, review bug 8) the world map takes every key while it is open: Esc or O closes it, nothing else runs behind it (the bag used
   // to open under the map, the hero could still strike). A question shown above the map is answered first.
-  if (worldUI && worldUI.open) { if (ui.busy) ui.key(e); else if (e.code === 'Escape' || e.code === 'KeyO') { worldUI.hide(); sfx('tick'); } e.preventDefault(); return; }
+  if (worldUI && worldUI.open) { if (ui.busy) ui.key(e); else if (e.code === 'Escape' || e.code === 'KeyO') { worldUI.hide(); sfx('tick'); } else if (worldUI.key(e.code)) return; e.preventDefault(); return; }
   if (arcade && arcade.key(e.code)) { e.preventDefault(); return; }
   if (shopWin && shopWin.key(e.code)) { e.preventDefault(); return; }
   if (music && music.key(e.code)) { e.preventDefault(); return; }

@@ -3,25 +3,26 @@
 // Three maps are built (village, harbor, forest); the other seven are listed so the world map and the portals can show them as
 // "coming soon" and the roads are in place when the maps arrive.
 
-/** no: the map number (Unit no. of the grade book); region: the layout key; lv: the level range printed on the user's world map picture
- *  (assets/ui/world_map.jpg: Village 1-5, Sea 5-10, Forest 10-20 ...; 24/11: the last two maps were stretched so the top is level 70 = every rank of one skill element, see core/progress.js); at: where the map's badge is in that picture (fractions of its width and height).
+/** no: the map number (Unit no. of the grade book); region: the layout key; lv: the level range of the owner's plan
+ *  (24/11: the last two maps were stretched so the top is level 70 = every rank of one skill element, see core/progress.js; what a child reads is levelsOf()); at: the foot of the land in the
+ *  picture assets/ui/world_map.webp (fractions of its width and height): its plate stands there. The picture is made FROM these numbers (tools/worldmap): change one, make it again.
  *  The monsters of the built maps still use the old levels until they are re-balanced to these numbers. */
 export const MAPS = [
-  { no: 1, id: 'village', region: 'village', vi: 'Làng Khởi Đầu', en: 'Starter Village', lv: [1, 5], built: true, at: [0.41, 0.776] },
-  { no: 2, id: 'harbor', region: 'harbor', vi: 'Biển cả · Cảng Mặt Trời', en: 'Sunny Harbour', lv: [5, 10], built: true, at: [0.17, 0.7] },
-  { no: 3, id: 'forest', region: 'forest', vi: 'Rừng xanh · Rừng Ký Ức', en: 'Forest of Memories', lv: [10, 20], built: true, at: [0.68, 0.76] },
-  { no: 4, id: 'desert', region: 'desert', vi: 'Sa mạc cát vàng', en: 'Golden Desert', lv: [15, 25], built: true, at: [0.136, 0.417] },
-  { no: 5, id: 'mountain', region: 'mountain', vi: 'Núi tuyết', en: 'Snowy Peaks', lv: [20, 30], built: true, at: [0.535, 0.342] },
-  { no: 7, id: 'sky', region: 'sky', vi: 'Vương quốc trên trời', en: 'Sky Kingdom', lv: [35, 45], built: true, at: [0.423, 0.129] },
+  { no: 1, id: 'village', region: 'village', vi: 'Làng Khởi Đầu', en: 'Starter Village', lv: [1, 5], built: true, at: [0.385, 0.885] },
+  { no: 2, id: 'harbor', region: 'harbor', vi: 'Biển cả · Cảng Mặt Trời', en: 'Sunny Harbour', lv: [5, 10], built: true, at: [0.13, 0.89] },
+  { no: 3, id: 'forest', region: 'forest', vi: 'Rừng xanh · Rừng Ký Ức', en: 'Forest of Memories', lv: [10, 20], built: true, at: [0.63, 0.89] },
+  { no: 4, id: 'desert', region: 'desert', vi: 'Sa mạc cát vàng', en: 'Golden Desert', lv: [15, 25], built: true, at: [0.87, 0.885] },
+  { no: 5, id: 'mountain', region: 'mountain', vi: 'Núi tuyết', en: 'Snowy Peaks', lv: [20, 30], built: true, at: [0.65, 0.605] },
+  { no: 7, id: 'sky', region: 'sky', vi: 'Vương quốc trên trời', en: 'Sky Kingdom', lv: [35, 45], built: true, at: [0.145, 0.6] },
   { no: 6, id: 'ruins', region: 'ruins', vi: 'Khu di tích cổ', en: 'Ancient Ruins', lv: [25, 35], built: true,      // (26/11) the ruins are land 6 and the sky land 7: the order of the levels (and of the units)
-    at: [0.81, 0.495] },
+    at: [0.4, 0.6] },
   // (26/11, turn 63) maps 8-12 are built on the frame of maps 4-7; five levels each up to the top level, 70. The Future City and the
-  // Dream Kingdom are the user's two new lands (12 lands = the 12 units of a school year); they are not in the map picture yet.
-  { no: 8, id: 'fairy', region: 'fairy', vi: 'Đảo thần tiên', en: 'Fairy Isle', lv: [45, 50], built: true, at: [0.138, 0.257] },
-  { no: 9, id: 'volcano', region: 'volcano', vi: 'Thung lũng núi lửa', en: 'Volcano Valley', lv: [50, 55], built: true, at: [0.68, 0.134] },
-  { no: 10, id: 'crystal', region: 'crystal', vi: 'Hang tinh thể', en: 'Crystal Cave', lv: [55, 60], built: true, at: [0.868, 0.225] },
-  { no: 11, id: 'city', region: 'city', vi: 'Thành phố tương lai', en: 'Future City', lv: [60, 65], built: true, at: [0.935, 0.60] },
-  { no: 12, id: 'dream', region: 'dream', vi: 'Vương quốc mộng mơ', en: 'Dream Kingdom', lv: [65, 70], built: true, at: [0.262, 0.105] },
+  // Dream Kingdom are the user's two new lands (12 lands = the 12 units of a school year).
+  { no: 8, id: 'fairy', region: 'fairy', vi: 'Đảo thần tiên', en: 'Fairy Isle', lv: [45, 50], built: true, at: [0.115, 0.315] },
+  { no: 9, id: 'volcano', region: 'volcano', vi: 'Thung lũng núi lửa', en: 'Volcano Valley', lv: [50, 55], built: true, at: [0.335, 0.32] },
+  { no: 10, id: 'crystal', region: 'crystal', vi: 'Hang tinh thể', en: 'Crystal Cave', lv: [55, 60], built: true, at: [0.55, 0.315] },
+  { no: 11, id: 'city', region: 'city', vi: 'Thành phố tương lai', en: 'Future City', lv: [60, 65], built: true, at: [0.77, 0.315] },
+  { no: 12, id: 'dream', region: 'dream', vi: 'Vương quốc mộng mơ', en: 'Dream Kingdom', lv: [65, 70], built: true, at: [0.885, 0.58] },
 ];
 export const mapById = (id) => MAPS.find((m) => m.id === id) || null;
 export const mapNo = (id) => (mapById(id) || {}).no || 0;
@@ -43,6 +44,21 @@ export const ROADS = [
   { a: 'crystal', b: 'city', need: 'city' },
   { a: 'city', b: 'dream', need: 'dream' },
 ];
+
+/** (25/12) The line of a road on the picture of the world map: n + 1 points (fractions of the picture), from the foot of one land to the foot of the other.
+ *  BENDS: how far its middle is pulled aside ([right, down]). The picture paints the land roads along these same lines (tools/worldmap). */
+const BENDS = { 'village-forest': [0, 0.06], 'village-harbor': [0, 0.07], 'forest-desert': [0, 0.07], 'desert-mountain': [-0.06, 0.04], 'mountain-ruins': [0, 0.07], 'ruins-sky': [0, 0.05], 'mountain-sky': [0, 0.12], 'sky-fairy': [-0.09, 0], 'fairy-volcano': [0, 0.07], 'mountain-volcano': [0, -0.06], 'volcano-crystal': [0, 0.07], 'crystal-city': [0, 0.07], 'city-dream': [0.03, -0.07] };
+export function roadCurve(r, n = 24) {
+  const a = mapById(r.a).at, b = mapById(r.b).at, d = BENDS[r.a + '-' + r.b] || [0, 0], c = [(a[0] + b[0]) / 2 + d[0], (a[1] + b[1]) / 2 + d[1]];
+  return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, q = 1 - t; return [0, 1].map((k) => q * q * a[k] + 2 * q * t * c[k] + t * t * b[k]); });
+}
+
+/** (25/12) The land that lies beside `id` on the picture in the direction [dx, dy] (the arrow keys of the world map); `id` itself when there is none. */
+export function besideLand(id, [dx, dy]) {
+  const o = mapById(id).at; let best = id, far = Infinity;
+  for (const m of MAPS) { const x = m.at[0] - o[0], y = m.at[1] - o[1], on = x * dx + y * dy, off = Math.abs(x * dy) + Math.abs(y * dx); if (m.id === id || on < 0.1 || off > on * 1.2) continue; const d = on + off * 2; if (d < far) { far = d; best = m.id; } }
+  return best;
+}
 
 /** The conditions: what is missing (an array of Vietnamese lines; empty = open). */
 const f = (p) => (p && p.flags) || {};
@@ -78,8 +94,42 @@ export function canGo(profile, from, to) {
   const missing = (CONDITIONS[r.need] || CONDITIONS.later)(profile);
   return { ok: !missing.length, missing, built: true };
 }
-/** Has the child opened this map (can reach it from some built neighbour)? Used to light it on the world map. */
-export const opened = (profile, id) => id === 'village' || neighbours(id).some((n) => canGo(profile, n, id).ok && (n === 'village' || opened(profile, n) )) || false;
+/** (25/12) The lands the child can walk to: a search over the roads that are open, from the village and from the land they stand in. Returns Map(land -> the land before it on the way
+ *  from `from`, null for the starts). It ends for every save, also for one whose conditions do not follow each other. */
+function reach(profile, starts) {
+  const seen = new Map(starts.filter((id) => mapById(id)).map((id) => [id, null])), queue = [...seen.keys()];
+  for (const at of queue) for (const n of neighbours(at)) if (!seen.has(n) && canGo(profile, at, n).ok) { seen.set(n, at); queue.push(n); }
+  return seen;
+}
+export const openLands = (profile, here = 'village') => new Set(reach(profile, ['village', here]).keys());
+/** Has the child opened this map? Used to light it on the world map. */
+export const opened = (profile, id) => openLands(profile).has(id);
+/** The lands on the way from `here` to `id` over open roads, both ends included; null when there is no open way. */
+export function wayTo(profile, here, id) {
+  const from = reach(profile, [here]); if (!from.has(id)) return null;
+  const out = []; for (let at = id; at; at = from.get(at)) out.unshift(at); return out;
+}
+/** The next stage of the journey: the furthest land that is open; for a child who already stands there, the first land still shut (null at the end of the world). */
+export function goalLand(profile, here) {
+  const open = openLands(profile, here), list = MAPS.filter((m) => m.built).sort((a, b) => a.no - b.no), top = list.filter((m) => open.has(m.id)).pop(), shut = list.find((m) => !open.has(m.id) && m.no > (top ? top.no : 0));
+  if (top && top.id !== here && top.no > mapNo(here)) return top.id;
+  return shut ? shut.id : null;
+}
+/** Everything the world map says about the lands, in the order of their numbers: { id, no, vi, en, at, levels, state: 'here' | 'open' | 'lock' | 'soon', goal, way: the lands to walk through, both ends included (null: no way yet),
+ *  before: the land that must be opened first (null: this one is next), missing: what the road asks }. */
+export function landStates(profile, here) {
+  const open = openLands(profile, here), goal = goalLand(profile, here);
+  return [...MAPS].sort((a, b) => a.no - b.no).map((m) => {
+    const state = !m.built ? 'soon' : m.id === here ? 'here' : open.has(m.id) ? 'open' : 'lock', row = { id: m.id, no: m.no, vi: m.vi.split(' · ').pop(), en: m.en, at: m.at, levels: levelsOf(m), state, goal: m.id === goal, way: null, before: null, missing: [] };
+    if (state === 'open') row.way = wayTo(profile, here, m.id);
+    if (state === 'lock') {          // what its road asks belongs to the land before it (its guard, its top level): while that land is shut too, it has to be opened first
+      const prev = MAPS.find((x) => x.no === m.no - 1), from = neighbours(m.id).map(mapById).filter((x) => x && x.built && x.no < m.no).map((x) => canGo(profile, x.id, m.id)).find((c) => c.missing.length);
+      row.missing = from ? from.missing : []; if (prev && !open.has(prev.id)) row.before = prev.id;
+      if (!row.before) { const ways = neighbours(m.id).map((n) => wayTo(profile, here, n)).filter(Boolean).sort((a, b) => a.length - b.length); if (ways[0]) row.way = [...ways[0], m.id]; }
+    }
+    return row;
+  });
+}
 
 /**
  * (18/12, turn 131, "hướng 2" chosen by the owner: no more portals in the middle of a map) GATES at the edge of every map, one for

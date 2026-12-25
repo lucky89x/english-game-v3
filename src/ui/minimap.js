@@ -11,7 +11,7 @@ const GOALS = new Set(['★', '!', '?', '♛', '✉', '🏁', '🦉']);      // 
 export class Minimap {
   constructor(canvas, onTravel) {
     this.cv = canvas; this.ctx = canvas.getContext('2d'); this.zoom = 1.6; this.route = null; this.onTravel = onTravel; this.markers = [];
-    this.bg = this.renderBase();
+    this.bg = this.renderBase(); if (window.ResizeObserver) new ResizeObserver(() => this.fit()).observe(canvas); else addEventListener('resize', () => this.fit());
     const box = canvas.parentElement || canvas;       // wheel anywhere on the map card zooms the map, never the camera
     box.addEventListener('wheel', (e) => { e.preventDefault(); e.stopPropagation(); this.zoomBy(e.deltaY < 0 ? 1.25 : 1 / 1.25); }, { passive: false });
     for (const [id, k] of [['mapin', 1.4], ['mapout', 1 / 1.4]]) { const b = document.getElementById(id); if (b) { b.addEventListener('click', (e) => { e.stopPropagation(); this.zoomBy(k); }); b.addEventListener('mousedown', (e) => e.stopPropagation()); } }
@@ -41,8 +41,12 @@ export class Minimap {
     ctx.fillStyle = '#c9c4d2'; for (const s of L.STONES) { ctx.beginPath(); ctx.arc((s.x + L.SIZE / 2) * BASE, (s.z + L.SIZE / 2) * BASE, 1.6, 0, 7); ctx.fill(); }
     return cv;
   }
-  toWorld(px, py) { const s = BASE * this.zoom / 2; return [this.cx + (px - this.cv.width / 2) / s, this.cz + (py - this.cv.height / 2) / s]; }
-  toMap(x, z) { const s = BASE * this.zoom / 2; return [this.cv.width / 2 + (x - this.cx) * s, this.cv.height / 2 + (z - this.cz) * s]; }
+  /** Canvas pixels per metre. */
+  get scale() { return BASE * this.zoom / 2 * (this.cv.width < 160 ? 0.75 : 1); }
+  /** (25/12, turn 158) On a small screen the canvas is drawn as large as it is shown: pressed together from 220 px its names were 5 px high. */
+  fit() { const n = Math.round(this.cv.clientWidth); if (n > 60 && n !== this.cv.width && n <= 220) this.cv.width = this.cv.height = n; }
+  toWorld(px, py) { const s = this.scale; return [this.cx + (px - this.cv.width / 2) / s, this.cz + (py - this.cv.height / 2) / s]; }
+  toMap(x, z) { const s = this.scale; return [this.cv.width / 2 + (x - this.cx) * s, this.cv.height / 2 + (z - this.cz) * s]; }
   /** Plans a route; returns false (and keeps the old one) when the spot cannot be reached. */
   travelTo(x, z) {
     const goal = snap(x, z, 1);
@@ -54,7 +58,7 @@ export class Minimap {
   clearRoute() { this.route = null; }
   draw(player, yaw, markers) {
     const { ctx, cv } = this; this.px = player.x; this.pz = player.z; this.cx = player.x; this.cz = player.z;
-    const s = BASE * this.zoom / 2, w = cv.width, h = cv.height;
+    const s = this.scale, w = cv.width, h = cv.height;
     const far = (L.REGIONS[L.NAME].palette || {}).far;      // (12/12) beyond the edge of the map: the land's own far colour (it was the village's green in the desert, the cave, the sky…)
     ctx.fillStyle = L.isSea() ? '#48b2e2' : far != null ? '#' + far.toString(16).padStart(6, '0') : '#46965a'; ctx.fillRect(0, 0, w, h);
     ctx.imageSmoothingEnabled = true;
@@ -74,10 +78,14 @@ export class Minimap {
     // (19/12, turn 132) the gates at the edge of the map (core/world.js GATES): where the road to the next land goes out
     for (const g of gatesOf(L.NAME)) { const [mx, my] = this.toMap(g.x, g.z); if (mx < -30 || my < -10 || mx > w + 30 || my > h + 10) continue; labels.push({ x: mx, y: my + 3, text: `${g.kind === 'boat' ? '⛵' : '🚪'} ${(mapById(g.to) || { vi: g.to }).vi.split(' · ').pop()}`, color: '#1a3a6a', rank: 1.5, d: Math.hypot(g.x - player.x, g.z - player.z) }); }
     for (const l of L.LANDMARKS) { const [mx, my] = this.toMap(l.x, l.z); if (mx < -30 || my < -10 || mx > w + 30 || my > h + 10) continue; labels.push({ x: mx, y: my + 3, text: l.label, color: '#3a2410', rank: 2, d: Math.hypot(l.x - player.x, l.z - player.z) }); }
-    ctx.font = '700 10px system-ui, sans-serif'; ctx.textAlign = 'center'; const boxes = [];
+    ctx.font = '700 10px system-ui, sans-serif'; ctx.textAlign = 'center';
+    // (25/12, turn 158) the marks are drawn over the names (a star on 'Square', the arrow of the hero on it): their places are taken before a name is written, and a name that does not fit is tried above and below its spot
+    const boxes = [[w / 2 - 9, h / 2 - 9, w / 2 + 9, h / 2 + 9], [w / 2 - 7, 0, w / 2 + 7, 15]];
+    for (const m of markers) { let [mx, my] = this.toMap(m.x, m.z); const goal = GOALS.has(m.text) || m.goal, out = mx < 6 || my < 6 || mx > w - 6 || my > h - 6; if (m.small || (out && !goal)) continue; mx = Math.min(w - 9, Math.max(9, mx)); my = Math.min(h - 9, Math.max(9, my)); const r = m.text === '•' ? 3 : 7; boxes.push([mx - r, my - r, mx + r, my + r]); }
     for (const lb of labels.sort((a, c) => a.rank - c.rank || a.d - c.d)) {
-      const half = ctx.measureText(lb.text).width / 2 + 2, box = [lb.x - half, lb.y - 10, lb.x + half, lb.y + 3];
-      if (lb.rank && boxes.some((o) => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1])) continue;
+      const half = ctx.measureText(lb.text).width / 2 + 2, y0 = lb.y; let box = null; if (lb.x > 0 && lb.x < w) lb.x = Math.min(w - half - 1, Math.max(half + 1, lb.x));
+      for (const dy of [0, 15, -13]) { lb.y = y0 + dy; const b = [lb.x - half, lb.y - 10, lb.x + half, lb.y + 3]; if (b[0] < 1 || b[2] > w - 1) break; if (b[1] < 0 || b[3] > h + 1) continue; if (!boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) { box = b; break; } }
+      if (!box) continue;
       boxes.push(box); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(lb.text, lb.x, lb.y); ctx.fillStyle = lb.color; ctx.fillText(lb.text, lb.x, lb.y);
     }
     for (const m of markers) {

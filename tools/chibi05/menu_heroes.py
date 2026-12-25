@@ -1,20 +1,19 @@
-"""Group picture of Ngọc and friends for the profile screen (assets/ui/menu_heroes.png), rendered from the game models
+"""Group picture of the heroes for the profile screen (assets/ui/menu_heroes.webp), rendered from the game models
 the way the game shows them: pieces with glTF extras eq_hidden are hidden, *_tint materials get their eq_base colour.
-Run: blender -b -P tools/chibi05/menu_heroes.py   (from the repository root; OUT=<png> to write elsewhere, POSE=0 for rest pose)
+Run: blender -b -P tools/chibi05/menu_heroes.py   (from the repository root; or CPU=1 <python with bpy> tools/chibi05/menu_heroes.py; OUT=<file> to write elsewhere, POSE=0 for rest pose)
 """
-import bpy, os, math, mathutils
+import bpy, os, math, tempfile, mathutils
 from mathutils import Vector
 
 ROOT = os.getcwd()
-OUT = os.environ.get("OUT", os.path.join(ROOT, "assets/ui/menu_heroes.png"))
-CAST = [   # file, x, y, turn (deg), clip, frame — Ngọc in front, friends and Tom behind (Ngọc first: friends borrow her clips)
-    ("chr_ngoc_adventurer_v05", 0.55, -.25, -8, "Celebrate", 14),
-    ("npc_tom_elder_v03", 0.0, 1.0, 0, "Idle", 1),
-    ("npc_lily_druid_v02", -1.55, .55, 22, "Idle", 10),
-    ("npc_anna_bard_v02", 1.55, .55, -22, "Idle", 20),
-    ("npc_rose_baker_v02", -.85, .9, 12, "Idle", 30),
+OUT = os.environ.get("OUT", os.path.join(ROOT, "assets/ui/menu_heroes.webp"))
+CAST = [   # file, x, y, turn (deg), clip, frame, scale (core/sizes.js): the heroes a child can choose (25/12: Ruby, Luna, Mika, Leo; it used to be old models of Ngoc, her friends and Tom)
+    ("chr_girl1_v01", -.62, .3, 8, "Idle", 20, 1.162),
+    ("chr_hero_v01", -1.36, .05, 16, "Wave", 14, .947),
+    ("chr_boy1_v01", .4, .05, -6, "Idle", 14, 1),
+    ("chr_girl2_v01", 1.32, .3, -16, "Wave", 14, 1.074),
 ]
-SHARED, SHARED_ACTS = "chr_ngoc_adventurer_v05", {}      # Lily, Rose and Anna have no clips of their own: they play Ngọc's
+SHARED, SHARED_ACTS = "", {}      # a model without clips of its own plays those of this one
 
 
 def srgb_to_lin(c):
@@ -22,7 +21,7 @@ def srgb_to_lin(c):
 
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-for fname, x, y, rot, clip, frame in CAST:
+for fname, x, y, rot, clip, frame, size in CAST:
     before, acts0 = set(bpy.data.objects), set(bpy.data.actions)
     bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets/models", fname + ".glb"))
     new = set(bpy.data.objects) - before
@@ -33,7 +32,7 @@ for fname, x, y, rot, clip, frame in CAST:
             ad = o.animation_data_create()
             for tr in list(ad.nla_tracks):
                 ad.nla_tracks.remove(tr)
-            own = {a.name.split(".")[0]: a for a in set(bpy.data.actions) - acts0}
+            own = {a.name.split(".")[0].split("_")[0]: a for a in set(bpy.data.actions) - acts0}
             if fname == SHARED:
                 SHARED_ACTS = own
             act = own.get(clip) or SHARED_ACTS.get(clip)
@@ -45,7 +44,7 @@ for fname, x, y, rot, clip, frame in CAST:
                     pass
     for o in new:
         if o.parent is None:
-            o.matrix_world = mathutils.Matrix.Translation((x, y, 0)) @ mathutils.Matrix.Rotation(math.radians(rot), 4, 'Z') @ o.matrix_world
+            o.matrix_world = mathutils.Matrix.Translation((x, y, 0)) @ mathutils.Matrix.Rotation(math.radians(rot), 4, 'Z') @ mathutils.Matrix.Scale(size, 4) @ o.matrix_world
 sc = bpy.context.scene
 sc.frame_set(14)
 for m in bpy.data.materials:      # *_tint: multiply the grey palette by eq_base / 0.8 grey, as the game does
@@ -60,7 +59,8 @@ for m in bpy.data.materials:      # *_tint: multiply the grey palette by eq_base
             m.node_tree.links.new(b.inputs['Base Color'].links[0].from_socket, mix.inputs[6])
             mix.inputs[7].default_value = col
             m.node_tree.links.new(mix.outputs[2], b.inputs['Base Color'])
-for eng in ('BLENDER_EEVEE_NEXT', 'BLENDER_EEVEE'):
+sc.cycles.samples, sc.cycles.use_denoising, sc.render.threads_mode, sc.render.threads = 64, True, 'FIXED', 3
+for eng in (('CYCLES',) if os.environ.get("CPU") else ('BLENDER_EEVEE_NEXT', 'BLENDER_EEVEE')):      # CPU=1: a machine without a card
     try:
         sc.render.engine = eng
         break
@@ -83,9 +83,16 @@ cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
 sc.collection.objects.link(cam)
 sc.camera = cam
 cam.data.lens = 50
-t = Vector((0, .3, .8))
-cam.location = t + Vector((0, -1, .12)).normalized() * 7.0
+t = Vector((0, .3, .82))
+cam.location = t + Vector((0, -1, .12)).normalized() * 6.4
 cam.rotation_euler = (t - cam.location).to_track_quat('-Z', 'Y').to_euler()
-sc.render.filepath = OUT
+PNG = os.path.join(tempfile.gettempdir(), 'menu_heroes_render.png')
+sc.render.filepath = PNG
 bpy.ops.render.render(write_still=True)
-print("wrote", OUT)
+from PIL import Image
+im = Image.open(PNG)
+l, t_, r, b_ = im.getbbox()
+im.crop((max(0, l - 8), max(0, t_ - 8), r + 8, b_ + 6)).save(OUT, quality=86, method=6)      # only the figures, small: webp with a clear background
+print("wrote", OUT, flush=True)
+if os.environ.get("CPU"):
+    os._exit(0)      # the bpy module of pip falls over at its own end

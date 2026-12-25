@@ -3,20 +3,21 @@
 import { MAPS } from '../core/world.js';
 import { pageDue } from '../core/serial.js';
 import { todayGuest } from '../core/guests.js';
-import { MAIN, mainCurrent, goalNow, anyTime, mainState, DAILY, dailyOf, dailyReward } from '../core/quests.js';
+import { MAIN, mainCurrent, anyTime, mainToClaim, questBook, DAILY, dailyOf, dailyReward } from '../core/quests.js';
 import * as FAM from '../core/family.js';
 import * as SAGA from '../core/saga.js';
 import { questExp } from '../core/progress.js';
 import { gameBook } from '../core/gamebook.js';
 import * as GB from './gamebook.js';
+import { pageKey } from './pagekeys.js';
 
 /** Who gives the daily lesson of a map: the keeper of a land (as in its "…'s lessons" quest), Sam on maps 1-3. */
 const teacherOf = (land) => { const q = MAIN.find((x) => x.id === land + '_lesson'); return q ? q.en.replace("'s lessons", '') : 'chú Sam'; };
 // (25/12, turn 155) the header of a narrow book: a phone, and the book docked on the right inside a house (index.html, body.inroom); the icon stands above the name
 const SLIM = '#journal header { gap:3px; } #journal header .mark { display:none; } #journal header .tab { flex:1 1 0; min-width:0; padding:3px 0; font-size:10.5px; letter-spacing:-.2px; } #journal header button:last-child { padding:3px 8px; } #journal header .tab i { display:block; margin:0; font-size:17px; line-height:20px; }';
 const CSS = `
-#jbtn { position:fixed; left:14px; top:150px; z-index:25; font:800 14px system-ui, sans-serif; border:3px solid #b07a3c; border-radius:12px; background:#fff3d6; color:#4a2a10; padding:5px 10px; cursor:pointer; box-shadow:0 3px 0 rgba(74,42,16,.25); }
-#jbtn.hidden, #journal.hidden { display:none; } #jbtn .dot { display:inline-block; min-width:18px; border-radius:9px; background:#e8443a; color:#fff; font-size:12px; margin-left:4px; text-align:center; }
+#jbtn { position:fixed; left:14px; top:calc(var(--hud, 140px) + 24px); z-index:25; font:800 14px system-ui, sans-serif; border:3px solid #b07a3c; border-radius:12px; background:#fff3d6; color:#4a2a10; padding:5px 10px; cursor:pointer; box-shadow:0 3px 0 rgba(74,42,16,.25); }
+#jbtn.hidden, #journal.hidden, body.creating #jbtn { display:none; } #jbtn .dot { display:inline-block; min-width:18px; border-radius:9px; background:#e8443a; color:#fff; font-size:12px; margin-left:4px; text-align:center; }
 #journal { position:fixed; inset:0; z-index:41; display:flex; align-items:center; justify-content:center; background:rgba(30,16,6,.5); }
 #journal .book { container-type:inline-size; width:min(760px, calc(100vw - 24px)); max-height:calc(100vh - 30px); overflow:auto; background:linear-gradient(#fffaf0, #f6e6c4); border:6px solid #7a4a1a; border-radius:18px; padding:12px 16px; color:#3a2008; box-shadow:0 12px 36px rgba(0,0,0,.45); }
 #journal header { position:sticky; top:-12px; z-index:2; display:flex; gap:6px; align-items:center; margin:-12px -16px 8px; padding:12px 16px 8px; background:#fffaf0; box-shadow:0 2px 0 rgba(122,74,26,.18); }
@@ -28,9 +29,12 @@ const CSS = `
 #journal .q.cur { border-color:#e2a52f; background:#fff6d8; box-shadow:0 0 0 3px rgba(226,165,47,.25); } #journal .q.lock { opacity:.5; }
 #journal .q .ic { font-size:24px; text-align:center; } #journal .q b { font-size:16px; } #journal .q .vi { font-size:13px; color:#6a4a20; }
 #journal .q .rw { font-size:12px; font-weight:800; color:#9a6a00; } #journal .bar { height:8px; background:#eadcbc; border-radius:5px; margin-top:4px; overflow:hidden; } #journal .bar u { display:block; height:100%; background:#5fb84a; }
+#journal h3 { margin:12px 0 0; font-size:16px; } #journal h3:first-of-type { margin-top:4px; } #journal .q.soon { opacity:.78; } #journal .q.gift { border-color:#5fb84a; background:#f2fbe9; } #journal button.take { background:#8fdc8a; border-color:#2a7a3a; color:#12361a; }
+#journal button.fold { display:flex; gap:8px; align-items:center; width:100%; min-height:44px; margin:8px 0; padding:6px 12px; text-align:left; background:#f3e4c2; border:2px dashed #c9a76a; } #journal button.fold i { font-style:normal; } #journal button.fold:hover { background:#ffe9b0; }
 #journal .note { font-size:13px; color:#6a4a20; margin:6px 0; }
 @media (max-width:640px) { #journal .book, body.inroom #journal .book { width:calc(100vw - 24px); margin-right:0; padding:12px 10px; border-width:4px; } body.inroom #journal { justify-content:center; } #journal header { margin:-12px -10px 8px; padding:10px 6px 6px; } }
 @media (max-width:640px) { ${SLIM} } @container (max-width:640px) { ${SLIM} } @container (min-width:440px) and (max-width:640px) { #journal header .tab { font-size:13px; letter-spacing:0; } }
+@media (pointer:coarse) { #journal button { min-height:44px; } #journal header button:last-child { min-width:44px; } }
 ${GB.CSS}`;
 /** The tabs: short names, so that all five stand in one line. */
 const TABS = [['journey', '🧭', 'Hành trình'], ['main', '⭐', 'Nhiệm vụ'], ['daily', '📅', 'Hằng ngày'], ['games', '🎮', 'Trò chơi'], ['family', '⚓', 'Tàu']];
@@ -38,7 +42,7 @@ const TABS = [['journey', '🧭', 'Hành trình'], ['main', '⭐', 'Nhiệm vụ
 export class Journal {
   /** api: { profile(), today(), claimMain(id), claimDaily(id) } */
   constructor(api) {
-    this.api = api; this.tab = 'main';
+    this.api = api; this.tab = 'main'; this.fold = {};
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     this.btn = document.createElement('button'); this.btn.id = 'jbtn'; this.btn.className = 'hidden'; document.body.appendChild(this.btn);
     this.el = document.createElement('div'); this.el.id = 'journal'; this.el.className = 'hidden'; document.body.appendChild(this.el);
@@ -47,6 +51,7 @@ export class Journal {
       const b = e.target.closest('button'); if (!b) { if (e.target === this.el) this.close(); return; }
       if (b.dataset.a === 'close') return this.close();
       if (b.dataset.a === 'tab') this.tab = b.dataset.v;
+      if (b.dataset.a === 'fold') this.fold[b.dataset.v] = !this.fold[b.dataset.v];
       if (b.dataset.a === 'main') this.api.claimMain(b.dataset.v);
       if (b.dataset.a === 'daily') this.api.claimDaily(b.dataset.v);
       if (b.dataset.a === 'ship') this.api.claimShip();
@@ -57,27 +62,30 @@ export class Journal {
   }
   gamesShown() { const b = this.games; return b ? [...b.next, ...b.lands.flatMap((l) => l.rows)] : []; }
   get open() { return !this.el.classList.contains('hidden'); }
-  show(tab) { if (tab) this.tab = tab; this.el.classList.remove('hidden'); this.render(); }
+  show(tab) { if (tab) this.tab = tab; this.fold = {}; this.shown = null; this.el.classList.remove('hidden'); this.render(); }
   close() { this.el.classList.add('hidden'); if (this.api.onClose) this.api.onClose(); }
-  key(code) { if (code === 'KeyN' && !this.open) { this.show(); return true; } if (this.open && (code === 'Escape' || code === 'KeyN' || code === 'KeyE')) { this.close(); return true; } return this.open; }
+  key(code) { if (code === 'KeyN' && !this.open) { this.show(); return true; } if (this.open && (code === 'Escape' || code === 'KeyN' || code === 'KeyE')) { this.close(); return true; } if (this.open) pageKey(this.el.firstChild, code); return this.open; }
   /** The button under the HUD: how many rewards wait to be claimed. */
   sync() {
     const p = this.api.profile(); if (!p) { this.btn.classList.add('hidden'); return; }
-    const day = this.api.today(), d = dailyOf(p, day), ready = MAIN.filter((q) => q.done(p) && !mainState(p)[q.id]).length + d.ids.filter((id) => !d.claimed[id] && (d.prog[id] || 0) >= DAILY.find((q) => q.id === id).need).length;
-    const html = `📜 Nhiệm vụ (N)${ready ? `<span class="dot">${ready}</span>` : ''}`; if (this.btn.innerHTML !== html) this.btn.innerHTML = html;
+    const day = this.api.today(), d = dailyOf(p, day), ready = mainToClaim(p).length + d.ids.filter((id) => !d.claimed[id] && (d.prog[id] || 0) >= DAILY.find((q) => q.id === id).need).length;
+    const html = `📜<span class="t"> Nhiệm vụ (N)</span>${ready ? `<span class="dot">${ready}</span>` : ''}`; if (this.btn.innerHTML !== html) this.btn.innerHTML = html;
     this.btn.classList.remove('hidden'); if (this.open) this.render();
   }
   render() {
-    const p = this.api.profile(), day = this.api.today(), first = mainCurrent(p), cur = goalNow(p, day).q, claimed = mainState(p), viOf = (q) => (q.now && !q.done(p) ? q.now(p) : q.vi);      // (23/12) a land's own story says the step she is at
+    const p = this.api.profile(), day = this.api.today(), first = mainCurrent(p), viOf = (q) => (q.now && !q.done(p) ? q.now(p) : q.vi);      // (23/12) a land's own story says the step she is at
     let body = '';
     if (this.tab === 'main') {
-      let seenCur = false;
-      body = `<div class="note">Nhiệm vụ chính tuyến: làm lần lượt để lên cấp và mở map mới. Xong việc nào bấm <b>Nhận thưởng</b>.</div>` + MAIN.map((q) => {
-        const done = q.done(p), isCur = q === cur, free = !done && !isCur && anyTime(p, q), lock = !done && !isCur && !free && seenCur; if (q === first || isCur) seenCur = true;
-        const reward = [q.gold && `${q.gold} vàng`, q.exp && `${questExp(p.stats.level, q)} EXP`, q.unlock && `mở ${q.unlock}`].filter(Boolean).join(' · ');
-        return `<div class="q ${isCur ? 'cur' : ''} ${lock ? 'lock' : ''}"><span class="ic">${done ? '✅' : isCur ? '⭐' : free ? '▫' : '🔒'}</span><div><b>${q.en}</b><div class="vi">${lock ? 'Làm xong nhiệm vụ trước để mở.' : free ? 'Con có thể làm việc này bất cứ lúc nào: ' + viOf(q) : viOf(q)}</div><div class="rw">Thưởng: ${reward}</div></div>
-          <div>${done ? (claimed[q.id] ? '<span class="rw">Đã nhận</span>' : `<button data-a="main" data-v="${q.id}">Nhận thưởng</button>`) : ''}</div></div>`;
-      }).join('');
+      const B = questBook(p, day), free = (q) => q === first || anyTime(p, q), reward = (q) => 'Thưởng: ' + [q.gold && `${q.gold} vàng`, q.exp && `${questExp(p.stats.level, q)} EXP`, q.unlock && `mở ${q.unlock}`].filter(Boolean).join(' · ');
+      const row = (q, cls, ic, vi, right = '') => `<div class="q ${cls}"><span class="ic">${ic}</span><div><b>${q.en}</b>${vi ? `<div class="vi">${vi}</div>` : ''}<div class="rw">${reward(q)}</div></div><div>${right}</div></div>`;
+      const fold = (id, n, text) => (n ? `<button class="fold" data-a="fold" data-v="${id}" aria-expanded="${!!this.fold[id]}"><i>${this.fold[id] ? '▾' : '▸'}</i>${text}</button>` : '');
+      const show = this.fold.claim ? B.claim : B.claim.slice(0, 3), m = B.wait && /^(.+)_lesson$/.exec((first || {}).id || '');
+      body = `<h3>⭐ Việc bây giờ</h3>${B.now ? row(B.now, 'cur', '⭐', viOf(B.now)) : '<div class="note">Con đã làm xong mọi nhiệm vụ chính. Giỏi quá!</div>'}`
+        + (m ? `<div class="note">Hôm nay con học xong với ${teacherOf(m[1])} rồi (${B.wait}/3 buổi). Mai học tiếp nhé.</div>` : '')
+        + (B.claim.length ? `<h3>🎁 Phần thưởng chờ con: ${B.claim.length}</h3>${show.map((q) => row(q, 'gift', '🎁', '', `<button class="take" data-a="main" data-v="${q.id}">Nhận thưởng</button>`)).join('')}${fold('claim', B.claim.length > 3, this.fold.claim ? 'Thu gọn' : `Còn ${B.claim.length - 3} phần thưởng nữa`)}` : '')
+        + (B.next.length ? `<h3>Tiếp theo</h3>${B.next.map((q) => row(q, free(q) ? '' : 'soon', free(q) ? '▫' : '🔒', (free(q) ? 'Con có thể làm việc này bất cứ lúc nào: ' : '') + viOf(q))).join('')}` : '')
+        + fold('later', B.later.length, `🔒 Còn ${B.later.length} nhiệm vụ phía sau`) + (this.fold.later ? B.later.map((q) => row(q, free(q) ? '' : 'lock', free(q) ? '▫' : '🔒', free(q) ? viOf(q) : '')).join('') : '')
+        + fold('done', B.done.length, `✅ Đã xong ${B.done.length} nhiệm vụ`) + (this.fold.done ? B.done.map((q) => row(q, 'ok', '✅', q.vi, '<span class="rw">Đã nhận</span>')).join('') : '');
     } else if (this.tab === 'journey') {
       body = this.journeyHtml(p);
     } else if (this.tab === 'games') {

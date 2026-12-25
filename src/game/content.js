@@ -1,5 +1,6 @@
 import { all as allResidents } from '../core/residents.js';
 import { FRIEND_LOOKS } from '../core/friendlooks.js';
+import { enName } from '../core/save.js';
 // Original quest texts for "Echoes of the Forest" (Chapter II opening), one version per grade.
 // English is the language being learned; Vietnamese appears only in hint levels 3-4 and for controls.
 // key = the phrase that hint level 2 highlights. Grade 6 clues name the place; grade 9 clues paraphrase it.
@@ -60,7 +61,7 @@ export const DEFINITIONS = {
   cottage: 'a small house in the countryside', ruins: 'broken parts of very old buildings',
 };
 export const TOM_INTRO = (name) => [
-  { who: 'Tom', en: `Welcome to the forest, ${name}! Five crystals are hiding here.`, vi: `Chào mừng ${name} tới khu rừng! Có năm viên pha lê đang trốn ở đây.` },
+  { who: 'Tom', en: `Welcome to the forest, ${enName(name)}! Five crystals are hiding here.`, vi: `Chào mừng ${name} tới khu rừng! Có năm viên pha lê đang trốn ở đây.` },
   { who: 'Pip', en: "Hi! I'm Pip. Follow my clues and find them!", vi: 'Đi tới viên pha lê Pip nhắc đến rồi nhấn E. Nhấn H khi cần gợi ý. Bấm vào bản đồ nhỏ để tự đi.' },
 ];
 export const SAM_LINES = [
@@ -210,8 +211,8 @@ export const OPENING = (name) => [
   { who: '📜 The Kingdom of Words', en: 'The Language Compass kept all the words safe. The Word Keepers looked after it.', vi: 'La Bàn Ngôn Từ giữ cho mọi từ được an toàn. Hội Người Giữ Chữ bảo vệ nó.' },
   { who: '📜 The Kingdom of Words', en: 'But Lord Hush hates words. One night, he broke the Compass into twelve pieces and hid them in twelve lands.', vi: 'Nhưng Chúa tể Im Lặng ghét tiếng nói. Một đêm, hắn đập vỡ La Bàn thành 12 mảnh và giấu ở 12 vùng đất.' },
   { who: '📜 The Kingdom of Words', en: 'His Dark Wind blew the words away. The lands fell silent, and gentle animals became angry monsters.', vi: 'Gió Đen của hắn thổi bay các từ. Các vùng đất im tiếng dần, con vật hiền lành hóa thành quái vật giận dữ.' },
-  { who: '📜 The Kingdom of Words', en: `Mr Tom, the old village leader, wrote a letter to a brave young explorer: ${name}!`, vi: `Ông Tom, trưởng làng, viết thư mời một nhà thám hiểm trẻ dũng cảm: ${name}!` },
-  { who: '📜 The Kingdom of Words', en: `${name}, learn the lost words, help the people, find the twelve pieces and stop Lord Hush. Your boat is going down the river to the Starter Village. The adventure begins!`, vi: `${name} ơi: học lại các từ đã mất, giúp mọi người, tìm đủ 12 mảnh La Bàn và chặn Chúa tể Im Lặng. Thuyền đang xuôi dòng tới Làng Khởi Đầu. Cuộc phiêu lưu bắt đầu!` },
+  { who: '📜 The Kingdom of Words', en: `Mr Tom, the old village leader, wrote a letter to a brave young explorer: ${enName(name)}!`, vi: `Ông Tom, trưởng làng, viết thư mời một nhà thám hiểm trẻ dũng cảm: ${name}!` },
+  { who: '📜 The Kingdom of Words', en: `Dear ${enName(name)}, learn the lost words, help the people, find the twelve pieces and stop Lord Hush. Your boat is going down the river to the Starter Village. The adventure begins!`, vi: `${name} ơi: học lại các từ đã mất, giúp mọi người, tìm đủ 12 mảnh La Bàn và chặn Chúa tể Im Lặng. Thuyền đang xuôi dòng tới Làng Khởi Đầu. Cuộc phiêu lưu bắt đầu!` },
 ];
 
 // ---------------------------------------------------------------- (26/11) the keepers of maps 4-7

@@ -67,6 +67,12 @@ export function goalNow(p, today) {
 }
 /** Quests of a land the child has reached that need no other quest first (only a level or a day): the book must not call them locked. */
 export const anyTime = (p, q) => { const m = /^(.+)_(hunt|read|own|lesson|boss|exam)$/.exec(q.id); return !!(m && p.flags && p.flags['met_' + m[1]]); };
+/** (25/12, turn 158) The quest book in the order a child needs it: { now: the quest of today (as the goal card says) | null, wait: lessons done when today's lesson is over, claim: finished, the
+ *  reward still waits, next: the three quests after it, later: all the others that are not done, done: finished and paid }. Every main quest is in exactly one of them. */
+export function questBook(p, today) {
+  const { q: now, wait } = goalNow(p, today), paid = mainState(p), claim = mainToClaim(p), done = MAIN.filter((q) => q.done(p) && paid[q.id]), rest = MAIN.filter((q) => !q.done(p) && q !== now);
+  return { now, wait, claim, next: rest.slice(0, 3), later: rest.slice(3), done };
+}
 /** Main quests that are finished but not claimed yet. */
 export const mainToClaim = (p) => MAIN.filter((q) => q.done(p) && !mainState(p)[q.id]);
 export function claimMain(p, id) { const q = MAIN.find((x) => x.id === id); if (!q || !q.done(p) || mainState(p)[id]) return null; mainState(p)[id] = true; return { gold: q.gold, exp: questExp(p.stats.level, q) }; }      // (25/11) reward written in old units, scaled to the bar of the hero's level; (12/12) or a `share` of the bar (the forest and the lands)

@@ -21,7 +21,26 @@ body.inroom #touch .pad button:not([data-k="KeyE"]):not([data-k="ShiftLeft"]) { 
 body.inroom #touch .pad [data-k="KeyE"] small { font-size:0; } body.inroom #touch .pad [data-k="KeyE"] small::after { content:'ra'; font-size:12px; }
 #touch.hide { display:none; }
 @media (max-width: 1000px) { body #hotbar { left:72px; transform:none; } }
-@media (max-width: 839px) { body #hotbar { left:50%; transform:translateX(-50%); bottom:240px; } body #prompt { bottom:338px; } }
+@media (max-width: 839px) { body #hotbar { left:50%; transform:translateX(-50%); bottom:240px; } body #prompt { bottom:334px; width:max-content; max-width:calc(100vw - 20px); box-sizing:border-box; } }
+/* (25/12, turn 158) a phone on its side: the card, the row of round buttons and the small map along the top; the stick, the spells and the pad along the bottom; nothing on top of anything else */
+@media (max-height: 480px) {
+  body #hud { left:6px; top:6px; width:232px; padding:4px 8px 5px 6px; } body #hud .portrait { width:46px; height:46px; } body #hud .portrait::before { top:6px; height:8px; } body #hud .top { gap:9px; }
+  body #hud .who { display:flex; flex-wrap:wrap; align-items:baseline; } body #hud .who b { flex:0 1 auto; max-width:64%; font-size:14px; line-height:17px; } body #hud .who b + small { flex:1 1 0; min-width:0; margin-left:6px; } body #hud .who .pl, body #hud .who .bar { flex:0 0 100%; box-sizing:border-box; } body #hud .chips { margin-top:5px; gap:3px; flex-wrap:nowrap; overflow:hidden; } body #hud .chip { height:20px; font-size:11.5px; padding:0 4px; gap:2px; }
+  body #jbtn { left:246px; top:6px; width:48px; height:44px; padding:0; font-size:21px; } body #jbtn .t { display:none; } body #jbtn .dot { position:absolute; right:-6px; top:-6px; margin:0; padding:0 3px; line-height:17px; }
+  body #xbar { left:300px; top:6px; max-width:calc(100vw - 424px); }
+  body #mapbox { right:6px; top:6px; padding:3px; } body #mapbox canvas { width:104px; height:104px; } body #mapbox .cap { display:none; }
+  body #clue { left:6px; top:calc(var(--hud, 90px) + 12px); right:auto; width:232px; min-width:0; max-height:calc(100vh - var(--hud, 90px) - 142px); box-sizing:border-box; overflow:hidden; transform:none; padding:4px 9px; text-align:left; } body #clue .en { font-size:14px !important; line-height:1.18; } body #clue .vi { font-size:12px !important; line-height:1.2; margin-top:1px !important; } body #clue:not(:has(.who)) .vi { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; } body #clue .who { font-size:11.5px; }
+  body #clue:has(button.tip) { display:grid; grid-template-columns:1fr auto; align-items:center; overflow:hidden auto; touch-action:pan-y; } body #clue button.tip { grid-area:1 / 2; min-height:38px; margin:0; padding:2px 10px; font-size:13px; } body #clue:has(button.tip) :is(.en, .vi) { grid-column:1 / 3; } body #clue:has(.who):has(.vi) { width:350px; overflow:hidden auto; padding:3px 9px; } body #clue:has(.vi) button.tip { min-height:36px; } body #clue:has(.vi) div.tip { display:none; }
+  body:has(#dialog:not(.hidden)) #clue { visibility:hidden; }
+  body #gear { left:auto; right:6px; top:122px; bottom:auto; } body #gear:not(.closed) { z-index:31; }
+  body #prompt { left:134px; bottom:82px; transform:none; width:max-content; max-width:calc(100vw - 384px); padding:4px 12px; font-size:13.5px; line-height:1.25; box-sizing:border-box; }
+  body #hotbar { left:134px; bottom:6px; transform:none; } body #hotbar .mp { width:100%; box-sizing:border-box; height:16px; } body #hotbar .mp b { font-size:11px; line-height:13px; } body #hotbar .slots { gap:3px; } body #hotbar .sep { display:none; } body #hotbar .sl, body #hotbar .book { width:44px; height:48px; border-width:2px; } body #hotbar .sl .nm { display:none; } body #hotbar .sl .ic { line-height:34px; }
+  body:not(:has(:is(#journal, #worldwin, #skillbook, #packwin, #shopwin, #homewin, #tailor, #arcade, #dialog, .xpanel):not(.hidden))) #toast { left:calc(50% + 58px); max-width:calc(100vw - 376px); font-size:15px !important; line-height:1.25; padding:7px 14px; }
+  #touch .stick { left:10px; bottom:10px; width:116px; height:116px; } #touch .knob { left:33px; top:33px; }
+  #touch .pad { right:10px; bottom:10px; grid-template-columns:repeat(4,50px); grid-template-rows:repeat(2,50px); gap:7px; } #touch .pad button { width:50px; height:50px; font-size:14px; } #touch .pad button.big { font-size:19px; }
+  #touch .dpad { bottom:8px; }
+  body.inroom #touch .pad { right:178px; grid-template-columns:50px; } body.inroom #hometools { bottom:8px; } body.inroom #homehint { left:134px; right:auto; bottom:8px; transform:none; width:max-content; max-width:calc(100vw - 374px); box-sizing:border-box; font-size:12px; line-height:1.25; }
+}
 `;
 const ACTIONS = [['KeyE', 'E<br><small>nói</small>', 'big'], ['KeyJ', '⚔'], ['Space', '⤒'], ['KeyQ', '🍞'], ['KeyI', '🎒'], ['KeyB', '📖'], ['KeyK', '↷<br><small>né</small>'], ['ShiftLeft', '»<br><small>chạy</small>', 'hold']];
 const DPAD = [['ArrowLeft', '◀'], ['ArrowUp', '▲'], ['ArrowDown', '▼'], ['ArrowRight', '▶']];

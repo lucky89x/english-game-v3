@@ -850,6 +850,19 @@ await run('touch', async () => {         // T4: a tablet page (?touch=1) with th
   await tp.locator('#touch [data-k="KeyE"]').dispatchEvent('pointerdown'); await tp.locator('#touch [data-k="KeyE"]').dispatchEvent('pointerup'); await tp.waitForTimeout(300);
   check((await tp.textContent('#dialog')).includes('I am Tom'), 'The E button talks to Tom'); await tp.waitForFunction(() => !document.querySelector('#touch .stick').offsetParent); check(!(await tp.isVisible('#touch .stick')), 'Tablet: the stick and the buttons are gone while somebody speaks');
   for (let k = 0; k < 6 && await tp.isVisible('#dialog'); k++) { await tp.click('#dialog'); await tp.waitForTimeout(200); }
+  // (25/12, turn 158) a phone on its side and an upright one: no part of the screen lies on another one, the world map has its list, the quest book opens on the quest of now
+  for (const [w, h] of [[740, 360], [400, 800]]) {
+    await tp.setViewportSize({ width: w, height: h }); await tp.waitForTimeout(700);
+    const over = await tp.evaluate(() => { const box = ['#hud', '#jbtn', '#xbar', '#clue', '#mapbox', '#gear', '#hotbar', '#touch .stick', '#touch .pad'].map((q) => [q, document.querySelector(q)]).filter(([, e]) => e && e.offsetWidth).map(([q, e]) => [q, e.getBoundingClientRect()]), out = [];
+      box.forEach(([p, a], i) => { if (a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight) out.push(p + ' leaves the screen'); for (const [q, b] of box.slice(0, i)) if (a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1) out.push(p + ' on ' + q); }); return out; });
+    check(!over.length, `Phone ${w}x${h}: nothing lies on anything else ` + over.join(', '));
+    await tp.click('#xb-world'); await tp.waitForFunction(() => __eq.worldUI.open); await tp.click('#worldwin .lrow[data-id="desert"]');
+    check(await tp.locator('#worldwin .lrow').count() === 12 && /Sa mạc/.test(await tp.textContent('#worldwin .info')), `Phone ${w}x${h}: the world map has a list of twelve lands, a tap tells about one`);
+    await tp.click('#worldwin .x'); await tp.click('#jbtn'); await tp.waitForFunction(() => __eq.journal.open); check(await tp.isVisible('#journal .q.cur'), `Phone ${w}x${h}: the quest book shows the quest of now`); await tp.click('#journal header button:last-child');
+  }
+  await tp.setViewportSize({ width: 740, height: 360 });          // the clue of the forest on a phone: the whole text and its button have room
+  for (const l of [0, 2, 3]) { const c = await tp.evaluate((l) => { __eq.pause(true); __eq.ui.clue({ text: 'Look for the blue crystal behind the old wooden bridge near the waterfall.', key: 'behind', hints: true }, l, 'Tìm viên pha lê xanh ở phía sau cây cầu gỗ cũ gần thác nước.'); const e = document.getElementById('clue'), b = e.querySelector('button'), q = b && b.getBoundingClientRect(); return { cut: e.scrollHeight - e.clientHeight, end: e.getBoundingClientRect().bottom, stick: document.querySelector('#touch .stick').getBoundingClientRect().top, hit: !b || b === document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) }; }, l); check(c.cut <= 3 && c.end <= c.stick && c.hit, `Phone 740x360: a clue with hint ${l} is whole and its button can be pressed ` + JSON.stringify(c)); }
+  await tp.setViewportSize({ width: 1024, height: 700 }); await tp.evaluate(() => __eq.pause(false)); await tp.waitForFunction(() => { const c = document.getElementById('minimap'); return c.width === 220 && c.clientWidth === 220; }); check(true, 'The small map is large again when the window is');
   await tp.evaluate(async () => { const A = await import('./src/ui/arcade.js'); __eq.arcade.start(A.blocksGame()); }); await tp.waitForTimeout(400);
   const y0 = await tp.evaluate(() => __eq.arcade.game.piece.x);
   await tp.locator('#touch [data-k="ArrowLeft"]').dispatchEvent('pointerdown'); await tp.locator('#touch [data-k="ArrowLeft"]').dispatchEvent('pointerup'); await tp.waitForTimeout(200);
@@ -894,6 +907,7 @@ await run('review1', async () => {
   // bug 8: the world map
   await page.keyboard.press('KeyO'); await page.waitForFunction(() => __eq.worldUI.open, null, { timeout: 60000 }).catch(() => {});
   check(await ev(() => __eq.worldUI.open), 'O opens the world map');
+  const sel0 = await ev(() => __eq.worldUI.sel); await page.keyboard.press('ArrowRight'); await wait(300); check(await ev((q) => __eq.worldUI.sel !== q && document.activeElement.dataset.id === __eq.worldUI.sel, sel0), 'The arrow keys walk through the lands of the map');
   await page.keyboard.press('KeyV'); await wait(1500);
   check(await ev(() => __eq.worldUI.open && !(__eq.packUI && __eq.packUI.open)), 'With the map open, V does not open the bag behind it');
   await page.keyboard.press('Escape'); await page.waitForFunction(() => !__eq.worldUI.open, null, { timeout: 60000 }).catch(() => {});

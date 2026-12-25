@@ -2,9 +2,11 @@
 // Hush, the bosses waking up from the Dark Wind, the compass pieces and Lord Hush's short scenes. Original texts, short
 // sentences for grades 6-9, one Vietnamese line per page for what to do.
 
+import { enName } from '../core/save.js';
+
 /** Tom, when the bridge is fixed and the village has all its colours back: the badge, the compass, the forest. */
 export const BADGE = (name) => [
-  { who: 'Tom', en: `Look, ${name}! Our village has its words back. You did it!`, vi: `Nhìn kìa, ${name}! Làng mình đã có lại chữ rồi. Con làm được rồi!` },
+  { who: 'Tom', en: `Look, ${enName(name)}! Our village has its words back. You did it!`, vi: `Nhìn kìa, ${name}! Làng mình đã có lại chữ rồi. Con làm được rồi!` },
   { who: 'Tom', en: 'You helped us with English words. You are a real Word Keeper now!', vi: 'Con đã giúp cả làng bằng những từ tiếng Anh. Giờ con là một Người Giữ Chữ thật sự!' },
   { who: '🥉 Word Keeper badge', en: 'Rank: Apprentice Word Keeper.', vi: 'Con nhận huy hiệu Người Giữ Chữ hạng Tập sự (xem ở thẻ Hành trình trong sổ nhiệm vụ, phím N). Mỗi lần lên hạng con mạnh hơn.' },
   { who: 'Tom', en: 'One piece of the Language Compass is hidden in this land. The Slime King took it to the Wild Meadow, across the river.', vi: 'Một mảnh của La Bàn Ngôn Từ đang giấu ở vùng này. Vua Slime đã mang nó sang Đồng Hoang, bên kia sông.' },

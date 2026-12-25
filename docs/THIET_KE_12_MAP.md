@@ -24,7 +24,7 @@ Map N dạy Unit N của lớp bé. Mỗi vùng bị Gió Đen lấy mất một
 - Đường đi: Làng → Biển → Rừng → Sa mạc → Núi tuyết → Di tích → Trời → Đảo tiên → Núi lửa → Hang tinh thể → Thành phố → Mộng mơ. Mở vùng sau = hạ trùm vùng trước + lên cấp cao nhất của vùng + qua bài thi 10 câu của Cú Mèo.
 - Cốt truyện: Chúa tể Im Lặng ngày xưa là cậu bé Hugh, chậm nói, bị bạn cười. Sau mỗi mảnh La Bàn ông lộ thêm một chút; ở map 12 bé không "tiêu diệt" ông mà gọi tên thật và nói lời tử tế, Hugh nói được "Thank you". Bài học cho trẻ: lời nói tử tế mạnh hơn sự im lặng.
 - Ngữ pháp: Unit 1–12 lớp 6 và lớp 8 đã soạn (10 câu + 1 thẻ ghi nhớ mỗi Unit, `src/core/grammar_units.js`). Khung chủ đề lấy theo trí nhớ về mục lục sách, **cần giáo viên đối chiếu**; ba chỗ còn nghi: lớp 6 Unit 12 (so sánh nhất tính từ dài, can/could), lớp 8 Unit 5 (mạo từ), lớp 8 Unit 10 (by/for). Lớp 7, 9 mới có Unit 1–2.
-- Ảnh bản đồ thế giới (`assets/ui/world_map.jpg`) mới vẽ 10 vùng: cần anh tạo lại ảnh có thêm Thành phố tương lai và Vương quốc mộng mơ (hai huy hiệu đang đặt tạm ở góc phải và góc trên).
+- Ảnh bản đồ thế giới: từ 25/12 là `assets/ui/world_map.webp`, đủ 12 vùng, KHÔNG có chữ, dựng từ mô hình của game bằng `tools/worldmap/` (xem `docs/CAU_TRUC_MA.md`, mục "Bản đồ thế giới, sổ nhiệm vụ, màn hình điện thoại").
 
 ## 2. Mini game riêng cho từng map (6 trò ĐÃ LÀM ở lượt 68, 4 trò đề xuất đã làm ở lượt 133–136)
 

@@ -17,22 +17,29 @@
   #hud .portrait i { position:absolute; inset:5px; border-radius:50%; background:#fbc59d url(./assets/tex/ngoc_face_joy.png) 50% 44% / 150% no-repeat; }
   #hud .portrait::before { content:''; position:absolute; left:3px; right:3px; top:9px; height:11px; border-radius:8px; background:#e3352a; z-index:1; box-shadow:0 2px 0 rgba(0,0,0,.18); }
   #hud .lv { position:absolute; right:-7px; bottom:-6px; z-index:2; min-width:26px; height:26px; padding:0 4px; border-radius:13px; background:linear-gradient(180deg,#ffd95a,#e89a1c); border:2px solid #8a5a2a; color:#4a2a10; font-weight:800; font-size:14px; line-height:22px; text-align:center; }
-  #hud .who { flex:1; min-width:0; } #hud .who b { font-size:17px; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #hud .who small { font-size:11.5px; color:#8a6a48; display:block; margin:-1px 0 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #hud .bar { position:relative; height:13px; border-radius:7px; background:#6b4a2e; border:1.5px solid #5a3a1e; overflow:hidden; margin-top:3px; }
+  #hud .who { flex:1; min-width:0; } #hud .who b { font-size:17px; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #hud .who small { font-size:12px; line-height:15px; color:#7a5a38; display:block; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #hud .who small.pl { font-weight:700; color:#5a3a1a; margin-bottom:3px; }
+  #hud .bar { position:relative; height:15px; border-radius:7px; background:#6b4a2e; border:1.5px solid #5a3a1e; overflow:hidden; margin-top:3px; }
   #hud .bar u { position:absolute; left:0; top:0; bottom:0; border-radius:6px; text-decoration:none; transition:width .35s; }
   #hud .bar.hp u { background:linear-gradient(180deg,#ff8a7a,#e23a2a 60%,#b82418); } #hud .bar.xp u { background:linear-gradient(180deg,#9be0ff,#3da0e8 60%,#2478c0); }
-  #hud .bar em { position:absolute; inset:0; font-style:normal; font-size:9.5px; font-weight:800; color:#fff; text-align:center; line-height:11px; text-shadow:0 1px 1px rgba(0,0,0,.7); }
-  #hud .chips { display:flex; gap:6px; margin-top:8px; } #hud .chip { flex:1; display:flex; align-items:center; justify-content:center; gap:4px; height:24px; border-radius:12px; background:#fff; border:1.5px solid #d8b888; font-weight:800; font-size:13px; white-space:nowrap; }
-  #hud .chip i { font-style:normal; } #hud .chip.gold i { color:#e8a01c; text-shadow:0 0 0 #8a5a2a; } #hud .chip.word i { color:#3d8fd6; }
+  #hud .bar em { position:absolute; inset:0; font-style:normal; font-size:11px; font-weight:800; color:#fff; text-align:center; line-height:12.5px; white-space:nowrap; text-shadow:0 1px 1px rgba(0,0,0,.7); }
+  #hud .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; } #hud .chip { flex:1 0 auto; padding:0 8px; display:flex; align-items:center; justify-content:center; gap:4px; height:24px; border-radius:12px; background:#fff; border:1.5px solid #d8b888; font-weight:800; font-size:13px; white-space:nowrap; }
+  #hud .chip i { font-style:normal; } .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } #hud .chip.gold i { color:#e8a01c; text-shadow:0 0 0 #8a5a2a; } #hud .chip.word i { color:#3d8fd6; }
   #arcade { position:fixed; inset:0; z-index:25; display:flex; align-items:center; justify-content:center; background:rgba(40,24,8,.45); } #arcade.hidden { display:none; }
   #arcade { --ar:1; --cv:min(640px, calc(100vw - 48px), calc(100vh - 150px)); }
   #arcade.big { --cv:min(1180px, calc(100vw - 30px), calc((100vh - 134px) * var(--ar))); } #arcade.big .help { max-width:none; }      /* (23/11) the race window uses the screen */
   #arcade .box { padding:12px 14px; box-sizing:border-box; width:calc(var(--cv) + 32px); max-width:calc(100vw - 10px); } #arcade canvas { display:block; width:var(--cv); height:auto; aspect-ratio:var(--ar); border-radius:12px; border:2px solid #b98a52; cursor:pointer; -webkit-tap-highlight-color:transparent; }
   #arcade .head { display:flex; align-items:center; gap:12px; margin-bottom:8px; } #arcade .head b { font-size:clamp(14px, calc(var(--cv) / 34), 19px); flex:none; } #arcade .head span { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:700; color:#6a4a2a; font-size:clamp(12px, calc(var(--cv) / 40), 16px); }      /* (22/12: smaller letters on a small screen, so that the points are not cut off) (23/11) a fixed card: a longer score line (Combo x3) no longer widens it and shifts the whole board */ #arcade .head button { border:1.5px solid #b98a52; background:#fff4dc; border-radius:10px; padding:4px 10px; font-weight:700; cursor:pointer; color:#4a2a10; }
   #arcade .help { font-size:13px; color:#8a6a48; margin-top:8px; max-width:560px; }
-  #toast { position:fixed; left:50%; top:30%; transform:translate(-50%,-50%) scale(.6); padding:14px 34px; border-radius:18px; background:linear-gradient(180deg,#ffe98a,#f0a82a); border:3px solid #8a5a2a; color:#4a2a10; font-weight:800; font-size:30px; opacity:0; pointer-events:none; z-index:30; box-shadow:0 6px 0 #8a5a2a, 0 14px 30px rgba(0,0,0,.3); }
+  #toast { position:fixed; left:50%; top:30%; transform:translate(-50%,-50%) scale(.6); padding:14px 34px; border-radius:18px; background:linear-gradient(180deg,#ffe98a,#f0a82a); border:3px solid #8a5a2a; color:#4a2a10; font-weight:800; font-size:30px; opacity:0; pointer-events:none; z-index:66; box-sizing:border-box; width:max-content; max-width:max(min(400px, calc(100vw - 24px)), min(860px, calc(100vw - 520px))); text-align:center; box-shadow:0 6px 0 #8a5a2a, 0 14px 30px rgba(0,0,0,.3); }
   /* (23/12) under the fight: what a guard does stays to be seen */
   #toast.low { top:70%; }
+  /* (25/12) news lies over the windows (it used to be written behind the very window that caused it) and near the top edge there, smaller, so that the page below stays readable */
+  body:has(:is(#journal, #worldwin, #skillbook, #packwin, #shopwin, #homewin, #tailor, .xpanel):not(.hidden)) #toast { top:52px; font-size:18px !important; padding:8px 18px; border-width:2px; }
+  body:has(#dialog:not(.hidden)) #toast { top:15%; font-size:20px !important; padding:9px 20px; }
+  @media (max-width: 560px), (max-height: 480px) { #toast { font-size:18px !important; padding:9px 16px; } body:has(:is(#journal, #worldwin, #skillbook, #packwin, #shopwin, #homewin, #tailor, .xpanel):not(.hidden)) #toast { top:36px; font-size:14.5px !important; line-height:1.25; padding:6px 14px; max-width:calc(100vw - 120px); } }
+  @media (max-width: 560px) { body:has(:is(#journal, #worldwin, #skillbook, #packwin, #shopwin, #homewin, #tailor, .xpanel):not(.hidden)) #toast { top:48px; } }
+  body:has(#journal:not(.hidden)) #toast { top:calc(100% - 46px) !important; }      /* the quest book: at the foot, a child who takes one reward after another still sees the tabs and the cross */
   /* (23/12) news while a board game is open: small, in the free corner on the left, so it never hides the board */
   body:has(#arcade:not(.hidden)) #toast { left:12px; right:auto; top:auto; bottom:84px; box-sizing:border-box; max-width:clamp(165px, calc(50vw - 345px), 250px); padding:9px 12px; font-size:15px !important; line-height:1.3; border-width:2px; transform:none; }
   body:has(#arcade:not(.hidden)) #toast.show { animation-name:toastside; } @keyframes toastside { 0% { opacity:0; transform:translateX(-20px); } 12% { opacity:1; transform:none; } 80% { opacity:1; } 100% { opacity:0; transform:none; } }
@@ -42,7 +49,7 @@
   #clue .en mark { background:#ffe27a; border-radius:6px; padding:0 4px; color:inherit; }
   #clue .vi { font-size:14px; margin-top:4px; color:#6b4a26; } #clue .tip { font-size:12px; color:#9a8060; margin-top:3px; }
   #clue button.tip { font:700 12.5px system-ui, sans-serif; border:2px solid #c9a76a; border-radius:9px; background:#fff6df; color:#5a3a14; padding:2px 10px; margin-top:4px; cursor:pointer; } #clue button.tip:hover { background:#ffe9b0; }
-  #mapbox { position:fixed; right:14px; top:14px; padding:6px; } #mapbox canvas { display:block; border-radius:10px; cursor:pointer; }
+  #mapbox { position:fixed; right:14px; top:14px; padding:6px; } #mapbox canvas { display:block; width:220px; height:220px; border-radius:10px; cursor:pointer; }
   #mapbox .cap { font-size:11px; text-align:center; color:#9a8060; margin-top:2px; } #mapbox .cap button { width:22px; height:22px; border-radius:11px; border:1.5px solid #b98a52; background:#fff4dc; color:#4a2a10; font-weight:800; cursor:pointer; padding:0; line-height:1; }
   #prompt { position:fixed; left:50%; bottom:150px; transform:translateX(-50%); padding:6px 14px; font-weight:700; font-size:15px; }
   #dialog { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); width:min(760px, calc(100vw - 32px)); padding:12px 18px; z-index:20; }
@@ -78,7 +85,8 @@
   button { font:inherit; font-weight:800; color:var(--ink); background:#ffe9b0; border:3px solid var(--line); border-radius:12px; padding:8px 14px; cursor:pointer; }
   button:hover, button:focus-visible { background:#ffd97a; outline:none; } button.on { background:var(--gold); color:#fff; }
   #menu { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(20,50,40,.55); }
-  #menu .card { width:min(520px, calc(100vw - 32px)); padding:22px 26px; text-align:center; }
+  #menu .card { width:min(520px, calc(100vw - 32px)); max-height:calc(100vh - 20px); max-height:calc(100dvh - 20px); overflow:auto; padding:22px 26px; text-align:center; }
+  #menu button:disabled { background:#e6e0d4; border-color:#b5ab9a; color:#8d8474; cursor:default; } #menu .say { min-height:22px; margin:0 0 6px; font-size:15px; font-weight:700; color:#8a4a1a; } #menu .say.hey { animation:sayhey .4s 2; } @keyframes sayhey { 50% { transform:scale(1.12); color:#c8321f; } } @media (max-width: 560px) { #menu .grades { gap:6px; } #menu .grades button { padding:8px 10px; white-space:nowrap; } }
   #menu .heroes img { display:block; width:100%; max-height:190px; object-fit:contain; margin:0 auto 6px; }
   #menu h1 { margin:0 0 4px; font-size:34px; color:#a0541a; } #menu h2 { margin:0 0 12px; font-size:17px; font-weight:700; }
   #menu input[type=text] { font:inherit; font-size:18px; width:100%; padding:8px 12px; border:3px solid var(--line); border-radius:12px; background:#fffaf0; margin:6px 0 10px; }
@@ -91,10 +99,12 @@
   #loading { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:linear-gradient(#7ec3f5,#c9ecff); font-weight:800; font-size:20px; gap:12px; }
   #loading .bar { width:280px; height:16px; border:3px solid var(--line); border-radius:10px; background:#fffaf0; overflow:hidden; } #loading .bar i { display:block; height:100%; width:0; background:var(--gold); transition:width .2s; }
   .hidden { display:none !important; }
+  /* (25/12) a low window, a phone on its side: the form without the picture, everything within reach */
+  @media (max-height: 480px) { #menu .heroes { display:none; } #menu .card { padding:10px 18px; } #menu h1 { font-size:24px; } #menu h2 { font-size:15px; margin:0 0 4px; } #menu input[type=text] { margin:2px 0 6px; padding:6px 12px; } #menu .grades { margin:2px 0 6px; } #menu .say { margin-bottom:2px; } #menu .list button { margin:4px 0; } #menu .small { margin-top:6px; } }
   /* (25/12) a narrow window: the small map shows only − and + under it, and the clue stands where nothing lies over it: between the two corners, under the map beside the round buttons, or under everything */
   @media (max-width: 900px) { #clue { left:286px; right:192px; width:auto; min-width:0; transform:none; } #mapbox canvas { width:150px; height:150px; } #mapbox .cap { font-size:0; display:flex; justify-content:space-between; } #mapbox .cap button { font-size:13px; } }
   @media (max-width: 780px) { #clue { top:236px; left:254px; right:14px; } }
-  @media (max-width: 560px) { #clue { top:304px; left:14px; } }
+  @media (max-width: 560px) { #clue { top:calc(var(--hud, 140px) + 172px); left:14px; } #clue .en { font-size:17px; line-height:1.25; } #clue .vi { font-size:13.5px; margin-top:2px; } #clue div.tip { display:none; } #hud { left:8px; top:8px; width:calc(100vw - 154px); padding:7px 9px; } #hud .top { gap:8px; } #hud .portrait { width:50px; height:50px; } #mapbox { right:8px; top:8px; } #mapbox canvas { width:118px; height:118px; } }
   /* (25/12) the talk lies over the quest button and the round buttons when it is wide enough to meet them */
   @media (max-width: 1240px) { body:has(#dialog:not(.hidden)) :is(#xbar, #jbtn) { z-index:19; } }
   body:has(#dialog:not(.hidden)) #clue button.tip { opacity:.45; cursor:default; }      /* it rests while a talk is open, as the key H does */
@@ -104,7 +114,7 @@
     #dialog .ask { gap:10px; } #dialog .ask button { padding:3px 14px; font-size:15px; } #dialog .kr { flex-wrap:wrap; } #dialog .why .wd { min-height:38px; padding:4px 10px; } #dialog .why .wds { gap:6px; }
     #dialog .tools { position:relative; right:auto; top:auto; float:right; margin:-18px -6px 4px 12px; } #dialog .tools button { font-size:17px; }
     #mapbox .cap { font-size:0; display:flex; justify-content:space-between; margin-top:4px; } #mapbox .cap button { width:38px; height:38px; border-radius:19px; font-size:18px; }
-    #clue button.tip { min-height:44px; padding:2px 18px; font-size:15px; } #gear.closed button { min-width:44px; min-height:44px; } #jbtn { min-height:44px; }
+    #clue button.tip { min-height:44px; padding:2px 18px; font-size:15px; } #gear.closed button { min-width:44px; min-height:44px; } #jbtn { min-height:44px; } #menu button { min-height:44px; }
   }
 </style>
 </head>

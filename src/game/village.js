@@ -2,7 +2,7 @@
 // (Sam names the things, Ngọc picks the rope and log among look-alikes, earns Ben's axe, puts Pip's plan
 // in order) -> the forest gate opens. Texts are original; the letter itself comes from the grade's own curriculum file
 // (activities.lost_letter). A grade without that activity is told so and moves on, nothing is borrowed.
-import { unitOf } from '../core/save.js';
+import { unitOf, enName } from '../core/save.js';
 import { mulberry32 } from '../core/regionkit.js';
 import * as Review from '../core/review.js';
 import { recordSkill, bonusExp, addExp } from '../core/save.js';
@@ -23,7 +23,7 @@ export class VillageStory {
   talkTom() {
     const { ui, profile } = this.api, s = this.step;
     if (s === 'arrive') ui.dialogue([
-      { who: 'Tom', en: `Hi, ${profile.name}! I am Tom. The wind took my letter!`, vi: `Chào ${profile.name}! Bác là Tom. Gió thổi bay mất lá thư của bác rồi!` },
+      { who: 'Tom', en: `Hi, ${enName(profile.name)}! I am Tom. The wind took my letter!`, vi: `Chào ${profile.name}! Bác là Tom. Gió thổi bay mất lá thư của bác rồi!` },
       { who: 'Tom', en: 'It is near my hall. Can you find it?', vi: 'Đi lên phía Bắc tới nhà trưởng làng (dấu ✉ trên bản đồ), nhấn E để nhặt thư.' },
     ], () => this.set('letter_find'));
     else if (s === 'letter_find') ui.dialogue([{ who: 'Tom', en: 'The letter is near the door of my hall, in the north.', vi: 'Lá thư ở gần cửa nhà hội của bác, phía Bắc.' }]);

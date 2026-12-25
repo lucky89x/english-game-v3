@@ -1,5 +1,6 @@
 // A small modal card for the Map 2 extras (Sea Dex, wardrobe, pet, treasure map): the same look as the bag and the home card.
 // The caller draws the body; every <button data-a="name" data-v="value"> inside calls onAction(name, value).
+import { pageKey } from './pagekeys.js';
 const CSS = `
 .xpanel { position:fixed; inset:0; z-index:42; display:flex; align-items:center; justify-content:center; background:rgba(20,30,50,.5); }
 .xpanel.hidden { display:none; }
@@ -13,6 +14,7 @@ const CSS = `
 .xpanel .it .ic { font-size:30px; line-height:1.2; display:block; } .xpanel .it .ic.dark { filter:brightness(0) opacity(.45); }
 .xpanel .note { font-size:13px; color:#3a6a82; margin:4px 0; } .xpanel .bar { height:12px; border-radius:6px; background:#cfe3ee; overflow:hidden; margin:3px 0 7px; } .xpanel .bar i { display:block; height:100%; background:#3fae6a; }
 .xpanel .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:6px 0; } .xpanel h3 { margin:8px 0 2px; font-size:15px; }
+@media (pointer:coarse) { .xpanel button { min-height:44px; } .xpanel header button { min-width:44px; } }
 body.inroom .xpanel { background:transparent; justify-content:flex-end; } body.inroom .xpanel .book { margin-right:12px; }
 `;
 let styled = false;
@@ -34,5 +36,5 @@ export class Panel {
   draw(icon, title, body) { this.el.innerHTML = `<div class="book"><header><span style="font-size:28px">${icon}</span><h2>${title}</h2><button data-a="close">✕</button></header>${body}</div>`; }
   close() { if (!this.open) return; this.el.classList.add('hidden'); if (this.onClose) this.onClose(); }
   /** Esc or E closes an open card; returns true while it is open (so the game ignores other keys). */
-  key(code) { if (this.open && (code === 'Escape' || code === 'KeyE')) { this.close(); return true; } return this.open; }
+  key(code) { if (this.open && (code === 'Escape' || code === 'KeyE')) { this.close(); return true; } if (this.open) pageKey(this.el.firstChild, code); return this.open; }
 }

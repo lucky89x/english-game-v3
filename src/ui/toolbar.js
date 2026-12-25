@@ -1,6 +1,6 @@
 // A row of small round buttons under the quest button (19/11): Sea Dex, wardrobe, pet, treasure map, family ship.
 // Each shows once its feature is open; the key that also opens it is written in the tooltip.
-const CSS = `#xbar { position:fixed; left:14px; top:196px; z-index:25; display:flex; gap:6px; flex-wrap:wrap; max-width:230px; }
+const CSS = `#xbar { position:fixed; left:14px; top:calc(var(--hud, 140px) + 70px); z-index:25; display:flex; gap:6px; flex-wrap:wrap; max-width:230px; }
 #xbar.hidden { display:none; } #xbar button { width:44px; height:44px; font-size:22px; line-height:1; padding:0; border:3px solid #2f7fa8; border-radius:50%; background:#e4f6ff; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,.25); position:relative; }
 #xbar button:hover { background:#fff3c0; } #xbar button.hidden { display:none; } #xbar .dot { position:absolute; right:-4px; top:-4px; min-width:16px; border-radius:8px; background:#e8443a; color:#fff; font:800 11px system-ui; text-align:center; }`;
 export class Toolbar {

@@ -11,6 +11,9 @@ export const KEY = 'english-quest-web';
 export const GRADES = [6, 7, 8, 9];
 
 export function emptyStore() { return { version: SAVE_VERSION, last: '', profiles: [] }; }
+/** (25/12, turn 158) The name inside an ENGLISH sentence: a child who gave none is called 'Người chơi' (a Vietnamese word) in the save. */
+export const NO_NAME = 'Người chơi';
+export const enName = (name) => (!name || /^Người chơi( \d+)?$/.test(name) ? 'friend' : name);
 export function newProfile(name, grade, id) {
   return { id: id || 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36),
     name: String(name || '').replace(/[<>&"'`]/g, '').trim().slice(0, 20) || 'Người chơi', grade: GRADES.includes(grade) ? grade : 6, unit: 1,
