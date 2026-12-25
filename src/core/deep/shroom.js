@@ -263,12 +263,12 @@ export const KING = [
   { id: 'k5', bands: 'B', turn: [1, 0, 2], text: (x, y, z) => `${x.verb} ${x.np} after ${ING[y.verb]} ${y.np}, and finish with ${z.np}`, word: 'after' },
   { id: 'k6', bands: 'B', turn: [2, 0, 1], text: (x, y, z) => `once you have ${ED[x.verb]} ${x.np}, ${y.verb} ${y.np}, but start with ${z.np}`, word: 'start with' },
 ];
-const LONGEST = 98, KING_LONGEST = 118;
+const LONGEST = 98, KING_LONGEST = 118, TIGHT = 82;      // TIGHT (25/12, turn 157): level 4 in grades 6 and 7, two jobs in one breath
 /** What the key words alone say about jobs in the order of the words: a list of mushrooms, or null when they do not say it clearly. */
 export function keyPath(row, jobs) { const out = []; for (const j of jobs) { const k = Object.keys(j.keys).length ? keyFits(row, j.keys) : ALL; if (k.length !== 1) return null; out.push(k[0]); } return out; }
 const two = (rnd) => (rnd() < 0.5 ? ['touch', 'jump on'] : ['jump on', 'touch']);
-function makeSteps(id, row, grade, rnd, easy = false) {
-  const t = TWO.find((x) => x.id === id), h = HOPS.find((x) => x.id === id), k = KING.find((x) => x.id === id), [v, w] = two(rnd), plain = plainNames(row), done = (jobs, time, body, o) => (body.length > (o.king ? KING_LONGEST : LONGEST) || new Set(time.map((j) => j.a)).size < time.length && !o.hop || !easy && same(keyPath(row, jobs) || [], time.map((j) => j.a)) ? null : { kind: 'steps', id, row, body, path: time.map((j) => j.a), parts: time, jobs, verb: time[0].verb, ...o });
+function makeSteps(id, row, grade, rnd, easy = false, most = LONGEST) {
+  const t = TWO.find((x) => x.id === id), h = HOPS.find((x) => x.id === id), k = KING.find((x) => x.id === id), [v, w] = two(rnd), plain = plainNames(row), done = (jobs, time, body, o) => (body.length > (o.king ? KING_LONGEST : most) || new Set(time.map((j) => j.a)).size < time.length && !o.hop || !easy && same(keyPath(row, jobs) || [], time.map((j) => j.a)) ? null : { kind: 'steps', id, row, body, path: time.map((j) => j.a), parts: time, jobs, verb: time[0].verb, ...o });
   if (h) {
     const movers = here(row).filter((a) => MOVERS.includes(a)); if (!movers.length) return null; const a = pick(movers, rnd), at = where(row, a), to = pick(ALL.filter((i) => i !== at && !row[i].animal && Math.abs(i - at) > 1), rnd); if (to === undefined) return null;
     const p = { verb: v, np: `the ${a}'s mushroom`, a: at, tests: [[`the ${a}'s mushroom`, (i) => i === at]], keys: { animal: a } }, q = { verb: w, np: h.tail(), a: h.now ? to : at, tests: [[h.mark, (i) => i === (h.now ? to : at)]], keys: {} };
@@ -349,11 +349,13 @@ export function bigFrames(level, grade) {
   const hops = of(HOPS, false), visits = IFS.filter((f) => f.animal && f.bands === b).map((f) => f.id), sized = of(SETS, false).filter((id) => /^(e3|e4|e6|e7|f1|f2|f4)$/.test(id)), king = of(KING, false), single = framesOf(2, grade).filter((f) => !f.prep).map((f) => f.id);
   return { steps, sets, hops, visits, sized, king, single, short: level === 4 ? steps.short : level === 5 ? sets.short : [...steps.short, ...sets.short], long: level === 4 ? steps.long : level === 5 ? sets.long : [...steps.long, ...sets.long] };
 }
-/** One order of levels 4-6. o: { grade, ids: to try in this order, says, want, twist, easy (the first try: plain names, the lure rule does not count), rnd }. text: the whole sentence. */
-export function makeBig({ grade = 6, ids, says = true, want = 'go', twist = '', easy = false, rnd = Math.random }) {
+/** One order of levels 4-6. o: { grade, ids: to try in this order, says, want, twist, easy (the first try: plain names, the lure rule does not count),
+ *  level (4: shorter sentences for grades 6 and 7), rnd }. text: the whole sentence. */
+export function makeBig({ grade = 6, ids, says = true, want = 'go', twist = '', easy = false, level = 0, rnd = Math.random }) {
+  const calm = level === 4 && bandOf(grade) === 'A', real = calm ? REAL.filter((x) => !/please/.test(x)) : REAL, trap = calm ? FALSE.filter((x) => !/please/i.test(x)) : FALSE;      // no "please" in either: it would tell a trap from an order
   for (let k = 0; k < 9000; k++) {
-    const id = ids[Math.floor(k / 450) % ids.length], set = SETS.some((f) => f.id === id) || IFS.some((f) => f.id === id), row = wideRow(rnd, id === 'e2' || !set && rnd() < 0.7 || rnd() < 0.3), q = set ? makeSet(id, row, grade, rnd, { want, twist }) : makeSteps(id, row, grade, rnd, easy); if (!q || easy && q.body.length > 66) continue;
-    let lead = pick(says ? (q.king ? REAL.slice(0, 1) : REAL) : FALSE, rnd), who = ''; if (/please /i.test(lead) && !/^(touch|jump on)/.test(q.body)) lead = says ? REAL[0] : ''; if (lead.includes('{a}')) { who = pick(here(row), rnd); lead = lead.replace('{a}', who); } else if (lead.startsWith('Clover')) who = 'Clover'; const text = (lead + (/(^|! )$/.test(lead) ? up(q.body) : q.body)) + '!', whole = { ...q, text, says, who };
+    const id = ids[Math.floor(k / 450) % ids.length], set = SETS.some((f) => f.id === id) || IFS.some((f) => f.id === id), row = wideRow(rnd, id === 'e2' || !set && rnd() < 0.7 || rnd() < 0.3), q = set ? makeSet(id, row, grade, rnd, { want, twist }) : makeSteps(id, row, grade, rnd, easy, calm ? TIGHT : LONGEST); if (!q || easy && q.body.length > 66) continue;
+    let lead = pick(says ? (q.king ? REAL.slice(0, 1) : real) : trap, rnd), who = ''; if (/please /i.test(lead) && !/^(touch|jump on)/.test(q.body)) lead = says ? REAL[0] : ''; if (lead.includes('{a}')) { who = pick(here(row), rnd); lead = lead.replace('{a}', who); } else if (lead.startsWith('Clover')) who = 'Clover'; const text = (lead + (/(^|! )$/.test(lead) ? up(q.body) : q.body)) + '!', whole = { ...q, text, says, who };
     if (q.turn) whole.turn = { ...q.turn, next: { ...q.turn.next, text, says, who } }; return whole;
   } throw new Error('no order for ' + ids);
 }
@@ -490,6 +492,6 @@ function group(call, hits0, verb, what) {
 function sampleBig(level, grade, rnd, show) {
   const F = bigFrames(level, grade), names = (l) => (l.length ? l.map((i) => i + 1).join(' ') : 'stay still'), told = (q) => (!q.says ? 'stay still' : q.kind === 'steps' ? 'in this order: ' + names(q.path) : q.good.map(names).join('  OR  '));
   const list = level === 4 ? [...F.short, ...F.long, ...F.hops] : level === 5 ? [...F.short, ...F.long, ...F.visits.map((id) => [id, 'visit'])] : [...F.king, ...F.single, ...F.sized.map((id) => [id, 'sneeze'])];
-  return list.map((x) => { const [id, twist] = Array.isArray(x) ? x : [x, ''], q = makeBig({ grade, ids: [id], says: !!twist || rnd() < 0.85, want: twist || rnd() < 0.3 ? '' : 'go', twist, rnd }), h = q.hop; return { id, ask: `${show(q.row)}\n   ${q.text}${h ? `\n   (after the first job the ${h.animal} hops to number ${h.to + 1})` : ''}${q.turn ? `\n   (then the row becomes: ${show(q.turn.next.row)})` : ''}`, answer: told(q) + (q.turn ? `   then: ${told(q.turn.next)}` : '') }; })
+  return list.map((x) => { const [id, twist] = Array.isArray(x) ? x : [x, ''], q = makeBig({ level, grade, ids: [id], says: !!twist || rnd() < 0.85, want: twist || rnd() < 0.3 ? '' : 'go', twist, rnd }), h = q.hop; return { id, ask: `${show(q.row)}\n   ${q.text}${h ? `\n   (after the first job the ${h.animal} hops to number ${h.to + 1})` : ''}${q.turn ? `\n   (then the row becomes: ${show(q.turn.next.row)})` : ''}`, answer: told(q) + (q.turn ? `   then: ${told(q.turn.next)}` : '') }; })
     .concat([0, 1, 2, 3].map((k) => { const c = makeBigCall({ level, grade, trick: k % 2 > 0, nth: k >> 1, rnd }); return { id: 'call', ask: `${show(c.row)}${c.friends ? `\n   on them: ${c.friends.map((f, i) => `${i + 1} ${f}`).join(', ')}` : ''}\n   ${c.path ? 'star 1, star 2' : 'stars'}: ${names(c.path || c.stars)}. ${c.ask}\n   tiles: ${c.tiles.join(' / ')}`, answer: c.model }; }));
 }

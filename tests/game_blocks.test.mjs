@@ -31,7 +31,8 @@ function read(text, { win, box, b, cat = -1 }) {
   if ((m = cut('The piece that comes after the C one goes on the S. The C one goes on the S'))) { assert.equal(m[1], m[3]); return go([{ no: one(m[1]), side: m[4] }, { no: win[at(one(m[1])) + 1].no, side: m[2] }]); }
   if ((m = cut('Stand the C piece up against the S wall'))) return go([{ no: one(m[1]), stand: 'up', wall: m[2] }]);
   if ((m = cut('The C piece and the C piece go on the S, but the C piece goes on the S'))) return go([{ no: one(m[1]), side: m[3] }, { no: one(m[2]), side: m[3] }, { no: one(m[4]), side: m[5] }]);
-  if ((m = cut('Stand the C piece up on the S and lay the C piece flat on the S'))) return go([{ no: one(m[1]), side: m[2], stand: 'up' }, { no: one(m[3]), side: m[4], stand: 'flat' }]);
+  if ((m = cut('The C piece goes S. The C one goes S. The C one goes S'))) return go([0, 2, 4].map((i) => ({ no: one(m[i + 1]), side: m[i + 2] })));
+  if ((m = cut('Stand the C piece up on the S. Lay the C piece flat on the S'))) return go([{ no: one(m[1]), side: m[2], stand: 'up' }, { no: one(m[3]), side: m[4], stand: 'flat' }]);
   if ((m = cut('Put every piece on the S until the C one comes. The C one goes on the S'))) { assert.equal(m[2], m[3]); const n = at(one(m[2])); assert.ok(n >= 1); return go([...win.slice(0, n).map((p) => ({ no: p.no, side: m[1] })), { no: win[n].no, side: m[4] }]); }
   if ((m = cut('Whichever comes first, the C or the C piece, goes S, and the other goes S'))) { const l = [one(m[1]), one(m[2])].sort((a, b) => at(a) - at(b)); return go([{ no: l[0], side: m[3] }, { no: l[1], side: m[4] }]); }
   if ((m = cut('Keep the C piece in the box until the C piece is down'))) return go([{ no: one(m[1]), box: true }, { no: one(m[2]) }], one(m[1]));
@@ -191,6 +192,11 @@ const VISITS = +process.env.VISITS || 80, CARDS = JSON.parse(fs.readFileSync(new
 test('blocks: the rows of the levels, the helper and what Max says', () => {
   goodLevels(S.LEVELS); assert.equal(S.LEVELS.length, 6); assert.equal(S.RULES.length, 7); assert.ok(S.HELPER.en && S.HELPER.vi); for (const s of [...S.CHEER, ...S.FREE, ...S.CRANE, S.FULL, S.HELPED, S.LOST, S.ASK, S.CHOOSE, S.HELPER.en, ...[1, 2, 3, 4, 5, 6].map(S.LAST)]) goodLine(s);
   S.LEVELS.forEach((r, i) => { assert.ok(r.goal.includes(`${S.NEED} trên ${S.ROUNDS}`) && r.goal.includes(`${S.RULES[i + 1].rows} hàng`) || (S.RULES[i + 1].ruin && r.goal.includes('rương'))); });
+});
+test('blocks: the big order of the first visit in grade 6 is two or three short sentences; the one with three pieces waits for level 2', () => {
+  assert.deepEqual(S.framesOf(1, 6, true).map((f) => f.id), ['c2', 'c5']); assert.ok(S.framesOf(2, 6, true).some((f) => f.id === 'c1')); for (let l = 1; l <= 6; l++) for (const grade of BAND) assert.ok(S.framesOf(l, grade, true).length > 0, `level ${l} grade ${grade}`);
+  const rnd = prng(5); let big = 0; for (let k = 0; k < 300; k++) { const bag = [0, 1, 2, 3, 4, 5, 6].map((x) => [rnd(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), e = { win: bag.slice(0, 5).map((x, i) => ({ k: x, no: i + 1 })), box: null, b: Array(W * H).fill(0), own: Array(W * H).fill(0) }, q = S.makeOrder({ ids: S.planOf(1, 6, (l, n) => l.slice(0, n))[4].ids, e, grade: 6, rnd }); if (!/^c[25]$/.test(q.id)) continue; big += 1; for (const s of q.text.split('. ')) assert.ok(s.split(' ').length <= 11, q.text); }
+  assert.ok(big > 200, 'nearly every first visit ends with the big order: ' + big);
 });
 test('blocks: a stone cracks in the first full row and stays, the bricks above come down around it, the second full row breaks it', () => {
   const w = S.newWall(), set = (y, s) => [...s].forEach((ch, x) => { w.b[y * W + x] = ch === '.' ? 0 : +ch; w.own[y * W + x] = ch === '.' ? 0 : 50; }), line = (y) => w.b.slice(y * W, y * W + W).map((v) => v || '.').join('');

@@ -6,7 +6,7 @@ import * as P from './art/pics.js';
 import { say, again, HEAR_HIT, inBox } from './landgames.js';
 import { noEnglishVoice } from './speech.js';
 import { pickIndex } from '../core/keys.js';
-import { goalOf } from '../core/levels.js';
+import { goalOf, unmended } from '../core/levels.js';
 
 const HEAR = { x: 484, y: 22, w: 48, h: 28 };
 const frame = (c, x, y, w, h, r) => { c.moveTo(x + r, y); for (const [a, b, d, e] of [[x + w, y, x + w, y + h], [x + w, y + h, x, y + h], [x, y + h, x, y], [x, y, x + w, y]]) c.arcTo(a, b, d, e, r); };
@@ -110,6 +110,7 @@ export function levelMap(rows, st, { title = '', name = '', look = 'nam', scene 
     const row = rows[g.sel], y = 8; K.card(c, 14, y, 532, 196, { r: 18 }); K.badge(c, g.sel + 1, 44, y + 29, 16, st.stars[g.sel] ? '#5a9c3c' : K.C.orange); K.label(c, row.en, 70, y + 23, 21, K.TEXT, { align: 'left', max: 330 }); K.label(c, row.vi, 70, y + 45, 15, K.SOFT, { align: 'left', weight: 700, max: 330 });
     if (st.pts[g.sel] > 0) { K.item(c, 'trophy', 424, y + 30, 36); K.label(c, `Kỷ lục ${st.pts[g.sel]}`, 446, y + 31, 15, K.SOFT, { align: 'left', weight: 700, max: 92 }); }
     K.box(c, 28, y + 60, 504, 34, 9, '#fff0c4', '#e0b45c', 1.6); K.para(c, `Mới: ${row.idea.vi}`, 38, y + 61, 484, 32, { max: 16, min: 12, align: 'left', col: '#5a3a10' }); levelStrip(c, 28, y + 103, 340, row, st.got[g.sel]);
+    const left = unmended(st, g.sel + 1); if (left) { K.box(c, 380, y + 98, 160, 26, 13, '#ffe9d6', '#e2a06a', 1.6); K.label(c, `Còn ${left} câu chưa đúng`, 460, y + 111.5, 15, '#8a3f10', { weight: 700, max: 148 }); }      // (25/12, turn 157) of the last visit: what to come back for
   }); let shown = g.sel, tagOf = -1, tag = '';
   g.draw = (c, w, h, t) => {
     if (scene) scene(c, t); else back.draw(c);

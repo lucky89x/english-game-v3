@@ -31,7 +31,7 @@ function first(rnd, grade, { helper, guest, row, level }) {
   g.whyLine = () => [g0.ph === 'shown' ? g0.line : '', g0.q ? g0.q.text : g0.line];
   g.update = (dt, held) => { g.t += dt; g0.update(dt, held); }; g.ideaPic = (c, t) => B.IDEAS[0](c, t, grade >= 8);
   g.draw = (c, w, hh, t) => { c.save(); c.beginPath(); c.rect(0, 0, 560, h); c.clip(); g0.draw(c, 560, h, t); c.restore(); B.panel(c, g0, h, g.t); if (g0.ph === 'end') B.finish(c, g, g0.endT); };
-  g.done = () => { const r = g0.done(); return r ? { ...r, ...g.result(), pts: g.pts(), seen: [...new Set(g0.results.filter((q) => q.ok).map((q) => `k_${q.kind}`))], miss: [...new Set(g0.results.filter((q) => !q.ok).map((q) => `k_${q.kind}`))].slice(0, 6) } : null; };
+  g.done = () => { const r = g0.done(); return r ? { ...r, ...g.result(), pts: g.pts(), seen: [...new Set(g0.results.filter((q) => q.ok).map((q) => `k_${q.kind}`))], miss: [...new Set(g0.results.filter((q) => !q.ok).map((q) => `k_${q.kind}`))].slice(0, 6), undone: g0.results.filter((q) => !q.ok).length } : null; };
   return g;
 }
 

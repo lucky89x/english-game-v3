@@ -4,7 +4,8 @@
 //   profile.mini.lv = { shroom: { top: 3, stars: [3, 2, 1], got: [7, 3, 1], pts: [80, 120, 60], seen: ['f12'], miss: ['f07'], tries: 0 } }
 // top: the newest open level. stars, got, pts: by level - 1 (stars = how many, got = which ones: 1 the goal, 2 clean English, 4 the skill;
 // a save without got still works). seen: the last 60 task ids, oldest first. miss: up to 8 ids that went wrong and were not mended.
-// tries: visits in a row without the goal. Everything is optional: an old save has no lv at all.
+// tries: visits in a row without the goal. lost (25/12, turn 157): by level - 1, how many sentences went wrong and were not mended in the LAST visit
+// of that level; the map says so (unmended). Everything is optional: an old save has no lv at all.
 import { PRIZES, wonPrize } from './landgames.js';
 
 export const SEEN_MAX = 60, MISS_MAX = 8, HELP_AFTER = 2, GOAL = 1, CLEAN = 2, SKILL = 4;
@@ -13,7 +14,7 @@ const whole = (v, max, min = 0) => { const n = typeof v === 'number' ? Math.floo
 const count = (m) => (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1);
 const list = (v, n, max) => Array.from({ length: n }, (_, i) => whole(Array.isArray(v) ? v[i] : 0, max));
 const ids = (v, max) => { const out = []; for (const x of Array.isArray(v) ? v : []) if (typeof x === 'string' && x && x.length <= 40) { const i = out.indexOf(x); if (i >= 0) out.splice(i, 1); out.push(x); } return out.slice(-max); };
-const KNOWN = ['top', 'stars', 'got', 'pts', 'seen', 'miss', 'tries'];
+const KNOWN = ['top', 'stars', 'got', 'pts', 'seen', 'miss', 'tries', 'lost'];
 const rowOf = (profile, id) => { const lv = profile && isObj(profile.mini) && isObj(profile.mini.lv) ? profile.mini.lv : null; return lv && Object.prototype.hasOwnProperty.call(lv, id) && isObj(lv[id]) ? lv[id] : null; };
 
 /** Where a child stands in a game of n levels: always a fresh, complete copy, whatever the save holds. Keys this file does not know (the
@@ -24,10 +25,12 @@ export function lvOf(profile, id, n) {
   const s = r || {}, stars = list(s.stars, N, 3), got = list(s.got, N, 7).map((m, i) => (count(m) === stars[i] && (!m || m & GOAL) ? m : [0, 1, 3, 7][stars[i]]));
   const best = profile && isObj(profile.mini) && isObj(profile.mini.best) ? profile.mini.best[id] : undefined, old = !r && typeof best === 'number' && wonPrize(id, best) ? 2 : 1;
   const starred = stars.reduce((m, x, i) => (x ? i + 2 : m), 1);
-  return Object.assign(out, { top: Math.min(N, Math.max(old, starred, whole(s.top, N, 1))), stars, got, pts: list(s.pts, N, 999999), seen: ids(s.seen, SEEN_MAX), miss: ids(s.miss, MISS_MAX), tries: whole(s.tries, 99) });
+  return Object.assign(out, { top: Math.min(N, Math.max(old, starred, whole(s.top, N, 1))), stars, got, pts: list(s.pts, N, 999999), seen: ids(s.seen, SEEN_MAX), miss: ids(s.miss, MISS_MAX), tries: whole(s.tries, 99), lost: list(s.lost, N, 99) });
 }
 /** Has the child ever finished this level? (The idea card is shown until then.) */
 export const visited = (st, level) => (st.pts[level - 1] || 0) > 0 || (st.stars[level - 1] || 0) > 0;
+/** How many sentences of this level wait to be put right, for the card on the map: 0 when she has its three stars, or in an old save. */
+export const unmended = (st, level) => (!st || (st.stars && st.stars[level - 1]) >= 3 ? 0 : (st.lost && st.lost[level - 1]) || 0);
 /** Two visits in a row without the goal: the host offers one helper. */
 export const helperDue = (st) => st.tries >= HELP_AFTER;
 
@@ -44,11 +47,12 @@ export function finish(profile, id, n, level, res) {
   st.got[i] = now; st.stars[i] = count(now); st.pts[i] = Math.max(old, pts); st.tries = goal ? 0 : Math.min(99, st.tries + 1);
   if (goal && L >= st.top) st.top = Math.min(N, L + 1);
   const seen = ids(r.seen, SEEN_MAX), bad = ids(r.miss, MISS_MAX); st.seen = ids([...st.seen, ...seen], SEEN_MAX); st.miss = ids([...st.miss.filter((x) => !seen.includes(x)), ...bad], MISS_MAX);
+  st.lost[i] = typeof r.undone === 'number' ? whole(r.undone, 99) : new Set((Array.isArray(r.miss) ? r.miss : []).filter((x) => typeof x === 'string' && x)).size;      // undone: from a game whose ids name a kind of sentence, not one sentence
   if (isObj(r.keep)) for (const k of Object.keys(r.keep)) if (!KNOWN.includes(k) && k !== '__proto__') st[k] = r.keep[k];
   if (isObj(profile)) {      // what a newer game wrote about levels this one does not have stays in the save
     const raw = rowOf(profile, id) || {}, tail = (k, max) => (Array.isArray(raw[k]) ? raw[k].slice(N, 24).map((v) => whole(v, max)) : []);
     if (!isObj(profile.mini)) profile.mini = { stars: [], best: {} }; if (!isObj(profile.mini.lv)) profile.mini.lv = {};
-    profile.mini.lv[id] = { ...st, top: Math.max(st.top, whole(raw.top, 24, 1)), stars: [...st.stars, ...tail('stars', 3)], got: [...st.got, ...tail('got', 7)], pts: [...st.pts, ...tail('pts', 999999)] };
+    profile.mini.lv[id] = { ...st, top: Math.max(st.top, whole(raw.top, 24, 1)), stars: [...st.stars, ...tail('stars', 3)], got: [...st.got, ...tail('got', 7)], pts: [...st.pts, ...tail('pts', 999999)], lost: [...st.lost, ...tail('lost', 99)] };
   }
   const newStar = count(now) - count(was), opened = st.top > top ? st.top : 0;
   const parts = [newStar ? `Màn ${L}: thêm ${newStar} sao (${st.stars[i]}/3).` : '', opened ? `Mở màn ${opened}!` : '', record ? `Kỷ lục mới của màn ${L}: ${pts} điểm (cũ ${old}).` : `Màn ${L}: ${pts} điểm${old > 0 ? `, kỷ lục ${old}` : ''}.`];

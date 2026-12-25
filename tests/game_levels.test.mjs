@@ -12,7 +12,7 @@ import { PRIZES } from '../src/core/landgames.js';
 import { Arcade } from '../src/ui/arcade.js';
 import { prng, frame, run, goodLevels } from './deep_help.mjs';
 
-const file = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8').replace(/\r/g, ''), EMPTY = { top: 1, stars: [0, 0, 0], got: [0, 0, 0], pts: [0, 0, 0], seen: [], miss: [], tries: 0 };
+const file = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8').replace(/\r/g, ''), EMPTY = { top: 1, stars: [0, 0, 0], got: [0, 0, 0], pts: [0, 0, 0], lost: [0, 0, 0], seen: [], miss: [], tries: 0 };
 const loaded = (name) => S.load({ getItem: (k) => JSON.parse(file('tests/fixtures/' + name)).storage[k] ?? null, setItem() {}, removeItem() {} }).profiles[0];
 
 test('levels: a child with no save, an old winner, a broken save: always a clean copy', () => {
@@ -22,7 +22,7 @@ test('levels: a child with no save, an old winner, a broken save: always a clean
   const p = { mini: { lv: { dream: { top: 2, stars: [1], book: ['a', 'b'] } } } }, c = LV.lvOf(p, 'dream', 3); assert.deepEqual(c.book, ['a', 'b']); c.book.push('c'); c.stars[0] = 3; assert.equal(p.mini.lv.dream.book.length, 2); assert.equal(p.mini.lv.dream.stars[0], 1, 'a copy');
 });
 test('levels: the two saves of the fixtures load, play on and are written again', () => {
-  const good = loaded('save_levels.json'); assert.deepEqual(LV.lvOf(good, 'shroom', 3), { top: 3, stars: [3, 1, 0], got: [7, 1, 0], pts: [130, 75, 20], seen: ['a1', 'a5', 'p1'], miss: ['p4'], tries: 1 }); assert.deepEqual(LV.lvOf(good, 'dream', 3).got, [3, 0, 0], 'a save without got'); assert.equal(good.mini.best.shroom, 7);
+  const good = loaded('save_levels.json'); assert.deepEqual(LV.lvOf(good, 'shroom', 3), { top: 3, stars: [3, 1, 0], got: [7, 1, 0], pts: [130, 75, 20], lost: [0, 0, 0], seen: ['a1', 'a5', 'p1'], miss: ['p4'], tries: 1 }); assert.deepEqual(LV.lvOf(good, 'dream', 3).got, [3, 0, 0], 'a save without got'); assert.equal(good.mini.best.shroom, 7);
   const f = LV.finish(good, 'shroom', 3, 3, { score: 7, goal: true, clean: false, skill: true, pts: 90, seen: ['m1', 'a1'], miss: ['m1'] }); assert.deepEqual([f.stars, f.newStar, f.opened, f.record, f.old], [2, 2, 0, true, 20]); assert.deepEqual(good.mini.lv.shroom.seen, ['a5', 'p1', 'm1', 'a1']); assert.deepEqual(good.mini.lv.dream.book, ['d6_1', 'd6_3'], 'the other games are left alone');
   const bad = loaded('save_levels_broken.json'), st = LV.lvOf(bad, 'shroom', 3); assert.equal(st.top, 1); assert.deepEqual(st.stars, [0, 0, 0]); assert.ok(st.pts.every((x) => x >= 0 && Number.isFinite(x))); assert.deepEqual([st.seen, st.miss, st.tries], [['a1'], [], 0]); for (const id of ['dream', 'rescue', 'candy']) assert.deepEqual(LV.lvOf(bad, id, 3), EMPTY);
   const g = LV.finish(bad, 'shroom', 3, 1, { score: 6, pts: 60 }); assert.equal(g.opened, 2); assert.equal(LV.lvOf(JSON.parse(JSON.stringify(bad)), 'shroom', 3).top, 2, 'the next visit finds it'); assert.ok(file('src/game/minigames.js').includes('if (!Array.isArray(m.stars)) m.stars = []'), 'the mini games mend a broken mini as well');
@@ -37,6 +37,17 @@ test('levels: stars and the open level never go down; the three stars can come o
   for (const n of [r.note, LV.finish({}, 'shroom', 3, 1, { score: 7, pts: 70, goal: true }).note]) { assert.ok(n.length < 120 && !/undefined|NaN|—/.test(n), n); }
   for (const res of [null, undefined, 5, { score: 'x', pts: NaN, seen: 'a', miss: 7 }]) assert.equal(LV.finish({}, 'shroom', 3, 9, res).stars, 0, 'a broken result breaks nothing');
   LV.finish(p, 'dream', 3, 1, { goal: true, keep: { book: ['x'], top: 9 } }); assert.deepEqual(p.mini.lv.dream.book, ['x']); assert.equal(p.mini.lv.dream.top, 2);
+});
+test('levels: the number of missed questions of the last visit: on the map until it is mended, not with three stars, not in an old save', () => {
+  const p = {}, at = (lv = 1, n = 3) => LV.unmended(LV.lvOf(p, 'shroom', n), lv), play = (lv, o) => LV.finish(p, 'shroom', 3, lv, { score: 6, goal: true, pts: 50, ...o }); assert.equal(at(), 0);
+  play(1, { miss: ['a', 'b', 'a', 7, null] }); assert.equal(at(), 2, 'one question is counted once'); assert.equal(at(2), 0, 'only that level'); play(2, { miss: ['x'] }); assert.deepEqual([at(1), at(2)], [2, 1]);
+  play(1, { miss: ['c'] }); assert.equal(at(), 1, 'the last visit counts, not the sum'); play(1, {}); assert.equal(at(), 0); play(1, { goal: false, score: 1, miss: ['a', 'b', 'c'] }); assert.equal(at(), 3, 'also without the goal'); assert.equal(LV.unmended(JSON.parse(JSON.stringify(LV.lvOf(p, 'shroom', 3))), 1), 3);
+  play(1, { clean: true, skill: true, miss: ['a', 'b'] }); assert.equal(LV.lvOf(p, 'shroom', 3).stars[0], 3); assert.equal(at(), 0, 'nothing to mend with three stars');
+  for (const name of ['save_levels.json', 'save_levels_broken.json']) for (const n of [1, 2, 3]) assert.equal(LV.unmended(LV.lvOf(loaded(name), 'shroom', 3), n), 0, name); for (const lost of ['x', 5, null, [-3, NaN, 'a'], { 0: 4 }]) assert.deepEqual(LV.lvOf({ mini: { lv: { shroom: { top: 2, lost } } } }, 'shroom', 3).lost, [0, 0, 0]);
+  for (const s of [null, undefined, {}, { stars: [1] }]) assert.equal(LV.unmended(s, 1), 0); const q = { mini: { lv: { shroom: { top: 6, stars: [1, 1, 1, 1, 1, 0], pts: [9, 9, 9, 9, 9, 0], lost: [1, 1, 1, 4, 5, 0] } } } }; LV.finish(q, 'shroom', 3, 2, { score: 6, goal: true, miss: ['a', 'b'] }); assert.deepEqual(q.mini.lv.shroom.lost, [1, 2, 1, 4, 5, 0], 'a newer save in an older game loses nothing');
+  const k = {}; LV.finish(k, 'crane', 3, 1, { score: 5, goal: true, miss: ['k_left'], undone: 3 }); assert.deepEqual([k.mini.lv.crane.lost, k.mini.lv.crane.miss], [[3, 0, 0], ['k_left']], 'three sentences of one kind are three sentences'); LV.finish(k, 'crane', 3, 1, { score: 8, goal: true, miss: [], undone: 0 }); assert.deepEqual(k.mini.lv.crane.lost, [0, 0, 0]);
+  const card = (o, sel) => { const g = UI.levelMap(ROWS, { ...EMPTY, top: 3, ...o }, { title: 'x', name: 'Clover', look: 'elf', scene: BOARDS.shroom.MAP.scene }); run(g, 0.3); g.key('Digit' + sel); run(g, 0.2); return frame(g).join(' '); }, o = { stars: [1, 3, 1], pts: [50, 90, 40], lost: [2, 2, 0] };
+  assert.ok(card(o, 1).includes('Còn 2 câu chưa đúng')); for (const n of [2, 3]) assert.ok(!/câu chưa đúng/.test(card(o, n)), 'level ' + n); assert.ok(!/câu chưa đúng/.test(card({ stars: [1, 0, 0], lost: undefined }, 1)), 'a state without the field');
 });
 test('levels: the choice of tasks: two missed ones, then new ones, then the oldest; a missed idea comes back later', () => {
   const pool = Array.from({ length: 12 }, (_, i) => ({ id: 't' + i })), rnd = prng(2), st = { miss: ['t1', 't2', 't3'], seen: ['t9', 't1', 't2', 't3', 't4', 't5', 't6', 't7'] };

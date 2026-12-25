@@ -104,7 +104,7 @@ export function bigGame(rnd = Math.random, { grade = 6, level = 4, st = null, he
     if (g.step.kind === 'pick') { g.phase = 'pick'; g.wait = 14; say(g, 'Would you like a short order or a long one?'); } else if (g.step.kind === 'call') startCall(); else order(g.step.ids);
   };
   const order = (ids) => {
-    const twist = g.step.twist === 'hop' ? '' : g.step.twist || ''; g.q = S.makeBig({ grade, ids, says: g.step.says, easy: !!g.step.easy, twist, want: twist || g.step.says && !g.step.extra && !g.stays && rnd() < 0.35 ? '' : 'go', rnd }); if (g.q.says && g.q.good && !g.q.good[0].length) g.stays += 1;
+    const twist = g.step.twist === 'hop' ? '' : g.step.twist || ''; g.q = S.makeBig({ level, grade, ids, says: g.step.says, easy: !!g.step.easy, twist, want: twist || g.step.says && !g.step.extra && !g.stays && rnd() < 0.35 ? '' : 'go', rnd }); if (g.q.says && g.q.good && !g.q.good[0].length) g.stays += 1;
     if (!g.step.trial) seen.push(g.q.id); ask(g.q);
   };
   const ask = (q) => {

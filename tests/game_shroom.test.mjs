@@ -169,11 +169,15 @@ function mistakes(q, rnd) {
 for (const level of [4, 5, 6]) test(`shroom level ${level}: every order means the same to a second reader; key words in the order of the words never do it; every mistake has its words`, () => {
   const rnd = prng(level * 131), texts = new Set(); let stay = 0;
   for (const grade of BAND) for (const id of groups(level, grade)) for (let k = 0; k < 24; k++) {
-    const q = S.makeBig({ grade, ids: [id], says: k % 4 > 0, want: k % 3 ? 'go' : '', rnd }); assert.equal(q.id, id); texts.add(q.text); checked(q); if (k < 8) mistakes(q, rnd); for (const w of S.bigMarks(q)) assert.ok(q.text.toLowerCase().includes(w.toLowerCase()), `help "${w}": ${q.text}`); if (!q.says && q.who) assert.ok(q.text.includes(q.who + ' says: '), q.text); if (q.says && q.good && !q.good[0].length) stay += 1;
+    const q = S.makeBig({ level, grade, ids: [id], says: k % 4 > 0, want: k % 3 ? 'go' : '', rnd }); assert.equal(q.id, id); texts.add(q.text); checked(q); if (k < 8) mistakes(q, rnd); for (const w of S.bigMarks(q)) assert.ok(q.text.toLowerCase().includes(w.toLowerCase()), `help "${w}": ${q.text}`); if (!q.says && q.who) assert.ok(q.text.includes(q.who + ' says: '), q.text); if (q.says && q.good && !q.good[0].length) stay += 1;
     if (q.says && q.kind === 'steps') { const key = S.keyPath(q.row, q.jobs); assert.ok(!key || !same(key, q.path), 'the key words are enough: ' + q.text); assert.equal(q.parts.length, q.king ? 3 : S.bigFrames(6, grade).single.includes(id) ? 1 : 2); } if (q.says && q.kind === 'set' && q.good[0].length) for (const l of S.keySets(q.row, q.keys)) assert.ok(!q.good.some((g) => same(g, l)), 'the key words are enough: ' + q.text);
   }
   assert.ok(texts.size > (level > 4 ? 380 : 300), String(texts.size)); if (level > 4) assert.ok(stay > 5, 'sometimes there is nothing to do');
-  for (const grade of BAND) { const q = S.makeBig({ grade, ids: S.FIRST[level], easy: true, rnd }); checked(q); assert.ok(q.text.split(' ').length <= 17, 'an easy first try: ' + q.text); }
+  for (const grade of BAND) { const q = S.makeBig({ grade, ids: S.FIRST[level], level, easy: true, rnd }); checked(q); assert.ok(q.text.split(' ').length <= 17, 'an easy first try: ' + q.text); }
+});
+test('shroom level 4 in grades 6 and 7: no "please" (neither in an order nor in a trap), and never as long as in grade 8', () => {
+  const rnd = prng(77), F = S.bigFrames(4, 6), lens = (grade, level) => { const out = []; for (const id of [...F.short, ...F.long]) for (let k = 0; k < 60; k++) { const q = S.makeBig({ level, grade, ids: [id], says: k % 3 > 0, rnd }); if (level === 4) { assert.ok(!/please/i.test(q.text), q.text); assert.ok(q.body.length <= 82, q.body); } out.push(q.body.length); } return out.sort((a, b) => a - b); };
+  for (const grade of [6, 7]) assert.ok(lens(grade, 4)[150] < lens(grade, 0)[150], 'shorter than before'); const all = new Set(); for (let k = 0; k < 300; k++) all.add(S.makeBig({ level: 4, grade: 6, ids: F.long, says: k % 2 > 0, rnd }).text.replace(/ (the|touch|jump|before|after) .*/i, '')); assert.ok(all.has('Quick! Mushroom says:') && all.has('Quick!'), 'orders and traps begin alike: ' + [...all].slice(0, 9)); assert.ok(S.makeBig({ level: 4, grade: 8, ids: S.bigFrames(4, 8).long, rnd }).text);
 });
 test('shroom: in the middle the animal hops, comes or goes, or the king sneezes; the sentence stays and the answer is another one', () => {
   const rnd = prng(21); for (const grade of BAND) for (let k = 0; k < 40; k++) {

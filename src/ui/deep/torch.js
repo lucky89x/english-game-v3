@@ -19,7 +19,7 @@ const IDEAS = [A.idea1, A.idea2, B.idea3, B.idea4, B.idea5], CALM = 0.5;
 function frame(g, lv) {
   Object.assign(g, { title: TITLE, music: 'forest', learn: 'reading', tap: true, big: true, aspect: 1, look: A.HOST, hostName: 'Robin', ideaPic: IDEAS[lv.level - 1], fx: new K.Fx() }); const row = lv.rows[lv.level - 1];
   /** The end: stars at once, so that the card can show them. */
-  g.finish = (line) => { g.over = true; g.endT = 0; g.result = { id: 'torch', score: g.right, right: g.right, asked: TASKS, goal: g.right >= NEED, clean: g.right >= TASKS, skill: g.right >= NEED && g.skill(), pts: g.pts, seen: [...new Set(g.seenIds || [])], miss: [...new Set(g.missIds || [])], text: `Torchlight Tag: ${g.right} / ${TASKS}!` }; g.endLine = line; say(g, line); sfx(g.result.goal ? 'fanfare' : 'correct'); };
+  g.finish = (line) => { g.over = true; g.endT = 0; g.result = { id: 'torch', score: g.right, right: g.right, asked: TASKS, goal: g.right >= NEED, clean: g.right >= TASKS, skill: g.right >= NEED && g.skill(), pts: g.pts, seen: [...new Set(g.seenIds || [])], miss: [...new Set(g.missIds || [])], undone: (g.missIds || []).length, text: `Torchlight Tag: ${g.right} / ${TASKS}!` }; g.endLine = line; say(g, line); sfx(g.result.goal ? 'fanfare' : 'correct'); };
   g.done = () => (g.over && g.endT > 4 ? g.result : null);
   g.endCard = (c, t) => { const r = g.result; if (r.goal && g.endT < 1.4 && !g.paper) { g.paper = true; g.fx.confetti(60, 380, 22); g.fx.confetti(500, 380, 22); } levelEnd(c, row, { title: r.goal ? 'Well done!' : 'Good try!', line: g.endLine, mask: levelMask({ ...r, helper: lv.helper || g.askedWhy }), pts: r.pts, k: g.endT / 0.35, t }); };
   g.hear = () => again(g); return g;
