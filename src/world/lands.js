@@ -67,6 +67,8 @@ function gem(parts, x, y, z, h, r, rnd) { const tilt = (rnd() - 0.5) * 0.7, turn
 const flat = (g) => { g.computeVertexNormals(); return g; };
 
 const darken = (m, hex) => m.traverse((c) => { if (c.isMesh && c.material && !Array.isArray(c.material)) { c.material = c.material.clone(); c.material.color.lerp(new THREE.Color(hex), 0.7); } });
+/** (25/12, turn 161) Mossy stones on a land of cloud: a tint only makes a dark picture darker, so the stone gets a light of its own colour (hex) and loses most of its green. */
+const paleStone = (m, hex) => m.traverse((c) => { if (c.isMesh && c.material && !Array.isArray(c.material)) { c.material = c.material.clone(); c.material.color.setRGB(1.05, 1.08, 1.4); if (c.material.emissive) { c.material.emissive = new THREE.Color(hex); c.material.emissiveMap = null; c.material.emissiveIntensity = 0.27; } } });
 export async function landExtras(add, loadModel, shadowed) {
   const R = L.REGIONS[L.NAME], rnd = mulberry32(R.seed || 7), cache = {};
   const get = async (f) => { if (!(f in cache)) { try { cache[f] = await loadModel(f); } catch (e) { console.warn('land model', f, e.message); cache[f] = null; } } return cache[f]; };
@@ -86,7 +88,7 @@ export async function landExtras(add, loadModel, shadowed) {
         const m = 3 + Math.floor(rnd() * 4), big = 1 + rnd() * 0.35;
         for (let j = 0, put1 = 0; j < m * 4 && put1 < m && list.length < n; j++) { const b = rnd() * 6.283, e = 0.8 + rnd() * (2.2 + m * 0.45), x = cx + Math.sin(b) * e, z = cz + Math.cos(b) * e; if (!free(x, z)) continue; list.push({ x, z, s: s * big * (0.6 + rnd() * 0.6) * (e < 1.8 ? 1.15 : 0.9), ry: rnd() * 6.283 }); put1 += 1; } }
     } else for (let k = 0; k < n * 30 && list.length < n; k++) { const a = rnd() * 6.283, d = 6 + Math.sqrt(rnd()) * (R.PLAY_RADIUS + 4), x = Math.sin(a) * d, z = Math.cos(a) * d; if (free(x, z)) list.push({ x, z, s: s * (0.8 + rnd() * 0.5), ry: rnd() * 6.283 }); }
-    const g = new THREE.Group(), one = shadowed(src.clone(true)); if (R.rockTint && /rock/.test(f)) darken(one, R.rockTint); instances(g, one, list); add(g);
+    const g = new THREE.Group(), one = shadowed(src.clone(true)); if (R.rockTint && /rock/.test(f)) darken(one, R.rockTint); if (R.rockPale && /rock/.test(f)) paleStone(one, R.rockPale); instances(g, one, list); add(g);
   }
   // (14/12, Gói 3 C6, D2) a paved floor under the far landmarks, so a tower or a library does not grow straight out of flat sand or snow:
   // flagstones in the colours of the land, each lying on the ground where it is, a rim of small stones round the edge

@@ -238,7 +238,7 @@ const sky = makeLand({
   },
   decor: SKY_DECOR, clump: true, plazas: [{ x: 44, z: 10, r: 6, tone: 'skygold' }, { x: -44, z: 6, r: 6, tone: 'skygold' }],      // (14/12, Gói 3 C1, C6)
   lateSolids: [{ x: 44, z: 10, r: 3.8 }, { x: -28.5, z: -36, r: 2.6 }, { x: 33, z: -66, r: 2.6 }, { x: 25, z: -67, r: 0.6 }, { x: 37, z: -59, r: 0.6 }, { x: 26, z: 64, r: 1.6 }, { x: 35, z: 66, r: 0.6 }], keepClear: clearOf(SKY_DECOR, [{ x: 0, z: -58, r: 13 }]), solids: solidsOf(SKY_DECOR),
-  scatter: [['nat_rock_a_v01', 20, 1.2]],      // (05/12) no forest mushrooms in the sky
+  rockPale: 0x9aa6d8, scatter: [['nat_rock_a_v01', 20, 1.2]],      // (05/12) no forest mushrooms in the sky
 });
 
 export { desert, mountain, ruins, sky };
