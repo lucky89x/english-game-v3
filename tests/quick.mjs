@@ -486,7 +486,7 @@ await run('extras', async () => {        // the sea extras (19/11): fishing, Sea
   check(await ev(() => __eq.profile.wardrobe.worn.head === 'hat:pink' && __eq.player.root.getObjectByProperty('isMesh', true) !== undefined), 'Clicking a piece wears it');
   await page.keyboard.press('Escape'); await wait(300);
   await page.keyboard.press('KeyN'); await wait(400); await page.click('#journal [data-v="family"]'); await wait(300);
-  check((await page.textContent('#journal')).includes('Tàu gia đình') && (await page.textContent('#journal')).includes('Rowboat'), 'The journal has the family ship tab');
+  check((await page.textContent('#journal')).includes('Tàu gia đình') && /Cấp \d+: (Rowboat|Sailboat|Fishing boat|Ferry)/.test(await page.textContent('#journal')), 'The journal has the family ship tab');
   await page.keyboard.press('Escape'); await wait(300);
   await page.keyboard.press('KeyP'); await wait(400);
   check(await page.isVisible('#petwin') && (await page.textContent('#petwin')).includes('seagull'), 'P offers the three pets');
