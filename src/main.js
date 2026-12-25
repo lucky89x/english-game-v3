@@ -8,6 +8,7 @@ import * as Save from './core/save.js';
 import * as Review from './core/review.js';
 import { loadGrade } from './core/catalog.js';
 import { grammarFor, GRAMMAR_GATES, noteFor } from './core/grammar.js';
+import * as Gram from './core/grambook.js';
 import { buildWorld, bridgeItem, TIME, MARKET_JARS, PAINT, PEEK } from './world/index.js';
 import { natureLight } from './world/naturefx.js';
 import { Player, OrbitCamera, Npc, Pip, Crystals } from './game/actors.js';
@@ -950,14 +951,14 @@ function wordLesson(land, who) {
     ui.dialogue([{ who, en: all ? 'Perfect! You are a real Word Keeper.' : `Well done! ${right + gRight} of ${plan.length + gAsked}.`, vi: `Bài học hôm nay: từ vựng đúng ${right}/${plan.length}${gAsked ? `, ngữ pháp đúng ${gRight}/${gAsked}` : ''}${gained ? `, +${gained} EXP` : ''}. Đã học ${profile.lessons[land]} buổi ở vùng này.` }]);
   };
   const grammarPart = () => {
-    const unit = Save.unitOf(profile), note = noteFor(profile.grade, unit), got = grammarFor(profile.grade, unit, 3), full = (g) => g.q.replace('___', g.options[g.a]);
+    const unit = Save.unitOf(profile), note = noteFor(profile.grade, unit), got = Gram.ask(profile, profile.grade, unit, 3, Review.today()), full = (g) => g.q.replace('___', g.options[g.a]);
     const built = got.length >= 3 ? Tasks.buildTiles(full(got[2])) : null, items = got.slice(0, 2); gAsked = items.length + (built ? 1 : 0);
     if (!items.length) { finish(); return; }
     const build = () => {
       if (!built) { finish(); return; }
       const g = got[2];
       ui.build({ who: `${who} · sentence`, en: 'Put the words in order to make a sentence.', vi: 'Xếp các mảnh thành một câu đúng: bấm từng mảnh theo thứ tự (hoặc phím số). Bấm một mảnh đã xếp để bỏ ra. Xong thì bấm Enter.' }, built.tiles, (picked) => {
-        const ok = Tasks.buildRight(built.answer, picked); Save.recordSkill(profile, 'grammar', ok, 0); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); sfx(ok ? 'correct' : 'wrong');
+        const ok = Tasks.buildRight(built.answer, picked); gramMark(g.q, ok); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); sfx(ok ? 'correct' : 'wrong');
         if (ok) { gRight += 1; speakThen(full(g), finish); }
         else ui.dialogue([{ who, en: full(g), vi: `Câu đúng là câu trên. Con xếp: "${picked.join(' ')}". ${g.why}` }], finish);
       }, built.answer, built.end);
@@ -965,8 +966,8 @@ function wordLesson(land, who) {
     const askG = (k) => {
       if (k >= items.length) { build(); return; }
       const g = items[k], order = mix([0, 1, 2]);
-      ui.choose({ who: `${who} · grammar ${k + 1}/${items.length}`, en: g.q, vi: 'Chọn dạng đúng điền vào chỗ trống.' }, order.map((i) => g.options[i]), (i) => {
-        const ok = order[i] === g.a; Save.recordSkill(profile, 'grammar', ok, 0); sfx(ok ? 'correct' : 'wrong');
+      ui.choose({ who: `${who} · grammar ${k + 1}/${items.length}`, en: g.q, vi: gramVi(g.q, 'Chọn dạng đúng điền vào chỗ trống.') }, order.map((i) => g.options[i]), (i) => {
+        const ok = order[i] === g.a; gramMark(g.q, ok); sfx(ok ? 'correct' : 'wrong');
         if (ok) { gRight += 1; speakThen(full(g), () => askG(k + 1)); }      // (29/11) the whole sentence is read before the next question
         else ui.dialogue([{ who, en: full(g), vi: g.why }], () => askG(k + 1));
       });
@@ -1544,10 +1545,13 @@ function visitStep() {
 function visitRight() {
   const v = visit; if (!v) return; sfx('correct'); v.right += 1; v.i += 1; visitStep();
 }
+/** (25/12, turn 161) An answer to a grammar sentence: counted, and a missed one is kept to come back on another day (core/grambook.js). */
+function gramMark(q, ok) { Save.recordSkill(profile, 'grammar', ok, 0); Gram.note(profile, q, ok, Review.today()); }
+const gramVi = (q, vi) => (Gram.isBack(profile, q, Review.today()) ? `↻ Câu này hôm trước con chưa đúng, thử lại nhé. ${vi}` : vi);
 function visitGrammar() {
   const v = visit, g = v.tasks[v.i].item, order = [0, 1, 2].sort(() => Math.random() - 0.5), full = g.q.replace('___', g.options[g.a]);
   ui.choose({ who: v.guest.who, en: `Help me say this the right way: ${g.q}`, vi: 'Chọn dạng đúng điền vào chỗ trống.' }, order.map((i) => g.options[i]), (i) => {
-    const ok = order[i] === g.a; Save.recordSkill(profile, 'grammar', ok, 0);
+    const ok = order[i] === g.a; gramMark(g.q, ok);
     if (ok) { speak(full, true); visitRight(); } else { sfx('wrong'); ui.dialogue([{ who: v.guest.who, en: full, vi: `${g.why} Mình sang việc tiếp nhé.` }], () => { v.i += 1; visitStep(); }); }
   });
 }
@@ -1657,7 +1661,7 @@ function readOut(card, good, bad, title) { reader = reader || new ReadAloud({ sp
 function gameGate(who, game, then, N = 3) {
   const fee = gameFee(game, profile.stats.level);
   if (profile.stats.gold < fee) { sfx('wrong'); ui.dialogue([{ who, en: `It costs ${fee} gold to play. Come back with more gold!`, vi: `Vào chơi tốn ${fee} vàng, con mới có ${profile.stats.gold}. Đi đánh quái hoặc làm nhiệm vụ để kiếm thêm nhé!` }]); return; }
-  const pool = unitCards.filter((c) => c.word.length <= 22), mix = (a) => [...a].sort(() => Math.random() - 0.5), gram = grammarFor(profile.grade, Save.unitOf(profile), 1);
+  const pool = unitCards.filter((c) => c.word.length <= 22), mix = (a) => [...a].sort(() => Math.random() - 0.5), gram = Gram.ask(profile, profile.grade, Save.unitOf(profile), 1, Review.today());
   const nVocab = pool.length >= 4 ? N - gram.length : 0;
   const known = (c) => profile.words[c.id] && profile.words[c.id].right > 0;
   const last = (profile.gateLast || {})[who] || [], fresh = pool.filter((c) => !last.includes(c.id)), src = fresh.length >= nVocab ? fresh : pool;
@@ -1675,8 +1679,8 @@ function gameGate(who, game, then, N = 3) {
     const q = qs[n], head = `${who} · ${n + 1}/${qs.length}`, t0 = Date.now();
     if (q.g) {      // a verb form in a sentence
       const opts = mix(q.g.options.map((o, i) => ({ o, ok: i === q.g.a })));
-      ui.choose({ who: head, en: q.g.q, vi: 'Chọn từ đúng điền vào chỗ trống.' }, opts.map((x) => x.o), (i) => {
-        const ok = opts[i].ok; Save.recordSkill(profile, 'grammar', ok, 0); sfx(ok ? 'correct' : 'wrong');
+      ui.choose({ who: head, en: q.g.q, vi: gramVi(q.g.q, 'Chọn từ đúng điền vào chỗ trống.') }, opts.map((x) => x.o), (i) => {
+        const ok = opts[i].ok; gramMark(q.g.q, ok); sfx(ok ? 'correct' : 'wrong');
         if (ok) speakThen(q.g.q.replace('___', q.g.options[q.g.a]), () => ask(n + 1)); else { missed += 1; ui.dialogue([{ who, en: q.g.q.replace('___', q.g.options[q.g.a]), vi: q.g.why }], () => ask(n)); }
       });
       return;
@@ -2037,7 +2041,7 @@ function mapExam(L0, pool, unit = Save.unitOf(profile)) {
     ui.choose({ who: `${who} · Bài kiểm tra ${n + 1}/${total}`, en: q.en, vi: q.vi }, q.options, (i) => {
       answers[n] = i; const ok = i === q.a;
       if (q.card) Review.record(profile.words, q.card.id, { correct: ok, hints: 0, ms: Date.now() - t0 });
-      Save.recordSkill(profile, q.kind === 'vocab' || q.kind === 'gap' ? 'vocabulary' : 'grammar', ok, 0); sfx(ok ? 'correct' : 'wrong'); ask(n + 1);
+      if (q.kind === 'grammar' || q.kind === 'sentence') gramMark(q.id.slice(2), ok); else Save.recordSkill(profile, 'vocabulary', ok, 0); sfx(ok ? 'correct' : 'wrong'); ask(n + 1);
     });
   };
   const tries = st.tries ? ` Lần thử thứ ${st.tries + 1}.` : '';
@@ -2052,7 +2056,7 @@ function owlReview() {
   if (pool.length < 4) { Save.passGate(profile, L0); save(); refresh(); ui.dialogue([{ who: 'Owl', en: 'Hoo! No words to review yet. Go on!', vi: `Từ vựng Unit ${Save.unitOf(profile)} lớp ${profile.grade} chưa có, cổng tự mở.` }]); return; }
   if (Exam.EXAM_GATES.includes(L0)) { const eu = Exam.EXAM_UNIT[L0], ep = cardsOfUnit(eu); return mapExam(L0, ep.length >= 4 ? ep : pool, eu); }      // the levels that open a new map ask the 10-question exam on the map just finished
   const due = new Set(Review.dueIds(profile.words)), order = [...pool].sort((a, b) => (due.has(b.id) ? 1 : 0) - (due.has(a.id) ? 1 : 0) || Math.random() - 0.5).slice(0, 5);
-  const gram = GRAMMAR_GATES.includes(L0) ? grammarFor(profile.grade, Save.unitOf({ ...profile, region: bestRegion() })) : [], total = order.length + gram.length;      // (23/12) the owl lives in the village, the grammar is that of the land she plays in
+  const gram = GRAMMAR_GATES.includes(L0) ? Gram.ask(profile, profile.grade, Save.unitOf({ ...profile, region: bestRegion() }), 2, Review.today()) : [], total = order.length + gram.length;      // (23/12) the owl lives in the village, the grammar is that of the land she plays in
   let right = 0;
   const ask = (n) => {
     if (n >= total) {
@@ -2068,13 +2072,13 @@ function owlReview() {
       const fullG = g.q.replace('___', g.options[g.a]), bt = n === total - 1 && gram.length >= 2 ? Tasks.buildTiles(fullG) : null;
       if (bt) {
         ui.build({ who: `Owl · ${n + 1}/${total}`, en: 'Put the words in order to make a sentence.', vi: 'Xếp các mảnh thành một câu đúng (bấm từng mảnh hoặc phím số; bấm mảnh đã xếp để bỏ ra), xong bấm Enter.' }, bt.tiles, (picked) => {
-          const ok = Tasks.buildRight(bt.answer, picked); if (ok) right += 1; Save.recordSkill(profile, 'grammar', ok, 0); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); sfx(ok ? 'correct' : 'wrong');
+          const ok = Tasks.buildRight(bt.answer, picked); if (ok) right += 1; gramMark(g.q, ok); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); sfx(ok ? 'correct' : 'wrong');
           if (ok) speakThen(fullG, () => ask(n + 1)); else ui.dialogue([{ who: 'Owl', en: fullG, vi: `Câu đúng là câu trên. Con xếp: "${picked.join(' ')}". ${g.why}` }], () => ask(n + 1));
         }, bt.answer, bt.end);
         return;
       }
-      ui.choose({ who: `Owl · ${n + 1}/${total}`, en: g.q, vi: 'Chọn dạng đúng điền vào chỗ trống.' }, idx.map((i) => g.options[i]), (k) => {
-        const ok = idx[k] === g.a; if (ok) right += 1; Save.recordSkill(profile, 'grammar', ok, 0); sfx(ok ? 'correct' : 'wrong');
+      ui.choose({ who: `Owl · ${n + 1}/${total}`, en: g.q, vi: gramVi(g.q, 'Chọn dạng đúng điền vào chỗ trống.') }, idx.map((i) => g.options[i]), (k) => {
+        const ok = idx[k] === g.a; if (ok) right += 1; gramMark(g.q, ok); sfx(ok ? 'correct' : 'wrong');
         if (ok) ask(n + 1); else ui.dialogue([{ who: 'Owl', en: g.q.replace('___', g.options[g.a]), vi: g.why }], () => ask(n + 1));
       });
       return;
@@ -2476,13 +2480,13 @@ async function boot() {
       if (bossName === LAND_BOSSES.dream.name) { kindShield(bossName, done); return; }      // (23/12, point 38) Lord Hush asks for no magic word
       // (26/11, turn 63) maps 4-12: every second shield of a land's guard is a GRAMMAR shield, a sentence of the land's unit to complete
       // (the guard holds the kind of words the land lost); units without grammar keep word shields only
-      quizN += 1; const gi = isLand(L.NAME) && quizN % 2 === 0 ? grammarFor(profile.grade, Save.unitOf(profile), 1)[0] : null;
+      quizN += 1; const gi = isLand(L.NAME) && quizN % 2 === 0 ? Gram.ask(profile, profile.grade, Save.unitOf(profile), 1, Review.today())[0] : null;
       // (13/12, turn 116, A3) every second grammar shield is a sentence to put in order
       const gb = gi && quizN % 4 === 0 ? Tasks.buildTiles(gi.q.replace('___', gi.options[gi.a])) : null;
       if (gb) {
         const full = gi.q.replace('___', gi.options[gi.a]);
         ui.build({ who: bossName, en: 'Put my words in order to break my shield!', vi: 'Khiên câu: xếp các mảnh thành câu đúng (bấm từng mảnh hoặc phím số), xong bấm Enter.' }, gb.tiles, (picked) => {
-          const ok = Tasks.buildRight(gb.answer, picked); Save.recordSkill(profile, 'grammar', ok, 0); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); save();
+          const ok = Tasks.buildRight(gb.answer, picked); gramMark(gi.q, ok); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); save();
           if (ok) speak(full, true); else ui.dialogue([{ who: bossName, en: 'Ha ha! That is not my sentence!', vi: `${full} · ${gi.why} Khiên vẫn còn: bấm E để thử câu khác nhé.` }]);
           done(ok);
         }, gb.answer, gb.end);
@@ -2490,8 +2494,8 @@ async function boot() {
       }
       if (gi) {
         const order = [0, 1, 2].sort(() => Math.random() - 0.5), full = gi.q.replace('___', gi.options[gi.a]);
-        ui.choose({ who: bossName, en: gi.q, vi: 'Khiên ngữ pháp: chọn dạng đúng để phá khiên!' }, order.map((i) => gi.options[i]), (i) => {
-          const ok = order[i] === gi.a; Save.recordSkill(profile, 'grammar', ok, 0); save();
+        ui.choose({ who: bossName, en: gi.q, vi: gramVi(gi.q, 'Khiên ngữ pháp: chọn dạng đúng để phá khiên!') }, order.map((i) => gi.options[i]), (i) => {
+          const ok = order[i] === gi.a; gramMark(gi.q, ok); save();
           if (ok) speak(full, true); else ui.dialogue([{ who: bossName, en: 'Ha ha! Not that one!', vi: `${full} · ${gi.why} Khiên vẫn còn: bấm E để thử câu khác nhé.` }]);
           done(ok);
         });

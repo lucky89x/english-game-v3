@@ -3,6 +3,7 @@
 // set the level, add gold, unlock everything, move the village story to any step, reset the forest quest, hunts and
 // daily game limits, change the grade, and turn on "no damage". The password only keeps children from opening it
 // by accident: it is not real security (anyone can read the game's files).
+import { troubles } from '../core/grambook.js';
 import * as SK from '../core/skills.js';
 import * as Save from '../core/save.js';
 import * as Playtime from '../core/playtime.js';
@@ -110,7 +111,7 @@ export class AdminPanel {
     if (!kids.length) return head + '<div class="row"><small>Chưa có bé nào.</small></div>';
     let out = head + `<div class="row">${kids.map((o) => `<button data-a="week" data-v="${esc(o.id)}" style="${this.weekOpen === o.id ? 'background:#2a5a8a' : ''}">📅 ${esc(o.name)}</button>`).join('')}</div>`;
     const o = kids.find((k) => k.id === this.weekOpen); if (!o) return out + '<div class="row" style="color:#9cc4ff">Bấm tên một bé để xem tuần của bé đó.</div>';
-    const r = Weekly.weekReport(o, Playtime.dayKey(), dayNumber()), t = r.total, vi = (id) => (this.api.wordVi ? this.api.wordVi(id, o) : '');
+    const gram = troubles(o, o.grade), r = Weekly.weekReport(o, Playtime.dayKey(), dayNumber()), t = r.total, vi = (id) => (this.api.wordVi ? this.api.wordVi(id, o) : '');
     const day = (d) => `<div>${d.label}: ${d.minutes || d.asked ? `<b>${d.minutes} phút</b>${d.asked ? ` · ${d.asked} câu${d.gAsked ? ` (mini game ${d.gAsked})` : ''}, đúng ${d.right}` : ''}${d.lessons ? ' · 📘 bài' : ''}` : '<span style="opacity:.55">không chơi</span>'}</div>`;
     out += `<div class="adweek" style="margin:4px 0 8px;padding:6px 8px;border:1px solid #6a8ab0;border-radius:8px;background:#253445">
       <div><b>${esc(o.name)}</b> <small>(lớp ${o.grade} · cấp ${o.stats.level} · đang học Unit ${Save.unitOf(o)})</small></div>
@@ -121,6 +122,7 @@ export class AdminPanel {
       <div>Từ vựng: đã gặp ${r.count.met} · mới trong tuần ${r.count.fresh} · đã vững <b>${r.count.firm}</b> · tới hạn ôn ${r.count.due}</div>
       <div style="margin-top:4px;color:#9cc4ff">Từng ngày (📘 bài: có học bài hằng ngày)</div>${r.days.map(day).join('')}
       <div style="margin-top:4px;color:#9cc4ff">Từ sai nhiều nhất (còn chưa vững)</div><div>${r.hard.length ? r.hard.map((h) => `<b>${esc(h.word)}</b>${vi(h.id) ? ` (${esc(vi(h.id))})` : ''} sai ${h.wrong}`).join(' · ') : 'Chưa có từ nào sai.'}</div>
+      ${gram.length ? `<div style="margin-top:4px;color:#9cc4ff">Ngữ pháp con còn sai (game hỏi lại từ hôm sau, đúng hai lần ở hai ngày khác nhau thì hết)</div>${gram.slice(0, 4).map((x) => `<div>• <b>Unit ${x.no}</b> ${esc(x.name)}: ${x.n} câu. Ví dụ câu đúng: <i>${esc(x.ex)}</i></div>`).join('')}` : ''}
       ${r.lines.length ? `<div style="margin-top:4px;color:#9cc4ff">Câu con bấm "Chưa hiểu" (mới nhất ở trên)</div>${r.lines.map((x) => `<div>• ${esc(x.length > 140 ? x.slice(0, 137).replace(/\s+\S*$/, '') + ' …' : x)}</div>`).join('')}` : ''}
       <div style="margin-top:4px;color:#9cc4ff">Nên làm</div>${r.advice.map((a) => `<div>• ${esc(a)}</div>`).join('')}
       <small>Số câu, gõ từ, xếp câu và "mới trong tuần" đếm từ bản cập nhật ngày 13/12; phút chơi đếm từ 02/12; lượt và câu trong mini game tách riêng từ bản cập nhật 25/12. Trong mini game bé được thử và sai, nên tỉ lệ đúng thấp hơn bài học là bình thường.</small></div>`;
