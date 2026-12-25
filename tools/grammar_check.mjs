@@ -10,7 +10,7 @@ const gloss = new Map(); for (const g of [6, 7, 8, 9]) for (let u = 1; u <= 12; 
 const file = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')); let bad = 0; const unknown = new Map();
 const fail = (u, m) => { bad++; console.log(`FAIL ${u}: ${m}`); }, words = (u, s) => { for (const w of explain(s, gloss).unknown) unknown.set(w, (unknown.get(w) || new Set()).add(u)); };
 for (const [u, { items = [], note }] of Object.entries(file)) {
-  if (!/^g[79]_u(0[1-9]|1[0-2])$/.test(u)) fail(u, 'unit id must be g7_uNN or g9_uNN');
+  if (!/^g[6-9]_u(0[1-9]|1[0-2])$/.test(u)) fail(u, 'unit id must be g6_uNN … g9_uNN');
   const old = (GRAMMAR[u] || []).map((g) => g.q), seen = new Set(old), full = new Set((GRAMMAR[u] || []).map((g) => g.q.replace('___', g.options[g.a])));
   for (const g of items) {
     const t = JSON.stringify(g).slice(0, 90);

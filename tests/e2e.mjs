@@ -406,7 +406,7 @@ for (let k = 0; k < 4; k++) { await page.keyboard.press('KeyE'); await wait(200)
 // save / reload / second profile
 const before = await ev(() => ({ gold: __eq.profile.stats.gold, words: Object.keys(__eq.profile.words).length }));
 await page.reload(); await page.waitForFunction(() => globalThis.__eq && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 120000 });
-check((await page.textContent('#menucard')).includes('An · Lớp 6'), 'After reload the profile is listed');
+{ const t = await page.textContent('[data-profile]'); check(/An/.test(t) && /Lớp 6/.test(t), `After reload the profile is listed [${t.trim()}]`); }      // (25/12) the button has the face, the name and a second line
 await page.click('[data-profile]'); await page.waitForFunction(() => __eq.started, null, { timeout: 600000 }); await page.evaluate(() => __eq.voiceDisable(true));
 check(await ev((b) => __eq.region === 'forest' && __eq.quest.step === 'done' && __eq.profile.stats.gold === b.gold && Object.keys(__eq.profile.words).length === b.words, before), 'Progress, gold and review words survive a reload');
 const saved = await ev(() => JSON.parse(localStorage.getItem('english-quest-web')));

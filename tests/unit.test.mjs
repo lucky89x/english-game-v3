@@ -463,6 +463,10 @@ test('grammar gate items: valid answers, English-only sentences with one blank, 
   assert.equal(grammarFor(6, 1).length, 2); assert.equal(grammarFor(9, 1).length, 2); assert.equal(grammarFor(7, 2).length, 2, 'Unit 2 has grammar since 19/11'); assert.equal(grammarFor(8, 2, 6).length, 6); assert.deepEqual(grammarFor(5, 3), [], 'a grade without grammar has none');
   for (const g of [6, 7, 8, 9]) for (let u = 1; u <= 12; u++) { assert.equal(grammarFor(g, u, 10).length, 10, `(26/11; grades 7 and 9 since 05/12) grade ${g} Unit ${u} has ten sentences`); const n = noteFor(g, u); assert.ok(n && n.name && n.vi.length <= 200 && n.ex.length === 2 && !/[àáảãạăâđêôơư]/i.test(n.ex[0][0] + n.ex[1][0]), `grade ${g} Unit ${u} has a grammar card`); }
 });
+test('(turn 160) a grammar sentence comes back only after the others of its Unit', () => {
+  const all = GRAMMAR.g8_u07.length, seen = []; for (let k = 0; k < Math.floor(Math.min(all, 40) / 2); k++) seen.push(...grammarFor(8, 7, 2).map((g) => g.q));
+  assert.equal(new Set(seen).size, seen.length, 'no sentence twice before the bank is used up'); assert.equal(grammarFor(8, 7, 2).length, 2); assert.equal(new Set(grammarFor(8, 7, 20).map((g) => g.q)).size, 20);
+});
 test('review step 3.4: twenty grammar sentences a unit (grade 6 and grade 8, Units 1-12), none twice; the exam sentence question is the same sentence with a wrong form', async () => {
   const { GRAMMAR_EXTRA } = await import('../src/core/grammar_extra.js'), EX = await import('../src/core/exam.js');
   const units = [...Array.from({ length: 12 }, (_, i) => `g6_u${String(i + 1).padStart(2, '0')}`), ...Array.from({ length: 12 }, (_, i) => `g8_u${String(i + 1).padStart(2, '0')}`)];
