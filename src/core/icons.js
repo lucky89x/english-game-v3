@@ -14,5 +14,6 @@ const known = new Set(iconIds()), sea = new Set(FISH.map((f) => f.id));
 export const iconOf = (id) => (known.has(fileOf(id)) ? './' + iconPath(fileOf(id)) : sea.has(id) ? dexImage({ id }) : null);
 
 /** The merchants of maps 4-12 (game/content.js), photographed in their own clothes. */
-export const FACES = ['omar', 'greta', 'milo', 'nimbus', 'thistle', 'cinder', 'flint', 'bolt', 'dozy'];
+// poppy is the greengrocer of the village, the others the merchants of maps 4-12
+export const FACES = ['poppy', 'omar', 'greta', 'milo', 'nimbus', 'thistle', 'cinder', 'flint', 'bolt', 'dozy'];
 export const facePath = (id) => `assets/ui/keeper_${id}.webp`;

@@ -27,7 +27,7 @@ test('no two pieces of gear have the same look in the hand', () => {
 });
 test('every merchant of maps 4-12 has a portrait and all pictures together are small', () => {
   const who = [...src('src/game/content.js').matchAll(/^\s+(\w+): \{ who: '(\w+)'[^\n]*role: 'merchant'/gm)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(who.map((m) => m[0]).sort(), [...FACES].sort()); for (const [id, name] of who) { assert.equal(name.toLowerCase(), id, 'main.js landShop finds the portrait by the name'); assert.ok(fs.existsSync(at(facePath(id))), id); }
+  assert.deepEqual([...who.map((m) => m[0]), 'poppy'].sort(), [...FACES].sort()); assert.match(src('src/ui/shop.js'), /produce: \{ name: 'Poppy', img: 'assets\/ui\/keeper_poppy\.webp'/, 'the greengrocer of the village has her own face'); for (const [id, name] of who) { assert.equal(name.toLowerCase(), id, 'main.js landShop finds the portrait by the name'); assert.ok(fs.existsSync(at(facePath(id))), id); }
   for (const m of src('src/ui/shop.js').matchAll(/img: '(assets\/ui\/[^']+)'/g)) assert.ok(fs.existsSync(at(m[1])), m[1]);
   const size = [...iconIds().map(iconPath), ...FACES.map(facePath)].reduce((a, f) => a + fs.statSync(at(f)).size, 0); assert.ok(size < 1100 * 1024, `${size} bytes`);
 });

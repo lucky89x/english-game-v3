@@ -18,7 +18,7 @@ const KEEPERS = {
     talk: ['I make tables and beds as well as swords!', 'A bed and a lamp make any house feel like home.', 'Every chair is made of strong oak.', 'Your new home is waiting for you in the west fields.'] },
   garden: { name: 'Lily', img: 'assets/ui/keeper_lily.jpg', title: "🌷 Lily's garden corner", sub: 'Garden · vườn tược',
     talk: ['Flowers make a yard smile.', 'Water your vegetables every day.', 'A fruit tree grows slowly, but it gives you apples for years.', 'Sit on a bench and listen to the birds.'] },
-  produce: { name: 'Ben', img: 'assets/ui/keeper_ben.jpg', title: "🍎 Ben's fruit and vegetables", sub: 'Fruit & veg · rau, hoa quả (phím Q để ăn)',
+  produce: { name: 'Poppy', img: 'assets/ui/keeper_poppy.webp', title: "🍎 Poppy's fruit and vegetables", sub: 'Fruit & veg · rau, hoa quả (phím Q để ăn)',
     talk: ['Fresh apples, fresh carrots! Come and buy!', 'A watermelon is big, sweet and full of water.', 'Eat your vegetables and you will be strong.', 'Bananas are yellow, carrots are orange, apples are red!'] },
   healer: { name: 'Lily', img: 'assets/ui/keeper_lily.jpg', title: "🧪 Lily's potions and gear", sub: 'Health & mana potions, first weapons · bình máu, bình mana, đồ đầu game',
     talk: ['Red potions heal you, blue potions give you mana.', 'Keys 5, 6, 7 and 8 drink the potions in your quick slots.', 'Open your bag with V to put potions in the slots.', 'Rest here after a fight. I will take care of you!'] },
