@@ -13,6 +13,7 @@ import { importCheck, applyImport, keptProfiles, takeBack } from '../core/import
 // The heroes on the profile screen (rendered from the game models by tools/chibi05/menu_heroes.py)
 const HEROES = '<div class="heroes"><img src="./assets/ui/menu_heroes.webp" alt="Ruby, Luna, Mika và Leo" onerror="this.parentNode.remove()"></div>';
 const $ = (id) => document.getElementById(id);
+const ON = () => (document.body.classList.contains('fingers') ? 'chạm để tiếp' : 'E / Space / bấm chuột'), KEY = (k) => (document.body.classList.contains('fingers') ? '' : ' · ' + k);      // a screen for fingers has no keys
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export class UI {
@@ -158,7 +159,7 @@ export class UI {
     const tools = `<span class="tools"><button data-act="say" title="Nghe lại">🔊</button></span>`;
     if (p.card) {          // "new word" card: taught before the child is asked about it
       el.innerHTML = `<div class="who">${esc(p.who || 'Từ mới')}</div>${tools}<div class="card-w"><span class="big">${esc(p.card.word)}</span><span class="mean">= ${esc(p.card.vi)}</span></div>` +
-        (p.card.sent ? `<div class="ex">${esc(p.card.sent[0])}<b>${esc(p.card.sent[1])}</b>${esc(p.card.sent[2])}</div>` : '') + `<div class="vi">${esc(p.vi || 'Nghe, đọc theo rồi nhớ nghĩa nhé.')}</div><div class="next">Đã nhớ · E / Space ▸</div>`;
+        (p.card.sent ? `<div class="ex">${esc(p.card.sent[0])}<b>${esc(p.card.sent[1])}</b>${esc(p.card.sent[2])}</div>` : '') + `<div class="vi">${esc(p.vi || 'Nghe, đọc theo rồi nhớ nghĩa nhé.')}</div><div class="next">Đã nhớ · ${ON()} ▸</div>`;
       speak(p.card.word, true, 0.75);
     } else {
       el.innerHTML = `<div class="who">${esc(p.who === 'Ngọc' && this.hero ? this.hero : p.who)}</div>${tools}<div class="en">${this.onPick ? esc(p.en) : this.marked(p.en)}</div>${p.vi ? `<div class="vi">${esc(p.vi)}</div>` : ''}<div class="gl hidden"></div>` +
@@ -228,8 +229,8 @@ export class UI {
   }
   /** (29/11) Under every line someone says: "do you understand?" E (or ✔) goes on as before; ❓ (or H) opens the explanation. */
   askBar(p) {
-    if (!p.en || !/[A-Za-z]{2}/.test(p.en)) return '<div class="next">E / Space / bấm chuột ▸</div>';
-    return `<div class="ask"><span>Con hiểu câu này chưa?</span><button data-act="got">✔ Hiểu rồi · E</button><button data-act="why">❓ Chưa hiểu · H</button></div><div class="why hidden"></div>`;
+    if (!p.en || !/[A-Za-z]{2}/.test(p.en)) return `<div class="next">${ON()} ▸</div>`;
+    return `<div class="ask"><span>Con hiểu câu này chưa?</span><button data-act="got">✔ Hiểu rồi${KEY('E')}</button><button data-act="why">❓ Chưa hiểu${KEY('H')}</button></div><div class="why hidden"></div>`;
   }
   /** The explanation of the line on screen: each word, then the sentence pattern (the Vietnamese of the whole line stands right above it). The panel has the room: the question row under the talk gives way to one button. */
   why() {
