@@ -73,7 +73,7 @@ await run('combat', async () => {
   // (20/11) magic skills: T opens the skill book, a learnt spell goes to slot 1, key 1 casts it on a slime (energy spent, element ring)
   await ev(() => { delete __eq.profile.flags.boss1; __eq.profile.flags.map2 = false; }); await closeDialogs();
   await page.keyboard.press('KeyT'); await wait(400);
-  check(await page.isVisible('#skillbook') && (await page.textContent('#skillbook')).includes('Fire Heart'), 'T opens the skill book: choose one of the four elements (21/11)');
+  check(await page.isVisible('#skillbook') && (await page.textContent('#skillbook')).includes('Flame Slash'), 'T opens the skill book: choose one of the four elements (21/11)');
   await ev(() => { __eq.ui.confirmOk = true; }); page.once('dialog', (d) => d.accept());
   await page.click('#skillbook [data-a="el"][data-v="fire"]'); await wait(300);
   check(await ev(() => __eq.profile.magic.el === 'fire' && __eq.profile.magic.ranks.flame_slash === 1 && __eq.profile.magic.bar[0] === 'flame_slash'), 'Choosing Fire learns Flame Slash (melee) into slot 1');
@@ -523,15 +523,27 @@ await run('forest', async () => {
 await run('bag', async () => {          // A6: bag screen and gear on the body
   await ev(() => { const p = __eq.profile; p.inv = { owned: ['wood_sword', 'iron_armor', 'clover'], weapon: 'wood_sword', armor: 'iron_armor', charm: 'clover', food: 2 }; __eq.setWear(); __eq.teleport(0, 13); }); await wait(300);
   check(await ev(() => !!__eq.armor && __eq.armor.parent.name === 'chest'), 'Iron armour is shown on Ngọc\'s chest');
-  await page.keyboard.press('KeyI'); await wait(300);
-  check((await page.textContent('#dialog')).includes('Iron Armour') && (await page.textContent('#dialog')).includes('Phòng thủ 2'), 'I opens the bag with gear and numbers (24/11: iron armour is a level 4 piece, defence 2)');
-  const k = await ev(() => __eq.ui.options.findIndex((o) => o.includes('Iron Armour')));
-  await page.keyboard.press('Digit' + (k + 1)); await wait(300);
-  check(await ev(() => !__eq.armor && __eq.profile.inv.armor === '' && __eq.profile.gear.def === 0), 'Picking the worn armour takes it off');
-  await page.keyboard.press('Digit' + (k + 1)); await wait(300);
-  check(await ev(() => !!__eq.armor && __eq.profile.gear.def === 2), 'Picking it again puts it back on');
-  await closeDialogs(); await page.keyboard.press('Escape'); await wait(200);
-  for (let n = 0; n < 3 && await page.isVisible('#dialog'); n++) { const last = await ev(() => __eq.ui.options ? __eq.ui.options.length : 0); if (last) await page.keyboard.press('Digit' + last); await wait(200); }
+  await page.keyboard.press('KeyI'); await wait(300);      // (25/12, turn 158) one bag: I opens the same window as V and the button
+  const bag = async () => (await page.textContent('#packwin')).replace(/\s+/g, ' ');
+  check(await page.isVisible('#packwin') && /Iron Armour/.test(await bag()) && /Phòng thủ 2/.test(await bag()) && /DEF: đỡ mất máu/.test(await bag()), 'I opens the bag with gear and numbers, and says in Vietnamese what DEF is [' + (await page.isVisible('#packwin')) + ' ' + (await bag()).slice(0, 160) + ']');
+  await page.click('#packwin [data-a="sel"][data-id="iron_armor"]'); await wait(300); await page.click('#packwin [data-a="off"]'); await wait(300);
+  check(await ev(() => !__eq.armor && __eq.profile.inv.armor === '' && __eq.profile.gear.def === 0), 'Taking the worn armour off');
+  await page.click('#packwin [data-a="sel"][data-id="iron_armor"]'); await wait(300);
+  check(/Iron Armour/.test(await page.textContent('#packwin .info')) && await page.isVisible('#packwin .info img'), 'A chosen thing shows its picture, its name and what can be done');
+  if (await page.$('#packwin [data-a="wear"]')) await page.click('#packwin [data-a="wear"]'); await wait(300);
+  check(await ev(() => !!__eq.armor && __eq.profile.gear.def === 2), 'Wearing it again');
+  await page.keyboard.press('Escape'); await wait(200); check(!(await page.isVisible('#packwin')), 'Escape shuts the bag');
+  await page.keyboard.press('KeyV'); await wait(200); check(await page.isVisible('#packwin') && !(await page.isVisible('#dialog')), 'V opens the same bag'); await page.keyboard.press('KeyV'); await wait(200); check(!(await page.isVisible('#packwin')), 'and shuts it');
+  // the word book: Units, a word with its card, search without accents, the letters of the search open nothing
+  await page.keyboard.press('KeyB'); await wait(300); check(await page.locator('#wordwin .units button').count() === 12, 'The word book has the 12 Units');
+  await page.click('#wordwin .units button:nth-child(3)'); await wait(200); await page.click('#wordwin .list [data-a="word"]'); await wait(200); check((await page.textContent('#wordwin .card .big')).length > 1, 'A word opens its card');
+  await page.click('#wordwin .cov'); await wait(150); check(!(await page.isVisible('#wordwin .card .mean')) && await page.isVisible('#wordwin .see'), 'The meaning can be hidden to test oneself'); await page.click('#wordwin .see'); await wait(150); check((await page.textContent('#wordwin .card .mean')).length > 1, 'and one press shows it'); await page.click('#wordwin .cov'); await wait(150);
+  await page.click('#wordwin input'); await page.keyboard.type('truong', { delay: 30 }); await wait(300); check(/trường/.test(await page.textContent('#wordwin .list')) && !(await page.isVisible('#packwin')), 'Search finds trường without accents');
+  for (let n = 0; n < 4 && await page.isVisible('#wordwin'); n++) { await page.keyboard.press('Escape'); await wait(150); } check(!(await page.isVisible('#wordwin')), 'Escape empties the search, then shuts the book');
+  // a level gained: the card tells it, blocks no key, and goes by itself
+  await ev(() => { __eq.profile.stats.level += 1; __eq.refresh(); }); check(await page.waitForFunction(() => { const e = document.getElementById('lvcard'); return e && !e.classList.contains('hidden') && /Máu/.test(e.textContent); }, null, { timeout: 60000 }).then(() => true, () => false), 'The level-up card shows what was gained');
+  await page.keyboard.press('KeyV'); await wait(300); check(await page.isVisible('#packwin'), 'The card blocks no key'); await page.keyboard.press('Escape');
+  check(await page.waitForFunction(() => document.getElementById('lvcard').classList.contains('hidden'), null, { timeout: 90000 }).then(() => true, () => false), 'The card goes away by itself');
 });
 
 await run('shop', async () => {         // the shop door opens the inside view: buy, wear, sell
@@ -984,9 +996,9 @@ await run('eyes', async () => {        // (23/12, turn 149) what the review "wit
   await page.keyboard.press('KeyE'); await wait(600); check(/Today's lesson/.test(await page.textContent('#dialog')), 'He offers the lesson'); await closeDialogs(); for (let k = 0; k < 4 && await page.isVisible('#dialog'); k++) { await page.keyboard.press('Digit4'); await wait(300); await page.keyboard.press('Digit3'); await wait(300); await closeDialogs(); }
   await ev(() => { __eq.profile.lessonDay = { village: Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000) }; __eq.refresh(); }); check(/letter for Sam/.test(await clue()) && await until(([x, z]) => __eq.goal && Math.hypot(__eq.goal.x - x, __eq.goal.z - z) < 1, sam), 'After the lesson the letter still waits: the arrow stays with him');
   await ev(async () => { const L = await import('./src/core/letters.js'); (__eq.profile.letters = __eq.profile.letters || {}).village = 1; if (!L.letterRead(__eq.profile, 'village')) throw new Error('letter field'); __eq.refresh(); }); check(await until(([x, z]) => !__eq.goal || Math.hypot(__eq.goal.x - x, __eq.goal.z - z) > 1 || __eq.goal.text !== 'Nhiệm vụ', sam) , 'After the lesson and the letter the arrow goes on');
-  await page.keyboard.press('KeyB'); await wait(600); check(await page.isVisible('#dialog') && await ev(() => Object.keys(__eq.profile.seen).length === 0), 'Looking into the word book does not count as taught'); await page.keyboard.press('Escape'); await wait(400);
+  await page.keyboard.press('KeyB'); await wait(600); check(await page.isVisible('#wordwin') && await ev(() => Object.keys(__eq.profile.seen).length === 0), 'Looking into the word book does not count as taught'); await page.keyboard.press('Escape'); await wait(400);
   check(await page.isVisible('#xb-bag') && await page.isVisible('#xb-book'), 'The bag and the word book have buttons'); await page.click('#xb-bag'); await wait(600); await shot('bag'); check(await until(() => __eq.packUI.open), 'The button opens the bag'); await page.keyboard.press('Escape'); check(await until(() => !__eq.packUI.open), 'Escape shuts it');
-  await page.keyboard.press('KeyI'); check(await until(() => __eq.ui.busy && /Close/.test(document.getElementById('dialog').textContent)), 'Key I shows what she wears'); await page.keyboard.press('Escape'); check(await until(() => !__eq.ui.busy), 'Escape shuts that too');
+  await page.keyboard.press('KeyI'); check(await until(() => __eq.packUI.open && /ATK/.test(document.getElementById('packwin').textContent)), 'Key I opens the same bag'); await page.keyboard.press('Escape'); check(await until(() => !__eq.packUI.open), 'Escape shuts that too');
   await page.keyboard.press('KeyN'); await wait(500); await ev(() => __eq.journal.show('main')); await shot('journal'); await page.keyboard.press('Escape'); await wait(400);
   await ev(() => { const p = __eq.profile; p.stats.level = 12; p.element = p.element || ''; }); await page.keyboard.press('KeyT'); await wait(600); check(!/undefined/.test(await page.evaluate(() => document.body.innerText)), 'The window of the four elements has no hole in its text'); await shot('skills'); await page.keyboard.press('Escape'); await wait(300);
   await ev(() => { const p = __eq.profile; p.gates = { 5: true, 10: true }; p.flags.map2 = p.flags.boss1 = p.flags.harbor_seen = p.flags.boss4 = true; p.hunt2 = { i: 0, got: 0, active: false, done: 0 }; return __eq.enterRegion('forest'); });
@@ -1037,7 +1049,7 @@ await run('own', async () => {        // (23/12) lands 4-12: the land's own stor
       }
     }
     check(!bad && await ev(async (l) => (await import('./src/core/landquests.js')).finished(__eq.profile, l), land), `${land}: its own story played to the end with ${presses} presses of E ${bad}`);
-    await wait(600); check(/Xong chuyện riêng/.test(await page.textContent('#toast')), `${land}: the end is announced`);
+    await wait(600); check(await until(() => /Xong chuyện riêng/.test(document.getElementById('toast').textContent)), `${land}: the end is announced`);
     const kept = await ev(async (l) => { const O = await import('./src/core/landquests.js'); return O.props(__eq.profile, l).map((t) => t.at)[0]; }, land); if (kept) { await ev(([x, z]) => __eq.teleport(x + 0.6, z + 2.4), kept); await wait(900); await shot(`${land}_kept`); }
     // the guard: its move begins by itself in a fight, its sign is on the screen, and nothing stays when the child walks away
     const kind = await ev(async (l) => { const { LAND } = await import('./src/core/regions/lands.js'), M = await import('./src/core/bossmoves.js'), b = __eq.wild.bosses.find((x) => x.region === l), at = LAND[l].boss; if (!b) return ''; b.def = { ...b.def, hp: 1e9 }; b.hp = 1e9; __eq.teleport(at.x + 0.5, at.z - 5); __eq.cam.yaw = __eq.cam.tYaw = Math.PI + 0.9; __eq.cam.pitch = __eq.cam.tPitch = 0.45; __eq.cam.dist = __eq.cam.tDist = 10;

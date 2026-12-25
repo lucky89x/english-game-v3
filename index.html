@@ -13,9 +13,8 @@
   .card { background:var(--paper); border:3px solid var(--line); border-radius:16px; box-shadow:0 4px 0 rgba(74,42,16,.25); }
   #hud { position:fixed; left:14px; top:14px; padding:9px 12px 9px 10px; width:262px; background:linear-gradient(180deg,#fff8e6,#fbe9c4); border:2.5px solid #b07a3c; box-shadow:0 4px 0 #8a5a2a, 0 8px 18px rgba(60,30,0,.28); }
   #hud .top { display:flex; gap:10px; align-items:center; }
-  #hud .portrait { position:relative; width:64px; height:64px; flex:none; border-radius:50%; background:radial-gradient(circle at 50% 38%, #9a4824 0 62%, #5a2410 100%); border:3px solid #e2b04a; box-shadow:0 0 0 2px #8a5a2a, inset 0 -6px 10px rgba(0,0,0,.25); }
-  #hud .portrait i { position:absolute; inset:5px; border-radius:50%; background:#fbc59d url(./assets/tex/ngoc_face_joy.png) 50% 44% / 150% no-repeat; }
-  #hud .portrait::before { content:''; position:absolute; left:3px; right:3px; top:9px; height:11px; border-radius:8px; background:#e3352a; z-index:1; box-shadow:0 2px 0 rgba(0,0,0,.18); }
+  #hud .portrait { position:relative; width:64px; height:64px; flex:none; border-radius:50%; background:#f6d79c; border:3px solid #e2b04a; box-shadow:0 0 0 2px #8a5a2a, inset 0 -6px 10px rgba(0,0,0,.25); }
+  #hud .portrait img { position:absolute; inset:0; width:100%; height:100%; border-radius:50%; object-fit:cover; }      /* the child's own hero (core/icons.js heroPic) */
   #hud .lv { position:absolute; right:-7px; bottom:-6px; z-index:2; min-width:26px; height:26px; padding:0 4px; border-radius:13px; background:linear-gradient(180deg,#ffd95a,#e89a1c); border:2px solid #8a5a2a; color:#4a2a10; font-weight:800; font-size:14px; line-height:22px; text-align:center; }
   #hud .who { flex:1; min-width:0; } #hud .who b { font-size:17px; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #hud .who small { font-size:12px; line-height:15px; color:#7a5a38; display:block; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #hud .who small.pl { font-weight:700; color:#5a3a1a; margin-bottom:3px; }
@@ -34,12 +33,14 @@
   #toast { position:fixed; left:50%; top:30%; transform:translate(-50%,-50%) scale(.6); padding:14px 34px; border-radius:18px; background:linear-gradient(180deg,#ffe98a,#f0a82a); border:3px solid #8a5a2a; color:#4a2a10; font-weight:800; font-size:30px; opacity:0; pointer-events:none; z-index:66; box-sizing:border-box; width:max-content; max-width:max(min(400px, calc(100vw - 24px)), min(860px, calc(100vw - 520px))); text-align:center; box-shadow:0 6px 0 #8a5a2a, 0 14px 30px rgba(0,0,0,.3); }
   /* (23/12) under the fight: what a guard does stays to be seen */
   #toast.low { top:70%; }
+  /* (25/12, turn 158) the level-up card (ui/levelcard.js) stands at the top on a phone and a tablet: news comes under it, never over its button */
+  @media (max-height:480px) { body:has(#lvcard:not(.hidden)) #toast { top:170px; } } @media (max-width:760px) and (min-height:481px) { body:has(#lvcard:not(.hidden)) #toast { top:calc(var(--hud, 140px) + 252px); } } @media (min-width:761px) and (min-height:481px) { body:has(#touch):has(#lvcard:not(.hidden)) #toast { top:384px; } }
   /* (25/12) news lies over the windows (it used to be written behind the very window that caused it) and near the top edge there, smaller, so that the page below stays readable */
-  body:has(:is(#journal, #worldwin, #skillbook, #packwin, #shopwin, #homewin, #tailor, .xpanel):not(.hidden)) #toast { top:52px; font-size:18px !important; padding:8px 18px; border-width:2px; }
+  body:has(:is(#journal, #worldwin, #skillbook, #packwin, #shopwin, #homewin, #tailor, #wordwin, .xpanel):not(.hidden)) #toast { top:52px; font-size:18px !important; padding:8px 18px; border-width:2px; }
   body:has(#dialog:not(.hidden)) #toast { top:15%; font-size:20px !important; padding:9px 20px; }
-  @media (max-width: 560px), (max-height: 480px) { #toast { font-size:18px !important; padding:9px 16px; } body:has(:is(#journal, #worldwin, #skillbook, #packwin, #shopwin, #homewin, #tailor, .xpanel):not(.hidden)) #toast { top:36px; font-size:14.5px !important; line-height:1.25; padding:6px 14px; max-width:calc(100vw - 120px); } }
-  @media (max-width: 560px) { body:has(:is(#journal, #worldwin, #skillbook, #packwin, #shopwin, #homewin, #tailor, .xpanel):not(.hidden)) #toast { top:48px; } }
-  body:has(#journal:not(.hidden)) #toast { top:calc(100% - 46px) !important; }      /* the quest book: at the foot, a child who takes one reward after another still sees the tabs and the cross */
+  @media (max-width: 560px), (max-height: 480px) { #toast { font-size:18px !important; padding:9px 16px; } body:has(:is(#journal, #worldwin, #skillbook, #packwin, #shopwin, #homewin, #tailor, #wordwin, .xpanel):not(.hidden)) #toast { top:36px; font-size:14.5px !important; line-height:1.25; padding:6px 14px; max-width:calc(100vw - 120px); } }
+  @media (max-width: 560px) { body:has(:is(#journal, #worldwin, #skillbook, #packwin, #shopwin, #homewin, #tailor, #wordwin, .xpanel):not(.hidden)) #toast { top:48px; } }
+  body:has(:is(#journal, #skillbook):not(.hidden)) #toast { top:calc(100% - 46px) !important; } @media (min-width:1001px) { body:has(:is(#packwin, #wardwin.side):not(.hidden)) #toast { left:calc(50% + 305px); max-width:min(560px, calc(50vw - 20px)); } }      /* the quest book: at the foot, a child who takes one reward after another still sees the tabs and the cross */
   /* (23/12) news while a board game is open: small, in the free corner on the left, so it never hides the board */
   body:has(#arcade:not(.hidden)) #toast { left:12px; right:auto; top:auto; bottom:84px; box-sizing:border-box; max-width:clamp(165px, calc(50vw - 345px), 250px); padding:9px 12px; font-size:15px !important; line-height:1.3; border-width:2px; transform:none; }
   body:has(#arcade:not(.hidden)) #toast.show { animation-name:toastside; } @keyframes toastside { 0% { opacity:0; transform:translateX(-20px); } 12% { opacity:1; transform:none; } 80% { opacity:1; } 100% { opacity:0; transform:none; } }
@@ -55,14 +56,16 @@
   #dialog { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); width:min(760px, calc(100vw - 32px)); padding:12px 18px; z-index:20; }
   #dialog .who { font-weight:800; color:#b0661a; font-size:15px; } #dialog .en { font-size:19px; font-weight:700; margin:2px 0; line-height:1.35; }
   #dialog .vi { font-size:14px; color:#6b4a26; } #dialog .next { text-align:right; font-size:12px; color:#9a8060; }
+  #dialog { box-sizing:border-box; max-height:calc(100vh - 30px); max-height:calc(100dvh - 30px); overflow:auto; }
+  #dialog.explain { display:flex; flex-direction:column; } #dialog.explain.hidden { display:none; } #dialog.explain > * { flex:none; } #dialog.explain .why:not(.hidden) { flex:0 1 auto; min-height:90px; max-height:none; order:1; } #dialog.explain .tools { position:absolute; right:14px; top:8px; margin:0; } #dialog.explain .who { min-height:40px; } #dialog.explain .ask { order:2; } #dialog.explain .ask :is(span, [data-act="why"]) { display:none; }      /* (25/12, turn 158) while the words are explained the question row is one button */
+  #dialog .why .end { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; } #dialog .why .end button { font:700 13px system-ui, sans-serif; border:2px solid #7aa6d8; border-radius:9px; background:#fff; color:#1d4a7a; padding:3px 10px; min-height:32px; cursor:pointer; }
   #dialog .ask { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:flex-end; margin-top:6px; font-size:13px; color:#7a5a30; }
   #dialog .ask button { font:700 13px system-ui, sans-serif; border:2px solid #c9a76a; border-radius:9px; background:#fff6df; color:#5a3a14; padding:3px 10px; cursor:pointer; }
   #dialog .ask button[data-act="why"] { background:#e8f3ff; border-color:#7aa6d8; color:#1d4a7a; }
   #dialog .why { margin-top:8px; padding:8px 10px; background:#f4fbff; border:2px solid #b9d6f2; border-radius:10px; max-height:42vh; overflow:auto; font-size:14px; color:#23415e; }
-  #dialog .why .sub { font-weight:800; margin:6px 0 3px; color:#1d4a7a; } #dialog .why .mean { margin-bottom:4px; }
+  #dialog .why small { font-size:12px; } #dialog .why .sub { font-weight:800; margin:6px 0 3px; color:#1d4a7a; } #dialog .why .mean { margin-bottom:4px; }
   #dialog .why .wds { display:flex; flex-wrap:wrap; gap:4px; } #dialog .why .wd { font:13px system-ui, sans-serif; border:1px solid #b9d6f2; border-radius:8px; background:#fff; padding:2px 7px; cursor:pointer; color:#23415e; text-align:left; }
   #dialog .why .wd.unit { background:#fff4cc; border-color:#e0b84a; } #dialog .why .wd.name { opacity:.75; } #dialog .why .pat { margin:2px 0; }
-  #dialog .why button[data-say]:not(.wd) { font:12px system-ui; border-radius:7px; border:1px solid #7aa6d8; background:#fff; cursor:pointer; }
   body.spying :is(#hud, #clue, #mapbox, #prompt, #gear, #jbtn, #xbar, #hotbar, #swimbar, #saybar, #adminbtn) { visibility:hidden; } body.spying #touch { opacity:.35; }
   body.inroom #shopwin, body.inroom #music, body.inroom #journal { background:transparent; justify-content:flex-end; }
   body.inroom #shopwin .room, body.inroom #music .room, body.inroom #journal .book { width:min(640px, 60vw); margin-right:12px; }
@@ -84,23 +87,24 @@
   #dialog .pile button { padding:5px 10px; font-size:17px; } #dialog .pile button small { font-size:11px; opacity:.6; } #dialog .pile button.used { visibility:hidden; }
   button { font:inherit; font-weight:800; color:var(--ink); background:#ffe9b0; border:3px solid var(--line); border-radius:12px; padding:8px 14px; cursor:pointer; }
   button:hover, button:focus-visible { background:#ffd97a; outline:none; } button.on { background:var(--gold); color:#fff; }
-  #menu { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(20,50,40,.55); }
+  #menu { position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; background:rgba(20,50,40,.55); }
   #menu .card { width:min(520px, calc(100vw - 32px)); max-height:calc(100vh - 20px); max-height:calc(100dvh - 20px); overflow:auto; padding:22px 26px; text-align:center; }
   #menu button:disabled { background:#e6e0d4; border-color:#b5ab9a; color:#8d8474; cursor:default; } #menu .say { min-height:22px; margin:0 0 6px; font-size:15px; font-weight:700; color:#8a4a1a; } #menu .say.hey { animation:sayhey .4s 2; } @keyframes sayhey { 50% { transform:scale(1.12); color:#c8321f; } } @media (max-width: 560px) { #menu .grades { gap:6px; } #menu .grades button { padding:8px 10px; white-space:nowrap; } }
   #menu .heroes img { display:block; width:100%; max-height:190px; object-fit:contain; margin:0 auto 6px; }
   #menu h1 { margin:0 0 4px; font-size:34px; color:#a0541a; } #menu h2 { margin:0 0 12px; font-size:17px; font-weight:700; }
   #menu input[type=text] { font:inherit; font-size:18px; width:100%; padding:8px 12px; border:3px solid var(--line); border-radius:12px; background:#fffaf0; margin:6px 0 10px; }
   #menu .list button { display:block; width:100%; margin:6px 0; font-size:18px; } #menu .grades { display:flex; gap:8px; justify-content:center; margin:6px 0 14px; }
+  #menu .list button.who { display:flex; align-items:center; gap:12px; padding:5px 12px 5px 6px; text-align:left; } #menu .who .pic { width:58px; height:58px; flex:none; border-radius:14px; border:2px solid #c98a2a; background:#f6d79c; object-fit:cover; } #menu .who .pic.key { font-size:30px; line-height:54px; text-align:center; } #menu .who .nm { min-width:0; } #menu .who .nm b { display:block; font-size:19px; line-height:1.2; overflow-wrap:anywhere; } #menu .who .nm small { font-size:14px; font-weight:600; opacity:.85; }
+  #menu .told { background:#fffbe2; border:2px solid #e2b04a; border-radius:10px; padding:6px 10px; margin:0 0 8px; font-size:14.5px; font-weight:700; text-align:left; } #menu #mresume, #menu #mkeep { background:#bfe8b0; border-color:#3f8a33; margin:4px 2px; } #menu .plain { background:#fff6df; margin:4px 2px; }
+  #menu .two { display:flex; gap:10px; margin:0 0 10px; } #menu .two .side { flex:1; background:#fff; border:2px solid #d9b98a; border-radius:12px; padding:6px 8px; } #menu .two b { display:block; font-size:22px; color:#a0541a; } #menu .two small, #menu .two span { display:block; font-size:13.5px; font-weight:600; }
   #menu .small { font-size:13px; margin-top:10px; } #menu .small button { font-size:13px; padding:4px 10px; border-width:2px; }
-  #gear { position:fixed; left:14px; bottom:14px; padding:8px 10px; font-size:13px; display:flex; gap:6px; align-items:center; flex-wrap:wrap; max-width:420px; }
-  #gear.closed { padding:4px; } #gear.closed button { font-size:20px; padding:2px 8px; }
-  #gear button, #gear select { font:inherit; font-size:13px; padding:3px 8px; border:2px solid var(--line); border-radius:8px; background:#ffe9b0; }
+  #gear { position:fixed; left:14px; bottom:14px; padding:4px; } #gear button { font-size:20px; padding:2px 8px; border:2px solid var(--line); border-radius:8px; background:#ffe9b0; }
   #perf { position:fixed; right:14px; bottom:14px; padding:6px 10px; font:12px/1.35 ui-monospace,Consolas,monospace; background:rgba(20,30,40,.78); color:#d7ffe0; border-radius:8px; white-space:pre; }
   #loading { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:linear-gradient(#7ec3f5,#c9ecff); font-weight:800; font-size:20px; gap:12px; }
   #loading .bar { width:280px; height:16px; border:3px solid var(--line); border-radius:10px; background:#fffaf0; overflow:hidden; } #loading .bar i { display:block; height:100%; width:0; background:var(--gold); transition:width .2s; }
   .hidden { display:none !important; }
   /* (25/12) a low window, a phone on its side: the form without the picture, everything within reach */
-  @media (max-height: 480px) { #menu .heroes { display:none; } #menu .card { padding:10px 18px; } #menu h1 { font-size:24px; } #menu h2 { font-size:15px; margin:0 0 4px; } #menu input[type=text] { margin:2px 0 6px; padding:6px 12px; } #menu .grades { margin:2px 0 6px; } #menu .say { margin-bottom:2px; } #menu .list button { margin:4px 0; } #menu .small { margin-top:6px; } }
+  @media (max-height: 480px) { #menu .heroes { display:none; } #menu .card { padding:10px 18px; } #menu h1 { font-size:24px; } #menu h2 { font-size:15px; margin:0 0 4px; } #menu input[type=text] { margin:2px 0 6px; padding:6px 12px; } #menu .grades { margin:2px 0 6px; } #menu .say { margin-bottom:2px; } #menu .list button { margin:4px 0; } #menu .small { margin-top:6px; } #menu .card:has(.who:nth-child(2)) { width:min(660px, calc(100vw - 32px)); } #menu .list:has(.who:nth-child(2)) { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; } }
   /* (25/12) a narrow window: the small map shows only − and + under it, and the clue stands where nothing lies over it: between the two corners, under the map beside the round buttons, or under everything */
   @media (max-width: 900px) { #clue { left:286px; right:192px; width:auto; min-width:0; transform:none; } #mapbox canvas { width:150px; height:150px; } #mapbox .cap { font-size:0; display:flex; justify-content:space-between; } #mapbox .cap button { font-size:13px; } }
   @media (max-width: 780px) { #clue { top:236px; left:254px; right:14px; } }
@@ -110,12 +114,15 @@
   body:has(#dialog:not(.hidden)) #clue button.tip { opacity:.45; cursor:default; }      /* it rests while a talk is open, as the key H does */
   /* (25/12) fingers need bigger buttons. A computer with a mouse says "fine" here and stays as it was */
   @media (pointer: coarse) {
-    #dialog button, #dialog .ask button, #dialog .kr button, #dialog .line button, #dialog .pile button, #dialog .why button[data-say]:not(.wd) { min-width:44px; min-height:44px; }
-    #dialog .ask { gap:10px; } #dialog .ask button { padding:3px 14px; font-size:15px; } #dialog .kr { flex-wrap:wrap; } #dialog .why .wd { min-height:38px; padding:4px 10px; } #dialog .why .wds { gap:6px; }
+    #dialog button, #dialog .ask button, #dialog .kr button, #dialog .line button, #dialog .pile button, #dialog .why .end button { min-width:44px; min-height:44px; }
+    #dialog .ask { gap:10px; } #dialog .ask button { padding:3px 14px; font-size:15px; } #dialog .kr { flex-wrap:wrap; } #dialog .why .wd { min-height:44px; padding:4px 10px; } #dialog .why .wds { gap:6px; }
     #dialog .tools { position:relative; right:auto; top:auto; float:right; margin:-18px -6px 4px 12px; } #dialog .tools button { font-size:17px; }
     #mapbox .cap { font-size:0; display:flex; justify-content:space-between; margin-top:4px; } #mapbox .cap button { width:38px; height:38px; border-radius:19px; font-size:18px; }
-    #clue button.tip { min-height:44px; padding:2px 18px; font-size:15px; } #gear.closed button { min-width:44px; min-height:44px; } #jbtn { min-height:44px; } #menu button { min-height:44px; }
+    #clue button.tip { min-height:44px; padding:2px 18px; font-size:15px; } #gear button { min-width:44px; min-height:44px; } #jbtn { min-height:44px; } #menu button { min-height:44px; }
   }
+  /* (25/12, turn 158) buttons for a finger (main.js sets body.fingers): the windows of the hero, and the ✕ of the others */
+  body.fingers :is(#packwin, #skillbook, #tailor, #creator, #menu, .xpanel) button:not(.sw, .q, .dot) { min-height:44px; } body.fingers :is(#packwin, #skillbook, #tailor, .xpanel, #journal, #worldwin, #online) :is(.x, [data-a="close"]) { min-width:44px; min-height:44px; }
+  body.fingers #creator .sw, body.fingers #tailor .sw { width:44px; height:44px; }
 </style>
 </head>
 <body>

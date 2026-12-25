@@ -55,7 +55,7 @@ export class Spells {
   /** Casts the spell in hotbar slot i. Returns '' or why not (shown to the child). */
   castSlot(i) {
     const p = this.api.profile(); if (!p) return ''; if (this.cutting) return 'cool'; const id = SK.magic(p).bar[i];
-    if (!id) { this.api.ui.toast(SK.elOf(p) ? `Ô ${i + 1} trống: bấm vào ô để chọn chiêu đã học (chưa học thì bấm T)` : 'Con chưa chọn hệ phép: bấm T để chọn Lửa, Băng, Gió hoặc Sét'); return 'empty'; }
+    if (!id) { this.api.ui.toast(SK.elOf(p) ? `Ô ${i + 1} trống: bấm vào ô để chọn chiêu đã học (chưa học thì mở ✨ Kỹ năng)` : 'Con chưa chọn hệ phép: mở ✨ Kỹ năng để chọn Lửa, Băng, Gió hoặc Sét'); return 'empty'; }
     return this.cast(id);
   }
   /** The monster to aim at within r metres: the locked target, else the nearest one (in front counts closer). */

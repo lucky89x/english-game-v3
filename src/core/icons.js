@@ -17,3 +17,14 @@ export const iconOf = (id) => (known.has(fileOf(id)) ? './' + iconPath(fileOf(id
 // poppy is the greengrocer of the village, the others the merchants of maps 4-12
 export const FACES = ['poppy', 'omar', 'greta', 'milo', 'nimbus', 'thistle', 'cinder', 'flint', 'bolt', 'dozy'];
 export const facePath = (id) => `assets/ui/keeper_${id}.webp`;
+
+/** (25/12, turn 158) The children's own heroes: the body in assets/models and its head picture (tools/icons/heroes.js). 'ngoc' is the body of the oldest saves; whoever has it plays Ruby
+ *  now (main.js bodyKind), her picture is only for a computer on which no hero can be loaded. */
+export const HERO_FILES = { hero: 'chr_hero_v01', girl1: 'chr_girl1_v01', girl2: 'chr_girl2_v01', boy1: 'chr_boy1_v01', ngoc: 'chr_ngoc_adventurer_v05' };
+export const HEROES = [
+  { id: 'hero', name: 'Ruby', en: 'the adventurer', vi: 'nhà thám hiểm' }, { id: 'girl1', name: 'Luna', en: 'the silver knight', vi: 'hiệp sĩ bạc' },
+  { id: 'girl2', name: 'Mika', en: 'the sky dancer', vi: 'vũ công bầu trời' }, { id: 'boy1', name: 'Leo', en: 'the young hero', vi: 'cậu bé dũng cảm' }];
+/** The hero a profile plays: saves from before the heroes (no `avatar`, or 'ngoc') play Ruby. */
+export const heroOf = (profile) => { const a = profile && profile.avatar; return HEROES.find((h) => h.id === a) || HEROES[0]; };
+export const heroPath = (id) => `assets/ui/hero_${HERO_FILES[id] ? id : 'hero'}.webp`;
+export const heroPic = (profile) => './' + heroPath(heroOf(profile).id);

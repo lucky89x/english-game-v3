@@ -111,3 +111,9 @@ export const fromStyleOrder = (order) => order.map((o) => ({ kind: o.item === 'T
 export function fromSalonOrder(o) {
   const out = []; if (o.style) out.push({ kind: 'hairstyle', color: o.style }); if (o.hair) out.push({ kind: 'haircolor', color: o.hair }); if (o.hair) out.push({ kind: 'bow', color: o.hair }); if (o.eyes) out.push({ kind: 'headband', color: o.eyes }); if (o.nails) out.push({ kind: 'bracelet', color: o.nails }); return out;
 }
+
+/** (25/12, turn 158) Is a piece of this kind drawn on this body? Ruby ('hero') wears everything but the hair styles; the outfits of Luna, Mika and Leo are painted on, so nothing shows on them yet
+ *  (main.js applyLook). The windows say so instead of "đang mặc". */
+export const showsOn = (body, kind) => (body === 'hero' ? kind !== 'hairstyle' : body === 'ngoc' ? !heroOnly(kind) : false);
+/** The three parts of the body: the tabs of the wardrobe window. */
+export const PARTS = [{ id: 'head', vi: 'Đầu', en: 'Head', icon: '🎩', slots: ['head', 'hair', 'style', 'haircolor', 'face', 'ears'] }, { id: 'body', vi: 'Người', en: 'Body', icon: '👕', slots: ['top', 'bottom', 'body', 'neck', 'chain', 'back', 'wrist'] }, { id: 'feet', vi: 'Chân', en: 'Feet', icon: '👟', slots: ['feet'] }];

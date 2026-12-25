@@ -7,19 +7,21 @@ import { speak, stop } from './speech.js';
 import { ADMIN_PASS } from './admin.js';
 import { rankName, rankOf } from '../core/saga.js';
 import { levelCap } from '../core/progress.js';
+import { NewsLine } from '../core/news.js';
+import { heroOf, heroPic } from '../core/icons.js';
+import { importCheck, applyImport, keptProfiles, takeBack } from '../core/imports.js';
 // The heroes on the profile screen (rendered from the game models by tools/chibi05/menu_heroes.py)
 const HEROES = '<div class="heroes"><img src="./assets/ui/menu_heroes.webp" alt="Ruby, Luna, Mika và Leo" onerror="this.parentNode.remove()"></div>';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export class UI {
-  constructor() { this.busy = false; this.input = null; this.pages = null; this.onPick = null; this.onDone = null;
+  constructor() { this.news = new NewsLine(); this.newsT = 0; this.busy = false; this.input = null; this.pages = null; this.onPick = null; this.onDone = null;
     this.gloss = new Map();      // lower-case word or phrase -> Vietnamese (the grade's vocabulary), set by main
     $('dialog').addEventListener('click', (e) => {
       const w = e.target.closest('.w'); if (w) { this.showGloss(w.dataset.w); return; }
       if (e.target.closest('[data-act="say"]')) { const p = this.pages && this.pages[0]; if (this.input && this.input.say) speak(this.input.say, true, 0.75); else if (p) speak(p.say || (p.card ? p.card.word : p.en), true, p.say ? 0.8 : 0.85); return; }
       if (this.input) { this.inputClick(e); return; }
-      if (e.target.closest('[data-act="skip"]')) { this.skip(); return; }
       if (e.target.closest('[data-act="why"]')) { this.why(); return; }
       if (e.target.closest('[data-act="got"]')) { this.advance(); return; }
       const sw = e.target.closest('[data-say]'); if (sw) { speak(sw.dataset.say, true, 0.75); return; }
@@ -31,19 +33,41 @@ export class UI {
   get modal() { return this.busy || !$('menu').classList.contains('hidden'); }
 
   // ---------------------------------------------------------------- profiles
-  showMenu(store, onChoose) {
-    const card = $('menucard'); $('menu').classList.remove('hidden');
+  /** back: { name, go() } when the menu was opened from the settings of a running game: a way back, also with Esc (25/12, turn 158). */
+  showMenu(store, onChoose, back = null) {
+    const card = $('menucard'); $('menu').classList.remove('hidden'); $('prompt').classList.add('hidden');
+    const shut = () => { $('menu').classList.add('hidden'); this.menuBack = null; }, home = () => { shut(); if (back) back.go(); };
+    let told = '';
     const list = () => {
-      card.innerHTML = `<h1>English Quest</h1>${HEROES}<h2>${store.profiles.length ? 'Ai đang chơi?' : 'Chào mừng! Tạo hồ sơ cho con nhé.'}</h2><div class="list"></div>
-        <button id="mnew">+ Thêm người chơi mới</button>
-        <div class="small"><button id="mimport">Nhập hồ sơ (JSON)</button> <input id="mfile" type="file" accept="application/json" class="hidden"> <button id="madmin">🔑 Quản trị</button></div>`;
+      this.menuBack = back ? home : null; const kept = keptProfiles();
+      card.innerHTML = `<h1>English Quest</h1>${HEROES}<h2>${store.profiles.length ? 'Ai đang chơi?' : 'Chào mừng! Tạo hồ sơ cho con nhé.'}</h2>${told ? `<div class="told" role="status">${esc(told)}</div>` : ''}<div class="list"></div>
+        ${back ? `<button id="mresume">◀ Quay lại chơi (${esc(back.name)})</button> ` : ''}<button id="mnew">+ Thêm người chơi mới</button>
+        <div class="small"><button id="mimport">📂 Nhập hồ sơ từ tệp</button> <input id="mfile" type="file" accept="application/json,.json" class="hidden">${kept.length ? ' <button id="mkept">↩ Lấy lại hồ sơ đã thay</button>' : ''} <button id="madmin">🔑 Quản trị</button></div>`; told = '';
       const box = card.querySelector('.list');
-      for (const p of store.profiles) { const b = document.createElement('button'); b.textContent = `${p.name} · Lớp ${p.grade}`; b.dataset.profile = p.id; b.onclick = () => { $('menu').classList.add('hidden'); onChoose(p); }; box.appendChild(b); }
-      $('mnew').onclick = create;
+      for (const p of store.profiles) {      // the child finds its own hero, not only a line of letters
+        const b = document.createElement('button'), h = heroOf(p); b.dataset.profile = p.id; b.className = 'who';
+        b.innerHTML = p.admin ? `<span class="pic key">🔑</span><span class="nm"><b>${esc(p.name)}</b><small>Tài khoản của bố mẹ</small></span>` : `<img class="pic" src="${heroPic(p)}" alt="${h.name}"><span class="nm"><b>${esc(p.name)}</b><small>Lớp ${p.grade} · Cấp ${p.stats.level}</small></span>`;
+        b.onclick = () => { shut(); onChoose(p); }; box.appendChild(b); }
+      $('mnew').onclick = create; if ($('mresume')) $('mresume').onclick = home; if ($('mkept')) $('mkept').onclick = keptList;
       $('madmin').onclick = adminLogin;
       $('mimport').onclick = () => $('mfile').click();
-      $('mfile').onchange = async (e) => { try { Save.importProfile(store, await e.target.files[0].text()); Save.persist(store); list(); } catch (err) { alert(err.message); } };
-      (box.querySelector('button') || $('mnew')).focus();
+      $('mfile').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; let text = ''; try { text = await f.text(); } catch { /* read as an empty file: importCheck says so */ } const c = importCheck(store, text); if (!c.ok) { told = '⚠ ' + c.why; list(); } else if (c.here && !c.same) ask(c); else take(c); };
+      ($('mresume') || box.querySelector('button') || $('mnew')).focus();
+    };
+    /** Takes the file (the replaced child is put aside) and says what happened. */
+    const take = (c) => { try { const r = applyImport(store, c.text); told = c.same ? `Hồ sơ ${c.mine.name} trong tệp giống hệt trong máy, không có gì thay đổi.` : r.replaced ? `✔ Đã thay hồ sơ ${c.mine.name} bằng bản trong tệp (cấp ${c.mine.level}). Bản cũ (cấp ${c.here.level}) được cất lại: bấm “Lấy lại hồ sơ đã thay” nếu nhầm.` : `✔ Đã thêm hồ sơ ${c.mine.name} (lớp ${c.mine.grade}, cấp ${c.mine.level}).`; } catch (err) { told = '⚠ ' + err.message; } list(); };
+    /** The same child is on this machine already: nothing is replaced without a clear answer, and the safe answer comes first. */
+    const ask = (c) => {
+      const col = (t, x) => `<div class="side"><small>${t}</small><b>Cấp ${x.level}</b><span>${x.words} từ đã trả lời đúng</span><span>${x.gold} vàng</span></div>`, older = c.mine.level < c.here.level || (c.mine.level === c.here.level && c.mine.words < c.here.words);
+      card.innerHTML = `<h1>English Quest</h1><h2>Hồ sơ “${esc(c.here.name)}” đã có trong máy này. Giữ bản nào?</h2><div class="two">${col('Trong máy', c.here)}${col('Trong tệp', c.mine)}</div>${older ? '<div class="told">⚠ Bản trong tệp ít tiến độ hơn bản trong máy.</div>' : ''}
+        <button id="mkeep">✔ Giữ hồ sơ trong máy (cấp ${c.here.level})</button> <button id="mtake" class="plain">Thay bằng hồ sơ trong tệp (cấp ${c.mine.level})</button><div class="small">Nếu thay, bản trong máy được cất lại và lấy lại được.</div>`;
+      this.menuBack = list; $('mkeep').onclick = () => { told = `Đã giữ hồ sơ ${c.here.name} trong máy (cấp ${c.here.level}).`; list(); }; $('mtake').onclick = () => take(c); $('mkeep').focus();
+    };
+    const keptList = () => {
+      const day = (t) => { const d = new Date(t), two = (n) => String(n).padStart(2, '0'); return `${two(d.getDate())}/${two(d.getMonth() + 1)} ${two(d.getHours())}:${two(d.getMinutes())}`; };
+      card.innerHTML = `<h1>English Quest</h1><h2>Lấy lại hồ sơ nào?</h2><div class="list">${keptProfiles().map((k, i) => `<button data-kept="${i}">${esc(k.name)} · Lớp ${k.grade} · Cấp ${k.level} <small>(thay lúc ${day(k.at)})</small></button>`).join('')}</div><button id="mback">Quay lại</button>`;
+      card.querySelectorAll('[data-kept]').forEach((b) => (b.onclick = () => { const p = takeBack(store, Number(b.dataset.kept)); if (p) { told = `✔ Đã lấy lại hồ sơ ${p.name} (cấp ${p.stats.level}). Bản vừa bị thay cũng được cất lại.`; } else told = '⚠ Chưa lấy lại được hồ sơ này. Hồ sơ trong máy và bản đã cất vẫn còn nguyên.'; list(); }));
+      this.menuBack = list; $('mback').onclick = list; $('mback').focus();
     };
     // admin: a password box; the admin profile is created once and kept with the others (ui/admin.js)
     const adminLogin = () => {
@@ -53,9 +77,9 @@ export class UI {
         if ($('mpass').value !== ADMIN_PASS) { $('mpmsg').textContent = 'Sai mật khẩu.'; return; }
         let p = store.profiles.find((x) => x.admin);
         if (!p) { p = Save.newProfile('Admin', 6); p.admin = true; p.flags.arrived = true; store.profiles.push(p); Save.persist(store); }
-        $('menu').classList.add('hidden'); onChoose(p);
+        shut(); onChoose(p);
       };
-      $('mpok').onclick = go; $('mpass').onkeydown = (e) => { if (e.key === 'Enter') go(); }; $('mback').onclick = list; $('mpass').focus();
+      this.menuBack = list; $('mpok').onclick = go; $('mpass').onkeydown = (e) => { if (e.key === 'Enter') go(); if (e.key === 'Escape') list(); }; $('mback').onclick = list; $('mpass').focus();
     };
     const create = () => {
       let grade = 0;
@@ -64,10 +88,10 @@ export class UI {
         <div class="say" id="msay" aria-live="polite">Con chọn lớp trước nhé.</div><button id="mgo" disabled>Bắt đầu phiêu lưu!</button> <button id="mback">Quay lại</button>`;
       card.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { grade = Number(b.dataset.g); card.querySelectorAll('[data-g]').forEach((x) => x.classList.toggle('on', x === b)); $('mgo').disabled = false; $('msay').textContent = ''; }));
       $('mback').onclick = list;
-      $('mname').onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (!$('mgo').disabled) $('mgo').click(); else { const s = $('msay'); s.classList.remove('hey'); void s.offsetWidth; s.classList.add('hey'); } } };      // Enter after the name starts the game, or points at what is still missing
+      $('mname').onkeydown = (e) => { if (e.key === 'Escape' && !e.isComposing) { list(); return; } if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (!$('mgo').disabled) $('mgo').click(); else { const s = $('msay'); s.classList.remove('hey'); void s.offsetWidth; s.classList.add('hey'); } } };      // Enter after the name starts the game, or points at what is still missing
       let asked = false;          // without a name the child would be 'Người chơi' for the whole game: ask once, then let them go on
-      $('mgo').onclick = () => { if (!$('mname').value.trim() && !asked) { asked = true; $('msay').textContent = 'Con tên là gì? Gõ tên vào ô ở trên nhé.'; $('mname').focus(); return; } const p = Save.newProfile($('mname').value, grade); store.profiles.push(p); Save.persist(store); $('menu').classList.add('hidden'); onChoose(p); };
-      $('mname').focus();
+      $('mgo').onclick = () => { if (!$('mname').value.trim() && !asked) { asked = true; $('msay').textContent = 'Con tên là gì? Gõ tên vào ô ở trên nhé.'; $('mname').focus(); return; } const p = Save.newProfile($('mname').value, grade); store.profiles.push(p); Save.persist(store); shut(); onChoose(p); };
+      this.menuBack = list; $('mname').focus();
     };
     list();
   }
@@ -76,7 +100,7 @@ export class UI {
   hud(profile, place, extra, learned, food = 0) {
     const st = profile.stats, need = Save.expNeed(st.level), hpMax = Save.maxHp(profile), hp = Math.min(hpMax, st.hp ?? hpMax);
     $('hud').classList.remove('hidden');
-    $('hud').innerHTML = `<div class="top"><div class="portrait"><i></i><span class="lv">${st.level}</span></div>
+    $('hud').innerHTML = `<div class="top"><div class="portrait"><img src="${heroPic(profile)}" alt="" draggable="false"><span class="lv">${st.level}</span></div>
       <div class="who"><b>${esc(profile.name)}</b><small>${(() => { const r = rankName(profile); return rankOf(profile) ? `${r.icon} ${r.en} · ` : ''; })()}Lớp ${profile.grade}</small><small class="pl" title="${esc(place)}">📍 ${esc(place)}</small>
         <div class="bar hp" title="Máu"><u style="width:${Math.round(hp / hpMax * 100)}%"></u><em>${Math.round(hp)}/${hpMax}</em></div>
         <div class="bar xp" title="${Save.atCap(profile) ? (st.level >= 70 ? 'Con đã đạt cấp cao nhất của game!' : 'Đã tối đa cấp ' + levelCap(profile) + ' ở vùng này: không còn EXP, vàng giảm dần về 0. Sang vùng mới để chơi tiếp') : 'Kinh nghiệm'}"><u style="width:${Math.min(100, Math.round(st.exp / need * 100))}%"></u><em>${Save.atCap(profile) ? (st.level >= 70 ? 'CẤP CAO NHẤT' : 'TỐI ĐA cấp ' + levelCap(profile) + ' ở vùng này') : `EXP ${st.exp}/${need}`}</em></div></div></div>
@@ -84,8 +108,9 @@ export class UI {
     // (25/12) the quest button and the round buttons stand under the card, however many rows it has
     if (!this.hudSize && window.ResizeObserver) { this.hudSize = new ResizeObserver(() => { const h = $('hud').offsetHeight; if (h) document.documentElement.style.setProperty('--hud', h + 'px'); }); this.hudSize.observe($('hud')); }
   }
-  /** Big centre banner for a level up or a reward. */
-  toast(text, low = false) { const el = $('toast'); if (!el) return; el.textContent = text; el.classList.toggle('low', low); el.style.animationDuration = Math.min(7, Math.max(2.2, 1 + String(text).length * 0.06)).toFixed(1) + 's'; el.style.fontSize = String(text).length > 60 ? '21px' : ''; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }      // (26/11) a long line stays long enough to be read
+  /** The big sign in the middle: a reward, an answer to a key. (25/12, turn 158) News waits its turn, quick feedback comes at once (core/news.js). */
+  toast(text, low = false) { this.showLine(this.news.push(text, low, performance.now())); if (!this.newsT) this.newsT = setInterval(() => { this.showLine(this.news.tick(performance.now())); if (!this.news.wait.length) { clearInterval(this.newsT); this.newsT = 0; } }, 200); }
+  showLine(x) { const el = $('toast'); if (!x || !el) return; el.textContent = x.text; el.classList.toggle('low', x.low); el.style.animationDuration = (x.long / 1000).toFixed(1) + 's'; el.style.fontSize = x.text.length > 60 ? '21px' : ''; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }      // (26/11) a long line stays long enough to be read
   /** clue: {text, key} | null; level 0..3; meaning: Vietnamese of the keyword */
   clue(clue, level, meaning, note) {
     const el = $('clue');
@@ -127,10 +152,10 @@ export class UI {
   }
   showGloss(w) { const vi = this.gloss.get(w), el = $('dialog').querySelector('.gl'); speak(w, true, 0.75); if (el) { el.innerHTML = `<b>${esc(w)}</b> = ${esc(vi || '')}`; el.classList.remove('hidden'); } }
   render() {
-    // no skip button in talks (18/11): children read and listen to every line; only the word book has a close button
-    const p = this.pages[0], el = $('dialog'), more = !this.onPick && !!p.book; el.classList.remove('hidden'); $('prompt').classList.add('hidden');
+    // no skip button in talks (18/11): children read and listen to every line
+    const p = this.pages[0], el = $('dialog'); el.classList.remove('hidden', 'explain'); $('prompt').classList.add('hidden');
     if (this.input) { this.renderInput(p, el); return; }
-    const tools = `<span class="tools"><button data-act="say" title="Nghe lại">🔊</button>${more ? (p.book ? '<button data-act="skip" title="Đóng sổ (Esc)">Đóng ✕</button>' : '') : ''}</span>`;
+    const tools = `<span class="tools"><button data-act="say" title="Nghe lại">🔊</button></span>`;
     if (p.card) {          // "new word" card: taught before the child is asked about it
       el.innerHTML = `<div class="who">${esc(p.who || 'Từ mới')}</div>${tools}<div class="card-w"><span class="big">${esc(p.card.word)}</span><span class="mean">= ${esc(p.card.vi)}</span></div>` +
         (p.card.example ? `<div class="ex">${esc(p.card.example).replace('___', `<b>${esc(p.card.word)}</b>`)}</div>` : '') + `<div class="vi">${esc(p.vi || 'Nghe, đọc theo rồi nhớ nghĩa nhé.')}</div><div class="next">Đã nhớ · E / Space ▸</div>`;
@@ -203,23 +228,20 @@ export class UI {
   }
   /** (29/11) Under every line someone says: "do you understand?" E (or ✔) goes on as before; ❓ (or H) opens the explanation. */
   askBar(p) {
-    if (!p.en || p.book || !/[A-Za-z]{2}/.test(p.en)) return '<div class="next">E / Space / bấm chuột ▸</div>';
+    if (!p.en || !/[A-Za-z]{2}/.test(p.en)) return '<div class="next">E / Space / bấm chuột ▸</div>';
     return `<div class="ask"><span>Con hiểu câu này chưa?</span><button data-act="got">✔ Hiểu rồi · E</button><button data-act="why">❓ Chưa hiểu · H</button></div><div class="why hidden"></div>`;
   }
-  /** The explanation of the line on screen: the main idea (the Vietnamese line when there is one), each word, then the sentence pattern. */
+  /** The explanation of the line on screen: each word, then the sentence pattern (the Vietnamese of the whole line stands right above it). The panel has the room: the question row under the talk gives way to one button. */
   why() {
     const p = this.pages && this.pages[0], el = $('dialog').querySelector('.why'); if (!p || !p.en || !el || this.onPick) return;
-    if (!el.classList.contains('hidden')) { el.classList.add('hidden'); return; }
+    const box = $('dialog'); if (!el.classList.contains('hidden')) { el.classList.add('hidden'); box.classList.remove('explain'); return; }
     const x = explain(p.en, this.gloss, this.names || []), chip = (w) => `<button class="wd ${w.src}" data-say="${esc(w.w)}" title="Bấm để nghe"><b>${esc(w.w)}</b>${w.vi ? ` = ${esc(w.vi)}` : ' <i>(chưa có trong sổ: bấm nghe, hỏi bố mẹ nhé)</i>'}</button>`;
-    el.innerHTML = (p.vi && !p.tip ? `<div class="mean"><b>Ý chính:</b> ${esc(p.vi)}</div>` : '') +
-      `<div class="sub">Từng từ <small>(bấm một từ để nghe)</small></div><div class="wds">${x.words.map(chip).join('')}</div>` +
+    el.innerHTML = `<div class="sub">Từng từ <small>(bấm một từ để nghe)</small></div><div class="wds">${x.words.map(chip).join('')}</div>` +
       (x.notes.length ? `<div class="sub">Cấu trúc câu</div>${x.notes.map((n) => `<div class="pat"><b>${esc(n.name)}:</b> ${esc(n.vi)}</div>`).join('')}` : '') +
-      `<div class="sub">Đọc lại cả câu: <button data-say="${esc(p.en)}">🔊 Nghe chậm</button></div>`;
-    el.classList.remove('hidden'); speak(p.en, true, 0.7);
+      `<div class="end"><button data-say="${esc(p.en)}">🔊 Nghe chậm cả câu</button><button data-act="why">▲ Thu gọn</button></div>`;
+    el.classList.remove('hidden'); box.classList.add('explain'); el.scrollTop = 0; speak(p.en, true, 0.7);
     if (this.onWhy) try { this.onWhy(p.en, x); } catch (e) { console.warn('why hook', e); }
   }
-  /** Jumps to the last page of a long talk (it carries the Vietnamese "what to do now" line). */
-  skip() { if (this.busy && this.pages && this.pages[0].book) this.close(); }      // Esc closes only the word book; talks have no skip
   pick(i) { if (!this.onPick || i < 0 || i >= this.options.length) return; const f = this.onPick; this.close(); f(i); }
   advance() {
     if (!this.busy || this.onPick || this.input) return;
@@ -227,7 +249,7 @@ export class UI {
     if (this.pages.length) return this.render();
     const done = this.onDone; this.close(); if (done) done();
   }
-  close() { stop(); if (this.input) clearTimeout(this.input.back); this.input = null; this.busy = false; this.pages = null; this.onPick = null; this.onDone = null; $('dialog').classList.add('hidden'); }
+  close() { stop(); if (this.input) clearTimeout(this.input.back); this.input = null; this.busy = false; this.pages = null; this.onPick = null; this.onDone = null; $('dialog').classList.add('hidden'); $('dialog').classList.remove('explain'); }
   key(e) {
     if (!this.busy) return false;
     if (this.input) { this.inputKey(e.code, !!e.soft); return true; }
@@ -235,7 +257,6 @@ export class UI {
     if (this.onPick) { const i = pickIndex(e.code); if (i >= 0) this.pick(i); return true; }
     if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') { this.advance(); return true; }
     if (e.code === 'KeyH') { this.why(); return true; }
-    if (e.code === 'Escape' || e.code === 'Tab') { this.skip(); return true; }
     return true;
   }
 }

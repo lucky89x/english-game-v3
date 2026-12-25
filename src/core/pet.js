@@ -4,7 +4,7 @@
 // and a daily gift. Pure rules; the profile keeps pet = { kind, name, hunger, joy, bond, tricks, at, day, cares, gift }.
 export const PETS = {
   gull: { en: 'seagull', vi: 'hải âu', icon: '🕊️', name: 'Skye', says: 'Squawk! Hello, friend!' },
-  otter: { en: 'otter', vi: 'rái cá', icon: '🐾', name: 'Ollie', says: "Eek eek! Let's play!" },
+  otter: { en: 'otter', vi: 'rái cá', icon: '🦦', name: 'Ollie', says: "Eek eek! Let's play!" },
   crab: { en: 'hermit crab', vi: 'cua ẩn sĩ', icon: '🦀', name: 'Coral', says: 'Click clack! Hi there!' },
   // (21/11) "a pet shop where the hero buys a pet to keep and care for every day": Penny's shop in the village (Map 1)
   puppy: { en: 'puppy', vi: 'chó con', icon: '🐶', name: 'Buddy', says: "Woof woof! Let's go!", price: 120, shop: true },

@@ -41,7 +41,7 @@ test('eyes: the forest board starts with bats, and a reading job pays more than 
 });
 test('eyes: Hugh is not beaten again, the shield tells the truth, the word book teaches nothing away', () => {
   assert.ok(!/profile\.plays/.test(main), 'the "!" of the game hosts is gone'); assert.ok(!/Đánh tiếp rồi thử lại/.test(main));
-  const book = main.slice(main.indexOf('function wordBook()'), main.indexOf('async function reloadUnit')); assert.ok(!/seen\[/.test(book));
+  const book = main.slice(main.indexOf('function wordBook()'), main.indexOf('async function reloadUnit')) + readFileSync(new URL('../src/ui/wordbook.js', import.meta.url), 'utf8'); assert.ok(book.length > 2000 && !/seen\[/.test(book));
   const vi = main.slice(main.indexOf('const NOTES_VI'), main.indexOf('};', main.indexOf('const NOTES_VI'))); for (const k of ['arrive', 'letter_find', 'letter_return', 'jars', 'jars_play', 'tom_bridge', 'bridge', 'plan', 'open']) assert.ok(new RegExp(`\\b${k}: '`).test(vi), k + ' has its Vietnamese line');
 });
 

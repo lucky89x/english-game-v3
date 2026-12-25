@@ -7,9 +7,11 @@ import { COLORS } from './style.js';
 import { HAIR_STYLES } from '../game/tint.js';
 import { wardrobe, starterLook, parse, COLOR_NAMES } from '../core/wardrobe.js';
 import { speak } from './speech.js';
+import { HEROES, heroPath } from '../core/icons.js';
+import { pageKey } from './pagekeys.js';
 
 const CSS = `
-#creator { position:fixed; left:12px; top:12px; bottom:12px; width:min(410px, calc(100vw - 24px)); z-index:44; overflow:auto; background:linear-gradient(#fffaf0,#ffeccc); border:6px solid #c8782a; border-radius:18px; padding:12px 14px; color:#3a2410; box-shadow:0 12px 36px rgba(0,0,0,.4); }
+#creator { position:fixed; left:12px; top:12px; bottom:12px; width:min(410px, max(300px, 46vw)); z-index:44; overflow:auto; background:linear-gradient(#fffaf0,#ffeccc); border:6px solid #c8782a; border-radius:18px; padding:12px 14px; color:#3a2410; box-shadow:0 12px 36px rgba(0,0,0,.4); }
 #creator.hidden { display:none; } #creator h2 { margin:0 0 2px; font-size:22px; color:#a0541a; } #creator .sub { font-size:13px; color:#7a5a3a; margin-bottom:6px; }
 #creator h3 { margin:10px 0 4px; font-size:15px; } #creator h3 small { font-weight:400; color:#8a6a4a; }
 #creator .row { display:flex; flex-wrap:wrap; gap:6px; }
@@ -20,8 +22,11 @@ const CSS = `
 #creator .go { display:flex; gap:8px; margin-top:12px; position:sticky; bottom:-12px; background:#ffeccc; padding:8px 0 4px; }
 #creator .go button { flex:1; font-size:17px; padding:8px; } #creator .go .main { background:#7cc46a; border-color:#3f8a33; color:#fff; }
 #creator .hint { font-size:12px; color:#8a6a4a; margin-top:4px; }
-body.creating #hud, body.creating #clue, body.creating #prompt, body.creating #mapbox, body.creating #gear, body.creating #xbar { visibility:hidden; }
-@media (max-width:700px) { #creator { top:auto; height:52vh; } }`;
+body.creating #hud, body.creating #clue, body.creating #prompt, body.creating #mapbox, body.creating #gear, body.creating #xbar, body.creating #jbtn, body.creating #touch, body.creating #hotbar, body.creating #adminbtn { visibility:hidden; }
+#creator { box-sizing:border-box; } #creator .heroes { display:grid; grid-template-columns:1fr 1fr; gap:8px; } #creator .hero { display:flex; flex-direction:column; align-items:center; padding:5px 4px 6px; line-height:1.2; } #creator .hero img { width:100%; max-width:132px; aspect-ratio:1; border-radius:12px; } #creator .hero b { font-size:18px; margin-top:3px; } #creator .hero small { font-size:12.5px; font-weight:600; color:#7a5a3a; } #creator .hero.on small { color:#5a3a10; }
+@media (max-height:640px) and (min-width:701px) { #creator .hero img { max-width:104px; } #creator .hero { padding:4px 4px 3px; } }
+@media (max-width:700px) { #creator { left:6px; width:calc(100vw - 12px); top:auto; bottom:6px; height:auto; max-height:46vh; padding:8px 10px; border-width:4px; } #creator .heroes { grid-template-columns:repeat(4, 1fr); gap:5px; } #creator .hero { padding:3px 2px; } #creator .hero b { font-size:15px; } #creator .hero small { display:none; } #creator .go { bottom:-8px; margin-top:6px; } }
+@media (max-height:480px) and (min-width:701px) { #creator { top:6px; bottom:6px; left:6px; padding:6px 10px; border-width:4px; } #creator h2 { font-size:18px; } #creator .heroes { grid-template-columns:repeat(4, 1fr); gap:4px; } #creator .hero { padding:2px; } #creator .hero b { font-size:14px; } #creator .hero small { display:none; } #creator .go { bottom:-6px; margin-top:6px; } }`;
 
 const HAIR_VI = { short: 'tóc ngắn', long: 'tóc dài', curly: 'tóc xoăn', wavy: 'tóc gợn sóng', ponytail: 'tóc đuôi ngựa', braids: 'tóc tết' };
 const HAIR_EN = { short: 'short hair', long: 'long hair', curly: 'curly hair', wavy: 'wavy hair', ponytail: 'a ponytail', braids: 'braids' };
@@ -40,7 +45,7 @@ export class Creator {
   }
   get open() { return !this.el.classList.contains('hidden'); }
   /** Keys go nowhere else while the card is open; Esc closes the mirror (the first creation needs the button). */
-  key(code) { if (!this.open) return false; if (code === 'Escape' && this.mode === 'mirror') this.finish(); return true; }
+  key(code) { if (!this.open) return false; if (code === 'Escape' && this.mode === 'mirror') this.finish(); else pageKey(this.el, code); return true; }
   show(mode = 'new') {
     const p = this.api.profile(), w = wardrobe(p), val = (slot, d) => { const it = w.worn[slot] && parse(w.worn[slot]); return it ? it.color : d; };
     const body = w.worn.body && parse(w.worn.body), bottom = w.worn.bottom && parse(w.worn.bottom);
@@ -63,7 +68,7 @@ export class Creator {
   }
   act(a, v) {
     const d = this.d; this.api.sfx('tick');
-    if (a === 'avatar') { d.avatar = v; speak(v === 'hero' ? 'Ruby, the adventurer' : v === 'girl1' ? 'Luna, the silver knight' : v === 'girl2' ? 'Mika, the sky dancer' : v === 'boy1' ? 'Leo, the young hero' : 'Ngoc'); }
+    if (a === 'avatar') { d.avatar = v; const h = HEROES.find((x) => x.id === v); if (h) speak(`${h.name}, ${h.en}`); }
     else if (a === 'face') { d.face = v; speak(`a ${FACE_NAMES[v].toLowerCase()} face`); }
     else if (a === 'skin') d.skin = v;
     else if (a === 'style') { d.style = v; speak(HAIR_EN[v]); }
@@ -72,6 +77,7 @@ export class Creator {
     else if (a === 'top') { d.top = v; speak(`a ${v} T-shirt`); }
     else if (a === 'bottom') { d.bottom = v; speak(d.outfit === 'skirt' ? `a ${v} skirt` : `${v} trousers`); }
     else if (a === 'dress') { d.dress = v; speak(`a ${v} dress`); }
+    else if (a === 'random' && BAKED.includes(d.avatar)) return this.act('avatar', pickOne(HEROES.filter((h) => h.id !== d.avatar)).id);      // (25/12) always another hero: the button seemed dead
     else if (a === 'random') Object.assign(d, { face: pickOne(FACES), skin: pickOne(Object.keys(SKINS)), style: pickOne(HAIR_STYLES), hair: pickOne(COLOR_NAMES), outfit: pickOne(OUTFIT).id, top: pickOne(COLOR_NAMES), bottom: pickOne(COLOR_NAMES), dress: pickOne(COLOR_NAMES) });
     else if (a === 'done') return this.finish();
     else if (a === 'cancel') return this.cancel();
@@ -90,12 +96,13 @@ export class Creator {
     const d = this.d, p = this.api.profile(), on = (x, y) => (x === y ? ' on' : '');
     const swatches = (act, cur) => `<div class="row">${COLOR_NAMES.map((c) => `<button class="sw${on(c, cur)}" data-a="${act}" data-v="${c}" title="${c} · ${COL_VI[c]}" style="background:${COLORS[c]}"></button>`).join('')}</div>`;
     const name = String(p.name).replace(/[&<>"]/g, '');
-    let html = `<h2>${this.mode === 'new' ? `✨ Create your hero` : '🪞 Magic mirror'}</h2><div class="sub">${this.mode === 'new' ? `Tạo nhân vật của <b>${name}</b>. Bấm để chọn, nhân vật bên phải đổi ngay. Kéo chuột trên nhân vật để xoay.` : 'Gương thần: đổi khuôn mặt và màu da miễn phí.'}</div>
-      ${this.mode === 'new' ? `<h3>Hero <small>· nhân vật</small></h3><div class="row"><button class="${on('hero', d.avatar)}" data-a="avatar" data-v="hero">Ruby (new · mới)</button><button class="${on('girl1', d.avatar)}" data-a="avatar" data-v="girl1">Luna (new · mới)</button><button class="${on('girl2', d.avatar)}" data-a="avatar" data-v="girl2">Mika (new · mới)</button><button class="${on('boy1', d.avatar)}" data-a="avatar" data-v="boy1">Leo (boy · bạn nam)</button></div>` : ''}
-      ${BAKED.includes(d.avatar) ? '' : `<h3>Face <small>· khuôn mặt</small></h3><div class="row">${FACES.map((f) => `<button class="face${on(f, d.face)}" data-a="face" data-v="${f}"><img src="./assets/tex/face_${f}_thumb.jpg" alt="">${FACE_NAMES[f]}</button>`).join('')}</div>
+    const touch = document.body.classList.contains('fingers'), up = innerWidth <= 700, baked = BAKED.includes(d.avatar), h = HEROES.find((x) => x.id === d.avatar) || HEROES[0];
+    let html = `<h2>${this.mode === 'new' ? '✨ Create your hero' : '🪞 Magic mirror'}</h2><div class="sub">${this.mode === 'new' ? `Chọn nhân vật cho <b>${name}</b>.` : 'Gương thần: đổi nhân vật miễn phí, đổi lại lúc nào cũng được.'} ${up ? 'Nhân vật hiện ở phía trên' : 'Nhân vật hiện ở bên phải'}. ${touch ? 'Vuốt trên nhân vật để xoay.' : 'Giữ chuột kéo trên nhân vật để xoay.'}</div>
+      <div class="heroes">${HEROES.map((x) => `<button class="hero${on(x.id, d.avatar)}" data-a="avatar" data-v="${x.id}"><img src="./${heroPath(x.id)}" alt=""><b>${d.avatar === x.id ? '✔ ' : ''}${x.name}</b><small>${x.vi}</small></button>`).join('')}</div>
+      ${baked ? '' : `<h3>Face <small>· khuôn mặt</small></h3><div class="row">${FACES.map((f) => `<button class="face${on(f, d.face)}" data-a="face" data-v="${f}"><img src="./assets/tex/face_${f}_thumb.jpg" alt="">${FACE_NAMES[f]}</button>`).join('')}</div>
       <h3>Skin <small>· màu da</small></h3><div class="row">${Object.keys(SKINS).map((s) => `<button class="sw${on(s, d.skin)}" data-a="skin" data-v="${s}" title="${SKIN_NAMES[s]}" style="background:${SKINS[s]}"></button>`).join('')}</div>`}`;
-    if (d.avatar === 'hero') html += `<div class="hint">Ruby đã mặc sẵn bộ đồ phiêu lưu (khăn đỏ, kính, ủng). Đồ mới sẽ mua ở tiệm may sau.</div>`;
-    else if (BAKED.includes(d.avatar)) html += `<div class="hint">${d.avatar === 'girl1' ? 'Luna' : d.avatar === 'boy1' ? 'Leo' : 'Mika'} đã mặc sẵn bộ đồ riêng. Đồ mới của bạn ấy sẽ có ở tiệm may sau.</div>`;
+    if (d.avatar === 'hero') html += '<div class="hint">Ruby đổi được màu quần áo, màu tóc và đeo được mũ, kính, khăn của Tiệm may cô Mia.</div>';
+    else if (baked) html += `<div class="hint">${h.name} mặc sẵn bộ đồ riêng rất đẹp. Đồ của Tiệm may hiện mới có cho Ruby.</div>`;
     else if (this.mode === 'new') {
       html += `<h3>Hair style <small>· kiểu tóc</small></h3><div class="row">${HAIR_STYLES.map((h) => `<button class="${on(h, d.style)}" data-a="style" data-v="${h}" title="${HAIR_VI[h]}">${h}</button>`).join('')}</div>
         <h3>Hair colour <small>· màu tóc: ${d.hair} (${COL_VI[d.hair]})</small></h3>${swatches('hair', d.hair)}
@@ -104,7 +111,7 @@ export class Creator {
       else html += `<h3>T-shirt <small>· áo: ${d.top} (${COL_VI[d.top]})</small></h3>${swatches('top', d.top)}<h3>${d.outfit === 'skirt' ? 'Skirt <small>· váy' : 'Trousers <small>· quần'}: ${d.bottom} (${COL_VI[d.bottom]})</small></h3>${swatches('bottom', d.bottom)}`;
       html += `<div class="hint">Sau này kiếm vàng để mua thêm quần áo, trang sức ở <b>Tiệm may của cô Mia</b> trong làng.</div>`;
     }
-    html += `<div class="go"><button data-a="random">🎲 Random</button>${this.mode === 'mirror' ? '<button data-a="cancel">Thôi</button>' : ''}<button class="main" data-a="done">${this.mode === 'new' ? 'Xong! Bắt đầu ▶' : 'Xong ✔'}</button></div>`;
+    html += `<div class="go"><button data-a="random">🎲 ${baked ? 'Chọn giúp con' : 'Random'}</button>${this.mode === 'mirror' ? '<button data-a="cancel">Thôi</button>' : ''}<button class="main" data-a="done">${this.mode === 'new' ? 'Xong! Bắt đầu ▶' : 'Xong ✔'}</button></div>`;
     const top = this.el.scrollTop; this.el.innerHTML = html; this.el.scrollTop = top;
   }
 }

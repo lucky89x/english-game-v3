@@ -45,6 +45,10 @@ import { Spells } from './game/spells.js';
 import { Floaters } from './game/floaters.js';
 import { SkillUI } from './ui/skills.js';
 import { Tailor } from './ui/tailor.js';
+import { Settings } from './ui/settings.js';
+import { WordBook } from './ui/wordbook.js';
+import { LevelCard } from './ui/levelcard.js';
+import { levelGains } from './core/news.js';
 import * as WR from './core/wardrobe.js';
 import { DexPanel } from './ui/dex.js';
 import { Toolbar } from './ui/toolbar.js';
@@ -274,7 +278,7 @@ let shopWin = null, walkers = null, talkW = -1, touch = null, quality = firstQua
 const keys = new Set();
 let raceAssets = null;
 const game = { playLevels, friendsStay: false, noPeek: false, noGates: false, errors, voiceDisable, get reader() { return reader; }, SK, games: { raceGame, raceGame3d, slingGame, candyGame }, goHome: (o, mine) => goHome(o || profile, mine !== false), get room() { return room; }, get homes() { return homes; }, get buddies() { return buddies; }, get crowd() { return crowd; }, get notes() { return notesUI; }, get online() { return online; }, get peers() { return peers; }, get onlineUI() { return onlineUI; }, Farm, get trail() { return guide && guide.trail; }, get goal() { return guideGoal; }, get tom() { return tom; }, get sam() { return sam; }, get ben() { return ben; }, get sam() { return sam; }, get fishing() { return fishing; }, get profile() { return profile; }, get quest() { return quest; }, get story() { return story; }, get player() { return player; }, get cam() { return cam; }, get minimap() { return minimap; }, ui, L, stats: { fps: 0, ms: 0, calls: 0, tris: 0 },
-  teleport(x, z) { player.place(x, z); cam.target.set(x, player.pos.y + 1.25, z); }, cullCheck: () => cullCheck(scene), applyLook, syncPet, get dayNight() { return dayNight; }, get digs() { return digMeshes; }, catchFish, gainItems, cardsOfUnit: (n) => cardsOfUnit(n), get pet() { return petObj; }, get petPanel() { return petPanel; },  setQuality, key: (code) => onKey({ code, preventDefault() {} }), get started() { return started && !switching; }, get worldUI() { return worldUI; }, useGate, travelTo, get portals() { return portalGroup; }, get region() { return L.NAME; }, chooseProfile, enterRegion, MARKET_JARS, BRIDGE_SPOTS, get mini() { return mini; }, get wild() { return wild; }, get scene() { return scene; }, openShop, get sword() { return swordMesh; }, get armor() { return armorShown; }, setWear, openBag: () => openBag(), get arcade() { return arcade; }, get chests() { return chests; }, get spots() { return spots; }, get admin() { return admin; }, get friends() { return friends; }, get walkers() { return walkers; }, get shopWin() { return shopWin; }, get music() { return music; }, get journal() { return journal; }, get homePanel() { return homePanel; }, get homeGuest() { return homeGuest; }, guestTalk: () => guestTalk(), get packUI() { return packUI; }, get fxGate() { return fxGate; }, get spells() { return spells; }, get floaters() { return floaters; }, get skillUI() { return skillUI; }, get intro() { return intro; }, cardOf: (id) => cardOfFn(id), pause: (on) => renderer.setAnimationLoop(on ? null : frame), renderNow: () => { post.setSun(camera, sunDir); post.render(scene, camera); },      // tests: stop drawing while another page is checked
+  teleport(x, z) { player.place(x, z); cam.target.set(x, player.pos.y + 1.25, z); }, cullCheck: () => cullCheck(scene), applyLook, syncPet, get dayNight() { return dayNight; }, get digs() { return digMeshes; }, catchFish, gainItems, cardsOfUnit: (n) => cardsOfUnit(n), get pet() { return petObj; }, get petPanel() { return petPanel; },  setQuality, key: (code) => onKey({ code, preventDefault() {} }), get started() { return started && !switching; }, get worldUI() { return worldUI; }, useGate, travelTo, get portals() { return portalGroup; }, get region() { return L.NAME; }, chooseProfile, enterRegion, MARKET_JARS, BRIDGE_SPOTS, get mini() { return mini; }, get wild() { return wild; }, get scene() { return scene; }, openShop, get sword() { return swordMesh; }, get armor() { return armorShown; }, setWear, get gearUI() { return gearUI; }, get wordUI() { return wordUI; }, get levelCard() { return levelCard; }, get arcade() { return arcade; }, get chests() { return chests; }, get spots() { return spots; }, get admin() { return admin; }, get friends() { return friends; }, get walkers() { return walkers; }, get shopWin() { return shopWin; }, get music() { return music; }, get journal() { return journal; }, get homePanel() { return homePanel; }, get homeGuest() { return homeGuest; }, guestTalk: () => guestTalk(), get packUI() { return packUI; }, get fxGate() { return fxGate; }, get spells() { return spells; }, get floaters() { return floaters; }, get skillUI() { return skillUI; }, get intro() { return intro; }, cardOf: (id) => cardOfFn(id), pause: (on) => renderer.setAnimationLoop(on ? null : frame), renderNow: () => { post.setSun(camera, sunDir); post.render(scene, camera); },      // tests: stop drawing while another page is checked
   post, refresh: () => refresh(), refreshGear: () => { setSword(); setWear(); } };
 if (navigator.webdriver || /[?&]debug=1/.test(location.search)) globalThis.__eq = game;      // (26/11) the test hook is not in the children's game (a console line gave gold)
 
@@ -300,7 +304,8 @@ function adaptResolution(stats, dt) {
   if (want < 0 && drsClock - drsUp < 40) drsLock = true; if (want > 0) drsUp = drsClock;
   renderScale = next; drsT = 0; renderer.setPixelRatio(baseRatio * renderScale); resize();
 }
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+let camBefore = null;      // the camera before the hero was looked at close by (creatorCamera)
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; if (camBefore) creatorView(); camera.updateProjectionMatrix(); }
 /** The level the game starts with. (25/12, turn 155) Only a level somebody chose is kept: a 'low' the game took by itself (from before this
  *  update) was never given back, so it is tried again. */
 function firstQuality() { const q = localStorage.getItem('eq-quality'); return !q || (q === 'low' && !localStorage.getItem('eq-quality-manual')) ? 'medium' : q; }
@@ -321,8 +326,7 @@ function setQuality(name, keep = true) {
   plantDetail(q.plants);
   resize(); renderGear();
 }
-let gearOpen = false;
-/** Settings: a small ⚙ button in the corner; the panel opens only when a grown-up clicks it (feedback 17/11). */
+let gearUI = null, wordUI = null, levelCard = null;      // (25/12, turn 158) the settings window, the word book, the level-up card
 /** (26/11) The keys, in the game itself (they were only in the README): shown once to a new player and from the gear panel. */
 const KEY_PAGES = {
   fight: { who: '⌨ Fight · Đánh quái', en: 'Click a monster or press J to hit. K to roll away. 1 2 3 4 for magic.', vi: 'Bấm chuột vào quái hoặc phím J: đánh · K: lăn né · Tab: đổi mục tiêu · 1-4: phép (T: sách phép) · Q: ăn bánh hồi máu · 5-8: bình thuốc.' },
@@ -346,28 +350,32 @@ function showKeys(first) {
   ]);
   if (first && profile) { profile.keysTold = {}; save(); }      // (23/12, turn 149) twelve pages before the first step were too many: fighting is taught beside the first monsters, the bag at the first thing in it (quietNews)
 }
+/** The ⚙ button in the corner; the settings themselves are a window (ui/settings.js, 25/12). */
 function renderGear() {
-  const g = $('gear'); if (!profile) return; g.classList.remove('hidden');
-  if (!gearOpen) { g.className = 'card closed'; g.innerHTML = '<button id="gopen" title="Cài đặt">⚙</button>'; $('gopen').onclick = () => { gearOpen = true; renderGear(); }; return; }
-  g.className = 'card';
-  const un = profile && gradeUnits[Save.unitOf(profile) - 1];      // (21/11) each map teaches one Global Success unit
-  g.innerHTML = `<b style="flex-basis:100%">Cài đặt <button id="gclose" style="float:right">✕</button></b>${un ? `<span style="flex-basis:100%;font-size:13px">📘 Đang học: Global Success ${profile.grade} · Unit ${Save.unitOf(profile)} — ${un.title} (Map ${Save.unitOf(profile)} ↔ Unit ${Save.unitOf(profile)})</span>` : ''}
-    Đồ họa: <select id="gq">${Object.entries(QUALITY).map(([k, v]) => `<option value="${k}" ${k === quality ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
-    <button id="gs">Âm thanh: ${soundOn() ? 'bật' : 'tắt'}</button><button id="gv" title="Đọc to lời thoại tiếng Anh">Đọc to: ${!voiceWanted() ? 'tắt' : noEnglishVoice() ? 'thiếu giọng' : 'bật'}</button><button id="gp" title="Tốc độ giọng đọc tiếng Anh">Giọng đọc: ${paceOf().vi}</button><button id="gm" title="Nhạc nền nhẹ">Nhạc nền: ${musicOn() ? 'bật' : 'tắt'}</button><button id="gc" title="Phép thuật loé sáng thưa hơn, nhẹ hơn và máy quay rung ít hơn (nên để bật cho trẻ em)">Giảm chớp và rung: ${fxGate.calm ? 'bật' : 'tắt'}</button><button id="gx" title="Hình chiêu phép mới (thư viện 00GameDevs); tắt thì dùng hình cũ">Hiệu ứng chiêu mới: ${spells && spells.lib && spells.lib.on ? 'bật' : 'tắt'}</button><button id="gb" title="Xem lại các từ đã gặp (phím B)">📖 Sổ từ</button>
-    <button id="gk" title="Các phím điều khiển">⌨ Phím</button><button id="ge">Xuất hồ sơ</button><button id="gsw">Đổi người chơi</button><span style="color:#9a8060">F3: hiệu năng</span>${noEnglishVoice() ? `<span style="flex-basis:100%;font-size:13px;color:#a03a1a">🔇 Máy này chưa có giọng đọc tiếng Anh nên game không đọc to được. Cách thêm: ${VOICE_STEPS}</span>` : ''}`;      // (22/12, turn 137) no English voice on this machine: how to add one
-  const done = (e) => { if (e && e.target) e.target.blur(); };          // a focused list would eat W/S and the arrows
-  $('gclose').onclick = () => { gearOpen = false; renderGear(); };
-  $('gk').onclick = () => { gearOpen = false; renderGear(); showKeys(); };
-  $('gq').onchange = (e) => { done(e); localStorage.setItem('eq-quality-manual', '1'); setQuality(e.target.value); };
-  $('gs').onclick = () => { setSound(!soundOn()); renderGear(); };
-  $('gp').onclick = () => { const k = nextPace(); renderGear(); speak('Hello! This is how fast I read.', true); ui.toast('Tốc độ đọc: ' + k.vi); };
-  $('gm').onclick = () => { setMusic(!musicOn()); renderGear(); };
-  $('gx').onclick = () => { if (!spells) return; spells.lib.set(!spells.lib.on); spells.warm(); warmScene(true); renderGear(); ui.toast(spells.lib.on ? (spells.lib.failed ? 'Hiệu ứng chiêu mới không nạp được: vẫn dùng hình cũ' : 'Hiệu ứng chiêu mới: BẬT') : 'Hiệu ứng chiêu mới: TẮT (dùng hình chiêu cũ)'); };
-  $('gc').onclick = () => { fxGate.calm = !fxGate.calm; writeCalm(localStorage, fxGate.calm); renderGear(); ui.toast(fxGate.calm ? 'Giảm chớp và rung: BẬT (phép thuật loé sáng thưa và nhẹ hơn)' : 'Giảm chớp và rung: TẮT (hiệu ứng mạnh hơn; vẫn không quá 3 lần loé mỗi giây)'); };
-  $('gv').onclick = () => { setVoice(!voiceWanted()); renderGear(); };
-  $('gb').onclick = () => { gearOpen = false; renderGear(); wordBook(); };
-  $('ge').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Save.exportProfile(profile)], { type: 'application/json' })); a.download = `english-quest-${profile.name}.json`; a.click(); };
-  $('gsw').onclick = () => { gearOpen = false; save(); ui.showMenu(store, chooseProfile); renderGear(); };      // (24/11) was a second id="gp": the button did nothing and the pace button switched player
+  const g = $('gear'); if (!profile) return; g.className = 'card closed'; if ($('gopen')) return;
+  g.innerHTML = '<button id="gopen" title="Cài đặt" aria-label="Cài đặt">⚙</button>'; $('gopen').onclick = (e) => { e.currentTarget.blur(); gearUI.show(); sfx('tick'); };
+}
+function gearState() {
+  const n = Save.unitOf(profile), un = gradeUnits[n - 1];      // (21/11) each map teaches one Global Success unit
+  return { unit: un ? `Global Success ${profile.grade} · Unit ${n} · ${un.title}` : '', name: profile.name, sound: soundOn(), music: musicOn(), voice: voiceWanted(), noVoice: noEnglishVoice(), voiceSteps: VOICE_STEPS, pace: paceOf().vi, quality, qualities: Object.entries(QUALITY).map(([k, v]) => [k, v.label]), calm: fxGate.calm, touch: !!touch, perf: perfOn, fx: spells ? spells.lib.on : null };
+}
+/** One switch of the settings window. A text that comes back is said in the window. */
+function gearAct(a, v) {
+  if (a === 'gq') { localStorage.setItem('eq-quality-manual', '1'); setQuality(v); }
+  else if (a === 'gs') setSound(!soundOn());
+  else if (a === 'gm') setMusic(!musicOn());
+  else if (a === 'gv') setVoice(!voiceWanted());
+  else if (a === 'gp') { nextPace(); speak('Hello! This is how fast I read.', true); }
+  else if (a === 'gc') { fxGate.calm = !fxGate.calm; writeCalm(localStorage, fxGate.calm); }
+  else if (a === 'gf') { perfOn = !perfOn; $('perf').classList.toggle('hidden', !perfOn); }
+  else if (a === 'gx' && spells) { spells.lib.set(!spells.lib.on); spells.warm(); warmScene(true); if (spells.lib.on && spells.lib.failed) return 'Hiệu ứng chiêu mới không nạp được: vẫn dùng hình cũ.'; }
+  else if (a === 'gk') { gearUI.close(); showKeys(); }
+  else if (a === 'gsw') { gearUI.close(); save(); ui.showMenu(store, chooseProfile, { name: profile.name, go() { const now = store.profiles.find((x) => x.id === profile.id); if (now && now !== profile) chooseProfile(now); } }); }      // (25/12) with a way back: a child who only looked in goes on playing (with the new copy when a file replaced hers meanwhile)
+  else if (a === 'ge') {      // plain letters in the name of the file: with accents some systems save it as "download", which nobody finds again
+    const l = document.createElement('a'), file = `english-quest-${profile.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\w-]+/g, '-')}.json`; l.href = URL.createObjectURL(new Blob([Save.exportProfile(profile)], { type: 'application/json' })); l.download = file; l.click();
+    return window.eqDesktop ? `Chọn chỗ lưu tệp ${file}. Giữ tệp này để lấy lại tiến độ.` : `Đã lưu tệp ${file} vào thư mục Tải xuống. Giữ tệp này để lấy lại tiến độ.`;
+  }
+  return '';
 }
 let saveWarned = false;
 function save() { if (!profile) return; store.last = profile.id; profile.region = L.NAME; try { Save.persist(store); saveWarned = false; } catch (e) { console.warn('save failed', e); if (!saveWarned) { saveWarned = true; ui.toast('⚠ Chưa lưu được tiến độ (bộ nhớ trình duyệt đầy hoặc bị chặn). Báo bố mẹ nhé!'); } } }
@@ -419,10 +427,12 @@ function playOwn(land, id) {
 /** (23/12, point 40) The keepers of the twelve lands and Hugh, once, when nothing is left to do; again from the Journey tab. */
 function closingTalk() { ui.dialogue(Own.CLOSING.map((l) => ({ ...l })), () => { profile.flags.closing = true; save(); refresh(); sfx('fanfare'); player.emote('Celebrate'); }); }      // the flag only at the end: a talk that something cuts short comes again
 let shownLevel = 0, holdAnnounce = false;
+/** Who sells gear in the lands that are open to this child (for the level-up card). */
+const openSellers = () => ['forge', 'rose', ...(profile.flags.map2 ? ['harbor'] : []), ...(profile.flags.map2 && WORLD.canGo(profile, 'village', 'forest').ok ? ['forest'] : []), ...LAND_IDS.filter((l) => WORLD.canGo(profile, LAND[l].from, l).ok)];
 function refresh() {
   if (!profile) return;
-  const gate = Save.gateWaiting(profile); if (gate && profile.toldGate !== gate) { profile.toldGate = gate; ui.toast('Gặp Cú Mèo để lên cấp!'); }
-  if (shownLevel && profile.stats.level > shownLevel) { profile.stats.hp = Save.maxHp(profile); ui.toast(`LEVEL UP!  Lv ${profile.stats.level} · +1 điểm kỹ năng (phím T)`); sfx('fanfare'); libFx('revival-bloom', { size: 1.0, color: '#ffd76a' }); }
+  const gate = Save.gateWaiting(profile); if (gate && profile.toldGate !== gate) { profile.toldGate = gate; ui.toast('🦉 Gặp Cú Mèo để lên cấp!'); }
+  if (shownLevel && profile.stats.level > shownLevel) { profile.stats.hp = Save.maxHp(profile); if (levelCard) levelCard.push(levelGains(profile, shownLevel, profile.stats.level, openSellers())); sfx('fanfare'); libFx('revival-bloom', { size: 1.0, color: '#ffd76a' }); }
   shownLevel = profile.stats.level;
   if (map2Ready(profile) && !profile.flags.map2 && !ui.busy && !holdAnnounce) {      // (24/11) never over another talk (the king's farewell and the Compass piece come first); frame() asks again when it is closed.  Slime King beaten, level 5 reached and the owl's review passed -> the sea (Map 2, Unit 2 words)
     profile.flags.map2 = true; save(); sfx('fanfare');
@@ -551,7 +561,7 @@ function guideArrow(dt) {
     const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xffd23c, emissive: 0xffa800, emissiveIntensity: 0.9, roughness: 0.4, transparent: true, opacity: 0.92, depthTest: false }));
     m.scale.setScalar(0.85); m.renderOrder = 9; guide = { m, sign: null, txt: '', t: 0 }; scene.add(m);
   }
-  const g = guideGoal, show = !!g && started && !room && !switching && !(creator && creator.open) && !(tailor && tailor.open);
+  const g = guideGoal, show = !!g && started && !room && !switching && !camBefore;      // camBefore: the hero stands beside a window (hero choice, tailor, bag, wardrobe)
   guide.trail = guide.trail || new GuideTrail(scene); guide.trail.update(dt, player.pos, g, show && !(mini && mini.active) && !(fishing && fishing.active));      // (21/11) dotted trail along the nearest way
   const d = show ? Math.hypot(g.x - player.pos.x, g.z - player.pos.z) : 0;
   guide.m.visible = show && d > 4 && !(mini && mini.active); if (guide.sign) guide.sign.visible = guide.m.visible;
@@ -1193,7 +1203,7 @@ function noteContext() {
   try { if (!room && !ui.busy) { const t = interactTarget(); if (t && t.text) w.near = t.text; } } catch { /* nothing in reach */ }
   if (wild && wild.root.visible && !room) { let bd = 10; for (const x of [...wild.mobs, ...(wild.bosses || [])]) if (x.g.visible && !x.dead) { const d = Math.hypot(x.x - player.pos.x, x.z - player.pos.z); if (d < bd) { bd = d; w.mob = `${x.def.name || x.kind || 'quái'} (cấp ${x.def.level || '?'}, cách ${d.toFixed(0)} m)`; } } }
   const dlg = document.querySelector('#dialog'); if (dlg && !dlg.classList.contains('hidden')) w.dialog = dlg.innerText;
-  const wins = [[shopWin, () => 'Cửa hàng: ' + shopWin.title], [arcade, () => 'Mini game: ' + ((arcade.game && arcade.game.title) || '')], [worldUI, () => 'Bản đồ thế giới'], [skillUI, () => 'Bảng kỹ năng'], [packUI, () => 'Túi đồ'], [journal, () => 'Sổ tay'], [homePanel, () => 'Bảng nhà'], [wardPanel, () => 'Tủ đồ'], [petPanel, () => 'Thú cưng'], [onlineUI, () => 'Chơi chung'], [music, () => 'Phòng nhạc'], [dexPanel, () => 'Album biển']];
+  const wins = [[shopWin, () => 'Cửa hàng: ' + shopWin.title], [arcade, () => 'Mini game: ' + ((arcade.game && arcade.game.title) || '')], [worldUI, () => 'Bản đồ thế giới'], [skillUI, () => 'Bảng kỹ năng'], [packUI, () => 'Túi đồ'], [journal, () => 'Sổ tay'], [homePanel, () => 'Bảng nhà'], [wardPanel, () => 'Tủ đồ'], [petPanel, () => 'Thú cưng'], [onlineUI, () => 'Chơi chung'], [music, () => 'Phòng nhạc'], [dexPanel, () => 'Album biển'], [gearUI, () => 'Cài đặt'], [wordUI, () => 'Sổ từ vựng'], [creator, () => 'Chọn nhân vật'], [tailor, () => 'Tiệm may']];
   w.window = wins.filter(([o]) => o && o.open === true).map(([, f]) => { try { return f(); } catch { return ''; } }).filter(Boolean).join(', ');
   if (spells && spells.last && Date.now() - spells.last.at < 15000) w.spell = spells.last.id;      // only a spell cast a moment ago belongs to the place
   try { const q = Q.mainCurrent(profile); if (q) w.quest = q.en; } catch { /* no main quest */ }
@@ -1726,22 +1736,17 @@ function learnWord(card, isNew, use) {
     () => ui.dialogue([{ who: 'Pip', en: 'Almost! Try again.', vi: 'Chưa chuẩn nên chưa có thưởng. Bong bóng vẫn còn, con quay lại đọc lại nhé!' }]), isNew ? 'Từ mới: đọc to nhé!' : 'Ôn lại: đọc to nhé!'));
   return 'wait';
 }
-/** Word book (B key, 📖 button): every word of the unit as a card, read aloud; Esc closes it. */
+/** Word book (B key, 📖 button): the words of every Unit opened so far, to look up quickly (ui/wordbook.js). Looking into it does not count as having been taught. */
 function wordBook() {
-  if (ui.busy || !unitCards.length) { if (!unitCards.length) ui.toast(`Unit ${Save.unitOf(profile)} chưa có từ vựng`); return; }
-  // (23/12, turn 149) looking into the book no longer counts as having been taught (it switched the teaching cards of the whole Unit off); the words
-  // she missed come first, then those due today, new ones, and the ones she knows
-  const row = (c) => profile.words[c.id], today = Review.today(), rank = (c) => { const r = row(c); return !r ? 2 : r.wrong > 0 && r.box < 3 ? 0 : r.due <= today ? 1 : 3; };
-  const line = (r) => (!r ? 'Từ mới. Nghe, đọc theo rồi nhớ nghĩa nhé. Esc: đóng sổ.' : r.right > 0 ? `✔ Con đã trả lời đúng từ này ${r.right} lần. Bấm 🔊 để nghe lại.` : 'Từ này con hay nhầm. Nghe, đọc to hai lần rồi nhớ nghĩa nhé.');
-  const list = [...unitCards].sort((a, b) => rank(a) - rank(b));
-  ui.dialogue(list.map((c, i) => ({ who: `📖 Unit ${Save.unitOf(profile)} · ${i + 1}/${list.length}`, card: c, book: true, vi: line(row(c)) })));
+  if (!profile || !wordUI || ui.busy || (mini && mini.active)) return;
+  wordUI.show();
 }
 async function reloadUnit() { learning(profile, await loadGrade(profile.grade)); save(); refresh(); }
 async function chooseProfile(p) {
   if (online && online.code) online.leave();      // another child at this machine: the room is left
   if (notesUI && notesUI.open) notesUI.hide();
   leaveRoom(); if (intro) { intro.active = false; if (intro.boat) intro.boat.visible = false; } playT = 0; restN = 0;      // (26/11) nothing of the player before stays (their room, the opening boat)
-  unlock(); profile = p; store.last = p.id; started = false; shownLevel = 0;
+  unlock(); profile = p; store.last = p.id; started = false; shownLevel = 0; ui.news.clear(); if (levelCard) levelCard.clear();      // news of another child is not hers
   if (p.flags.forest_open && !p.flags.badge1) p.flags.badge1 = true;      // saves from before the badge: Tom already opened the forest
   ui.hero = p.name;      // lines written for 'Ngọc' are spoken by the child's own hero (19/11)
   if (p.admin) Object.assign(p.flags, { arrived: true, forest_open: true, map2: true });      // the admin may enter every map (18/11)
@@ -1813,20 +1818,6 @@ function endIntro() {
   game.teleport(18.2, 18.6); player.yaw = -Math.PI / 2; save(); sfx('fanfare');
   ui.toast('Chào mừng tới Làng Khởi Đầu!');
 }
-/** Bag screen (I key or the 🎒 button): lists owned gear with its numbers; picking an item puts it on or takes it off. */
-function openBag() {
-  const b = bag(profile), ids = b.owned.filter((id) => ITEMS[id]), g = wear(profile);
-  const line = (id) => { const it = ITEMS[id], on = b[it.slot] === id, stat = [it.atk && `ATK +${it.atk}`, it.def && `DEF +${it.def}`, it.hp && `HP +${it.hp}`].filter(Boolean).join(', ');
-    return `${on ? '✔ ' : ''}${it.en} (${stat}) · ${on ? 'take off' : 'put on'}`; };
-  ui.choose({ leave: true, who: 'Bag', en: ids.length ? 'What do you want to wear?' : 'Your bag is empty. Visit Bram and Rose to buy gear!',
-    vi: `Tấn công ${playerAtkOf()} · Phòng thủ ${g.def} · Máu tối đa ${Save.maxHp(profile)} · Vàng ${profile.stats.gold} ● · Bánh ${b.food} (phím Q)` },
-  [...ids.map(line), 'Close'], (i) => {
-    if (i >= ids.length) return;
-    const id = ids[i], it = ITEMS[id]; b[it.slot] = b[it.slot] === id ? '' : id;
-    wear(profile); setSword(); setWear(); sfx('tick'); save(); refresh(); openBag();
-  });
-}
-const playerAtkOf = () => playerAtk(profile);
 /** (25/12) What the hero wears and carries: made to fit the body she has (game/gearwear.js), held as a hand holds it (game/carry.js). Each piece is made once for each body. */
 let swordMesh = null, armorShown = null, charmShown = null;
 const gearCache = new Map(), dressed = new WeakMap();         // file -> loaded glTF, null while loading, false when missing; hero -> piece -> its group
@@ -1884,12 +1875,13 @@ function placeHomeDoor(region) {
   homeDoor.position.set(sx + 2, L.walkHeight(sx + 2, sz), sz);
 }
 /** The creator's view: the hero's front, close, and shifted right of the card on the left. */
-let camBefore = null;
+/** The hero stands beside the card; on an upright phone the card has the lower part, so she stands above it (25/12). */
+function creatorView() { const w = innerWidth, h = innerHeight; if (w > 700) camera.setViewOffset(w, h, -Math.min(410, w * 0.46) * 0.5, 0, w, h); else { camera.setViewOffset(w, h, 0, h * 0.25, w, h); cam.tDist = 4.6; } }
 function creatorCamera(on) {
   if (on) {
     if (!camBefore) camBefore = { yaw: cam.tYaw, pitch: cam.tPitch, dist: cam.tDist };
     cam.tYaw = player.yaw; cam.tPitch = 0.14; cam.tDist = 3.2; player.route = null; document.body.classList.add('creating');
-    const w = innerWidth, h = innerHeight; if (w > 700) camera.setViewOffset(w, h, -Math.min(410, w * 0.46) * 0.5, 0, w, h);
+    creatorView();
   } else {
     if (camBefore) { cam.tYaw = camBefore.yaw; cam.tPitch = camBefore.pitch; cam.tDist = camBefore.dist; camBefore = null; }
     camera.clearViewOffset(); document.body.classList.remove('creating');
@@ -2121,6 +2113,8 @@ function buildPortals() {
   }
   scene.add(portalGroup);
 }
+// (25/12, turn 158) the hero's own window that is open now (the bag, the wardrobe, the word book…): at home its keys come before the keys of the house, or Escape left the house and the window stayed
+const heroWin = () => [creator, skillUI, packUI, wordUI, gearUI, wardPanel, petPanel].find((w) => w && w.open) || null;
 // (30/11, review bug 3) The people who walk with the child: another explorer, a friend of the online room, Kit and Mai standing near.
 // They answer E LAST, in EVERY region: the harbor, the forest and the nine lands used to return before these lines were reached,
 // so outside the village E beside Kit, Mai or an explorer did nothing.
@@ -2258,6 +2252,7 @@ function interactTarget() {
   return friendTarget();
 }
 function onKey(e) {
+  if (!$('menu').classList.contains('hidden')) { if (e.code === 'Escape' && ui.menuBack) { ui.menuBack(); e.preventDefault(); } return; }      // (25/12) the list of players: the game behind takes no key; Tab and Enter are the browser's
   if (!started) return;
   if (e.code === 'F1') { if (notesUI && profile && profile.admin) notesUI.toggle(); else if (profile) ui.toast('Sổ góp ý (F1) chỉ mở trong tài khoản Quản trị'); e.preventDefault(); return; }      // (27/11, turn 72) the admin's review notes
   if (ui.input) { ui.key(e); e.preventDefault(); return; }      // (13/12, turn 115) typing a word or building a sentence takes every key (O, U, P, V… open panels otherwise)
@@ -2273,6 +2268,7 @@ function onKey(e) {
   if (music && music.key(e.code)) { e.preventDefault(); return; }
   if (journal && !ui.busy && journal.key(e.code)) { e.preventDefault(); return; }
   if (room && ui.busy) { if (ui.key(e)) e.preventDefault(); return; }      // (27/11) a talk inside a house takes the keys: E used to shut the talk AND leave the house
+  if (room && heroWin()) { if (heroWin().key(e.code)) e.preventDefault(); return; }
   if (room && room.walk && !(homePanel && homePanel.open) && !ui.busy && !room.editing && (e.code === 'KeyF' || e.code === 'KeyG')) { if (e.code === 'KeyF') homeTouch(); else homeFind(); e.preventDefault(); return; }      // (27/11) F: the name of the thing, G: Find it!
   if (room && room.walk && !(homePanel && homePanel.open) && room.key(e.code)) { e.preventDefault(); return; }      // B arrange, R turn, Esc
   if (homePanel && homePanel.key(e.code)) { e.preventDefault(); return; }
@@ -2281,6 +2277,8 @@ function onKey(e) {
   if (tailor && tailor.key(e.code)) { e.preventDefault(); return; }
   if (skillUI && skillUI.open && skillUI.key(e.code)) { e.preventDefault(); return; }
   if (packUI && packUI.open && packUI.key(e.code)) { e.preventDefault(); return; }
+  if (wordUI && wordUI.open) { if (wordUI.key(e.code)) e.preventDefault(); return; }      // Enter and Tab stay the browser's: they press the button that has the focus
+  if (gearUI && gearUI.key(e.code)) { e.preventDefault(); return; }
   if (wardPanel && wardPanel.key(e.code)) { e.preventDefault(); return; }
   if (petPanel && petPanel.key(e.code)) { e.preventDefault(); return; }
   if (trPanel && trPanel.key(e.code)) { e.preventDefault(); return; }
@@ -2291,7 +2289,7 @@ function onKey(e) {
   if (e.code === 'KeyO' && profile && worldUI) { if (worldUI.open) worldUI.hide(); else openWorldMap(); e.preventDefault(); return; }      // (24/11) world map
   if (e.code === 'KeyP' && profile && petPanel) { petPanel.show(); sfx('tick'); e.preventDefault(); return; }      // (21/11) pets from Map 1 too
   if (e.code === 'KeyU' && profile && wardPanel) { wardPanel.show(); sfx('tick'); e.preventDefault(); return; }      // (20/11) the wardrobe moved from V to U: V is the bag now
-  if (e.code === 'KeyV' && profile && packUI && !(mini && mini.active)) { packUI.show(); e.preventDefault(); return; }
+  if ((e.code === 'KeyV' || e.code === 'KeyI') && profile && packUI && !ui.modal && !(mini && mini.active)) { packUI.show(); e.preventDefault(); return; }
   if (e.code === 'KeyG' && profile && dexPanel && seaOpen()) { openDex(); e.preventDefault(); return; }
   if (intro && intro.active) { if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Escape') endIntro(); e.preventDefault(); return; }
   if (e.code === 'F3') { perfOn = !perfOn; $('perf').classList.toggle('hidden', !perfOn); e.preventDefault(); return; }
@@ -2301,7 +2299,6 @@ function onKey(e) {
   if (ui.modal) return;
   if (e.code === 'KeyE') { const t = interactTarget(); if (t) t.run(); }
   if (e.code === 'KeyH') quest.hint();
-  if (e.code === 'KeyI' && profile) openBag();
   if (e.code === 'KeyB' && profile) wordBook();
   if (e.code === 'KeyQ' && profile) { const got = eat(profile, Save.maxHp(profile)); if (got) { sfx('correct'); ui.toast(`+${got} HP`); save(); refresh(); } }
   if (e.code === 'KeyT' && skillUI && profile) { skillUI.show(); e.preventDefault(); return; }
@@ -2385,9 +2382,11 @@ async function boot() {
   Object.assign(journal.api, { here: () => ({ region: L.NAME, x: player.pos.x, z: player.pos.z }), wished: () => (wishGoal(), game.wish), wish: startWish });      // (25/12, turn 155) the games book
   Save.hooks.skill = (p, ok) => { if (ok && p === profile) track('right'); };
   dexPanel = new DexPanel({ profile: () => profile, onClose: () => {} });
-  wardPanel = new WardrobePanel({ profile: () => profile, changed: () => { applyLook(); save(); refresh(); }, mirror: () => creator.show('mirror').then(() => { save(); refresh(); }) });
+  wardPanel = new WardrobePanel({ profile: () => profile, changed: () => { applyLook(); save(); refresh(); }, mirror: () => creator.show('mirror').then(() => { save(); refresh(); }), body: () => bodyKind(), focus: creatorCamera, room: () => !!room });
+  gearUI = new Settings({ state: gearState, act: gearAct, sfx }); levelCard = new LevelCard({ skills: () => { if (skillUI && !frozenNow) skillUI.show(); }, sfx });
+  wordUI = new WordBook({ profile: () => profile, units: () => gradeUnits, unit: () => Save.unitOf(profile), today: () => Review.today(), sfx });
   creator = new Creator({ profile: () => profile, apply: () => applyLook(), focus: creatorCamera, sfx });
-  tailor = new Tailor({ profile: () => profile, apply: () => applyLook(), focus: creatorCamera, sfx, changed: () => { save(); refresh(); } });
+  tailor = new Tailor({ profile: () => profile, apply: () => applyLook(), focus: creatorCamera, sfx, body: () => bodyKind(), changed: () => { save(); refresh(); } });
   trPanel = new TreasurePanel({ profile: () => profile, map: () => treasureMap(), speak: (t) => speak(t, true, 0.85) });
   petObj = new Pet(scene, animatedModel);
   petPanel = new PetPanel({ profile: () => profile, today: () => Review.today(), speak: (t) => speak(t, true, 0.85), sfx, playTrick: (id) => petObj.play(id), adopted: () => { syncPet(); petObj.snap(player.pos.x, player.pos.z); },
@@ -2417,6 +2416,7 @@ async function boot() {
   cam = new OrbitCamera(camera, canvas);
   ui.onHint = () => { if (quest) quest.hint(); };      // (25/12, turn 155) the hint button of a clue does what key H does
   if (touchWanted()) touch = initTouch({ keys, press: (code) => onKey({ code, preventDefault() {} }), cam, canvas, hand: homeHand, state: () => ({ playing: started && !switching && !ui.busy && !(arcade?.game?.directTouch || arcade?.game?.tap), arcade: !!(arcade && arcade.open) }) });
+  { const coarse = matchMedia('(pointer: coarse)'), set = () => document.body.classList.toggle('fingers', !!touch || coarse.matches); set(); coarse.addEventListener('change', set); }      // (25/12) buttons for a finger: 44 px (index.html, body.fingers)
   arcade = new Arcade((g, res, error) => {       // (24/11) a finished board game keeps the record only; quitting does nothing
     if (error) { const back = g.fee || 0; g.fee = 0; sorry(back); return; }      // (25/12, turn 155) the board broke
     if (!res) return;
@@ -2570,8 +2570,8 @@ function frame() {
   const dt = Math.min(0.05, real); TIME.value += real; const t = TIME.value;
   if (profile && started && !ui.busy && ((map2Ready(profile) && !profile.flags.map2) || (map3Ready(profile) && !profile.flags.map3) || pendingLand())) refresh();      // (24/11) a map announcement that waited for a talk to end
   cutStep(real);
-  const frozen = !!cutT || ui.modal || !started || (arcade && arcade.open) || (shopWin && shopWin.open) || (packUI && packUI.open) || (fishing && fishing.active) || (music && music.open) || (journal && journal.open) || (homePanel && homePanel.open) || room || (dexPanel && dexPanel.open) || (wardPanel && wardPanel.open) || (creator && creator.open) || (tailor && tailor.open) || (skillUI && skillUI.open) || (petPanel && petPanel.open) || (trPanel && trPanel.open) || (worldUI && worldUI.open) || (reader && reader.open);
-  frozenNow = !!frozen;
+  const frozen = !!cutT || ui.modal || !started || (arcade && arcade.open) || (shopWin && shopWin.open) || (packUI && packUI.open) || (fishing && fishing.active) || (music && music.open) || (journal && journal.open) || (homePanel && homePanel.open) || room || (dexPanel && dexPanel.open) || (wardPanel && wardPanel.open) || (creator && creator.open) || (tailor && tailor.open) || (skillUI && skillUI.open) || (petPanel && petPanel.open) || (trPanel && trPanel.open) || (worldUI && worldUI.open) || (gearUI && gearUI.open) || (wordUI && wordUI.open) || (reader && reader.open);
+  frozenNow = !!frozen; if (levelCard) levelCard.update(real, frozenNow || switching || (intro && intro.active), wild && wild.fighting);
   if (arcade) arcade.update(real, keys);
   if (touch) touch.update();
   releaseSoftKeys();
@@ -2679,7 +2679,7 @@ function frame() {
   // instead of every frame; the board (and the 3D race, which has a renderer of its own) gets the machine
   const still = !room && !!(arcade && arcade.open); boardT = still ? boardT - raw : 0; const drawWorld = !still || boardT <= 0; if (drawWorld) { boardT = 0.25; renderer.info.reset(); }
   if (homePanel && homePanel.hint) homePanel.hint.style.visibility = ui.busy ? 'hidden' : '';      // (27/11, turn 65) the line of keys at the bottom lay over the answers of a question asked inside the house
-  if (room) { room.update(real, camera.aspect, room.walk ? { input: homePanel && homePanel.open || ui.modal ? {} : rawInput, yaw: cam.yaw - (room.yaw0 || 0), pitch: cam.pitch, dist: cam.dist, mouse: hoverNdc() } : undefined); post.setSun(room.camera, sunDir); post.render(room.scene, room.camera); }
+  if (room) { room.update(real, camera.aspect, room.walk ? { input: homePanel && homePanel.open || ui.modal || heroWin() ? {} : rawInput, yaw: cam.yaw - (room.yaw0 || 0), pitch: cam.pitch, dist: cam.dist, mouse: hoverNdc() } : undefined); post.setSun(room.camera, sunDir); post.render(room.scene, room.camera); }
   else if (drawWorld) { post.setSun(camera, sunDir); post.render(scene, camera); }
   acc += raw; frames++; worstNow = Math.max(worstNow, raw * 1000);
   if (acc >= 0.5) { game.stats = { gpu: GPU, software: SOFTWARE_GL, worst: Math.round(worstNow), fps: +(frames / acc).toFixed(1), ms: +(acc / frames * 1000).toFixed(1), calls: renderer.info.render.calls, tris: renderer.info.render.triangles };

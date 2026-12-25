@@ -2091,7 +2091,7 @@ test('review bug 2: no spell lights the scene more than 3 times a second (2 with
   // every flash and shake of a spell goes through the gate, and the gear panel has the switch
   const s = srcOf('game/spells.js'), m = srcOf('main.js');
   assert.equal(s.split('this.api.flash(').length - 1, 1); assert.ok(s.includes('power = this.gate.take(performance.now() / 1000') && s.includes('this.api.shake(this.gate.shake(a))') && s.includes('this.gate.flick(Math.random())'));
-  assert.ok(m.includes('gate: fxGate') && m.includes('id="gc"') && m.includes("writeCalm(localStorage, fxGate.calm)"));
+  assert.ok(m.includes('gate: fxGate') && m.includes("a === 'gc'") && srcOf('ui/settings.js').includes("sw('gc', 'Giảm chớp và rung'") && m.includes("writeCalm(localStorage, fxGate.calm)"));
 });
 
 // ---- (30/11, turn 88) phase 2 of the review roadmap: lighter and smoother ----
@@ -2287,7 +2287,7 @@ test('review step 4.3: every land of maps 1-12 has a letter to read (two levels,
   }
   assert.ok(srcOf('main.js').includes("samLetter('village', () => story.talkSam())") && srcOf('main.js').includes("samLetter('harbor',") && srcOf('main.js').includes("samLetter('forest',") && srcOf('main.js').includes('const { letter: unread, lesson: ready, passage } = teacherHas(land)') && srcOf('main.js').includes('!(v && !f.forest_open)'), 'Sam offers the letters of maps 1-3');
   const m = srcOf('main.js'); assert.ok(m.includes("'Read the letter · Đọc lá thư'") && m.includes('Letters.markLetter(profile, land)'), 'the keeper offers the letter');
-  assert.ok(m.includes('vi: tip, tip: true') && srcOf('ui/ui.js').includes('p.vi && !p.tip'), 'the hint under a letter line is not shown as the meaning of the line');
+  assert.ok(m.includes('vi: tip, tip: true') && !srcOf('ui/ui.js').includes('Ý chính'), 'the hint under a letter line is not shown as the meaning of the line');
   assert.ok(m.indexOf("opts.push('Yes, please! · Học luôn')") < m.indexOf("opts.push('Read the letter · Đọc lá thư')"), 'the lesson stays the first choice');
 });
 // Bug 19 (01/12): leaves between the camera and the hero are not drawn.
