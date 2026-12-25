@@ -26,6 +26,7 @@ function first(rnd, grade, { helper, guest, row, level }) {
   Object.assign(g, { look: A.HOST, hostName: A.HOST_NAME, levelRow: row, level, helper, ideaPic: IDEAS[0] }); const score = () => g.best.reduce((a, b) => a + b, 0);
   Object.defineProperty(g, 'card', { configurable: true, enumerable: true, get: () => card, set: (v) => { if (v) { const { draw, click } = v; v.draw = (c, t) => { c.fillStyle = `rgba(46,24,10,${0.42 * clamp((v.t ?? 1) / 0.2)})`; c.fillRect(0, 0, 56, 448); c.fillRect(504, 0, 56, 448); K.at(c, 56, 0, { s: 0.8 }, () => draw(c, t)); }; v.click = (x, y) => click((x - 56) / 0.8, y / 0.8); } card = v; } });
   g.update = (dt, held) => { update(dt, held); if (helper && g.town && g.town !== given && g.state === 'plan') { given = g.town; const [k, i] = Object.entries(g.town.answer)[0]; if (!Object.keys(g.at).length) { g.at[k] = i; g.sel = g.town.signs.findIndex((_, j) => j !== i); } } if (g.over && !g.result) { const goal = score() >= S.NEED; g.result = { goal, clean: score() === S.TOTAL && !g.missed.length, skill: goal && g.best[2] === 4 && !helper, helper }; g.pts = score() * 10; } };
+  g.whyLine = () => { const T = g.town; if (!T || g.state === 'intro') return ''; if (g.state === 'result') return g.line; const all = [...T.camels.map((k) => k.q.text), ...T.signs.map((x) => x.text)]; return [all.find((x) => x === g.line), ...all]; };
   g.info = info; g.done = () => { if (!g.over) return null; const e = g.endT; if (e < 5) return null; const r = done(); return r ? { ...r, asked: S.TOTAL, ...g.result, pts: g.pts, study: 'reading', seen: [...new Set(g.past.types)].map((x) => 'o_' + x), miss: g.missed.map((x) => 'o_' + x) } : null; };
   return g;
 }
@@ -112,6 +113,8 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
 
   // ---- what the board asks for
   g.hear = () => again(g); g.score = score; g.buttons = buttons;
+  // "Chưa hiểu" (ui/arcade.js): the sign she touched last, then the news and the other signs
+  g.whyLine = () => { const T = g.T; if (g.ph === 'event') return g.news.text; if (g.ph === 'result') return g.note.text; const all = T ? [...(T.kind === 'way' ? T.camels.map((k) => k.q.text) : []), ...T.signs.map((s) => s.text)] : []; return [all.find((x) => x === g.line), ...all]; };
   g.info = () => `${g.no < 0 ? 'Chơi thử' : `${Math.min(g.no + 1, last)}/${last}`} · 🐪 ${score()}/9`;
   g.key = (code) => {
     const enter = ENTER.includes(code); if (g.over || g.calm > 0) return; if (code === 'KeyR') { again(g); return; }
@@ -234,6 +237,8 @@ function letterGame(rnd, { grade, level, st, helper, trial, guest, row: goals })
   const act = (what) => { if (g.pt < (g.note.ok ? 0.7 : 1.2)) return; g.calm = 0.4; ({ next: leave, retry, show })[what](); };
 
   g.hear = () => again(g); g.score = score; g.buttons = buttons; g.info = () => `${g.no < 0 ? 'Chơi thử' : `${Math.min(g.no + 1, last)}/${last}`} · 🐪 ${score()}/9`;
+  // "Chưa hiểu" (ui/arcade.js): the line she touched last, then the letter, then the other cards
+  g.whyLine = () => { const T = g.T; if (g.ph === 'event') return g.news.text; if (g.ph === 'result') return g.note.text; const all = T ? [...g.letter.map((i) => T.lines[i].text), ...T.lines.map((l) => l.text)] : []; return [all.find((x) => x === g.line), ...all]; };
   g.key = (code) => {
     const enter = ENTER.includes(code); if (g.over || g.calm > 0) return; if (code === 'KeyR') { again(g); return; } if (g.ph === 'event') { if (enter && g.pt > 1.2) heard(); return; } if (g.ph === 'walk' || g.ph === 'show') { if ((enter || code === 'Space') && g.pt > 0.5) g.fast = !g.fast; return; }
     if (g.ph === 'result') { const b = buttons().find((q) => (enter ? q[3] === 'Enter' : code === 'KeyN' && q[3] === 'N')); if (b) act(b[0]); return; } if (g.ph !== 'plan') return;

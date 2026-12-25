@@ -105,6 +105,8 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   };
   // ---- hands
   g.hear = () => { again(g); if (g.phase === 'fill') g.peek = g.peekFor = party ? 25 : 6; };
+  // "Chưa hiểu" (ui/arcade.js): the order is covered while the tray is played, until R shows it again
+  g.whyLine = () => { const q = g.q, order = q ? [q.ps || '', q.text] : []; return g.phase === 'set' ? [g.shown ? g.shown.line : '', ...order] : g.phase === 'serve' ? g.shown && g.shown.line : g.phase === 'fill' ? (g.peek > 0 ? order : g.tip ? g.tip.line : '') : ''; };
   g.info = () => (g.step && g.step.kind === 'trial' ? 'Làm thử' : `Hũ ${Math.min(g.n + (g.phase === 'set' && !g.tries && g.step && g.step.kind === 'jar' ? 1 : 0), S.JARS) || 1}/${S.JARS} · ✔ ${g.right}`) + (g.pts ? ` · ${g.pts}đ` : '');
   const lay = (code) => { const k = pickIndex(code, 6); if (k >= 0) g.sel = k; else if (code === 'ArrowLeft' || code === 'KeyA') g.sel = (g.sel + 5) % 6; else if (code === 'ArrowRight' || code === 'KeyD') g.sel = (g.sel + 1) % 6; else if (code === 'ArrowUp' || code === 'KeyW' || code === 'Equal' || code === 'NumpadAdd') more(g.sel, 1); else if (code === 'ArrowDown' || code === 'KeyS' || code === 'Minus' || code === 'NumpadSubtract') more(g.sel, -1); else if (code === 'KeyN' || code === 'Digit0' || code === 'Numpad0') nope(g.sel); else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') lid(); };
   g.key = (code) => {

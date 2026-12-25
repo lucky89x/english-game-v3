@@ -94,6 +94,12 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   };
   // ---- hands
   g.hear = () => again(g);
+  // "Chưa hiểu" (ui/arcade.js): the clue she has just heard, then those that are not ticked yet
+  g.whyLine = () => {
+    const { c, phase } = g, seen1 = (k) => (k.twin && g.m.word < 0 ? `${k.twin.pre}___${k.twin.post}` : W.textOf(k, g.m)); if (!c) return ''; if (phase === 'intro') return c.intro; if (phase === 'why') return g.brk ? seen1(g.clues[g.brk.i]) : ''; if (phase === 'note') return c.note.say;
+    if (phase === 'ask') return c.ask.text; if (phase === 'after') return g.trial ? g.line : g.good ? c.story.say : c.ask.text; if (phase !== 'build') return '';
+    const rank = (k, i) => (g.heard(k) === g.line ? 0 : g.fresh === i ? 1 : g.ticks[i] ? 3 : 2); return g.clues.map((k, i) => [rank(k, i), i, seen1(k)]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+  };
   g.info = () => (g.trial || g.at < 0 ? 'Chơi thử' : `Vụ ${Math.min(g.at + 1, W.CASES)}/${W.CASES} · ✔ ${g.right} · ${g.pts}đ`);
   const faster = () => { if (g.film && g.film.t > 0.4) g.film.fast = true; };
   g.key = (code) => {

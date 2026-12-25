@@ -79,11 +79,14 @@ function plain(c) {
   for (const [x, y, h] of [[28, 262, 84], [534, 268, 92], [70, 252, 60]]) K.tree(c, x, y, h);
   for (const [x, y, q] of [[120, 330, 0.9], [420, 336, 1], [330, 300, 0.8], [40, 338, 0.8]]) K.flower(c, x, y, q, q > 0.85 ? K.C.pink : '#ffffff');
 }
+/** The grammar label of a level: a small calm tag on the upper edge of the card, clear of its title and of the record; right: its right end. */
+function labelAt(c, text, right, y) { c.font = '700 15px sans-serif'; const w = Math.min(330, c.measureText(text).width + 22); K.box(c, right - w, y, w, 23, 11.5, '#e6eefc', '#9db4e0', 1.6); K.label(c, text, right - w / 2, y + 12, 15, '#38528a', { weight: 700, max: w - 14 }); }
 /** Where the stones stand: a winding path from left to right. */
 export function stonesAt(n) { const gap = n < 2 ? 0 : Math.min(158, 440 / (n - 1)); return Array.from({ length: n }, (_, i) => ({ x: 280 + (i - (n - 1) / 2) * gap, y: n < 2 ? 210 : i % 2 ? 172 : 236 })); }
 /** The map of a game's levels: a board for ui/arcade.js that ends with { level }. It costs nothing to look at.
- *  rows: LEVELS, st: lvOf(…). o: { title, name (the host), look (his face in kit.js LOOKS), scene(c, t): the ground, hero }. */
-export function levelMap(rows, st, { title = '', name = '', look = 'nam', scene = null, hero = 'nam', music = 'acoustic' } = {}) {
+ *  rows: LEVELS, st: lvOf(…). o: { title, name (the host), look (his face in kit.js LOOKS), scene(c, t): the ground, hero, label(level): the grammar of a
+ *  level that comes after grade 6 (core/deep/grammar_labels.js), or '' }. */
+export function levelMap(rows, st, { title = '', name = '', look = 'nam', scene = null, hero = 'nam', music = 'acoustic', label = () => '' } = {}) {
   P.want('b_map'); const n = rows.length, at = stonesAt(n), top = Math.min(n, st.top), start = { x: 396, y: 478, w: 144, h: 62 };
   const g = { title: `${title} · Chọn màn`, help: 'Bấm vào một viên đá (hoặc phím ← →, phím số) để chọn màn, rồi bấm Start (Enter). Xem bản đồ không tốn vàng; được 1 sao là mở màn tiếp theo.', tap: true, music, isMap: true,
     sel: top - 1, over: false, endT: 0, no: 0, noAt: -1, moved: 0, from: top - 1 };
@@ -107,13 +110,13 @@ export function levelMap(rows, st, { title = '', name = '', look = 'nam', scene 
     const row = rows[g.sel], y = 8; K.card(c, 14, y, 532, 196, { r: 18 }); K.badge(c, g.sel + 1, 44, y + 29, 16, st.stars[g.sel] ? '#5a9c3c' : K.C.orange); K.label(c, row.en, 70, y + 23, 21, K.TEXT, { align: 'left', max: 330 }); K.label(c, row.vi, 70, y + 45, 15, K.SOFT, { align: 'left', weight: 700, max: 330 });
     if (st.pts[g.sel] > 0) { K.item(c, 'trophy', 424, y + 30, 36); K.label(c, `Kỷ lục ${st.pts[g.sel]}`, 446, y + 31, 15, K.SOFT, { align: 'left', weight: 700, max: 92 }); }
     K.box(c, 28, y + 60, 504, 34, 9, '#fff0c4', '#e0b45c', 1.6); K.para(c, `Mới: ${row.idea.vi}`, 38, y + 61, 484, 32, { max: 16, min: 12, align: 'left', col: '#5a3a10' }); levelStrip(c, 28, y + 103, 340, row, st.got[g.sel]);
-  }); let shown = g.sel;
+  }); let shown = g.sel, tagOf = -1, tag = '';
   g.draw = (c, w, h, t) => {
     if (scene) scene(c, t); else back.draw(c);
     K.speech(c, 14, 10, 532, 72, 'Which level would you like to play?', { look, name: name ? `${name} says…` : '', t, talk: t < 1.8, max: 22, min: 17 });
     const p = at[g.sel], glow = 1 + Math.sin(t * 4) * 0.05; K.oval(c, p.x, p.y + 8, 52 * glow, 30 * glow, 'rgba(255,250,190,.55)', null); path.draw(c); K.oval(c, p.x, p.y, 37, 14, null, '#ffffff', 4); K.oval(c, p.x, p.y, 37, 14, null, K.C.orange, 2.4);
     const k = K.clamp(g.moved / 0.38), q = at[g.from], e = K.ease(k); K.stampPerson(c, hero, q.x + (p.x - q.x) * e, q.y + (p.y - q.y) * e - 5 - (q === p ? 0 : Math.sin(Math.PI * k) * 40), 56, { arm: k < 1 && q !== p ? 'up' : 'wave', mood: 'glad', hop: g.over ? 0.5 : Math.max(0, Math.sin(t * 3.2)) * 0.12 });
-    if (shown !== g.sel) { shown = g.sel; low.redraw(); } low.draw(c, 0, 342);
+    if (shown !== g.sel) { shown = g.sel; low.redraw(); } low.draw(c, 0, 342); if (shown !== tagOf) { tagOf = shown; tag = label(shown + 1) || ''; } if (tag) labelAt(c, tag, 530, 334);
     K.button(c, start, 'Start', { key: 'Enter', tone: 'green', px: 24, state: g.over ? 'pressed' : 'normal' });
     if (g.no > 0) { const b = at[g.noAt], x = K.clamp(b.x - 118, 12, 312); K.at(c, 0, 0, { a: K.clamp(g.no * 3) }, () => { K.bubble(c, x + K.shake((1.8 - g.no) / 0.5), b.y - 98, 236, 46, b.x, b.y - 36); K.para(c, `Cần 1 sao ở màn ${g.noAt} để mở màn này.`, x + 8, b.y - 96, 220, 42, { max: 15 }); }); }
   };
@@ -155,7 +158,11 @@ export const inWords = (line) => String(line).replace(/(\d)đ(?= |$)/g, '$1 đi�
 export function withLevel(g, id, lv) {
   const { level, rows, helper = false, first = false } = lv, row = rows[level - 1];
   g.title = `${g.title} · Màn ${level}`; g.level = level; g.levelRow = row; g.gameId = id; g.winAt = goalOf(id); g.foldHelp = !first;
-  const { info, done } = g; g.info = () => inWords(info()); g.done = () => { const r = done(); return r ? { ...r, level, helper: !!helper } : r; };
+  const { info, done } = g; g.info = () => inWords(info()); g.done = () => { const r = done(); return r ? { ...r, level, helper: !!helper || g.askedWhy } : r; };
+  // (25/12, turn 156) the meanings of the words ("Chưa hiểu" of ui/arcade.js) take the third star of this visit in the same way as the helper of the
+  // host does: the result says helper, also on the end card. Nothing is taken from a child who has that star already or who has the helper.
+  const noStar = (r) => (g.askedWhy && r && typeof r === 'object' ? Object.assign(r, { skill: false, helper: true }) : r); let result = g.result; g.askedWhy = false; g.whyCosts = !helper && !(((lv.st && lv.st.got) || [])[level - 1] & 4);
+  Object.defineProperty(g, 'result', { configurable: true, enumerable: true, get: () => (typeof result === 'function' ? () => noStar(result()) : noStar(result)), set: (r) => { result = r; } });
   if (!first) return g;
   const card = ideaCard(row, level, { pic: g.ideaPic, look: g.look, name: g.hostName }), { update, draw } = g; g.card = card;
   g.update = (dt, held) => { if (card.open) card.update(dt); else update(dt, held); }; g.draw = (c, w, h, t) => { draw(c, w, h, t); if (card.open) card.draw(c, t); };

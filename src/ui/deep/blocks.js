@@ -112,6 +112,11 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   const plunge = () => { g.piece = BL.drop(wall.b, g.piece); g.score += 2; land(); };
   const still = () => g.over || g.lifting > 0 || g.phase !== 'play' || !!g.scene || g.scenes.length > 0;
   g.hear = () => again(g);
+  // "Chưa hiểu" (ui/arcade.js): the card of Max, then the bubble over the yard
+  g.whyLine = () => {
+    const q = g.order && g.order.q, sh = g.shown; if (g.phase === 'gap') return g.picked >= 0 ? g.gap.text.replace('___', g.gap.card.word) : g.gap.text; if (g.phase === 'choose') return S.CHOOSE;
+    return [sh && !sh.gap ? sh.line : g.lifting > 0 ? g.craneLine : g.scene && !g.scene.quiet ? g.scene.line : '', q ? q.text : g.note];      // the verdict lies over the bubble of the crane
+  };
   g.dug = () => (g.opened ? g.need : g.need - S.oldRows(wall));
   g.info = () => `✔ ${g.right}/${S.ROUNDS} · ${dig ? `Tường cũ ${g.dug()}/${g.need}` : `Hàng ${Math.min(g.rows, g.need)}/${g.need}`} · ${g.score}đ`;
   const act = (code) => {
@@ -145,7 +150,7 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   };
   g.update = (dt, keys) => {
     rest(g, dt); g.wordT = Math.max(0, g.wordT - dt); if (g.over) { g.endT += dt; return; } if (!g.piece) take();
-    if (g.lifting > 0) { g.lifting -= dt; return; }
+    if (g.lifting > 0) { g.lifting = Math.max(0, g.lifting - dt); return; }
     if (g.shown) { if (!wane(g, dt)) return; if (!g.shown.gap) { after(); return; } const ok = g.shown.ok; g.shown = null; g.gain = 0; if (ok) { g.phase = 'choose'; g.left = GAP_TIME; g.choice = [0, 1, 2, 3, 4, 5, 6].map((k) => [rnd(), k]).sort((a, b) => a[0] - b[0]).slice(0, 3).map((x) => x[1]); } else g.phase = 'play'; return; }
     if ((g.scene || g.scenes.length) && act2(dt)) return;
     if (g.phase !== 'play') { g.left -= dt; if (g.left <= 0) { g.phase = 'play'; g.choice = null; } return; }

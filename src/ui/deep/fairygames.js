@@ -133,6 +133,13 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   };
   // ---- hands
   g.hear = () => again(g);
+  // "Chưa hiểu" (ui/arcade.js): an order that she has to carry in her head (two gates) is not told again; the report with its gaps
+  g.whyLine = () => {
+    const { q, ra, rf, phase } = g, sh = g.shown; if (phase === 'race' && ra) return sh ? [legNow().run ? legNow().run.text : '', g.line] : ra.mode === 'choose' ? 'Which way do you want to go?' : ra.forks && ra.mode !== 'read' ? '' : ra.card;
+    if (phase === 'report') return q.gaps.map((x) => `${x.before} ___ ${x.after}`); if (phase === 'plan') return [sh ? g.line : '', ...q.notes.map((n) => n.text)]; if (phase === 'event' || phase === 'news') return [q.text, sh ? g.line : ''];
+    if (phase === 'ref' && rf.mode !== 'storm') return [sh ? g.line : '', ...(rf.mode === 'why' && rf.q && !sh ? [rf.q.text] : []), ...sheetNow().rules.map((r) => r.text)]; if (phase === 'team') return [sh ? g.line : '', ...g.tm.q.friends.map((f) => f.text)];
+    return phase === 'mate' ? [g.line, g.mt.who.text] : phase === 'medals' ? [q.text, sh ? g.line : ''] : g.line;
+  };
   // the counter only goes up, also after a first try that is not scored
   let at = 0;
   g.info = () => `${at = Math.max(at, Math.min(S.TOTAL, g.n + (g.over || g.shown ? 0 : 1)))}/${S.TOTAL} · ✔ ${g.right} · ${g.pts} điểm`;

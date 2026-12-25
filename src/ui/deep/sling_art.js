@@ -76,6 +76,8 @@ export function painter(g) {
     if (g.phase === 'gap') { const q = g.q; if (sh) return { text: q.full, marks: [...q.marks, q.word], glow: true, low: sh.why, tone: sh.ok ? 'good' : 'bad', h: sh.why ? 108 : 76 }; if (nt) return { text: nt.text, tone: 'sun', h: 76 }; return { text: q.q, marks: help ? q.marks : [], tone: 'paper', h: 76 }; }
     return { text: sh ? sh.line : g.right ? 'Your last arrow! Hit the big target and light your rockets!' : 'Your last arrow! Hit the big target!', tone: sh && sh.ok ? 'good' : 'sun', h: 72 };
   };
+  // "Chưa hiểu" (ui/arcade.js): what stands on the banner; the words on the boards are the task, so they are not explained
+  g.whyLine = () => { if (g.phase === 'volley' && !g.shown && !g.call && g.note && !g.note.good) return / /.test(g.note.text) ? g.note.text : ''; const b = lines(); return b && !/is not a word!/.test(b.text) ? [b.text, /^First rule/.test(b.low || '') ? b.low : ''] : ''; };
   const dragon = g.P.modes, flash = (x, y, n = 10) => { if (g.phase === 'verb') { fx.sparkle(x, y, n, 46); fx.splash(x, y, 9, '#ffd23c', 1.1); return; } fx.sparkle(x, y, n, 46); fx.confetti(x, y, n, 0.8); };
   /** Things that happen once: a board turns to stone, a squirrel is free, a rocket flies. */
   function follow(dt, t) {

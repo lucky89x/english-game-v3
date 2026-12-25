@@ -6,6 +6,7 @@ import { N, KINDS, idx, newBoard, move, hasMove, candyReward, matches, groups, s
 import * as BL from '../core/blocks.js';
 import * as SP from '../core/spell.js';
 import { speak, stop } from './speech.js';
+import { explain } from '../core/explain.js';
 import { drawBlocks, drawTray, candyPic, drawCandyWords } from './art/classic.js';
 import { drawRange } from './art/range.js';
 import { drawCave } from './art/cave.js';
@@ -29,16 +30,47 @@ const FRAME_CSS = `
 @keyframes arcok { 50% { box-shadow:0 0 0 6px rgba(124,196,90,.35); } }
 #arcade.slim:not(.big) { --cv:min(640px, calc(100vw - 48px), calc((100vh - 126px) * min(1, var(--ar)))); }
 #arcade.low { --most:640px; --cv:min(var(--most), calc(100vw - 48px), calc((100vh - var(--frame)) * var(--ar))); } #arcade.low.big { --most:1180px; }
+#arcwhy { display:none; flex:none; padding:3px 12px; font-size:14px; border-width:2px; border-radius:10px; white-space:nowrap; background:#eaf4ff; border-color:#7aa6d8; color:#1d4a7a; } #arcwhy:hover, #arcwhy:focus-visible { background:#d6e9ff; } #arcfoot.lev #arcwhy { display:block; } #arcfoot.lev #arcwhy.off, #arcfoot.end #arcwhy { visibility:hidden; }
+#arcwords { position:absolute; inset:0; z-index:3; display:flex; align-items:center; justify-content:center; padding:8px; box-sizing:border-box; background:rgba(46,24,10,.6); }
+#arcwords .sheet { box-sizing:border-box; display:flex; flex-direction:column; width:min(720px, 100%); max-height:100%; padding:12px 14px; border:4px solid #7aa6d8; border-radius:18px; background:#f4fbff; box-shadow:0 6px 20px rgba(40,20,0,.35); color:#23415e; }
+#arcwords .list { overflow:auto; min-height:0; } #arcwords .one + .one { margin-top:10px; padding-top:10px; border-top:2px dashed #b9d6f2; }
+#arcwords .line { display:flex; align-items:center; gap:10px; margin-bottom:7px; } #arcwords .line b { flex:1; font-size:19px; line-height:1.35; color:#1d3a5a; } #arcwords .long .line b { font-size:16.5px; }
+#arcwords .line button { flex:none; padding:4px 11px; font-size:15px; border:2px solid #7aa6d8; border-radius:10px; background:#fff; color:#1d4a7a; white-space:nowrap; }
+#arcwords .wds { display:flex; flex-wrap:wrap; gap:5px; } #arcwords .wd { font:15px system-ui, sans-serif; border:1px solid #b9d6f2; border-radius:9px; background:#fff; padding:3px 8px; cursor:pointer; color:#23415e; text-align:left; box-shadow:none; }
+#arcwords .wd.unit { background:#fff4cc; border-color:#e0b84a; } #arcwords .wd.name { opacity:.75; } #arcwords .foot { display:flex; align-items:center; justify-content:center; gap:14px; margin-top:10px; flex:none; } #arcwords .foot small { font-size:13px; }
+#arcwords .ok { background:#7cc45a; border-color:#3f7a2a; color:#143a08; padding:6px 28px; font-size:18px; } #arcwords .ok:hover, #arcwords .ok:focus-visible { background:#93d86f; }
 @media (max-height: 640px) { #arcade .head { gap:8px; } #arcade .head button { padding:4px 8px; font-size:15px; } }
 @media (max-width: 560px) { #arcade .head { flex-wrap:wrap; gap:0 8px; } #arcade .head b { flex:1; } #arcade .head span { order:3; flex:0 0 100%; } #arcveil .ask { padding:10px 12px; } #arcveil.how p { margin-bottom:8px; font-size:15px; line-height:1.35; } #arcveil b { font-size:21px; } }
-@media (pointer: coarse) { #arcmore { min-height:38px; min-width:44px; } #arcok { min-height:44px; } }
+@media (max-width: 560px) { #arcfoot.lev { flex-wrap:wrap; gap:6px 8px; } #arcfoot.lev .help { flex:0 0 100%; } #arcfoot.lev #arcwhy { margin-left:auto; } #arcwords .line { flex-wrap:wrap; gap:6px; } #arcwords .line b, #arcwords .long .line b { flex:0 0 100%; font-size:16.5px; } #arcwords .line button { margin-left:auto; } #arcwords .wd.name { display:none; } #arcwords .foot small { display:none; } }
+@media (pointer: coarse) { #arcmore, #arcwhy, #arcwords button { min-height:44px; min-width:44px; } #arcok { min-height:44px; } #arcwords .wd { min-height:38px; padding:4px 10px; } #arcwords .wds { gap:6px; } }
 `;
 const ENTER = ['Enter', 'NumpadEnter', 'Space'], SOUND = { x: 474, y: 12, w: 72, h: 48 };      // SOUND: the loudspeaker of a board (HEAR_HIT of landgames.js)
 const LEAVE = '<b>Con muốn nghỉ à?</b>Màn này sẽ phải chơi lại từ đầu.', PRIZE = / ?(Đúng|Được) \d+[^.]*lần đầu: nhận một món đồ trang trí cho nhà\.?/;
+const NO_STAR = '<b>Con chưa hiểu câu này à?</b>Xem nghĩa từ thì lượt này không có sao thứ ba, con vẫn xem nhé?', esc = (x) => String(x).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+/** Words everybody knows after a week of English: left out when a letter is so long that its words would not fit on the sheet. */
+const SMALL = new Set("a an the i you he she it we they me my your is am are to and of in on at for yes no".split(' ')), MANY = 26;
+/** (25/12, turn 156) The English sentences that stand on the board now, the one she is asked about first. A game says so with whyLine() where g.line,
+ *  the last thing read aloud, is not what she sees; '' or nothing: the sentence is hidden on purpose, or there is none. Only as many as fit on the sheet. */
+export function seenLines(g) {
+  if (!g || !g.level || g.isMap || g.over || (g.card && g.card.open)) return []; const v = g.whyLine ? g.whyLine() : g.line; let room = 300;
+  const list = [...new Set([v].flat().filter((x) => typeof x === 'string' && /[a-z]{2}/i.test(x)).map((x) => x.replace(/\s+/g, ' ').trim()))];
+  return list.slice(0, 4).filter((x, i) => { if (i && x.length > room) { room = 0; return false; } room -= x.length; return true; });
+}
+/** The sheet with the meanings: [{ en, x, words }]. A word is explained once, under the first sentence that has it. Meanings only: no sentence
+ *  patterns and no Vietnamese sentence, they would give the answer away. */
+export function wordSheet(lines, gloss = new Map(), names = []) {
+  const all = lines.map((en) => ({ en, x: explain(en, gloss, names) })), many = new Set(all.flatMap((o) => o.x.words.map((w) => w.w))).size > MANY, had = new Set();
+  return all.map((o) => ({ ...o, words: o.x.words.filter((w) => { const k = w.w.toLowerCase(); if (had.has(k) || (many && w.src !== 'name' && SMALL.has(k))) return false; had.add(k); return true; }) }));
+}
+/** Slowly, and also with the game voice off: she asked for it. */
+const again = (s) => speak(s, true, 0.7);
+/** I, days and months with their capital letter, as in the book. */
+const written = (w) => (w.w === 'i' || /^(tháng \p{Lu}|thứ \p{Lu}|Chủ nhật)/u.test(w.vi) ? w.w[0].toUpperCase() + w.w.slice(1) : w.w);
 const show = (e, on) => { if (e) e.classList.toggle('hidden', !on); };
 
 /** What a game may say to the frame, besides its own functions: level (a level around it: Escape asks first, the end card waits for OK),
  *  foldHelp (the child has played this level before: one line of help and a '?'), noPrize (she owns the prize: the help is silent about it),
+ *  whyLine() (the sentences she sees now, for "Chưa hiểu": see seenLines), whyCosts and askedWhy (ui/levels.js withLevel: the third star of a visit),
  *  endT = 99 (she closed the end card herself), reading >= 0 (a book lies open on the end card: the frame leaves the keys to it). */
 export class Arcade {
   /** onFinish(game, result or null, error): error only when the board broke. */
@@ -46,7 +78,7 @@ export class Arcade {
     this.onFinish = onFinish; this.game = null;
     const css = document.createElement('style'); css.textContent = FRAME_CSS; if (document.head) document.head.appendChild(css);
     const el = document.createElement('div'); el.id = 'arcade'; el.className = 'hidden';
-    el.innerHTML = '<div class="card box"><div class="head"><b id="arctitle"></b><span id="arcinfo"></span><button id="arcquit">Thoát ✕</button></div><div id="arcstage"><canvas id="arccv" width="560" height="560"></canvas><div id="arcveil" class="hidden"><div class="ask"><p></p><div class="row"><button class="go">Chơi tiếp (Enter)</button><button class="off">Thoát (Esc)</button></div></div></div></div><div id="arcfoot"><div class="help" id="archelp"></div><button id="arcmore">? Cách chơi</button><button id="arcok">OK · Enter</button></div></div>';
+    el.innerHTML = '<div class="card box"><div class="head"><b id="arctitle"></b><span id="arcinfo"></span><button id="arcquit">Thoát ✕</button></div><div id="arcstage"><canvas id="arccv" width="560" height="560"></canvas><div id="arcveil" class="hidden"><div class="ask"><p></p><div class="row"><button class="go">Chơi tiếp (Enter)</button><button class="off">Thoát (Esc)</button></div></div></div></div><div id="arcfoot"><div class="help" id="archelp"></div><button id="arcwhy" class="off">❓ Chưa hiểu</button><button id="arcmore">? Cách chơi</button><button id="arcok">OK · Enter</button></div></div><div id="arcwords" class="hidden"><div class="sheet"><div class="list"></div><div class="foot"><small>Bấm một từ để nghe.</small><button class="ok">OK · Enter</button></div></div></div>';
     document.body.appendChild(el); this.el = el; this.cv = el.querySelector('#arccv'); this.ctx = this.cv.getContext('2d');
     // (21/11) "Candy Match looks blurry": the board is drawn at the screen's pixel density (560 logical units, up to 3× pixels)
     this.W = 560; this.H = 560; const sharp = () => { const k = Math.min(3, Math.max(1, (globalThis.devicePixelRatio || 1) * 1.15)), n = Math.round(this.W * k), m = Math.round(this.H * k); if (this.cv.width !== n || this.cv.height !== m) { this.cv.width = n; this.cv.height = m; } this.k = n / this.W; }; sharp(); this.sharp = sharp;
@@ -59,7 +91,9 @@ export class Arcade {
     // a button that was pressed gives the keys back to the board: the next Space must not press it again
     const press = (sel, run) => { const b = el.querySelector(sel); if (b) b.addEventListener('click', () => { if (b.blur) b.blur(); run(); }); };
     press('#arcquit', () => { if (this.veil === 'ask') this.sure(); else { this.uncover(); this.quit(); } });
-    press('#arcveil .go', () => this.uncover()); press('#arcveil .off', () => this.leave());
+    press('#arcveil .go', () => { if (this.veil === 'star') this.words(true); else this.uncover(); }); press('#arcveil .off', () => { if (this.veil === 'star') this.uncover(); else this.leave(); });
+    press('#arcwhy', () => this.why()); press('#arcwords .ok', () => this.shut());
+    const sheet = el.querySelector('#arcwords'); if (sheet) sheet.addEventListener('click', (e) => { if (e.target === sheet) { this.shut(); return; } const b = e.target && e.target.closest ? e.target.closest('[data-say]') : null; if (b) { b.blur(); again(b.dataset.say); this.tell(+b.dataset.n); } });
     press('#arcmore', () => { if (this.game && !this.veil && !this.held) this.cover('help'); }); press('#arcok', () => { if (this.held) this.wantEnd = true; });
     // the end card waits so long (seconds) before a key closes it, and closes by itself after so long; a test does not wait
     this.holdMin = 1; this.holdMax = globalThis.navigator && navigator.webdriver ? 0.5 : 25;
@@ -68,7 +102,7 @@ export class Arcade {
   /** Real seconds (the tests put their own clock here). */
   now() { return (globalThis.performance ? performance.now() : Date.now()) / 1000; }
   start(game) { loadPics(); const tune = game.music || [['🍬', 'candy'], ['🧱', 'blocks'], ['🎯', 'sling'], ['🏎', 'race'], ['🍳', 'jazz'], ['💇', 'lofi'], ['👗', 'synthwave'], ['🎣', 'fish'], ['🔒', 'chiptune']].find(([k]) => game.title.startsWith(k))?.[1]; if (tune) gameMusic(tune);      // (21/11) each mini game has its own tune
-    this.uncover(); this.held = null; this.heldT = 0; this.acted = this.wantEnd = false; const foot = this.el.querySelector('#arcfoot'), fold = !!(game.level && game.foldHelp); if (foot) { foot.classList.remove('end'); foot.classList.toggle('fold', fold); } this.el.classList.toggle('slim', fold);
+    this.uncover(); this.held = null; this.heldT = 0; this.acted = this.wantEnd = false; const foot = this.el.querySelector('#arcfoot'), fold = !!(game.level && game.foldHelp); if (foot) { foot.classList.remove('end'); foot.classList.toggle('fold', fold); foot.classList.toggle('lev', !!game.level && !game.isMap); } this.told = new Set(); this.ready('off'); this.el.classList.toggle('slim', fold);
     this.H = this.W / (game.aspect || 1); this.el.style.setProperty('--ar', String(game.aspect || 1)); this.game = game; this.t = 0; this.cv.style.touchAction = game.directTouch ? 'none' : ''; this.el.classList.toggle('big', !!game.big); this.el.classList.remove('hidden'); this.el.querySelector('#arctitle').textContent = game.title; const help = this.el.querySelector('#archelp'); help.style.minHeight = ''; help.textContent = this.helpOf(this.helpText = game.help); this.fit(); if (game.directTouch) this.update(0); }
   /** On a low window with three lines of help the card stood a few pixels over the edge: the board gives way (--frame: everything but the board). */
   fit() {
@@ -88,15 +122,35 @@ export class Arcade {
   /** The veil over the board: 'ask' (leave this level?) or 'help' (how to play). Nothing moves behind it, so nobody loses a second by reading. */
   cover(kind) {
     this.veil = kind; this.veilAt = this.now(); engineSpeed(0.05); const v = this.el.querySelector && this.el.querySelector('#arcveil'); if (!v) return;
-    v.classList.toggle('how', kind === 'help'); const p = v.querySelector('p'); if (kind === 'ask') p.innerHTML = LEAVE; else { p.innerHTML = '<b>Cách chơi</b>'; p.appendChild(document.createTextNode(this.helpOf(this.game.help))); } show(v, true);
+    const star = kind === 'star', p = v.querySelector('p'), go = v.querySelector('.go'), off = v.querySelector('.off'); v.classList.toggle('how', kind === 'help'); if (go) go.textContent = star ? 'Xem nghĩa (Enter)' : 'Chơi tiếp (Enter)'; if (off) off.textContent = star ? 'Thôi (Esc)' : 'Thoát (Esc)';
+    if (kind === 'help') { p.innerHTML = '<b>Cách chơi</b>'; p.appendChild(document.createTextNode(this.helpOf(this.game.help))); } else p.innerHTML = star ? NO_STAR : LEAVE; show(v, true);
   }
-  uncover() { this.veil = ''; if (this.el && this.el.querySelector) show(this.el.querySelector('#arcveil'), false); }
+  uncover() { if (this.veil === 'words') stop(); this.veil = ''; if (this.el && this.el.querySelector) { show(this.el.querySelector('#arcveil'), false); show(this.el.querySelector('#arcwords'), false); } }
+  // ---- (25/12, turn 156) "Chưa hiểu": the words of the sentence on the board. No key: the locks of the word chests take every letter.
+  lines() { if (this.held) return []; try { return seenLines(this.game); } catch (e) { this.report(e); return []; } }
+  /** The button is there only while a sentence is; its place stays free, so nothing on the board moves. */
+  ready(force) { const on = force !== 'off' && this.lines().length > 0; if (on === this.canAsk && force !== 'off') return; this.canAsk = on; const b = this.el.querySelector && this.el.querySelector('#arcwhy'); if (b) b.classList.toggle('off', !on); }
+  /** The first use of a visit that costs the third star asks before; after that the sheet opens at once. */
+  why() { const g = this.game; if (!g || this.veil || !this.lines().length) return; if (g.whyCosts && !g.askedWhy) this.cover('star'); else this.words(false); }
+  /** The sheet over the whole window. took: she has just agreed to play this visit without the third star. */
+  words(took) {
+    const g = this.game, lines = this.lines(); this.uncover(); if (!g || !lines.length) return; if (took) g.askedWhy = true; const [gloss, names] = this.known ? this.known() : [], list = wordSheet(lines, gloss, names);
+    const chip = (n) => (w) => `<button class="wd ${w.src}" data-n="${n}" data-say="${esc(w.w)}" title="Bấm để nghe"><b>${esc(written(w))}</b>${w.vi ? ` = ${esc(w.vi)}` : ' <i>(chưa có trong sổ: con hỏi bố mẹ nhé)</i>'}</button>`;
+    const box = this.el.querySelector('#arcwords'), at = box && box.querySelector('.list'); if (!at) return; box.classList.toggle('long', lines.join(' ').length > 150);
+    at.innerHTML = list.map((o, n) => `<div class="one"><div class="line"><b>${esc(o.en.replace(/_+/g, '_____'))}</b><button data-n="${n}" data-say="${esc(o.en)}">🔊 Nghe chậm</button></div>${o.words.length ? `<div class="wds">${o.words.map(chip(n)).join('')}</div>` : ''}</div>`).join(''); at.scrollTop = 0;
+    this.veil = 'words'; this.veilAt = this.now(); engineSpeed(0.05); show(box, true); again(lines[0]);
+    this.sheet = list; this.tell(0); this.tell(1);      // the others when she taps one of their words: the father's page has room for eight sentences
+  }
+  /** OK, a tap beside the sheet or a key. The second tap of a double tap on "Chưa hiểu" lands on the sheet: it does not close it. */
+  shut() { if (this.veil === 'words' && this.now() - this.veilAt >= 0.4) this.uncover(); }
+  /** The notebook of the child gets sentence n of the sheet, once a visit. The words of Rune Tablets lie there in no order: they are no sentence. */
+  tell(n) { const o = this.sheet && this.sheet[n]; if (!o || this.told.has(o.en) || / · /.test(o.en)) return; this.told.add(o.en); if (this.onWhy) try { this.onWhy(o.en, o.x); } catch (e) { console.warn('why hook', e); } }
   leave() { this.uncover(); this.close(null); }
   /** Escape or the button at the top once more: a double press or a double click is not an answer. */
   sure() { if (this.now() - this.veilAt >= 0.6) this.leave(); }
   /** error: the board broke; the game hands the fee back (main.js). */
   close(result, error = null) {
-    const g = this.game; this.game = null; this.held = null; this.veil = ''; endMusic(); stopEngine(); stop();
+    const g = this.game; this.game = null; this.held = null; this.uncover(); endMusic(); stopEngine(); stop();
     if (g && g.dispose) try { g.dispose(); } catch (e) { this.report(e, g); }
     this.el.classList.add('hidden'); if (g) try { this.onFinish(g, result, error); } catch (e) { this.report(e, g); }
   }
@@ -106,6 +160,8 @@ export class Arcade {
   fail(e) { this.report(e); if (this.held) this.close(this.held); else this.close(null, e || new Error('?')); }
   key(code) {
     const g = this.game; if (!g) return false;
+    if (this.veil === 'words') { if (ENTER.includes(code) || code === 'Escape') this.shut(); return true; }
+    if (this.veil === 'star') { if (ENTER.includes(code)) { if (this.now() - this.veilAt >= 0.4) this.words(true); } else if (code === 'Escape') this.uncover(); return true; }
     if (this.veil) { if (ENTER.includes(code) || (code === 'Escape' && this.veil === 'help')) this.uncover(); else if (code === 'Escape') this.sure(); return true; }
     if (code === 'Escape') { if (g.card && g.card.open === true) g.card.open = false; else this.quit(); return true; }
     if (code === 'KeyR' && g.hear) { g.hear(); return true; }
@@ -120,7 +176,7 @@ export class Arcade {
     this.t += dt; let res = null;
     try {
       g.update(dt, held); this.sharp(); this.ctx.setTransform(this.k, 0, 0, this.k, 0, 0); this.ctx.imageSmoothingQuality = 'high'; g.draw(this.ctx, this.W, this.H, this.t);
-      this.el.querySelector('#arcinfo').textContent = g.info();
+      this.el.querySelector('#arcinfo').textContent = g.info(); this.ready();
       if (g.help !== this.helpText) { const help = this.el.querySelector('#archelp'); if (!g.foldHelp) help.style.minHeight = help.offsetHeight + 'px'; help.textContent = this.helpOf(this.helpText = g.help); const box = this.el.querySelector('.box'); if (box && box.offsetHeight > globalThis.innerHeight) this.fit(); }      // (22/12, turn 137) a game of several stages shows the help of the stage it is in; the card never gets shorter, so the board stays where it is
       res = this.ending(g, dt);
     } catch (e) { this.fail(e); return; }

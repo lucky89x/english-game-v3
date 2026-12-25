@@ -101,6 +101,11 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   const chalk = (i) => { g.sel = i; if (level < 2 || g.open[i] || g.cave.wall[i] === 'thing') return; if (g.chalk.has(i)) g.chalk.delete(i); else g.chalk.add(i); }, turn = (k) => { if (k >= 0 && k < g.cave.notes.length && k !== g.note) { g.note = k; if (!late) g.why = null; say(g, noteNow().text, 0.88); keepLine(); } }, cross = (k) => { if (jokes && k < g.cave.notes.length) { if (g.crossed.has(k)) g.crossed.delete(k); else g.crossed.add(k); } };
   // ---- hands
   g.hear = () => again(g);
+  // "Chưa hiểu" (ui/arcade.js): the note at the top, its second part, then what Garnet says
+  g.whyLine = () => {
+    if (g.phase === 'lock' && g.lock) return g.shown ? g.lock.text.replace('___', g.lock.card.word) : g.lock.text; if (g.phase === 'page') return g.page && g.page.text; if (g.phase === 'box') return g.box && g.box.text; if (g.phase === 'door') return g.door && (!g.door.ok || g.door.t > 2.4) && g.door.text;
+    const x = g.phase === 'dig' || g.phase === 'reveal' ? noteNow() : null; return x ? [x.text, x.ps === undefined ? g.cave.psText : x.ps, g.msg ? g.msg.line : ''] : '';
+  };
   g.info = () => `${g.over ? 'Xong' : g.phase === 'door' ? 'Cửa pha lê' : !g.step || g.step.trial ? 'Thử' : g.step.extra ? 'Thêm' : `Hang ${g.step.no}/${M.CAVES}`} · 💎 ${g.gems}/${M.NEED} · ${g.pts}đ`;
   /** What a key or a finger does in a cave. { k: 'dig' | 'chalk' | 'go' | 'move' | 'turn', i } */
   const act = (a) => {

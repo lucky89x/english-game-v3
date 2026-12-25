@@ -73,6 +73,8 @@ export function pitBoard({ stop, trial = false, look = 'racer', name = 'Leo', he
   };
   p.click = (x, y) => { if (p.out) { if (p.out > 0.5) p.out = 9; return; } const i = CARDS.findIndex((b) => inBox(x, y, b)); if (p.answer) { if (trial) close(); else if (i >= 0) later('Digit' + (i + 1)); return; } if (inBox(x, y, HEAR_HIT)) { again(p); return; } if (inBox(x, y, OK)) { fit(); return; } if (i < 0) return; if (p.calm > 0) later('Digit' + (i + 1)); else if (i !== p.sel) { p.sel = i; p.chosen = p.t; } else if (p.t - p.chosen > 0.45) fit(); };      // the second tap on a card fits it, but not a double click
   p.hear = () => again(p);
+  // "Chưa hiểu" (ui/arcade.js): the message of this job
+  p.whyLine = () => (p.out ? '' : job()[1].text);
   p.update = (dt) => { if (!p.t) read(); p.t += dt; fx.update(dt); if (p.answer) { p.answer.t += dt; if (!trial) { p.wait -= dt; if (p.wait <= 0) next(); } } if (p.calm > 0) { p.calm -= dt; if (p.calm <= 0 && !p.out) for (const q of p.queue.splice(0)) p.key(q); } if (p.out) { p.out += dt; if (p.out > (trial ? 0.6 : 2)) p.result = { ...p.picks }; } };
   p.options = () => job()[1].options;      // test hook: what stands on the three cards
   p.info = () => (p.out ? 'Xong! Ra đường đua' : trial ? 'Tập chọn lốp · không tính điểm' : `Trạm dừng ${p.n + 1}/2 · đồng hồ đang dừng`);

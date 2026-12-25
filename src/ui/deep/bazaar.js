@@ -98,6 +98,8 @@ function dayGame(rnd, { grade = 6, level = 1, st = null, helper = false, first =
   };
   // ---- hands
   g.hear = () => { if (!g.over) { if (g.phase === 'noon' && !g.shown) g.line = g.noon.notes.map((x) => x.text).join(' '); again(g); } };
+  // "Chưa hiểu" (ui/arcade.js): the notes one by one
+  g.whyLine = () => (g.shown ? [g.line, g.phase === 'sale' && g.q ? g.q.text : ''] : g.phase === 'noon' ? g.noon.notes.map((x) => x.text) : g.line);
   g.info = () => `${g.step && g.step.trial ? 'Làm thử' : `${Math.min(g.n + (g.over ? 0 : 1), S.TASKS)}/${S.TASKS}`} · ✔ ${g.right} · ${g.pts}đ`;
   const goodsPhase = () => g.phase !== 'pay', act = (i) => (g.phase === 'pay' ? count(i) : g.phase === 'sale' ? take(i) : choose(i)), go = () => (g.phase === 'sale' ? hand() : g.phase === 'pay' ? change() : decide());
   const undo = () => { if (g.phase === 'pay') g.coins.pop(); else if (g.phase === 'sale') g.tray.pop(); else if (g.phase === 'star') g.star = ''; else g.picks.pop(); };
@@ -223,6 +225,8 @@ function lateGame(rnd, { grade = 6, level = 4, st = null, helper = false, first 
   };
   // ---- hands
   g.hear = () => { if (g.over || !g.q) return; if (!g.shown && g.phase === 'tell') g.line = g.q.text; else if (!g.shown && g.phase === 'auction') g.line = g.q.bids.map((b) => b.text).join(' '); else if (!g.shown && ['price', 'riddle', 'sale'].includes(g.phase)) g.line = g.phase === 'riddle' && g.asked.length ? `${g.q.text} ${g.asked.map((i) => g.q.asks[i].a).join(' ')}` : g.q.text; again(g); };
+  // "Chưa hiểu" (ui/arcade.js): the bids and the notes one by one
+  g.whyLine = () => { const q = g.q, two = q && ['price', 'riddle', 'sale'].includes(g.phase) ? [q.text] : [], asked = q && g.phase === 'riddle' ? g.asked.map((i) => q.asks[i].a) : []; if (q && g.phase === 'tell') return q.text; if (q && g.phase === 'auction') return [...q.bids.map((b) => b.text), g.shown ? g.line : '']; return g.shown ? [g.line, ...two] : [...(two.length ? two : [g.line]), ...asked]; };
   g.info = () => `${g.step && g.step.trial ? 'Làm thử' : `${Math.min(g.n + (g.over ? 0 : 1), S.TASKS)}/${S.TASKS}`} · ✔ ${g.right} · ${g.pts}đ`;
   const go = () => ({ price: () => offer(), auction: hammer, riddle: give, tell, sale: hand, pay: change, gift: wrap, secret: turnPage, palace: turnPage })[g.phase](), undo = () => { if (g.phase === 'pay') g.coins.pop(); else if (g.phase === 'sale') g.tray.pop(); else if (g.phase === 'tell') g.picks.pop(); else if (g.phase === 'price' || g.phase === 'auction') { g.typed = (g.fresh ? '' : g.typed).slice(0, -1); g.fresh = false; g.price = asPrice(g.typed); } };
   const arrows = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1, ArrowUp: 'up', ArrowDown: 'down' }, ENTER = ['Enter', 'NumpadEnter'];

@@ -21,7 +21,7 @@ function frame(g, lv) {
   /** The end: stars at once, so that the card can show them. */
   g.finish = (line) => { g.over = true; g.endT = 0; g.result = { id: 'torch', score: g.right, right: g.right, asked: TASKS, goal: g.right >= NEED, clean: g.right >= TASKS, skill: g.right >= NEED && g.skill(), pts: g.pts, seen: [...new Set(g.seenIds || [])], miss: [...new Set(g.missIds || [])], text: `Torchlight Tag: ${g.right} / ${TASKS}!` }; g.endLine = line; say(g, line); sfx(g.result.goal ? 'fanfare' : 'correct'); };
   g.done = () => (g.over && g.endT > 4 ? g.result : null);
-  g.endCard = (c, t) => { const r = g.result; if (r.goal && g.endT < 1.4 && !g.paper) { g.paper = true; g.fx.confetti(60, 380, 22); g.fx.confetti(500, 380, 22); } levelEnd(c, row, { title: r.goal ? 'Well done!' : 'Good try!', line: g.endLine, mask: levelMask({ ...r, helper: lv.helper }), pts: r.pts, k: g.endT / 0.35, t }); };
+  g.endCard = (c, t) => { const r = g.result; if (r.goal && g.endT < 1.4 && !g.paper) { g.paper = true; g.fx.confetti(60, 380, 22); g.fx.confetti(500, 380, 22); } levelEnd(c, row, { title: r.goal ? 'Well done!' : 'Good try!', line: g.endLine, mask: levelMask({ ...r, helper: lv.helper || g.askedWhy }), pts: r.pts, k: g.endT / 0.35, t }); };
   g.hear = () => again(g); return g;
 }
 /** A message that waits: nothing happens for min seconds, then a press closes it; it also closes by itself after a slow reading. */
@@ -35,6 +35,8 @@ function who(rnd, lv) {
   frame(g, lv); g.hear = old.hear; g.help = own.help; g.directTouch = true; g.skill = () => g.chased <= 3; g.pts = 0;
   g.update = (dt, held) => { old.update(dt, held); g.fx.update(dt); if (g.over && !g.result) { const at = g.endT, stay = g.endStay; g.pts = g.right * 10 + Math.round(g.left / 5); g.seenIds = g.used.slice(0, 8); const line = g.line; g.finish(g.right >= NEED ? 'You can see in the dark!' : `Find ${NEED} friends. You can do it!`); g.endT = at; g.endStay = Math.max(4, stay); if (g.again) say(g, line); } };
   g.done = () => (g.over && g.result && g.endT > g.endStay ? g.result : null);
+  // "Chưa hiểu" (ui/arcade.js): the clue; the end that the leaves hide only after the answer
+  g.whyLine = () => (g.q && g.phase === 'seek' ? g.q.head || g.q.text : g.q && g.phase === 'shown' ? [g.line, g.q.text] : '');
   g.info = () => (g.trial ? 'Thử nào!' : `${Math.min(g.n + 1, TASKS)}/${TASKS} · ✔ ${g.right}${g.q ? ` · 🔋 ${Math.round(g.battery * 100)}%` : ''}`);
   g.draw = (c, w, h, t) => {
     old.draw(c, 560, 500, t); if (g.trial && g.phase === 'seek' && g.pt > 30) { const f = g.friends.find((q) => q.f.id === g.q.target); if (f && f.mode === 'home') K.arrow(c, f.x, Math.max(150, f.y - 118) + Math.sin(t * 5) * 4, 15, 'down', '#ffd23a'); }      // nobody gets stuck in the first try
@@ -96,6 +98,8 @@ function way(rnd, lv) {
     const o = g.sel >= 0 ? spots()[g.sel] : { x: g.lamp[0], y: g.lamp[1], n: -1 }; let best = -1, low = 1e9; for (const s of spots()) { if (s.n === o.n) continue; const x = s.x - o.x, y = s.y - o.y, along = d[0] ? x * d[0] : y * d[1], off = Math.abs(d[0] ? y : x); if (along < 12 || (d[0] && off > 40)) continue; const cost = along + off * 1.6; if (cost < low) { low = cost; best = s.n; } } if (best >= 0) { g.sel = best; sfx('tick'); }
   };
   g.info = () => (g.trial ? 'Thử nào!' : `${Math.min(g.n + 1, TASKS)}/${TASKS} · ✔ ${g.right} · ${g.pts}đ`);
+  // "Chưa hiểu" (ui/arcade.js): the way, then what Robin says
+  g.whyLine = () => (!g.task || g.stage === 'start' ? '' : g.stage === 'turn' ? g.tip : [text(), g.tip]);
   const topRow = (s) => s.z === 2 && s.rel !== 'front';      // under the card at the top is no room for a head above the thing: he steps out
   const friend = (c, x, y, s, t, o = {}) => (g.task.robin ? A.robin(c, x, y, s, t, o) : K.at(c, x, y, { s }, () => drawFriend(c, g.task.who, t, o)));
   g.draw = (c, w, h, t) => {
@@ -159,6 +163,8 @@ function camp(rnd, lv) {
     if (d[0]) listen((g.sel + d[0] + g.cast.length) % g.cast.length); else { const m = me(), l = g.cast.map((f, i) => [f, i]).filter(([f]) => f.seat.row !== m.seat.row && (d[1] < 0 ? f.seat.row === 1 : f.seat.row === 0)).sort((a, z) => Math.abs(a[0].seat.x - m.seat.x) - Math.abs(z[0].seat.x - m.seat.x)); if (l.length) listen(l[0][1]); }
   };
   g.info = () => (g.trial ? 'Thử nào!' : `${Math.min(g.n + 1, TASKS)}/${TASKS} · ✔ ${g.right} · ${g.pts}đ`);
+  // "Chưa hiểu" (ui/arcade.js): what the child by the fire says (only after she has listened), then what Robin or the fox says
+  g.whyLine = () => { const f = g.round && me(); return g.stage === 'start' ? '' : g.stage === 'joke' ? g.joke : g.stage === 'part' ? [...f.says.parts.map((p) => p[0][0].toUpperCase() + p[0].slice(1)), g.tip] : [f ? f.says.text : '', f && g.stage === 'camp' ? '' : g.tip]; };
   const marks = () => { const f = me(); if (!f) return []; if (g.stage === 'show' && g.round.lie >= 0) return [low(f.says, g.round.lie)]; return []; }, low = (s, i) => { const p = s.parts[i], q = s.text.toLowerCase().indexOf(p.toLowerCase()); return q >= 0 ? p : s.text; };
   g.draw = (c, w, h, t) => {
     P.want('b_torch'); P.want('b_torch2'); floor.draw(c); const cast = g.cast || [], out = g.stage === 'part' || ((g.stage === 'show' || g.stage === 'joke') && g.round && g.round.fox !== null), gone = g.stage === 'joke' ? g.st : 0, lamps = [];
@@ -229,6 +235,8 @@ function sneak(rnd, lv) {
     const o = HOLES[g.at]; let best = NOWHERE, low = 0.45; for (const n of o.next) { const h = HOLES[n], x = h.x - o.x, y = h.y - o.y, l = Math.hypot(x, y), k = (x * d[0] + y * d[1]) / l; if (k > low) { low = k; best = n; } } if (best === NOWHERE) return; if (best === g.sel) { g.sel = NOWHERE; sfx('tick'); } else choose(best);      // the same arrow once more: nothing is chosen
   };
   g.info = () => (g.trial ? 'Thử nào!' : `${Math.min(g.n + 1, TASKS)}/${TASKS} · ✔ ${g.right} · ${g.pts}đ`);
+  // "Chưa hiểu" (ui/arcade.js): the plan, then what Robin says
+  g.whyLine = () => (g.stage === 'start' || !g.round ? '' : [g.text || g.round.text, ['move', 'hop', 'light'].includes(g.stage) ? '' : g.tip]);
   g.draw = (c, w, h, t) => {
     P.want('b_torch'); P.want('b_torch2'); const r = g.round || easy || g.rounds[0], kinds = r.kinds, list = [], lamps = [], light = g.stage === 'light' || (g.stage === 'caught' && g.hurt), lit = light && g.lit ? g.lit : []; (g.trial && easy ? (g.easyFloor ||= B.wood(easy.kinds)) : floors[r.wood]).draw(c);
     const k = g.stage === 'light' ? Math.max(0, g.st - 0.15) / 0.17 : g.stage === 'caught' ? 99 : 0, on = (p, n) => { const i = p ? p.indexOf(n) : -1; return i < 0 ? 0 : K.clamp(k - i); }, hot = (n) => Math.max(on(g.pathR, n), on(g.pathO, n));
@@ -293,6 +301,8 @@ function clue(rnd, lv) {
     if (code === 'Backspace' || code === 'Delete') undo(); else if (code === 'Space') { if (!(g.calm > 0)) lay(g.pick); } else if (GO.includes(code)) go(); else if (ARROW[code]) { const d = ARROW[code]; g.pick = stepTile(g.boxes, g.pick, d[0] < 0 ? 'ArrowLeft' : d[0] > 0 ? 'ArrowRight' : d[1] < 0 ? 'ArrowUp' : 'ArrowDown'); g.arrows = true; }
   };
   g.info = () => (g.trial ? 'Thử nào!' : `${Math.min(g.n + 1, TASKS)}/${TASKS} · ✔ ${g.right} · ${g.pts}đ`);
+  // "Chưa hiểu" (ui/arcade.js): her own clue, then what Robin says
+  g.whyLine = () => (g.stage === 'start' ? '' : [g.tiles && g.tiles.length ? sayClue(g.tiles) : '', g.tip]);
   const tone = (t) => (t.t === 'head' ? 'green' : t.t === 'small' ? 'blue' : 'sun'), truth = (t) => aim().every((f) => (t.q ? is(f, t.q) : t.t === 'head' && !(/girl/.test(t.k) && f.sex === 'boy') && !(/boy/.test(t.k) && f.sex === 'girl')));
   g.draw = (c, w, h, t) => {
     P.want('b_torch'); P.want('b_torch2'); floor.draw(c); const cast = g.cast, lamps = [], ids = g.round ? g.round.ids : [], list = g.round ? B.between(c, g.round.things, t) : [], fits = (g.stage === 'run' && g.robin.k >= 1) || g.stage === 'no' || g.stage === 'found' || g.stage === 'show' ? g.hit || [] : [], sw = g.round && g.round.swap && g.swapT < 1.1 ? K.clamp(g.swapT / 1.1) : 1;

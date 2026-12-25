@@ -65,6 +65,8 @@ function firstGame(rnd, { grade = 6, level = 1, st = null, helper = false, first
   g.guide = () => { if (!g.trial || !g.answer) return null; if (S.right(g.q, g.worn)) return g.notes ? AT.ready : AT.show; const it = Object.keys(g.answer).find((k) => g.worn[k] !== g.answer[k]), spare = Object.keys(g.worn).find((k) => !(k in g.answer)), at = it || spare; if (!at) return null; return at !== g.sel ? AT.tab(items.indexOf(at), items.length) : AT.card(S.COLOURS.indexOf(it ? g.answer[it] : g.worn[spare])); };
   // ---- hands
   g.hear = () => { unsure(g); if (g.phase === 'dress' && g.q) g.line = g.q.text; again(g); };
+  // "Chưa hiểu" (ui/arcade.js): the words of the customer, with what she says about the clothes
+  g.whyLine = () => { const { q, notes, trip } = g; return !q ? '' : [trip ? trip.line : '', ...(notes && !trip ? notes.lines.filter((l) => !l.ok).map((l) => l.line) : []), q.text]; };
   g.info = () => `${Math.min(g.n + (g.over || g.phase === 'trip' ? 0 : 1), S.ROUNDS)}/${S.ROUNDS} · ✔ ${g.right} · ${g.pts}đ`;
   g.key = (code) => {
     if (g.over || !g.q || skip(g)) return; if (g.phase !== 'dress') return; if (code !== 'Space') unsure(g); const i = items.indexOf(g.sel), n = items.length, w = colsOf(n), c = pickIndex(code);
@@ -150,6 +152,11 @@ function bigGame(rnd, { grade = 6, level = 4, st = null, helper = false, first =
   };
   // ---- hands
   g.hear = () => { unsure(g); if ((g.phase === 'dress' || g.phase === 'guess') && g.q) g.line = words(); again(g); };
+  // "Chưa hiểu" (ui/arcade.js): the wish of the model whose turn it is, then the rule and the other wishes; or the letter. A letter comes back only in part after the show
+  g.whyLine = () => {
+    const { q, trip: o, phase } = g; if (!q) return ''; if (phase === 'reveal') return g.reveal.line; if (phase === 'trip') return [o.line, !show ? '' : o.at >= 0 ? q.wishes[o.at] : q.text]; const news = g.tip && !g.notes ? g.tip.line : '';
+    return show ? [news, q.wishes[g.m], q.text, ...q.wishes.filter((_, i) => i !== g.m)] : [phase === 'dress' ? news : '', q.text];
+  };
   g.info = () => `${Math.min(g.n + (g.over || g.phase !== 'dress' && g.phase !== 'turn' ? 0 : 1), g.rounds)}/${g.rounds} · ✔ ${g.right} · ${g.pts}đ`;
   /** The bird is flying: a press lets the child go on as soon as the news is on the board. */
   const busy = () => { if (g.phase !== 'turn') return false; if (g.ev.came && g.ev.t > 1.7) { g.phase = 'dress'; g.calm = 0.3; } return true; };

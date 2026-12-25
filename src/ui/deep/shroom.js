@@ -53,6 +53,8 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   const outcome = () => ({ goal: g.right >= S.NEED, clean: g.right === S.ROUNDS && !g.slips, skill: g.longRight >= S.LONG_NEED && !helper, helper });
   // ---- hands
   g.hear = () => again(g);
+  // "Chưa hiểu" (ui/arcade.js): the order, or the call with what was said about it
+  g.whyLine = () => (g.phase === 'pick' ? g.line : g.phase === 'hear' && g.q ? [g.shown ? g.shown.line : '', g.q.text] : g.phase === 'call' && g.call ? [g.shown ? g.shown.line : '', g.shown && g.model ? g.call.model : '', g.call.ask] : '');
   g.info = () => `${Math.min(g.n + (g.over || (g.shown && g.shown.counts) ? 0 : 1), S.ROUNDS)}/${S.ROUNDS} · ✔ ${g.right} · ${g.pts}đ`;
   g.key = (code) => {
     if (g.over || !g.step || skip(g)) return;
@@ -139,6 +141,8 @@ export function bigGame(rnd = Math.random, { grade = 6, level = 4, st = null, he
   const endLine = () => { const k = S.NEED - g.right; return level === 6 ? (k <= 0 ? 'The crown is yours! Everyone dances for you!' : k === 1 ? 'One more jewel, and the crown is yours!' : 'Some jewels are still lost. Come and help the king again!') : k <= 0 ? (level === 4 ? 'You always know what comes first!' : 'You always know how many!') : level === 4 ? 'Good try! Which job comes first? Listen for "before".' : 'Good try! None, one or more? Every small word counts.'; };
   // ---- hands. Space, Enter or the button right after a new order (1.2 s) is the end of a double press, not "stay still"; the key 0 always counts
   g.hear = () => again(g);
+  // "Chưa hiểu" (ui/arcade.js): the order, or the call with what was said about it
+  g.whyLine = () => (g.phase === 'pick' ? g.line : g.phase === 'hear' && g.q ? [g.shown ? g.shown.line : g.notice, g.q.text] : g.phase === 'call' && g.call ? [g.shown ? g.shown.line : '', g.shown && g.model ? g.call.model : '', g.call.ask] : '');
   g.info = () => `${Math.min(g.n + (g.over || (g.shown && g.shown.counts) ? 0 : 1), S.ROUNDS)}/${S.ROUNDS} · ✔ ${g.right} · ${g.pts}đ`;
   const listen = (code) => {
     if (g.lock > 0) { if (!many && g.buffer.length < 2) g.buffer.push(code); return; } const i = pickIndex(code, N); if (i >= 0) { if (many) toggle(i); else press(i); return; }

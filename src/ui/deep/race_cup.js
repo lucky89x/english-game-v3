@@ -109,6 +109,8 @@ export function briefBoard({ q, star = 0, trial = false, look = 'racer', name = 
     const i = CARDS.findIndex((b) => inBox(x, y, b)); if (i < 0) return; if (p.calm > 0 || p.wait > 0) later('Digit' + (i + 1)); else if (i !== p.sel) { p.sel = i; p.chosen = p.t; } else if (p.t - p.chosen > 0.45) fit();
   };
   p.hear = () => again(p); p.q = q; p.options = () => opts(); p.job = () => job();
+  // "Chưa hiểu" (ui/arcade.js): the message with the three places that decide
+  p.whyLine = () => (p.out ? '' : body);
   p.update = (dt) => { if (!p.t) say(p, text, 0.88); p.t += dt; fx.update(dt); if (p.answer) p.answer.t += dt; if (p.wait > 0) { p.wait -= dt; if (p.wait <= 0) next(); } else if (p.calm > 0) { p.calm -= dt; if (p.calm <= 0 && !p.out) for (const k of p.queue.splice(0)) p.key(k); } if (p.out) { p.out += dt; if (p.out > (trial ? 0.6 : 2.3)) p.result = { ...p.picks }; } };
   p.info = () => (p.out ? 'Xong! Ra đường đua' : trial ? 'Tập thử · không tính điểm' : `Chuẩn bị ${p.n + 1}/3 · cuộc đua ${q.n + 1}/2`);
   p.draw = (c, t) => {

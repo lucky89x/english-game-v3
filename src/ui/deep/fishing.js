@@ -85,6 +85,8 @@ function orderGame(rnd = Math.random, { grade = 6, level = 1, st = null, helper 
 
   // ---- hands
   g.hear = () => { if (unfold()) return; if (!g.shown && g.q) g.line = g.q.text; else if (g.shown) { again(g); g.shown.t = Math.max(g.shown.t, readIn(g.line)); return; } again(g); };
+  // "Chưa hiểu" (ui/arcade.js): on level 3 the order is folded while she decides, until R opens it
+  g.whyLine = () => (g.shown ? [g.shown.line, g.shown.fact, g.q ? g.q.text : ''] : g.q && !g.folded ? g.q.text : '');
   g.info = () => `${Math.min(g.n + (g.over || (g.shown && g.shown.counts) ? 0 : 1), F.ROUNDS)}/${F.ROUNDS} · ✔ ${g.right} · ${g.pts}đ`;
   const pullKey = (code) => ['Space', 'Enter', 'NumpadEnter'].includes(code);
   g.key = (code) => {
@@ -190,6 +192,8 @@ function whiskersGame(rnd, { grade = 6, st = null, helper = false, first = false
 
   // ---- hands
   g.hear = () => { again(g); if (g.shown) g.shown.t = Math.max(g.shown.t, readIn(g.line) + 1); };
+  // "Chưa hiểu" (ui/arcade.js): what the people say one by one, the letter, then the card at the top
+  g.whyLine = () => { const q = g.q, sh = g.shown; if (!q || g.phase === 'over') return ''; if (g.phase === 'letter') return g.letter; return [sh ? sh.line : '', ...(q.kind === 'clue' ? q.people.map((p) => p.en) : q.kind === 'line' || q.kind === 'deed' ? [q.en] : []), g.topText()]; };
   g.info = () => `${Math.min(F.HUNT, g.n + (g.over || g.told ? 0 : 1))}/${F.HUNT} · ✔ ${g.right} · ${g.pts}đ`;
   g.key = (code) => {
     if (g.over) { if (g.endT > 1.8 && pullKey(code)) g.endT = 99; return; } if (!g.q) return; if (g.phase === 'fight' || g.phase === 'haul') return; if (skip(g)) return; const go = pullKey(code), d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[code] || 0;

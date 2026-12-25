@@ -69,6 +69,8 @@ function firstGame(rnd, { grade = 6, level = 1, st = null, helper = false, first
   const goSide = (yes) => { if (g.phase !== 'door' || g.calm > 0) return; if (!yes) { next(); return; } g.step = { kind: 'side', id: side.id }; enter(side.id); g.calm = 0.4; };
   // ---- hands
   g.hear = () => { if (g.phase === 'lay' && !g.shown) { const s = g.laid.map((i) => g.q.loose[i].t).join(' '); if (s) g.line = s; else if (g.tip) g.line = g.tip.line; } else if (g.phase === 'do' && !g.shown) g.line = g.solved; again(g); };
+  // "Chưa hiểu" (ui/arcade.js): the words on the stones in the order in which they LIE there, never the sentence
+  g.whyLine = () => { const { q, shown: sh, phase } = g, said = sh ? sh.line : ''; return !q || phase === 'door' ? '' : phase === 'lay' ? [said, q.loose.map((s) => s.t).join(' · ')] : [said, g.solved]; };
   g.info = () => `${Math.min(g.n + (g.over || (g.shown && g.shown.counts) ? 0 : 1), S.ROOMS)}/${S.ROOMS} · ✔ ${g.right} · ${g.pts}đ`;
   g.key = (code) => {
     if (g.over) { if (g.endT > 1.8 && /Enter|Space/.test(code)) g.endT = 99; return; } if (!g.step) return; const enter = code === 'Enter' || code === 'NumpadEnter', arrow = /^Arrow/.test(code); if (!g.shown && g.calm > 0 && g.phase === 'lay' && pickIndex(code, g.q.loose.length) >= 0) { g.sel = -1; toggle(pickIndex(code, g.q.loose.length)); return; } if (skip(g)) return;
@@ -210,6 +212,11 @@ function laterGame(rnd, { grade = 6, level = 4, st = null, helper = false, first
   const goSide = (yes) => { if (g.phase !== 'door' || g.calm > 0) return; if (!yes) { next(); return; } g.step = { kind: 'side' }; enter(g.step); g.calm = 0.4; };
   // ---- hands
   g.hear = () => { if (g.book) { again(g); return; } if (g.shown || g.phase === 'door') { again(g); return; } if (g.phase === 'lay') { const s = stonesOf(g.sets[g.on]).map((x) => x.t).join(' '); if (s && secret(s)) { tell('I cannot read secret letters yet!'); g.line = g.tip.line; } else if (s) g.line = s; else if (g.tip) g.line = g.tip.line; } else if (g.phase === 'name') g.line = 'Which letter is this sign?'; else if (g.phase === 'do' || g.phase === 'write') g.line = g.q.two && !g.q.one ? g.part.text : g.solved; again(g); };
+  // "Chưa hiểu" (ui/arcade.js): the words on the stones in the order in which they LIE there, never the sentence; no signs that she cannot read yet
+  g.whyLine = () => {
+    const { q, shown: sh, phase, book: b } = g; if (b) return b.why === 'tale' ? b.mix.map((n) => g.tale.chapters[n].text) : g.tale.chapters.slice(0, b.n).map((x) => x.text); if (phase === 'door' || phase === 'tale' || !q) return ''; const can = (s) => (coded && secret(s) ? '' : s), said = sh ? sh.line : '';
+    if (phase === 'lay') return [said, q.loose.map((s) => can(s.t)).filter(Boolean).join(' · ')]; if (!STANDS.includes(phase)) return said; return [said, ...(q.two ? g.sets.map((s) => can(s.text || '')) : [can(g.solved || '')])];
+  };
   g.info = () => `${Math.min(g.n + (g.over || (g.shown && g.shown.counts) ? 0 : 1), S.ROOMS)}/${S.ROOMS} · ✔ ${g.right} · ${g.pts}đ`;
   const nextFree = () => { const n = g.q.loose.length; for (let k = 1; k <= n; k++) { const i = (g.sel + k) % n; if (!g.isUsed(i)) { g.sel = i; return; } } g.sel = -1; };
   const arrows = (code2) => {

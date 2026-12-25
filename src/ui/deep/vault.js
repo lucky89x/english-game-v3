@@ -100,6 +100,13 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
     for (let j = 0; j < g.st.hand.length; j++) if (inBox(x, y, AT.hand(j))) { touch({ hand: j }); return; } if (!g.writing && inBox(x, y, AT.take)) take(); else if (g.deal.gap && inBox(x, y, AT.panel)) { if (!g.writing) g.sel = null; g.tip = null; g.signT = 3; say(g, g.st.word < 0 ? 'Which word helps you?' : S.gapText(g.deal, band, g.st.word).text, 0.88); } else if (g.deal.sign && inBox(x, y, AT.panel)) { g.sel = null; g.tip = null; g.signT = 3; say(g, S.SIGN[g.deal.sign][band], 0.88); }
   };
   g.hear = () => { if (g.phase === 'event') g.held = true; again(g); };
+  // "Chưa hiểu" (ui/arcade.js): the card she has chosen, the sign on the wall, then the other cards on top. A card that lies
+  // under another one or waits in her hand stands only in the strip at the bottom: while a hint is there, it cannot be read
+  g.whyLine = () => {
+    const d = g.deal, s = g.st; if (!d) return ''; if (g.phase === 'event') return g.ev ? [g.ev.sign, g.ev.en] : ''; if (g.phase === 'lost') return g.lost && g.lost.en; if (g.phase !== 'play') return '';
+    const face = (x) => { const i = [0, 1, 2].find((n) => S.topOf(d, s, n) === x); return i !== undefined && d.gap && S.gapSleeps(d, s, i, S.pileOf(d, s, i).length === 1) ? S.ASLEEP : S.textOf(x, band); };
+    const under = g.tip && g.sel && !(g.sel.j === 0), card = under ? null : g.cardAt(), wall = d.gap ? S.gapText(d, band, s.word).text : d.sign ? S.SIGN[d.sign][band] : ''; return [card ? face(card) : '', wall, ...[0, 1, 2].map((i) => S.topOf(d, s, i)).filter((x) => x && x !== card).map(face)];
+  };
   /** Where the hand of the first try points. */
   g.guide = () => { if (!g.trial || g.phase !== 'play' || (g.t < 6 && !g.hint)) return null; const w = S.wayOut(g.deal, g.st, 9); if (!w) return null; const m = w.path[0]; if (m > 5) { const at = g.deal.order.indexOf(m - 6); return same({ word: at }, g.sel) ? AT.write : AT.word(at); } const b = m > 2 ? AT.hand(m - 3) : AT.top(m, g.tall), on = m > 2 ? { hand: m - 3 } : { i: m, j: 0 }; return same(on, g.sel) ? AT.take : b; };
   g.info = () => (g.trial || (first && !g.tried) ? 'thử trước' : `${Math.max(1, Math.min(g.room, S.LETTERS))}/${S.LETTERS} · ✔ ${g.first} · ${g.pts}đ`);

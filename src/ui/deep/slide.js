@@ -102,6 +102,11 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   const jump = () => { if (g.phase !== 'ski') return; const r = g.items.find((x) => x.kind === 'ramp' && !x.gone && x.at - g.pos < 210 && x.at > g.pos); if (r && r.lane === g.lane) g.armed = true; else if (g.hop <= 0) g.hop = 0.35; };
   g.askBoxes = [];
   g.hear = () => again(g);
+  // "Chưa hiểu" (ui/arcade.js): what the passenger, Olaf or the Yeti says, with the answer to a wrong gate
+  g.whyLine = () => {
+    const sh = g.shown, said = (q) => (q.who === 'both' ? [q.olaf, q.yeti] : [q.text]); if (g.phase === 'gate' && g.gate) return said(g.gate); if (g.phase === 'stuck' && sh) return [sh.line, ...said(sh.q)];
+    if (g.phase === 'ask' && g.ask.wait <= 0) return [sh ? sh.line : '', g.ask.q.text]; if (g.phase !== 'ski') return ''; if (g.wish) return g.wish.line; const o = g.toast; return o ? (o.say ? o.say.line : said(o.q)) : '';
+  };
   /** The gate she is at. It never goes back, also when two ideas come once more after the card between two runs. */
   let shown = 1; const where = () => { shown = Math.max(shown, Math.min(S.GATES, g.n + (g.over || g.home || g.phase === 'ask' || g.phase === 'card' || (g.phase === 'stuck' && g.shown.counts) || (g.step && g.step.extra) ? 0 : 1))); return shown; };
   g.info = () => `${where()}/${S.GATES} · ✔ ${g.right} · ${g.pts}đ`;

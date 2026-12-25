@@ -103,6 +103,11 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   /** Where the hand of the first try points. */
   g.guide = () => { if (!g.trial || g.stage !== 'play') return null; const way = g.q.way, k = g.path.findIndex((i, n) => way[n] !== i), n = k < 0 ? g.path.length : Math.max(0, k - 1); return n >= way.length ? AT.send : tileAt(way[n]); };
   g.hear = () => { if (g.stage === 'play') { if (g.path.length > 1) say(g, tiles().join(' ')); else say(g, g.wishEn()); return; } if (g.stage === 'read') { g.shown.t = 1e9; const L = g.last; if (L.fixText) g.line = L.fixText; } if (g.stage === 'event') g.ev.held = true; again(g); };
+  // "Chưa hiểu" (ui/arcade.js): the wish; after an answer the two sentences on the card
+  g.whyLine = () => {
+    const L = g.last; if (g.stage === 'event') return g.t > g.ev.show ? g.ev.en : ''; if (g.stage === 'play') return g.wishEn(); if (g.stage !== 'read' || !L || g.t <= g.shownCard()) return '';
+    return L.ok ? L.en : [L.text, L.fixText];
+  };
   g.info = () => (g.trial || g.stage === 'wait' && !g.n) && !g.over ? 'thử trước'.slice(0, g.trial ? 9 : 0) || '...' : `${Math.min(S.WISHES, g.n + (g.over || g.stage === 'read' && g.last.first && !g.last.free ? 0 : g.tries ? 0 : 1)) || 1}/${S.WISHES} · ✔ ${g.right} · ${g.pts}đ`;
   g.key = (code) => {
     const enter = code === 'Enter' || code === 'NumpadEnter'; if (g.over) return; if (g.stage === 'event') { if ((enter || code === 'Space') && g.t > g.ev.show + 1) endEvent(); return; } if (g.stage === 'read') { if (enter || code === 'Space') close(); return; } if (g.stage !== 'play') return;

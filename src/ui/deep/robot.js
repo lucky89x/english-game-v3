@@ -86,6 +86,8 @@ function orderGame(rnd, { grade = 6, level = 1, st = null, helper = false, first
   };
   // ---- hands
   g.hear = () => { if (g.phase === 'build' && g.q) g.line = g.q.text; again(g); };
+  // "Chưa hiểu" (ui/arcade.js): the order, with what she has just heard about it
+  g.whyLine = () => [g.phase === 'tell' && g.shown ? g.shown.line : g.phase === 'fail' ? g.line2 : '', g.q ? g.q.text : ''];
   g.info = () => `${Math.min(Math.max(1, g.n + (g.over || g.extra || g.phase === 'tell' ? 0 : 1)), S.ROUNDS)}/${S.ROUNDS} · ✔ ${g.right} · ${g.pts}đ`;
   g.key = (code) => {
     if (g.over || !g.q) return; if (g.phase === 'track') { g.fast = 2.6; return; } if (g.shown) { skip(g); return; }
@@ -164,6 +166,8 @@ function fairGame(rnd, { grade = 6, level = 5, st = null, helper = false, first 
   g.guide = () => { if (!g.trial || g.phase !== 'build') return null; const at = stepTo(g, S.mend(g.q, g.robot, () => 0.3)); if (at) return at; return g.only < 0 && S.missing(g.bots[1 - g.cur], 2) ? AT5.bot(1 - g.cur) : AT.test; };
   // ---- hands
   g.hear = () => { if ((g.phase === 'build' || g.phase === 'send') && g.q) g.line = g.q.text; again(g); };
+  // "Chưa hiểu" (ui/arcade.js): the news, or the order with what she has just heard about it
+  g.whyLine = () => (g.phase === 'news' ? S.NEWS[kind][g.newsT >= S.NEWS_AT ? 'line' : 'before'] : [g.phase === 'tell' && g.shown ? g.shown.line : g.phase === 'fail' ? g.line2 : '', g.q ? g.q.text : '']);
   g.info = () => `${Math.min(Math.max(1, g.n + (g.over || g.phase === 'tell' || g.phase === 'news' ? 0 : 1)), S.ROUNDS)}/${S.ROUNDS} · ✔ ${g.right} · ${g.pts}đ`;
   const goOn = () => { if (g.newsT > S.NEWS_AT + 1) next(); }, enter = (code) => code === 'Enter' || code === 'NumpadEnter' || code === 'Space';
   g.key = (code) => {

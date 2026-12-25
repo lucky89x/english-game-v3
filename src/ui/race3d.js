@@ -262,6 +262,8 @@ export function raceGame3d({ assets, tier = 1, rnd = Math.random, variant = 'vil
     if (state === 'garage') { if (inBox(x, y, U.SIDE.left)) choose(pick - 1); else if (inBox(x, y, U.SIDE.right)) choose(pick + 1); else if (inBox(x, y, U.GO)) begin(); } else if (state === 'finished') turn(); else if (paused) paused = false; else if (state === 'try' && skip && clock > 1 && inBox(x, y, U.GO)) grid();
   };
   g.hear = () => { if (card && card.open) card.hear(); else if (pit) pit.hear(); };
+  // "Chưa hiểu" (ui/arcade.js): only at the boards before a race; nothing is read while she drives
+  g.whyLine = () => (state === 'pit' && pit && pit.whyLine ? pit.whyLine() : '');
   // a finger (or the mouse) on the picture: the left and the right half steer, the lower corners slide, the box uses the thing
   const zone = (x, y) => { if (level >= 3) for (const [k, q] of Object.entries(U.CORNER)) if (Math.hypot(x - q.x, y - q.y) < q.r + 8) return 'drift-' + k; return x < 250 ? 'left' : x > 310 ? 'right' : 'none'; };
   g.down = (x, y) => { g.touched = true; if (!['running', 'try', 'count'].includes(state) || (card && card.open)) return; skip = state === 'try' && inBox(x, y, U.GO); if (skip) return; if (inBox(x, y, U.BAG)) { useItem(); return; } finger = zone(x, y); }; g.drag = (x, y) => { if (finger) finger = zone(x, y); }; g.up = () => { finger = ''; };
@@ -322,7 +324,7 @@ export function raceGame3d({ assets, tier = 1, rnd = Math.random, variant = 'vil
     if (state === 'try' && !S.drifts) { const k = S.drift && G.sparks(S.charge); K.box(c, 90, 116, 380, 44, 14, 'rgba(255,251,234,.94)', '#6a4420', 2.6); K.label(c, S.drift ? (k ? 'Thả ra nào!' : 'Giữ nguyên, chờ tia lửa…') : g.touched ? `Vào cua: giữ nút Trượt ${side()}` : `Vào cua: giữ ↓ và ${side()} cùng lúc`, 280, 138.5, 20, k ? '#c2501a' : K.TEXT, { max: 360 }); K.button(c, U.GO, 'Bỏ qua, vào đua', { key: 'Enter', tone: 'cream', px: 17 }); }
     if (state === 'count' && level && (!race.fit || (gp && lv.first && !gp.n))) U.steerHint(c, g.touched, t);
     if (gar) U.garage(c, { name: KART_LABEL[pick], t, best: lv && Array.isArray(records()[track]) ? Math.round(+records()[track][level - 1]) || 0 : 0, note: level >= 2 && lv.first ? 'Tập thử' : '' }); if (gar && gp) C.shelf(c, cups(), track, t);
-    if (part === 1) U.pitReview(c, { stop, picks, k: clock / 0.3, t }); if (part >= 2 && lv) U.finale(c, lv.rows[level - 1], { ...verdict, helper: lv.helper }, clock / 0.35, t);
+    if (part === 1) U.pitReview(c, { stop, picks, k: clock / 0.3, t }); if (part >= 2 && lv) U.finale(c, lv.rows[level - 1], { ...verdict, helper: lv.helper || g.askedWhy }, clock / 0.35, t);
     if (paused) { K.veil(c, w, h, 0.4); K.label(c, 'Tạm dừng (P)', w / 2, h / 2, 38, '#ffffff', { halo: '#353238' }); }
     if (card && card.open) card.draw(c, t); c.textBaseline = 'alphabetic';
   };

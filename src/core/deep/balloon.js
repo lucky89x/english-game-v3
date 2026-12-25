@@ -309,9 +309,12 @@ export function pieceLures(word, parts, k, n = 2, rnd = Math.random) {
 const spread = (list, rnd) => { const cols = mixed([0, 1, 2, 3, 4], rnd); return list.map((x, k) => ({ ...x, col: cols[k] })); };
 /** Three pieces in the air: one is next. */
 export const pieceRow = (word, parts, k, rnd = Math.random) => spread(mixed([{ t: parts[k].t }, ...pieceLures(word, parts, k, 2, rnd).map((t) => ({ t, fake: true, of: k }))], rnd), rnd);
+/** Do the pieces hang side by side in the right order, by chance? Then the word would stand there. */
+const written = (items, parts) => [...items].sort((a, b) => a.col - b.col).map((x) => x.t).join(' ').includes(parts.map((p) => p.t).join(' '));
 /** The wind mixed all pieces of a word: they are in the air together, with one or two wrong ones. */
 export function mixedRow(word, parts, rnd = Math.random) {
-  const n = parts.length > 4 ? 0 : parts.length > 2 ? 1 : 2, from = mixed(parts.map((_, i) => i), rnd), bad = []; for (const k of from) if (bad.length < n) { const t = pieceLures(word, parts, k, 1, rnd)[0]; if (t && !bad.some((x) => x.t === t)) bad.push({ t, fake: true, of: k }); } return spread(mixed([...parts.map((p) => ({ t: p.t })), ...bad], rnd), rnd);
+  const n = parts.length > 4 ? 0 : parts.length > 2 ? 1 : 2, from = mixed(parts.map((_, i) => i), rnd), bad = []; for (const k of from) if (bad.length < n) { const t = pieceLures(word, parts, k, 1, rnd)[0]; if (t && !bad.some((x) => x.t === t)) bad.push({ t, fake: true, of: k }); }
+  let out, k = 0; do out = spread(mixed([...parts.map((p) => ({ t: p.t })), ...bad], rnd), rnd); while (written(out, parts) && k++ < 40); return out;
 }
 /** Why this piece is wrong, without the right one. right: the piece that was next, bad: the one she took. */
 export function whyPiece(right, bad, later) {

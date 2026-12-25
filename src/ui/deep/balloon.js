@@ -91,6 +91,8 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   const press = (code) => { if (locked()) g.queue.push(code); else { move(code); g.hover = Math.min(g.hover, 0.35); } }, fire = () => { if (!g.row || g.burn || g.age < FRESH || g.peekT > 0) return; g.hover = 0; g.burn = true; };
   const peek = () => { if (g.phase !== 'fly' || g.peekT > 0 || g.burn || (g.row && g.row.blew)) return; const need = g.word.word.length - g.i; if (!g.step.trial) { if (g.fuel - B.PEEK < need) { g.noFuel = 1.6; return; } g.fuel -= B.PEEK; g.peeks += 1; } g.peekT = 1.8; say(g, g.word.word, 0.8); };
   g.hear = () => { g.line = g.shown ? g.line : g.phase === 'show' ? g.word.word : g.phase === 'plan' ? g.line : g.voice; again(g); };
+  // "Chưa hiểu" (ui/arcade.js): the hidden word is never among the lines
+  g.whyLine = () => (g.phase === 'plan' ? g.line : ['fly', 'cans', 'secret'].includes(g.phase) ? [g.clue, g.report && g.phase === 'fly' ? g.report.text : ''] : '');
   g.info = () => `${g.phase === 'secret' ? 'Từ bí mật' : `${Math.min(g.n + (g.over || (g.shown && g.shown.end) ? 0 : 1), B.FLIGHT)}/${B.FLIGHT}`} · ✔ ${g.right} · ${g.pts}đ`;
   const go = () => { if (g.phase === 'plan') next(); else if (g.phase === 'show' && g.showT < 3) { g.calm = 0.3; say(g, g.voice); fly(); } };
   g.key = (code) => {
@@ -217,6 +219,8 @@ function farGame(rnd, { grade, level, st, helper, first, cards, guest }) {
   const fire = () => { if (!able() || g.peekT > 0) return; if (g.want) { wait(g.want); return; } if (locked()) { wait(g.queue); return; } if (g.age < FRESH) { if (g.aimed && stays()) g.want = []; return; } g.idle = 0; if (g.find && g.sure.includes(g.pick)) return; g.burn = true; g.fire = 0; };
   const peek = () => { if (g.phase !== 'work' || g.peekT > 0 || locked()) return; g.idle = 0; if (!g.step.trial) { if (g.fuel - B.PEEK < left()) { g.noFuel = 1.6; return; } g.fuel -= B.PEEK; g.peeks += 1; if (g.step.gate) g.neat = false; else hard.add(g.word.word); } g.peekT = 1.8; say(g, g.word.word, 0.8); };
   g.hear = () => { if (!g.shown) g.line = g.phase === 'show' ? g.word.word : g.voice; again(g); };
+  // "Chưa hiểu" (ui/arcade.js): the hidden word is never among the lines
+  g.whyLine = () => (g.phase === 'hello' || g.phase === 'king' ? g.shown && g.shown.line : ['blow', 'work', 'secret'].includes(g.phase) ? [g.clue, g.phase === 'work' && g.shout && !(g.shown && g.shown.ok) ? g.shout.text : ''] : '');
   g.info = () => `${(g.phase === 'secret' || g.phase === 'king') && !g.bye ? 'Từ bí mật' : g.step && g.step.gate && !g.over ? 'Cổng lâu đài' : `${g.over || g.bye ? rows : Math.min((g.step && g.step.n || 0) + 1, rows)}/${rows}`} · ✔ ${g.right} · ${g.pts}đ`;
   const go = () => { if (g.phase === 'show' && g.showT < SHOW - 0.6) { g.calm = 0.3; say(g, g.voice); act(); } };
   g.key = (code) => {

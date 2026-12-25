@@ -97,6 +97,8 @@ export function deepGame(rnd = Math.random, o = {}) {
   // ---- hands
   const b = bench(g, { mirror, hold: four, line: () => g.task.text });
   g.hear = () => again(g);
+  // "Chưa hiểu" (ui/arcade.js): the wish at the top, with what the customer says in the mirror
+  g.whyLine = () => (g.door ? g.line : g.task && g.phase === 'work' ? [g.shown ? g.shown.line : g.talkT > 0 && g.talk ? g.talk : g.bad ? g.bad.line : '', g.task.text] : '');
   g.info = () => `${Math.min(g.n + (g.over || g.door || (g.shown && g.shown.counts) ? 0 : 1), TOTAL)}/${TOTAL} · ✔ ${g.firsts} · ${g.pts}đ`;
   g.key = (code) => {
     if (g.over) { if (g.endT > 1.8 && /Enter|Space/.test(code)) g.endT = 99; return; } if (g.door) { if (ENTER(code) || code === 'Space') onDoor(); return; } if (g.phase !== 'work' || skip(g) || b.hold(code, () => g.key(code))) return; b.key(code);
@@ -168,6 +170,11 @@ function nightGame(rnd, { grade = 6, level = 5, st = null, helper = false, first
   const go = () => { const p = g.play, s = p.beats[p.k]; if (s.kind === 'ask' || p.t < 0.6) return; advance(); };
   // ---- hands
   g.hear = () => { if (g.over || !g.night) return; if (g.page || g.shown || g.news || (g.play && g.play.beats[g.play.k].kind !== 'ask')) again(g); else { g.calm = 0; open(); } };
+  // "Chưa hiểu" (ui/arcade.js): the page of the play only while it is open; else what is said at the top
+  g.whyLine = () => {
+    const { page, news, play, shown: sh, night: N } = g; if (!N) return ''; if (page) return g.pageT > 0 || g.reads > 1 ? N.text : ''; if (news) return news.line; if (play) return play.note && play.beats[play.k].kind === 'ask' ? play.note : play.beats[play.k].line; const a = g.cast && g.cast[g.cur]; if (!a) return '';
+    return [sh ? sh.line : g.bad ? g.bad.line : '', g.bad && g.bad.mark ? S.sentenceOf(N.text, g.bad.mark) : g.added ? g.added.line : a.mended ? 'Look at me now! Can you get me ready again?' : `I'm the ${a.role}. What does the page say about me?`];
+  };
   g.info = () => (g.trial ? 'Làm thử' : g.play || g.over ? `Đêm diễn · ✔ ${g.firsts}` : `${Math.min(g.n + (g.shown && g.shown.counts ? 0 : 1), g.total)}/${g.total} · ✔ ${g.firsts}`) + (g.pts ? ` · ${g.pts}đ` : '');
   g.key = (code) => {
     const enter = ENTER(code) || code === 'Space'; if (g.over) { if (g.endT > 1.8 && enter) g.endT = 99; return; } if (g.page) { if (enter || code === 'Backspace') shut(); return; } if (g.news) { if (enter) closeNews(); return; }

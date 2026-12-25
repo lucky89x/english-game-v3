@@ -199,3 +199,12 @@ Báo cáo: `docs/RA_SOAT_MAT_TRE_EM.md` (40 mục). Đã sửa mục 1–23, 24 
 ## Độ sáng của nhân vật chính (lượt 156, 25/12)
 - `game/herolight.js` (`HERO_LIGHT`: `lift` nâng chỗ tối, `sat`, `fill` ánh sáng riêng, `rim` viền sáng, `tone` bớt ám vàng; `lightHero(root)`): gọi ở `main.js swapAvatar` và `dressPeer`, cho cả bốn nhân vật.
 - `game/herotint.js`: `HERO_COLORS` (màu của Ruby khi chưa mua gì: tóc nâu đồng, áo và tạp dề trắng, ủng sáng); tay áo chỉ tính tới 27 cm từ giữa người (file tay áo chứa cả cánh tay); áo trước ngực vẽ trên thân nên tách theo cổ tròn và hai quai; mái tóc tách khỏi lông mày theo bề mặt mặt (`skinZ`). Các số đo lấy từ `chr_hero_v01.glb`: đổi mô hình thì đo lại.
+
+## Nút "Chưa hiểu" trên bàn chơi và nhãn ngữ pháp của màn (lượt 156, 25/12)
+- **Nút**: `ui/arcade.js` (`#arcwhy`, `seenLines`, `wordSheet`, `why()`, `words()`, `ready()`); không có phím tắt vì ổ khoá chữ của rương nhận mọi chữ cái. Chỉ hiện ở trò có `g.level` khi câu đang ĐỌC ĐƯỢC trên bàn. Trò nào `g.line` không phải câu đang thấy thì viết `g.whyLine()` trả câu (hoặc mảng câu, câu quan trọng trước); trả `''` khi câu cố ý giấu.
+- **Mất sao thứ ba**: `ui/levels.js withLevel` (`g.whyCosts`, `g.askedWhy`): kết quả ghi `helper: true` như nhờ chủ trò gợi ý. Đã có sao đó, hoặc đang được giúp, thì không hỏi và không mất gì.
+- **Thêm trò hoặc màn mới**: `tests/deep_help.mjs frame()` tự kiểm (`whyTrue`) mọi câu nút sẽ giải thích đều có trong hình. Từ chưa có nghĩa: `node tests/board_lines.mjs [số seed] [trò,…]`, thêm vào `core/explain.js` (`MORE`; cụm từ ở `PHRASES`).
+- **Nhãn ngữ pháp** trên bản đồ màn: `core/deep/grammar_labels.js` (`LABELS`, `grammarLabel(trò, màn, lớp)`), chỉ cho màn cần điểm ngữ pháp sau lớp 6 mới trả lời được; ghi Unit trong dữ liệu ngữ pháp, chỉ báo chứ không khoá. Đổi câu của một màn thì xem lại nhãn.
+- **Sổ của ba** (`profile.hardLines`): mở bảng thì chỉ hai câu đầu vào sổ; câu thứ ba, thứ tư vào sổ khi con bấm một từ của câu đó (`arcade.js tell`). Chữ của Phiến đá chưa xếp (`a · b · c`) không vào sổ. Bảng vừa mở 0,4 giây thì không đóng, không nhận Enter (`shut`): bấm đúp không làm mất gì.
+- **Nghĩa của từ**: `explain.js` giữ nghĩa đứng SAU CÙNG của một từ. Sửa nghĩa thì sửa hoặc thêm ở khối cuối của `MORE` (khối 25/12), không thêm ở đầu.
+- Thử: `tests/game_why.test.mjs`.

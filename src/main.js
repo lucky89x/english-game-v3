@@ -100,6 +100,7 @@ import { pyramidGame } from './ui/pyramid.js';
 import * as Levels from './core/levels.js';
 import * as Book from './core/gamebook.js';
 import { DEEP } from './core/deep/index.js';
+import { grammarLabel } from './core/deep/grammar_labels.js';
 import { BOARDS } from './ui/deep/index.js';
 import { levelMap, withLevel, stillMissing } from './ui/levels.js';
 import { Crowd, stepTo, faceTo, spotNear } from './game/crowd.js';
@@ -1669,7 +1670,7 @@ function chooseLevel(id, who, feeKey, go, more = {}) {
     ui.choose({ who, en: 'Would you like some help this time?', vi: `${help.vi.replace(/ ?\([^()]*\)\.?$/, '')} (Lần này không tính sao thứ ba.)` }, ['Yes, please!', 'No, thank you.'], (i) => run(i === 0));      // two visits in a row without the goal: one helper, never the answer
   });
   const st = Levels.lvOf(profile, id, n); if (st.top < 2) { begin(1); return; }
-  const face = M.faceOf ? M.faceOf(more.theme || '') : { name: who, look: more.look || M.look || 'nam' }, map = levelMap(rows, st, { title: more.title || M.title || '', name: face.name, look: face.look, scene: M.scene ? (c, t) => M.scene(c, t, more.theme || '') : null, music: M.music }); map.onResult = (r) => begin(r.level); arcade.start(map);
+  const face = M.faceOf ? M.faceOf(more.theme || '') : { name: who, look: more.look || M.look || 'nam' }, map = levelMap(rows, st, { title: more.title || M.title || '', name: face.name, look: face.look, scene: M.scene ? (c, t) => M.scene(c, t, more.theme || '') : null, music: M.music, label: (lv) => grammarLabel(id, lv, profile.grade) }); map.onResult = (r) => begin(r.level); arcade.start(map);
 }
 /** (25/12, turn 155) What the last gate took: it goes with the game it opened, which gives it back when its board breaks. */
 let paidFee = 0;
@@ -2470,6 +2471,7 @@ async function boot() {
       () => { if (prize) comfortNews(); if (res.words && res.words.length >= 2 && !LandGames.PRIZES[res.id]) hostQuiz(g.host || (res.id === 'blocks' ? 'Max' : 'Leo'), res.words); });
   });
   arcade.onError = (e) => noteError(e && e.message || e, e);
+  arcade.known = () => [ui.gloss, ui.names || []]; arcade.onWhy = (en, x) => { if (ui.onWhy) ui.onWhy(en, x); };      // (25/12, turn 156) "Chưa hiểu" on a board: the same words and the same notebook as in a talk
   spots = new WordSpots({ scene, profile: () => profile, cards: () => unitCards, learn: learnWord });
   chests = new Chests({ scene, profile: () => profile, cards: () => unitCards, dueIds: () => Review.dueIds(profile.words),
     open: (c, card) => {

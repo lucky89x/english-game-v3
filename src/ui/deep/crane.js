@@ -27,6 +27,8 @@ function first(rnd, grade, { helper, guest, row, level }) {
   g.pts = () => g0.right * 10 + g0.stars * 5; g.result = () => { const goal = g0.right >= NEED; return { goal, clean: g0.right === R.TASKS, skill: goal && g0.rough <= R.HARD_MOST && !helper, helper }; };
   g.info = () => `${g0.k < 0 ? 'Chơi thử' : `${Math.min(g0.k + 1, R.TASKS)}/${R.TASKS}`} · ✔ ${g0.right} · ${g.pts()}đ`;
   g.hear = () => g0.hear(); g.key = (code) => g0.key(code); g.down = (x, y) => { if (y <= h || g0.ph === 'end') g0.down(x, Math.min(y, h)); }; g.drag = (x, y) => g0.drag(x, y); g.up = (x, y) => g0.up(x, y);
+  // "Chưa hiểu" (ui/arcade.js): the card of the board of today
+  g.whyLine = () => [g0.ph === 'shown' ? g0.line : '', g0.q ? g0.q.text : g0.line];
   g.update = (dt, held) => { g.t += dt; g0.update(dt, held); }; g.ideaPic = (c, t) => B.IDEAS[0](c, t, grade >= 8);
   g.draw = (c, w, hh, t) => { c.save(); c.beginPath(); c.rect(0, 0, 560, h); c.clip(); g0.draw(c, 560, h, t); c.restore(); B.panel(c, g0, h, g.t); if (g0.ph === 'end') B.finish(c, g, g0.endT); };
   g.done = () => { const r = g0.done(); return r ? { ...r, ...g.result(), pts: g.pts(), seen: [...new Set(g0.results.filter((q) => q.ok).map((q) => `k_${q.kind}`))], miss: [...new Set(g0.results.filter((q) => !q.ok).map((q) => `k_${q.kind}`))].slice(0, 6) } : null; };
@@ -120,6 +122,8 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, helper = fal
   /** R on the radio: Gus's last message again; pressed again it goes back to the one before, and round. Nothing that Gus said can be lost. */
   const back1 = () => { const n = g.heard.length, k = g.busy() || !g.look0 || g.msg.by === 'polly' ? n - 1 : (g.heard.indexOf(g.msg) - 1 + n) % n; g.look0 = 1; g.msg = g.heard[k]; say(g, g.msg.text); };
   g.hear = () => { if (g.ph === 'drive' && talkative && g.gus) back1(); else if (g.ph === 'shown') again(g); else if (g.gus && g.ph === 'drive') say(g, g.gus.text); else again(g); };
+  // "Chưa hiểu" (ui/arcade.js): the message on the card of Gus
+  g.whyLine = () => (g.ph === 'news' ? g.news.text : [g.shown ? g.shown.text : '', g.msg ? g.msg.text : '']);
   g.info = () => `${g.k < 0 ? 'Chơi thử' : g.extra ? 'Làm lại' : `${Math.min(g.k + 1, R.TASKS)}/${R.TASKS}`} · ✔ ${g.right} · ${g.pts}đ`;
   const closing = () => { if (g.ph === 'end') { if (g.endT > 1.6) g.endT = 99; return true; } if (g.ph === 'news') { if (g.news.t > 1) { g.news = null; g.ph = 'start'; g.calm = 0.4; } return true; } if (g.shown || g.calm > 0) { skip(g); return true; } return false; };
   g.key = (code) => { const a = DROP_KEYS.has(code), b = GO_KEYS.has(code); if (!a && !b) return; if (!g.clear) return; g.clear = false; if (closing()) return; act(); };
@@ -269,6 +273,8 @@ function build(rnd, { grade, level, helper, trial, guest, row }) {
 
   // ---- hands
   g.hear = () => { if (g.ph === 'work' && g.job) { g.line = g.job.lines.map((l) => l.text).join(' '); again(g); } else again(g); };
+  // "Chưa hiểu" (ui/arcade.js): the lines of the plan
+  g.whyLine = () => (g.ph === 'news' ? g.news.text : [g.shown ? g.shown.text : '', ...(g.job ? g.job.lines.map((l) => l.text) : [])]);
   g.info = () => `${trialNow() ? 'Chơi thử' : `${unit} ${Math.min(g.k + 1, R.JOBS)}/${R.JOBS}`} · ${tower ? '💡' : '🚩'} ${g.right}/${R.LIGHTS} · ${g.pts}đ`;
   const closing = () => { if (g.ph === 'end') { if (g.endT > 1.6) g.endT = 99; return true; } if (g.ph === 'news') { if (g.news.t > 1) { g.news = null; g.ph = 'start'; g.calm = 0.4; } return true; } if (g.ph === 'check') return true; if (g.shown || g.calm > 0) { skip(g); return true; } return false; };
   g.key = (code) => { if (code === 'KeyX') { clearAll(); return; } const a = DROP_KEYS.has(code), b = GO_KEYS.has(code); if ((!a && !b) || !g.clear) return; g.clear = false; if (closing()) return; if (b) check(); else act(); };

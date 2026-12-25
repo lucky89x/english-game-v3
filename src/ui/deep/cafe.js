@@ -81,6 +81,8 @@ function counterGame(rnd, { grade = 6, level = 1, st = null, helper = false, fir
   // ---- hands
   const busy = () => g.over || !me() || !!g.news || skip(g);
   g.hear = () => { if (g.over || !me()) return; if (g.shown || g.news) again(g); else ask(); };
+  // "Chưa hiểu" (ui/arcade.js): a closed order stays closed
+  g.whyLine = () => { if (g.news) return g.news.line; const s = me(); return [g.shown ? g.shown.line : '', s && (s.open || g.shown) ? wordsNow(s) : '']; };
   g.info = () => { const s = me(); return (s && s.kind === 'trial' ? 'Làm thử' : `${g.over ? S.PLATES : (s && s.no) || g.n}/${S.PLATES} · ✔ ${g.right}`) + (g.pts ? ` · ${g.pts}đ` : ''); };
   g.key = (code) => {
     if (g.news && !g.over) { if (['Enter', 'NumpadEnter', 'Space'].includes(code)) closeNews(); return; }
@@ -176,6 +178,8 @@ function familyGame(rnd, { grade = 6, level = 4, st = null, helper = false, firs
     g.carry = false; g.note = { look: g.table.people[s.at].look, line: s.line, mark: s.bad[0].mark }; g.view = 'kitchen'; g.viewT = 0; g.line = g.orderText();
   };
   g.hear = () => { if (g.over || !g.table) return; again(g); };
+  // "Chưa hiểu" (ui/arcade.js): the order hangs in the kitchen, not at the table
+  g.whyLine = () => (g.view === 'kitchen' && !g.shown ? [g.note ? g.note.line : '', g.orderText()] : g.line);
   g.info = () => (g.table && g.table.kind === 'trial' ? 'Làm thử' : `${Math.min(S.PLATES, g.n + (g.over || g.shown || (g.table && (g.table.kind === 'once' || waiting().some((o) => o.tries))) ? 0 : 1))}/${S.PLATES} · ✔ ${g.right}`) + (g.pts ? ` · ${g.pts}đ` : '');
   g.key = (code) => {
     if (g.over || !g.table || skip(g)) return;
@@ -231,6 +235,8 @@ function partyGame(rnd, { grade = 6, level = 6, st = null, helper = false, first
   const blow = () => { if (g.blown || g.stageT < 1.6) return; g.blown = true; g.stageT = 0; g.line = S.PARTY_SAYS.done; say(g, g.line); };
   const dark = () => { stage('dark', fine(S.PARTY_SAYS.surprise)); }, end = () => { g.over = true; const goal = g.right >= S.NEED; g.result = { goal, clean: g.right === S.PLATES && g.cakeOk, skill: goal && !helper && g.full >= 2, helper }; };
   g.hear = () => { if (g.over) return; if (g.stage === 'cook' || g.stage === 'cake') { if (g.shown || (g.stage === 'cake' && g.cakeDone)) again(g); else if (g.page) again(g); else open(); } else again(g); };
+  // "Chưa hiểu" (ui/arcade.js): only while the page of the party lies open
+  g.whyLine = () => { if (g.page || g.shown || g.stage === 'hide') return g.stage === 'hide' && !g.shown ? (g.hid ? [g.line, g.hidOk ? '' : g.hideText] : g.stageT > 1.7 ? g.hideText : g.line) : g.page ? g.party.text : g.line; if (g.stage === 'cake') return !g.cakeDone && g.tip ? g.tip.line : g.line; return g.stage === 'dark' && (g.blown || g.stageT >= 0.9) ? g.line : ''; };
   g.info = () => (g.trial ? 'Làm thử' : `${Math.min(S.PLATES, g.state.filter(Boolean).length + 1)}/${S.PLATES} · ✔ ${g.right}`) + (g.pts ? ` · ${g.pts}đ` : '');
   const cakeKey = (code) => { const i = pickIndex(code, 4); if (g.cakeDone) return; if (i >= 0) g.cake.ice = S.ICING[i]; else if (code === 'ArrowLeft' || code === 'KeyA' || code === 'ArrowDown') g.cake.candles = Math.max(6, g.cake.candles - 1); else if (code === 'ArrowRight' || code === 'KeyD' || code === 'ArrowUp') g.cake.candles = Math.min(15, g.cake.candles + 1); else if (isEnter(code)) serveCake(); };
   g.key = (code) => {

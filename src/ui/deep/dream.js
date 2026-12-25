@@ -105,6 +105,13 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   const openBook = () => { if (level === 5) { g.reading = g.own.length - 1; roll(D.openDream(g.own[g.reading])); } else if (g.book.length) { g.reading = g.book.length - 1; tell(); } }, shut = () => { g.reading = -1; g.film = null; g.endT = Math.min(g.endT, 3); }, leave = () => { if (g.endT > 0.8) g.endT = 99; };
   // ---- hands
   g.hear = () => again(g);
+  // "Chưa hiểu" (ui/arcade.js): the last line of the page, then the strips she reads now
+  g.whyLine = () => {
+    const { q, s, page, phase } = g, last = page[page.length - 1]; if (phase === 'tale') return g.line; if (phase === 'film') return g.film && caption(g.film.d, g.film.k); if (g.shown && phase !== 'loose' && (g.shown.last !== false)) return last;
+    if (phase === 'fork') return s ? [last, D.forkLine(s, 0, level !== 3), D.forkLine(s, 1, level !== 3)] : ''; if (phase === 'choose') return [last, D.CHOICES[g.step.what].ask]; if (!q) return '';
+    if (phase === 'link') return [q.s, last]; if (phase === 'end') return [q.start, ...q.options.map((o) => o.t)]; if (phase === 'tell') return last; if (phase === 'loose') return q.lines.map((o) => o.t || o);
+    return phase === 'order' ? q.scraps.map((o) => o.t) : phase === 'who' ? [...(g.shown ? [] : q.bubbles.map((o) => o.t)), ...page] : phase === 'next' ? [last, ...q.options.map((o) => o.t)] : '';
+  };
   g.info = () => (level === 5 ? `${g.right}/${D.POINTS} ✔ · ${g.pts}đ · ${g.own.length} giấc mơ` : `${g.right}/${D.POINTS} ✔ · ${g.pts}${level > 3 ? 'đ · Sách' : ' điểm · Sách Mơ'} ${g.book.filter((x) => D.openEnding(x).s.band === D.bandOf(grade)).length}/${D.ENDINGS}`);
   g.key = (code) => {
     const enter = code === 'Enter' || code === 'NumpadEnter' || code === 'Space'; if (g.over) { if (g.reading >= 0) { if (code === 'ArrowLeft') flip(-1); else if (code === 'ArrowRight') flip(1); else if (enter && level === 5) { if (g.held > 0.6) roll1(); } else if (enter || code === 'KeyB') shut(); } else if (code === 'KeyB') openBook(); else if (enter) leave(); return; }

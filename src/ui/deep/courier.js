@@ -88,6 +88,11 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   /** Where the hand of the first try points. */
   g.guide = () => { if (!g.trial || g.stage !== 'choose') return null; const w = g.wins[g.sel], n = g.bag[g.note]; if (!w || !open(w)) return null; const good = g.bag.findIndex((q) => S.fits(w, q) && !(q.two && w.fits.length > 1 && g.wins.some((v) => v !== w && open(v)))); return n && g.note === good ? AT.go : g.t > 5 && good >= 0 ? AT.letter(good) : null; };
   g.hear = () => { if (g.stage === 'choose' || g.stage === 'write') { const w = g.wins[g.sel]; const n = g.bag[g.note], q = n && S.textOf(n); if (g.ear === 'letter' && q) g.line = q; else if (w) g.line = w.text; } if (g.stage === 'read' && g.shown) g.shown.t = 1e9; if (g.stage === 'event' && g.ev) g.ev.held = true; if (g.stage !== 'drive') again(g); };
+  // "Chưa hiểu" (ui/arcade.js): the window and the letter she has in her hand
+  g.whyLine = () => {
+    if (g.stage === 'event') return g.line; const r = g.last; if (g.stage === 'read' && r) return [r.line, r.w.text, r.text]; if (g.stage !== 'choose' && g.stage !== 'write') return '';
+    const w = g.wins[g.sel], n = g.bag[g.note], own = w ? w.text : '', letter = (n && S.textOf(n)) || ''; return g.ear === 'letter' ? [letter, own] : [own, letter];
+  };
   g.info = () => (g.trial || g.stage === 'start') && !g.over ? 'thử trước' : `${Math.min(g.n + (g.over || g.stage === 'read' ? 0 : 1), S.LETTERS)}/${S.LETTERS} · ✔ ${g.right} · ${g.pts}đ`;
   g.key = (code) => {
     const enter_ = code === 'Enter' || code === 'NumpadEnter' || code === 'Space', k = pickIndex(code); if (g.over) return;
@@ -185,6 +190,12 @@ function laterGame(rnd, { grade, level, st, helper, first }) {
     const [x, y] = at(all[g.sel] || all[0]), ok = (i) => (chat ? !g.task.fixed[i] : open(i)), l = all.map((b, i) => [i, at(b)]).filter(([i, [a, b]]) => i !== g.sel && ok(i) && (d[0] ? (a - x) * d[0] > 20 : (b - y) * d[1] > 20)).sort((p, q) => (Math.abs(p[1][0] - x) + Math.abs(p[1][1] - y)) - (Math.abs(q[1][0] - x) + Math.abs(q[1][1] - y))); if (l.length) { if (chat) { g.sel = l[0][0]; sfx('tick'); } else home(l[0][0]); } };
   g.guide = () => { const t = g.task; if (!g.trial || g.t < 0.6) return null; if (g.stage === 'swap') { if (t.got.every((q, i) => q === i)) return LT.go; return g.t > 5 ? LT.home(t, g.picked === 0 ? 1 : 0) : null; } if (g.stage !== 'choose') return null; if (chat) { if (full()) return S.checkChat(t).ok ? LT.go : null; const s = t.slots[g.sel], k = t.bag.findIndex((q) => q.n === s.pos); return g.t > 6 && k >= 0 && !t.placed.includes(t.bag[k].key) ? AT.letter(k) : null; } if (t.pins.every((p) => p >= 0)) return S.checkPins(t).ok ? LT.go : null; return g.t > 6 && t.pins[g.sel] < 0 ? LT.tall(t.shown.indexOf(t.truth[g.sel])) : null; };
   g.hear = () => { if (g.stage === 'drive') return; const t = g.task; if (g.stage === 'choose' && chat && !g.read) g.line = t.placed[0] ? t.all.find((q) => q.key === t.placed[0]).text : 'Which note comes first?'; if (g.stage === 'swap' || (g.stage === 'choose' && !chat)) { const h = t.homes[g.sel]; g.line = g.ear === 'letter' && g.spoken ? g.spoken : g.swapping ? h.x.wait : h.line; } if (g.stage === 'event' && g.ev) g.ev.held = true; if (g.stage === 'talk' && !g.talk.over) g.talk.t = -1; again(g); };
+  // "Chưa hiểu" (ui/arcade.js): the note or the home she touched last, then the others
+  g.whyLine = () => {
+    const t = g.task; if (!t || g.stage === 'drive' || g.stage === 'start') return ''; if (g.stage === 'event' || g.stage === 'talk' || g.shown) return g.line;
+    if (chat) { const all = [...t.placed.map((k) => t.all.find((q) => q.key === k)), ...t.bag].filter(Boolean).map((q) => q.text); return [all.find((x) => x === g.line), ...all]; }
+    const h = t.homes[g.sel], own = g.swapping ? h.x.wait : h.line; return g.ear === 'letter' && g.spoken ? [g.spoken, own] : own;
+  };
   g.info = () => (g.trial || g.stage === 'start') && !g.over ? 'thử trước' : `${Math.min(g.n + (g.over || g.n >= 4 || ((g.stage === 'answer' || g.stage === 'talk') && g.last && (g.last.ok || g.second)) ? 0 : 1), 4) || 1}/4 · ✔ ${g.right} · ${g.pts}đ`;
   g.key = (code) => {
     const enter_ = ENTER.includes(code) || code === 'Space', k = pickIndex(code); if (g.over) return;

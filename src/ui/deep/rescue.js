@@ -131,6 +131,11 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   };
   // ---- hands
   g.hear = () => again(g);
+  // "Chưa hiểu" (ui/arcade.js): the warning, or the message that is open, with what has just been said about it
+  g.whyLine = () => {
+    const sh = g.shown ? g.shown.line : '', warn = g.change ? g.change.text : g.M ? g.M.text : ''; if (g.phase === 'scene' || g.phase === 'flag') return [sh, warn]; if (g.phase === 'report') return g.report && g.report.line;
+    return ['radio', 'drive', 'check'].includes(g.phase) && g.msgs && msg() ? [sh, msg().text, g.note && !sh ? g.note.line : ''] : '';
+  };
   g.info = () => (trial() ? 'Lái thử · chưa tính điểm' : `${lv4 ? 'Con vật' : 'Nhóm'} ${Math.min(g.n + (g.over ? 0 : 1), R.GROUPS)}/${R.GROUPS} · ✔ ${g.right} · ${g.pts} điểm`);
   const near = (x, y, low = 0) => { for (let i = 0; i < R.N; i++) { const p = P.cell(i); if (Math.abs(x - p.x) <= 56 && y - low - p.y >= -46 && y - low - p.y <= 50) return i; } return -1; }, edges = () => P.ALL_EDGES.filter((e) => g.M.town.roads.has(e)), middle = (e) => P.roadMiddle(...e.split('-').map(Number));
   const roadNear = (x, y) => edges().map((e) => { const p = middle(e); return [Math.hypot(x - p.x, y - p.y), e]; }).filter((q) => q[0] < 40).sort((a, b) => a[0] - b[0]).map((q) => q[1])[0] || '';
