@@ -467,14 +467,16 @@ test('(turn 160) a grammar sentence comes back only after the others of its Unit
   const all = GRAMMAR.g8_u07.length, seen = []; for (let k = 0; k < Math.floor(Math.min(all, 40) / 2); k++) seen.push(...grammarFor(8, 7, 2).map((g) => g.q));
   assert.equal(new Set(seen).size, seen.length, 'no sentence twice before the bank is used up'); assert.equal(grammarFor(8, 7, 2).length, 2); assert.equal(new Set(grammarFor(8, 7, 20).map((g) => g.q)).size, 20);
 });
-test('review step 3.4: twenty grammar sentences a unit (grade 6 and grade 8, Units 1-12), none twice; the exam sentence question is the same sentence with a wrong form', async () => {
-  const { GRAMMAR_EXTRA } = await import('../src/core/grammar_extra.js'), EX = await import('../src/core/exam.js');
+test('review step 3.4: thirty-five grammar sentences a unit (twenty until 25/12) (grade 6 and grade 8, Units 1-12), none twice; the exam sentence question is the same sentence with a wrong form', async () => {
+  const { GRAMMAR_EXTRA } = await import('../src/core/grammar_extra.js'), { GRAMMAR_THIRD } = await import('../src/core/grammar_third.js'), EX = await import('../src/core/exam.js');
   const units = [...Array.from({ length: 12 }, (_, i) => `g6_u${String(i + 1).padStart(2, '0')}`), ...Array.from({ length: 12 }, (_, i) => `g8_u${String(i + 1).padStart(2, '0')}`)];
   assert.deepEqual(Object.keys(GRAMMAR_EXTRA).sort(), [...units].sort(), '(13/12, turn 116) grade 6 Units 1 and 12 have their ten more too (the frame of these two units still waits for a teacher to look at)');
   for (const id of units) {
-    const list = GRAMMAR[id]; assert.equal(list.length, 20, id); assert.equal(GRAMMAR_EXTRA[id].length, 10, id);
-    assert.equal(new Set(list.map((g) => g.q)).size, 20, id + ': no sentence twice'); assert.equal(new Set(list.map((g) => g.q.replace('___', g.options[g.a]))).size, 20, id + ': no finished sentence twice');
-    for (const g of GRAMMAR_EXTRA[id]) { assert.equal(g.options.length, 3, g.q); assert.ok(/[.?!]$/.test(g.q), g.q); }
+    const list = GRAMMAR[id], third = GRAMMAR_THIRD[id]; assert.equal(list.length, 35, id); assert.equal(GRAMMAR_EXTRA[id].length, 10, id); assert.equal(third.length, 15, id);
+    assert.equal(new Set(list.map((g) => g.q)).size, 35, id + ': no sentence twice'); assert.equal(new Set(list.map((g) => g.q.replace('___', g.options[g.a]))).size, 35, id + ': no finished sentence twice');
+    for (const k of [0, 1, 2]) assert.equal(third.filter((g) => g.a === k).length, 5, id + ': five right answers in each place');
+    for (const g of third) assert.ok(g.why.length <= 110 && g.q.replace('___', g.options[g.a]).length <= 90, g.q);
+    for (const g of [...GRAMMAR_EXTRA[id], ...third]) { assert.equal(g.options.length, 3, g.q); assert.ok(/[.?!]$/.test(g.q), g.q); }
     const spread = [0, 1, 2].map((k) => GRAMMAR_EXTRA[id].filter((g) => g.a === k).length); assert.ok(Math.min(...spread) >= 3, id + ': the right answer is not always the first one');
   }
   assert.equal(grammarFor(6, 5, 20).length, 20); assert.equal(grammarFor(6, 1, 20).length, 20);
@@ -2714,7 +2716,7 @@ test('13/12, turn 116 (Gói 1): thickets on the open grass of the village; harbo
   assert.ok(faced >= 12, `${faced} harbour houses stand by a road`);
   for (const b of O.OUTER.harbor) assert.ok(Math.abs(b.yaw - Math.atan2(-b.x, -b.z)) < 1e-9, 'ring houses face the centre, no random tilt');
   // A3: grade 6 Units 1 and 12 have twenty sentences, and every gate's last grammar sentence can be put in order
-  for (const id of ['g6_u01', 'g6_u12']) { assert.equal(G.GRAMMAR[id].length, 20); assert.ok(G.GRAMMAR[id].filter((g) => T.buildable(g.q.replace('___', g.options[g.a]))).length >= 18, id); }
+  for (const id of ['g6_u01', 'g6_u12']) { assert.equal(G.GRAMMAR[id].length, 35); assert.ok(G.GRAMMAR[id].filter((g) => T.buildable(g.q.replace('___', g.options[g.a]))).length >= 30, id); }
 });
 
 test('14/12, Gói 3 (B1): two residents at the far landmarks of each land of the first cluster; a notebook page, then a message carried across the land', async () => {

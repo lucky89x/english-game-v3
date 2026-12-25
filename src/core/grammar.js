@@ -3,6 +3,7 @@
 // q: sentence with ___, options: forms of the same word, a: index of the right one, why: one-line Vietnamese reason.
 import { GRAMMAR_MORE, GRAMMAR_NOTES } from './grammar_units.js';
 import { GRAMMAR_EXTRA } from './grammar_extra.js';
+import { GRAMMAR_THIRD } from './grammar_third.js';
 import { GRAMMAR_79, NOTES_79 } from './grammar_79.js';
 export const GRAMMAR = {
   g6_u01: [
@@ -105,6 +106,7 @@ export const GRAMMAR = {
 Object.assign(GRAMMAR, GRAMMAR_MORE);      // (26/11, turn 63) Units 3-12 of grades 6 and 8: core/grammar_units.js
 // (01/12, review step 3.4) ten more sentences for each unit (core/grammar_extra.js): a land asks from twenty, not from the same ten
 for (const [id, more] of Object.entries(GRAMMAR_EXTRA)) GRAMMAR[id] = [...(GRAMMAR[id] || []), ...more];
+for (const [id, more] of Object.entries(GRAMMAR_THIRD)) GRAMMAR[id] = [...(GRAMMAR[id] || []), ...more];      // (25/12, turn 160) thirty-five for grades 6 and 8
 // (05/12, lượt 98) grades 7 and 9 (core/grammar_79.js): Units 3-12, ten more for Units 1-2, and the grammar card of every unit
 for (const [id, more] of Object.entries(GRAMMAR_79)) GRAMMAR[id] = [...(GRAMMAR[id] || []), ...more];
 Object.assign(GRAMMAR_NOTES, NOTES_79);
