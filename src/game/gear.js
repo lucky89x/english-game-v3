@@ -1,7 +1,8 @@
 // Worn equipment shown on Ngọc: armour on the chest bone, the charm on the hip. Simple shapes in the game's palette,
 // rebuilt whenever the bag changes. Sizes are in the chest bone's space (about metres; y up the spine, z forward).
 import * as THREE from 'three';
-import { GEAR_LIKE } from '../core/rules.js';
+import { ITEMS } from '../core/rules.js';
+import { lookOf } from '../core/gearlooks.js';
 
 const mat = (color, metal = 0, rough = 0.7) => new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: rough });
 export const ARMOR_LOOK = {
@@ -30,6 +31,14 @@ export function charmMesh() {
   return g;
 }
 
+/** (25/12) The Blender pieces were made on the first hero (chr_ngoc_adventurer_v04, chest bone at y 0.68). The heroes of today have other bodies, so the armour sat
+ *  inside the belly and the charm hung at the ankle: nothing of it showed. For each body: how far up and forward the pieces move, how much wider and how much
+ *  taller they are (looked at from the front and from the side on all four heroes). */
+export const WEAR_FIT = { hero: [0.285, 0.092, 1.16, 1.16], girl1: [0.335, -0.025, 0.8, 0.96], girl2: [0.375, -0.005, 0.86, 0.98], boy1: [-0.045, -0.02, 1.42, 1.1], ngoc: [0.455, 0, 1.06, 1.06] };
+const CHEST_Y = 0.68;
+/** The matrix from the bind pose of the first hero to the bind pose of this one. */
+export function wearMatrix(kind) { const [y, z, k, h] = WEAR_FIT[kind] || WEAR_FIT.ngoc; return new THREE.Matrix4().makeTranslation(0, CHEST_Y + y, z).multiply(new THREE.Matrix4().makeScale(k, h, k)).multiply(new THREE.Matrix4().makeTranslation(0, -CHEST_Y, 0)); }
+
 /** Blender models of the equipment (batches 14 and 20), loaded when first worn; until then (or when a file is missing) the shapes above stand in. */
 export const GEAR_FILE = {
   wood_sword: 'gear_sword_wood_v01', iron_sword: 'gear_sword_iron_v01', crystal_blade: 'gear_sword_crystal_v01', oak_blade: 'gear_sword_oak_v01', moon_sword: 'gear_sword_moon_v01',
@@ -42,7 +51,6 @@ export const GEAR_FILE = {
   clover: 'gear_charm_clover_v01', owl_feather: 'gear_charm_owlfeather_v01',
   fire_amulet: 'acc_amulet_fire_v01', ice_amulet: 'acc_amulet_ice_v01', wind_amulet: 'acc_amulet_wind_v01', thunder_amulet: 'acc_amulet_thunder_v01',
 };
-// (24/11) the forest's own gear wears the Blender model (and the stand-in shape) of the older piece it is made like
-for (const [id, like] of Object.entries(GEAR_LIKE)) { if (GEAR_FILE[like]) GEAR_FILE[id] = GEAR_FILE[like]; if (ARMOR_LOOK[like]) ARMOR_LOOK[id] = ARMOR_LOOK[like]; }
-/** Shop icon (128 px, rendered in Blender for the batch 20 pieces); null for pieces that only have an emoji. */
-export const gearIcon = (id) => { const f = GEAR_FILE[id]; return f && /^(weapon|armor|acc_amulet)_/.test(f) ? `./assets/ui/item_${f.replace(/_v01$/, '')}.png` : null; };
+// (25/12) the gear of maps 3-12 (core/gearlooks.js): its armours are one of the armours above in their own colours with the emblem of the land on the chest;
+// its weapons and charms, and the rare ones, are built in game/gearlook.js and need no file
+for (const id of Object.keys(ITEMS)) { const look = lookOf(id); if (!look || look.kind === 'paint') continue; if (look.kind === 'armor') { GEAR_FILE[id] = GEAR_FILE[look.like]; if (ARMOR_LOOK[look.like]) ARMOR_LOOK[id] = ARMOR_LOOK[look.like]; } else delete GEAR_FILE[id]; }

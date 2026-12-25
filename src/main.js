@@ -57,7 +57,8 @@ import { TreasurePanel } from './ui/treasure.js';
 import * as TR from './core/treasure.js';
 import { MARKS as ISLE_MARKS } from './core/regions/isle.js';
 import { buildRoom } from './world/interior.js';
-import { label, soften } from './world/common.js';
+import { label, soften, mergeStatic } from './world/common.js';
+import { restyle } from './world/foliage.js';
 import { GuideTrail } from './game/trail.js';
 import * as Snap from './core/nav.js';
 import * as Q from './core/quests.js';
@@ -80,7 +81,9 @@ import { vault } from './ui/lantern/vault.js';
 import { courier } from './ui/lantern/courier.js';
 import { workshop } from './ui/lantern/workshop.js';
 import { Chests, CHEST_SPOTS, FOREST_CHESTS, HARBOR_CHESTS } from './game/chests.js';
-import { armorMesh, charmMesh, GEAR_FILE } from './game/gear.js';
+import { armorMesh, charmMesh, GEAR_FILE, wearMatrix } from './game/gear.js';
+import { buildGear, armorMark, paintGear } from './game/gearlook.js';
+import { FACES, facePath } from './core/icons.js';
 import { Walkers } from './game/walkers.js';
 import { ShopWindow } from './ui/shop.js';
 import { ITEMS, bag, wear, buy, eat, shopList, map2Ready, map3Ready, playerAtk, useQuick, MONSTERS, hunt, jobNow, LAND_BOSSES } from './core/rules.js';
@@ -111,7 +114,7 @@ import { Online } from './net/online.js';
 import { OnlinePanel } from './ui/online.js';
 import { animCode } from './core/net.js';
 import { NotesPanel } from './ui/notes.js';
-import { SHOW_FILE } from './core/house.js';
+import { HOME_FILE } from './core/house.js';
 import { ZONES } from './core/zones.js';
 import { PackUI } from './ui/pack.js';
 import { Fishing } from './game/fishing.js';
@@ -1163,7 +1166,6 @@ function sellFish() {
   ui.dialogue([{ who: 'Fishmonger', en: `Fresh fish! ${r.n} things for ${r.gold} gold. Thank you!`, vi: `Bán ${r.n} món được ${r.gold} vàng.` }]);
 }
 /** Blender furniture for the rooms (home_*_v01.glb) is fetched the first time it is needed; a missing file falls back to the shapes. */
-const HOME_FILE = { ...SHOW_FILE, bed: 'home_bed', wardrobe: 'home_wardrobe', mirror: 'home_mirror', table: 'home_table_chairs', sofa: 'home_sofa', lamp: 'home_lamp', bookcase: 'home_bookcase', desk: 'home_desk', clock: 'home_clock', picture: 'home_picture', rug: 'home_rug', plant: 'home_plant', guitar: 'home_guitar', piano: 'home_piano', drum: 'home_drum', violin: 'home_violin' };
 const homeScenes = {};
 const homeModel = (file) => (homeScenes[file] ? homeScenes[file].clone(true) : null);
 const loadHomeModels = (items) => Promise.all(items.map((id) => HOME_FILE[id]).filter((f) => f && homeScenes[f] === undefined).map((f) => { homeScenes[f] = null; return staticModel(`${f}_v01`).then((m) => { homeScenes[f] = m; }, () => {}); }));
@@ -1831,8 +1833,10 @@ function setSword() {
   let hand = null; player.root.traverse((o) => { if (!hand && o.isBone && /hand.?R$/i.test(o.name)) hand = o; });
   if (swordMesh) { swordMesh.removeFromParent(); swordMesh = null; }
   const it = ITEMS[bag(profile).weapon]; if (!hand || !it) return;
-  const gl = GEAR_FILE[bag(profile).weapon] && gearScene(GEAR_FILE[bag(profile).weapon], setSword);       // (20/11) the Blender sword or staff (grip at the origin, blade along +Y)
-  if (gl) { const w = new THREE.Group(), m = gl.scene.clone(true); m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); w.add(m); w.rotation.set(Math.PI / 2, 0, 0); w.position.set(0, 0.05, 0.03); hand.add(w); swordMesh = w; return; }
+  const wid = bag(profile).weapon, hold = (m) => { const w = new THREE.Group(); m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); w.add(m); w.rotation.set(Math.PI / 2, 0, 0); w.position.set(0, 0.05, 0.03); const k = hand.getWorldScale(new THREE.Vector3()).x; if (k < 0.8) w.scale.setScalar(0.85 / k); hand.add(w); swordMesh = w; };      // Leo's hand bone is scaled to a half: his sword was a knife
+  const made = buildGear(wid); if (made) return hold(made);      // (25/12) maps 3-12: each land's own blade, the same one as in the shop's picture (game/gearlook.js)
+  const gl = GEAR_FILE[wid] && gearScene(GEAR_FILE[wid], setSword);       // (20/11) the Blender sword or staff (grip at the origin, blade along +Y)
+  if (gl) return hold(paintGear(gl.scene.clone(true), wid));
   const g = new THREE.Group(), mat = (c, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: m ? 0.3 : 0.7, metalness: m, emissive: it.el ? it.color : it.color === 0x7fd6ff ? 0x2f8fd0 : 0, emissiveIntensity: it.el ? 0.35 : 0.6 });
   if (it.kind === 'staff') {      // (20/11) element staffs: a wooden staff with a glowing orb of the element, until the Blender ones (batch 20)
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.15, 8), mat(0x6a4020)); pole.position.y = 0.3; g.add(pole);
@@ -1855,44 +1859,32 @@ function gearScene(file, then) {
   gearCache.set(file, null); gltf(file).then((g) => { gearCache.set(file, g); if (then) then(); }, () => gearCache.set(file, false));
   return null;
 }
-/** Takes a worn Blender piece off (its outline twins and any extra bones go with it). */
-function dropGear(g) { if (!g) return; for (const b of g.userData.extraBones || []) b.removeFromParent(); g.removeFromParent(); }
-/** Puts a Blender piece on Ngọc. Skinned pieces (the element armours) are re-bound to her own skeleton by bone name; the others
- *  (vests, cloaks, charms, amulets) are static in her bind pose and hang on one bone. Returns the group or null while the file loads. */
-function gearOnBody(id, boneRe) {
+/** Hangs a thing made in the bind pose of the first hero on one bone of this one (game/gear.js wearMatrix). */
+function onBone(o, bone) {
+  let ref = null; player.root.traverse((q) => { if (!ref && q.isSkinnedMesh && !q.userData.outline && q.skeleton.bones.includes(bone)) ref = q; });
+  if (ref) { o.matrix.multiplyMatrices(ref.skeleton.boneInverses[ref.skeleton.bones.indexOf(bone)], wearMatrix(avatarKind)); o.matrix.decompose(o.position, o.quaternion, o.scale); } bone.add(o); return o;
+}
+/** Puts a Blender piece on the hero, painted in its own colours (game/gearlook.js), with its emblem. The element armours have bones of their own; they are worn as they
+ *  stand in the bind pose, on the chest, like the others. Returns the group or null while the file loads. */
+function gearOnBody(id, boneName) {
   const file = GEAR_FILE[id], gl = file && gearScene(file, setWear); if (!gl || !player) return null;
-  const root = player.root, bones = {}; let ref = null;
-  root.traverse((o) => { if (o.isBone) bones[o.name] = o; if (!ref && o.isSkinnedMesh && !o.userData.outline) ref = o; });
-  const grp = new THREE.Group(), src = gl.scene.clone(true); grp.userData.extraBones = [];
-  let skinnedAny = false;
-  src.traverse((o) => { if (o.isSkinnedMesh) skinnedAny = true; });
-  if (skinnedAny) {
-    const list = []; src.traverse((o) => { if (o.isSkinnedMesh) list.push(o); });
-    for (const m of list) {
-      const names = m.skeleton.bones;
-      const mine = names.map((b) => { let pb = bones[b.name]; if (!pb) { const par = b.parent && bones[b.parent.name]; if (par) { b.removeFromParent(); par.add(b); grp.userData.extraBones.push(b); pb = b; } } return pb || b; });
-      m.removeFromParent(); m.bind(new THREE.Skeleton(mine, m.skeleton.boneInverses), m.bindMatrix); m.frustumCulled = false; m.castShadow = true; grp.add(m);
-    }
-    root.add(grp);
-  } else {
-    const b = bones[boneRe] || null; if (!b) return null;
-    const i = ref ? ref.skeleton.bones.indexOf(b) : -1;
-    if (i >= 0) { grp.matrix.copy(ref.skeleton.boneInverses[i]); grp.matrix.decompose(grp.position, grp.quaternion, grp.scale); }
-    src.traverse((o) => { if (o.isMesh) o.castShadow = true; }); grp.add(src); b.add(grp);
-  }
-  addOutline(grp);
-  return grp;
+  let b = null; player.root.traverse((o) => { if (!b && o.isBone && o.name === boneName) b = o; }); if (!b) return null;
+  const grp = new THREE.Group(), src = paintGear(gl.scene.clone(true), id), mark = armorMark(id); src.updateMatrixWorld(true);
+  src.traverse((o) => { if (!o.isMesh) return; const m = new THREE.Mesh(o.geometry, o.material); if (!o.isSkinnedMesh) o.matrixWorld.decompose(m.position, m.quaternion, m.scale); m.castShadow = true; grp.add(m); });
+  if (mark) grp.add(mark); addOutline(onBone(grp, b)); return grp;
 }
 function setWear() {
   if (!player || !profile) return;
   const bone = (re) => { let b = null; player.root.traverse((o) => { if (!b && o.isBone && re.test(o.name)) b = o; }); return b; };
-  dropGear(armorShown); dropGear(charmShown); for (const m of [armorShown, charmShown]) if (m && !m.userData.extraBones) m.removeFromParent();
+  for (const m of [armorShown, charmShown]) if (m) m.removeFromParent();
   armorShown = charmShown = null; const b = bag(profile);
   const chest = bone(/^chest$/), hips = bone(/^hips$/);
   const a = gearOnBody(b.armor, 'chest') || armorMesh(b.armor); if (a && chest) { if (!a.parent) chest.add(a); armorShown = a; }
   if (b.charm) {
-    const amulet = /_amulet$/.test(b.charm), c = gearOnBody(b.charm, amulet ? 'neck' : 'hips');
-    if (c) charmShown = c; else if (hips) { const f = charmMesh(); f.position.set(0.13, 0.02, 0.08); hips.add(f); charmShown = f; }
+    const amulet = /_amulet$/.test(b.charm), own = buildGear(b.charm);
+    if (own && hips) { const f = new THREE.Group(); own.position.set(0.13, 0.44, 0.13); own.rotation.y = 0.5; own.traverse((o) => { if (o.isMesh) o.castShadow = true; }); f.add(own); charmShown = onBone(f, hips); }
+    const c = !own && gearOnBody(b.charm, amulet ? 'neck' : 'hips');
+    if (c) charmShown = c; else if (!own && hips) { const f = charmMesh(); f.position.set(0.13, 0.02, 0.08); hips.add(f); charmShown = f; }
   }
   applyLook();
 }
@@ -2189,7 +2181,7 @@ const AIM = new THREE.Vector3();
 /** The stall of a land's merchant. */
 function landShop(land) {
   const d = LAND[land], m = friends.find((f) => f.region === land && f.role === 'merchant');
-  ui.dialogue((m ? m.lines : []).map((en) => ({ who: m.who, en })), () => { enterRoom('forest'); shopWin.show(`${m ? m.who : 'Merchant'}'s Shop`, [land, 'healer', 'rose'], { [land]: { name: m ? m.who : 'Merchant', icon: '🧳', title: `🧳 ${m ? m.who : 'Merchant'}'s goods`, sub: `Gear and souvenirs of this land · vũ khí, giáp và quà lưu niệm của ${d.vi}`, talk: m ? m.lines : [] } }); });
+  ui.dialogue((m ? m.lines : []).map((en) => ({ who: m.who, en })), () => { enterRoom('forest'); shopWin.show(`${m ? m.who : 'Merchant'}'s Shop`, [land, 'healer', 'rose'], { [land]: { name: m ? m.who : 'Merchant', img: m && FACES.includes(m.who.toLowerCase()) ? facePath(m.who.toLowerCase()) : '', icon: '🧳', title: `🧳 ${m ? m.who : 'Merchant'}'s goods`, sub: `Gear and souvenirs of this land · vũ khí, giáp và quà lưu niệm của ${d.vi}`, talk: m ? m.lines : [] } }); });
 }
 function interactTarget() {
   if (mini && mini.active && mini.active.deep) return mini.interact(player.pos);
@@ -2410,7 +2402,9 @@ async function boot() {
   { const F = L.REGIONS.forest, y = F.groundHeight(FOREST_SHOP.x, FOREST_SHOP.z); forestStall = campStall(FOREST_SHOP.x, y, FOREST_SHOP.z, Math.PI / 2 + 0.3);
     const name = label("🌿 Willow's Camp Shop", { size: 28, scale: 0.8 }); name.position.set(0, 3.2, 0); forestStall.add(name); forestStall.visible = false; scene.add(forestStall); }
   { const opt = (n) => staticModel(n).catch(() => null);
-    homes = new Homes({ scene, load: staticModel, profiles: () => store.profiles, models: { garden: await opt('prop_vegetable_garden_v01'), tree: await opt('tree_maple_v02'), flowers: await opt('yard_flowerbed_v01'), bench: await opt('yard_bench_v01'), mailbox: await opt('yard_mailbox_v01'), garden_lamp: await opt('yard_garden_lamp_v01') } });
+    const fruit = await opt('plants/tree_apple'); if (fruit) { restyle('tree_apple', fruit); mergeStatic(fruit, null, Infinity); }      // (25/12) the Fruit Tree a child buys has fruit on it
+    const bed = await opt('yard_flowerbed_v01'); if (bed) restyle('yard_flowerbed_v01', bed);
+    homes = new Homes({ scene, load: staticModel, profiles: () => store.profiles, models: { garden: await opt('prop_vegetable_garden_v01'), tree: await opt('tree_maple_v02'), fruit, flowers: bed, bench: await opt('yard_bench_v01'), mailbox: await opt('yard_mailbox_v01'), garden_lamp: await opt('yard_garden_lamp_v01') } });
     await homes.build(); homes.setRegion(L.NAME);
     try { outerRing = await buildOuter(staticModel); for (const g of Object.values(outerRing)) scene.add(g); showOuter(L.NAME); } catch (e) { console.warn('outer ring', e); }      // (24/11) cottages and plants round the edge of the harbour and forest
     homePanel = new HomePanel({ onClose: () => leaveRoom(), rebuild: (o) => { const p = goHome(o, homePanel.mine, true, homePanel.admin); if (homes) homes.refresh(true); return p; }, setEditing: (on) => room && room.walk && room.setEditing(on), pickUp: (id) => room && room.walk && room.pickUp && room.pickUp(id), tool: (n) => (n === 'touch' ? homeTouch() : n === 'find' ? homeFind() : room && room.walk && room.tool && room.tool(n)), find: () => homeFind(), rest: () => homeRest(), finding: () => !!findGame, editing: () => !!(room && room.walk && room.editing), holding: () => !!(room && room.walk && room.holding), profile: () => profile, today: () => Review.today(), changed: () => { save(); refresh(); comfortNews(); }, sfx, track }); }

@@ -6,15 +6,9 @@
 import { ITEMS, bag, buy, sell, sellPrice, shopList, wear, home, foodCount } from '../core/rules.js';
 import { speak } from './speech.js';
 import { ELEMENTS } from '../core/skills.js';
-import { gearIcon } from '../game/gear.js';
+import { itemIcon } from './icon.js';
 import { sellable, sellGoods } from '../core/goods.js';
 
-const ICON = { wood_sword: '🗡️', iron_sword: '⚔️', crystal_blade: '🔷', leather_vest: '🦺', iron_armor: '🛡️', clover: '🍀', bread: '🍞',
-  oak_blade: '🪵', moon_sword: '🌙', ranger_cloak: '🧥', bark_armor: '🌳', owl_feather: '🪶', forest_stew: '🍲',
-  apple: '🍎', carrot: '🥕', banana: '🍌', corn: '🌽', watermelon: '🍉', bed: '🛏️', wardrobe: '🚪', mirror: '🪞', table: '🍽️', sofa: '🛋️', lamp: '💡', bookcase: '📚',
-  desk: '✏️', clock: '🕰️', picture: '🖼️', rug: '🟥', plant: '🪴', flowers: '🌷', veg_patch: '🥬', fruit_tree: '🌳', bench: '🪑', mailbox: '📮', garden_lamp: '🏮',
-  guitar: '🎸', piano: '🎹', drum: '🥁', violin: '🎻', hp_s: '🧪', hp_m: '❤️', hp_l: '💖', mp_s: '💧', mp_m: '🔷', mp_l: '🌀', dawn_blade: '🌅', silver_mail: '🥈', lucky_star: '⭐', tide_blade: '🌊', coral_mail: '🪸', sun_charm: '☀️' };
-export const ICONS = ICON;
 const KEEPERS = {
   forge: { name: 'Bram', img: 'assets/ui/keeper_bram.jpg', title: "⚒️ Bram's counter", sub: 'Weapons & Armour · vũ khí và giáp',
     talk: ['A good sword is a hero\'s best friend.', 'Iron is strong, but crystal is stronger!', 'Wear armour before you visit the Wild Meadow.', 'I make every blade by hand. Clang, clang!'] },
@@ -37,6 +31,7 @@ const KEEPERS = {
   harbor: { name: 'Willow', img: 'assets/ui/keeper_willow.jpg', title: "🌿 Willow's harbour stall", sub: 'Harbour gear · đồ cho Biển cả (cấp 6–10)',
     talk: ['The forest is dark. Strong armour keeps you safe.', 'Moonlight makes my swords shine.', 'Owls are wise. Their feathers bring good health.', 'My stew is hot and full of mushrooms. Not angry ones!'] },
 };
+const HINT = 'Buy = mua · Wear = mặc · Sell = bán lại nửa giá. Bấm 📜 để nhận nhiệm vụ từ vựng của chủ quầy.';
 const CSS = `
 #shopwin { position:fixed; inset:0; z-index:40; display:flex; align-items:center; justify-content:center; background:rgba(30,16,6,.6); }
 #shopwin.hidden { display:none; }
@@ -59,14 +54,20 @@ const CSS = `
 #shopwin .shelf { display:grid; grid-template-columns:repeat(auto-fill, minmax(168px, 1fr)); gap:10px; padding:0 4px 10px;
   border-bottom:14px solid #7a4a1a; box-shadow:0 6px 0 #5a3410; margin-bottom:10px; background:linear-gradient(transparent 85%, rgba(90,52,16,.18)); }
 #shopwin .card { position:relative; background:linear-gradient(#fffaf0, #f6e6c4); border:3px solid #b07a3c; border-radius:12px; padding:8px; display:flex; flex-direction:column; gap:3px; box-shadow:0 3px 0 rgba(90,52,16,.35); }
-#shopwin .card .ic img { width:56px; height:56px; object-fit:contain; }
-#shopwin .card .ic { width:64px; height:64px; margin:0 auto 2px; display:flex; align-items:center; justify-content:center; font-size:40px; border-radius:12px; border:3px solid #e2b04a; background:radial-gradient(#fff, #f6e2b0); }
+#shopwin .card .ic img { width:72px; height:72px; object-fit:contain; }
+#shopwin .card .ic { width:80px; height:80px; margin:0 auto 2px; display:flex; align-items:center; justify-content:center; font-size:40px; border-radius:12px; border:3px solid #e2b04a; background:radial-gradient(#fff, #f6e2b0); }
 #shopwin .card b { font-size:15px; text-align:center; } #shopwin .card .vi { font-size:12px; color:#7a5a30; text-align:center; }
-#shopwin .card .st { font-size:12px; font-weight:800; color:#2f6f2f; text-align:center; }
+#shopwin .card .st { font-size:12px; font-weight:800; color:#2f6f2f; text-align:center; } #shopwin .card .st span { white-space:nowrap; }
 #shopwin .card .tag { position:absolute; top:-8px; right:-8px; background:#ffd23c; border:2px solid #9a6a00; border-radius:20px; padding:1px 8px; font-weight:900; font-size:13px; transform:rotate(8deg); }
-#shopwin .card .lock { font-size:12px; font-weight:800; color:#b03020; text-align:center; } #shopwin .card.locked .ic { filter:grayscale(.8); opacity:.6; }
+#shopwin .card .lock { font-size:12px; font-weight:800; color:#b03020; text-align:center; } #shopwin .card.locked .ic { filter:saturate(.8); opacity:.9; }
 #shopwin .card .row { display:flex; gap:5px; flex-wrap:wrap; justify-content:center; margin-top:auto; } #shopwin .card .on { color:#2f6f2f; font-weight:800; font-size:13px; }
-#shopwin .msg { margin-top:4px; min-height:22px; font-weight:700; text-align:center; background:#fff3d6; border-radius:10px; padding:4px; }
+#shopwin .msg.say { position:sticky; bottom:-14px; z-index:2; border:2px solid #b07a3c; } #shopwin .msg { margin-top:4px; min-height:22px; font-weight:700; text-align:center; background:#fff3d6; border-radius:10px; padding:4px; }
+@media (max-width:760px) { body.inroom #shopwin { justify-content:center; } #shopwin .room, body.inroom #shopwin .room { width:calc(100vw - 12px); max-height:calc(100vh - 12px); margin:0; padding:8px; }
+  #shopwin header { gap:8px; padding:6px 8px; } #shopwin header h2 { font-size:17px; } #shopwin header .gold, #shopwin header .lv { font-size:15px; white-space:nowrap; }
+  #shopwin .counter { grid-template-columns:1fr; gap:8px; } #shopwin .keeper { text-align:left; overflow:hidden; } #shopwin .keeper img, #shopwin .keeper .face { float:left; width:96px; height:96px; font-size:56px; margin:0 10px 0 0; } #shopwin .bubble { overflow:hidden; min-height:0; }
+  #shopwin .shelfbox { padding:8px 4px 0; } #shopwin .shelf { grid-template-columns:repeat(2, 1fr); padding:0 6px 10px; } #shopwin .msg.say { bottom:-8px; } }
+@media (max-height:480px) and (min-width:561px) { body.inroom #shopwin { justify-content:center; } #shopwin .room, body.inroom #shopwin .room { width:calc(100vw - 12px); max-height:calc(100vh - 12px); margin:0; padding:8px; } #shopwin .msg.say { bottom:-8px; }
+  #shopwin header { padding:3px 10px; } #shopwin header h2 { font-size:17px; } #shopwin .counter { grid-template-columns:130px 1fr; gap:8px; margin-top:8px; } #shopwin .keeper { padding:6px; } #shopwin .keeper img, #shopwin .keeper .face { float:none; width:96px; height:96px; margin:0 auto; font-size:56px; } #shopwin .bubble { font-size:12px; } #shopwin .shelf { grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); } }
 `;
 
 export class ShopWindow {
@@ -81,12 +82,12 @@ export class ShopWindow {
       this.act(act, id, b.dataset.k);
     });
   }
-  /** extra: keepers for counters this file does not know, { counterId: { name, icon, title, sub, talk: [lines] } } (the merchants of maps 4-12). */
+  /** extra: keepers for counters this file does not know, { counterId: { name, img, icon, title, sub, talk: [lines] } } (the merchants of maps 4-12). */
   show(title = 'Village Shop', counters = ['forge', 'rose'], extra = {}) {
     this.title = title; this.counters = counters; this.extra = extra || {}; this.open = true; this.quiz = null;
     this.say = { forge: 'Welcome! Look at my blades.', rose: 'Hello! Fresh bread today!', forest: 'Welcome to my camp, brave explorer!', harbor: 'Welcome to my stall by the sea!', healer: 'Hello! Potions for health and mana.', market: 'I buy what you catch, pick and grow!' };
     for (const k of counters) if (!this.say[k]) this.say[k] = this.keeper(k).talk[0] || 'Welcome!';
-    this.msg = 'Buy = mua · Wear = mặc · Sell = bán lại nửa giá. Bấm 📜 để nhận nhiệm vụ từ vựng của chủ quầy.';
+    this.msg = HINT;
     this.render(); this.el.classList.remove('hidden');
   }
   close() { this.open = false; this.el.classList.add('hidden'); if (this.api.onClose) this.api.onClose(); }
@@ -126,9 +127,9 @@ export class ShopWindow {
   card(id) {
     const p = this.api.profile(), it = ITEMS[id], b = bag(p), food = it.slot === 'food', placed = it.slot === 'home' || it.slot === 'yard';
     const own = !food && (placed ? home(p).items.includes(id) : b.owned.includes(id)), on = !food && !placed && b[it.slot] === id, n = food ? foodCount(p, id) : 0;
-    const stat = [it.el && `${ELEMENTS[it.el].icon} ${ELEMENTS[it.el].en}`, it.near && `phép gần +${Math.round(it.near * 100)}%`, it.far && `phép xa +${Math.round(it.far * 100)}%`, it.eldmg && `phép ${ELEMENTS[it.el].vi} +${Math.round(it.eldmg * 100)}%`, it.resist && `kháng ${ELEMENTS[it.el].vi} ${Math.round(it.resist * 100)}%`, it.atk && `ATK +${it.atk}`, it.def && `DEF +${it.def}`, it.hp && `HP +${it.hp}`, it.heal && `+${it.heal} HP (${it.potion ? 'phím 5–8' : 'Q'})`, it.mana && `+${it.mana} mana (phím 5–8)`, placed && (it.slot === 'yard' ? 'Đặt ở sân nhà con' : 'Đặt trong nhà con')].filter(Boolean).join(' · ');
+    const stat = [it.el && `${ELEMENTS[it.el].icon} ${ELEMENTS[it.el].en}`, it.near && `phép gần +${Math.round(it.near * 100)}%`, it.far && `phép xa +${Math.round(it.far * 100)}%`, it.eldmg && `phép ${ELEMENTS[it.el].vi} +${Math.round(it.eldmg * 100)}%`, it.resist && `kháng ${ELEMENTS[it.el].vi} ${Math.round(it.resist * 100)}%`, it.atk && `ATK +${it.atk}`, it.def && `DEF +${it.def}`, it.hp && `HP +${it.hp}`, it.heal && `+${it.heal} HP (${it.potion ? 'phím 5–8' : 'Q'})`, it.mana && `+${it.mana} mana (phím 5–8)`, placed && (it.slot === 'yard' ? 'Đặt ở sân nhà con' : 'Đặt trong nhà con')].filter(Boolean).map((x, i, all) => `<span>${x}${i + 1 < all.length ? ' ·' : ''}</span>`).join(' ');
     const canBuy = food || !own, lock = p.stats.level < it.level;
-    return `<div class="card ${lock ? 'locked' : ''}"><span class="tag">${it.cost} ●</span><span class="ic">${gearIcon(id) ? `<img src="${gearIcon(id)}" alt="">` : ICON[id] || (it.kind === 'staff' ? '🪄' : it.kind === 'sword' ? '⚔️' : it.slot === 'charm' ? '🧿' : it.slot === 'armor' ? '🛡️' : '📦')}</span><b>${it.en}</b><span class="vi">${it.vi}</span><span class="st">${stat}</span>
+    return `<div class="card ${lock ? 'locked' : ''}"><span class="tag">${it.cost} ●</span><span class="ic">${itemIcon(id)}</span><b>${it.en}</b><span class="vi">${it.vi}</span><span class="st">${stat}</span>
       ${lock ? `<span class="lock">🔒 Cần cấp ${it.level}</span>` : ''}${food ? `<span class="vi">Trong túi: ${n}</span>` : ''}${placed && own ? '<span class="on">✔ Đã có ở nhà</span>' : ''}
       <div class="row">${canBuy ? `<button data-act="buy" data-id="${id}" ${lock || p.stats.gold < it.cost ? 'disabled' : ''}>Buy</button>` : ''}
         ${own && !placed ? `<button data-act="wear" data-id="${id}">${on ? 'Take off' : 'Wear'}</button>` : ''}${on ? '<span class="on">✔ wearing</span>' : ''}
@@ -139,7 +140,7 @@ export class ShopWindow {
     const list = sellable(this.api.profile());
     if (!list.length) return '<p class="vi" style="padding:8px">Túi chưa có gì để bán. Câu cá (E ở bến sông, cầu tàu), hứng táo với cô Hana, trồng rau và nuôi gà, lợn ở nhà rồi mang ra đây nhé.</p>';
     const total = list.reduce((a, it) => a + it.price * it.n, 0);
-    return list.map((it) => `<div class="card"><span class="tag">${it.price} ●</span><span class="ic">${it.icon}</span><b>${it.en}</b><span class="vi">${it.vi}</span><span class="st">có ${it.n} · được ${it.price * it.n} ●</span><div class="row"><button class="sell" data-act="sellgood" data-id="${it.id}">Sell all ${it.n}</button></div></div>`).join('')
+    return list.map((it) => `<div class="card"><span class="tag">${it.price} ●</span><span class="ic">${itemIcon(it.id, it.icon)}</span><b>${it.en}</b><span class="vi">${it.vi}</span><span class="st">có ${it.n} · được ${it.price * it.n} ●</span><div class="row"><button class="sell" data-act="sellgood" data-id="${it.id}">Sell all ${it.n}</button></div></div>`).join('')
       + `<div class="card" style="justify-content:center"><b>Total · tổng</b><span class="st" style="font-size:18px">${total} ●</span><div class="row"><button data-act="sellgood" data-id="">💰 Sell everything</button></div></div>`;
   }
   /** (27/11) The keeper of a counter. A counter without one of its own (the shops of maps 4-12 opened with the land's name and crashed here, so those shops never opened) gets the keeper the game passed in, or a plain merchant. */
@@ -150,13 +151,14 @@ export class ShopWindow {
   counter(k) {
     const kp = this.keeper(k), q = this.quiz && this.quiz.k === k ? this.quiz : null;
     const opts = q ? `<div class="opts">${q.opts.map((id, i) => `<button data-act="ans" data-id="${i}">${i + 1}. ${ITEMS[id].en}</button>`).join('')}</div>` : '';
-    return `<div class="counter"><div class="keeper">${kp.img ? `<img src="${kp.img}" alt="${kp.name}">` : `<div class="face">${kp.icon}</div>`}<b>${kp.name}</b><div class="bubble">${this.say[k] || ''}${opts}</div>
+    return `<div class="counter"><div class="keeper">${kp.img ? `<img src="${kp.img}" alt="${kp.name}" data-fb="${kp.icon}" onerror="const d = document.createElement('div'); d.className = 'face'; d.textContent = this.dataset.fb; this.replaceWith(d)">` : `<div class="face">${kp.icon}</div>`}<b>${kp.name}</b><div class="bubble">${this.say[k] || ''}${opts}</div>
         <button data-act="talk" data-k="${k}">💬 Talk</button> <button class="quest" data-act="quest" data-k="${k}">📜 Word quest</button></div>
       <div class="shelfbox"><h3>${kp.title} <small>· ${kp.sub}</small></h3><div class="shelf">${k === 'market' ? this.marketShelf() : shopList(k).map((id) => this.card(id)).join('')}</div></div></div>`;
   }
   render() {
-    const p = this.api.profile();
+    const p = this.api.profile(), old = this.el.querySelector('.room'), at = old && !this.el.classList.contains('hidden') ? old.scrollTop : 0;      // buying the last thing on the shelf must not throw the child back to the top
     this.el.innerHTML = `<div class="room"><header><span style="font-size:28px">🏪</span><h2>${this.title}</h2><span class="lv">Lv ${p.stats.level}</span><span class="gold">● ${p.stats.gold}</span><button data-act="close">Leave (Esc)</button></header>
-      ${(this.counters || ['forge', 'rose']).map((k) => this.counter(k)).join('')}<div class="msg">${this.msg || ''}</div></div>`;
+      ${(this.counters || ['forge', 'rose']).map((k) => this.counter(k)).join('')}<div class="msg ${this.msg && this.msg !== HINT ? 'say' : ''}">${this.msg || ''}</div></div>`;      // what happened stays in sight; the hint waits at the end
+    if (at) this.el.firstElementChild.scrollTop = at;
   }
 }

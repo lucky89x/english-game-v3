@@ -3,13 +3,13 @@
 import { spellIcon } from './spellicons.js';
 import * as SK from '../core/skills.js';
 import { quick, consumables, ITEMS, MONSTERS } from '../core/rules.js';
-import { itemIcon } from './pack.js';
+import { itemIcon } from './icon.js';
 
 const CSS = `
 #hotbar { position:fixed; left:50%; bottom:10px; transform:translateX(-50%); z-index:24; display:flex; flex-direction:column; align-items:center; gap:4px; pointer-events:none; }
 #hotbar.hidden { display:none; } #hotbar .mp { position:relative; width:330px; max-width:calc(100vw - 20px); height:18px; border-radius:9px; background:rgba(20,30,60,.7); overflow:hidden; border:2px solid rgba(255,255,255,.85); }
 #hotbar .mp u { display:block; height:100%; background:linear-gradient(90deg,#2f6fe8,#7fd0ff); } #hotbar .mp b { position:absolute; inset:0; text-align:center; font:800 12px/16px system-ui,sans-serif; color:#fff; text-shadow:0 1px 2px #000; }
-#hotbar .sep { width:2px; background:rgba(255,255,255,.4); margin:4px 2px; } #hotbar .sl.pt .n { position:absolute; right:3px; bottom:2px; font:900 12px system-ui; background:#5a3410; border-radius:8px; padding:0 5px; } #hotbar .sl.pt .ic { font-size:24px; } #hotbar .sl.pt .ic img { width:30px; height:30px; object-fit:contain; }
+#hotbar .sep { width:2px; background:rgba(255,255,255,.4); margin:4px 2px; } #hotbar .sl.pt .n { position:absolute; right:3px; bottom:2px; font:900 12px system-ui; background:#5a3410; border-radius:8px; padding:0 5px; } #hotbar .sl.pt .ic { font-size:24px; } #hotbar .sl.pt .ic img { width:38px; height:38px; object-fit:contain; display:block; margin:5px auto 0; }
 #hotbar .slots { display:flex; gap:6px; pointer-events:auto; }
 #slotpick { position:fixed; z-index:31; background:#fff7e6; border:3px solid #7a4ac8; border-radius:12px; padding:6px; display:flex; flex-direction:column; gap:4px; box-shadow:0 6px 18px rgba(0,0,0,.35); max-width:calc(100vw - 16px); } #slotpick.hidden { display:none; }
 #slotpick b { font:800 12px system-ui; color:#5a3a8a; padding:0 4px; } #slotpick button { text-align:left; font:700 13px system-ui, sans-serif; border:2px solid #cbbcef; border-radius:8px; background:#fff; padding:5px 8px; cursor:pointer; color:#3a2410; } #slotpick button:hover { background:#efe6ff; }

@@ -74,8 +74,16 @@ function flowers(seed, n = 8) {
 }
 const LEAF_MAT = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 });
 
+/** (25/12) The flowers of the yard's bed were as small as buttons on a plank: every head grows about its own middle (the bed itself keeps its size). */
+function bigBlooms(scene, k = 2.9) {
+  const at = [], find = (x, z) => { let c = at.find((q) => Math.hypot(q.x - x, q.z - z) < 0.075); if (!c) at.push(c = { x, z, y: 0, n: 0 }); return c; }, heads = [], v = new THREE.Vector3(); scene.updateMatrixWorld(true);
+  scene.traverse((o) => { if (o.isMesh && /^flower_/.test(o.material.name)) heads.push(o); });
+  for (const o of heads) { o.geometry = o.geometry.clone(); const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const c = find(v.x, v.z); c.y += v.y; c.n += 1; } }
+  for (const o of heads) { const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const c = find(v.x, v.z), y = c.y / c.n; p.setXYZ(i, c.x + (v.x - c.x) * k, y + (v.y - y) * k, c.z + (v.z - c.z) * k); } o.geometry.computeBoundingSphere(); }
+}
 /** Replaces the leafy mesh of a pack model in place (name: the file name). Returns true when it was restyled. */
 export function restyle(name, scene) {
+  if (name === 'yard_flowerbed_v01') { bigBlooms(scene); return true; }
   const kind = name === 'tree_apple' ? 'tree_apple' : name === 'tree_birch' ? 'tree_birch' : /^bush_/.test(name) ? 'bush' : null; if (!kind || !scene) return false;
   const leafy = scene.getObjectByName('Plant'); if (!leafy || !leafy.isMesh) return false;
   const seed = name.length * 31, parts = BUILD[kind](rng(seed), seed), geo = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));

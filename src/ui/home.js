@@ -7,6 +7,7 @@ import { comfort, isLabelled, canRest, restLeft, COMFORT_LEVELS, LABEL_POINTS, R
 import { starTotal } from '../core/gamebook.js';
 import { todayGuest, friendsMade, roster, GUESTS } from '../core/guests.js';
 import { house, UPGRADES, upgradeState, buyUpgrade, WALL_COLORS, FLOOR_COLORS, paintOf, paintCost, ownsPaint, buyPaint } from '../core/house.js';
+import { itemIcon } from './icon.js';
 
 const CSS = `
 #homewin { position:fixed; inset:0; z-index:41; display:flex; align-items:center; justify-content:center; background:rgba(30,16,6,.5); }
@@ -18,8 +19,8 @@ const CSS = `
 #homewin .sws { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0; } #homewin .sw { display:flex; flex-direction:column; align-items:center; font-size:11px; } #homewin .sw button { width:30px; height:30px; padding:0; border-radius:50%; }
 #homewin .it button { margin-top:3px; font-size:12px; padding:1px 8px; } #homewin .it button:disabled { opacity:.5; cursor:default; } #homewin .flash { background:#fff3c8; border:2px solid #c8782a; border-radius:10px; padding:5px 9px; margin:5px 0; font-size:13px; }
 #homewin .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:6px; margin:8px 0; }
-#homewin .it { background:#fff; border:2px solid #d9b98a; border-radius:10px; padding:5px 7px; font-size:13px; } #homewin .it b { display:block; font-size:14px; }
-#homewin .it.no { opacity:.5; border-style:dashed; } #homewin .note { font-size:13px; color:#6a4a20; margin:4px 0; }
+#homewin .it { background:#fff; border:2px solid #d9b98a; border-radius:10px; padding:5px 7px; font-size:13px; } #homewin .it b { display:block; font-size:14px; } #homewin .it img { display:block; width:72px; height:72px; margin:0 auto 2px; object-fit:contain; }
+#homewin .it.no { border-style:dashed; background:#fffaf0; } #homewin .it.no:not(:has(button)) { opacity:.62; } #homewin .note { font-size:13px; color:#6a4a20; margin:4px 0; }
 #homewin .up { display:flex; gap:8px; align-items:center; background:#fff; border:2px solid #d9b98a; border-radius:10px; padding:5px 8px; margin:5px 0; font-size:13px; } #homewin .up b { font-size:14px; } #homewin .up .t { flex:1; } #homewin .up button:disabled { opacity:.5; cursor:default; }
 #homehint { position:fixed; left:50%; bottom:14px; transform:translateX(-50%); z-index:30; padding:7px 16px; border-radius:20px; background:rgba(40,24,8,.82); color:#fff; font:800 14px system-ui,sans-serif; display:none; pointer-events:none; } #homehint.on { display:block; }
 body.inroom #homewin { background:transparent; justify-content:flex-end; } body.inroom #homewin .book { width:min(560px, 56vw); margin-right:12px; }
@@ -94,7 +95,7 @@ export class HomePanel {
   paint() {
     const owner = this.owner, mine = this.mine;
     const adm = this.admin, have = home(owner).items, lvl = adm ? 99 : owner.stats.level, gold = adm ? 1e9 : owner.stats.gold, row = (slot) => Object.entries(ITEMS).filter(([, it]) => it.slot === slot && !it.land && !it.trophy && !it.prize && !it.stars)
-      .map(([id, it]) => `<div class="it ${have.includes(id) ? '' : 'no'}"><b>${it.en}</b>${it.vi}${have.includes(id) ? (adm ? ` ✔<br><button data-a="take" data-v="${id}">Gỡ</button>` : slot === 'home' ? (isLabelled(owner, id) ? ' 🏷' : ' ✔<br><small>chưa dán nhãn (F)</small>') : ' ✔') : `<br><small>${it.cost} ● · cần cấp ${it.level}</small>${mine ? `<br><button data-a="buy" data-v="${id}" ${lvl < it.level ? 'disabled title="Chưa đủ cấp"' : gold < it.cost ? 'title="Chưa đủ vàng"' : ''}>Mua</button>` : ''}`}</div>`).join('');
+      .map(([id, it]) => `<div class="it ${have.includes(id) ? '' : 'no'}">${itemIcon(id)}<b>${it.en}</b>${it.vi}${have.includes(id) ? (adm ? ` ✔<br><button data-a="take" data-v="${id}">Gỡ</button>` : slot === 'home' ? (isLabelled(owner, id) ? ' 🏷' : ' ✔<br><small>chưa dán nhãn (F)</small>') : ' ✔') : `<br><small>${it.cost} ● · cần cấp ${it.level}</small>${mine ? `<br><button data-a="buy" data-v="${id}" ${lvl < it.level ? 'disabled title="Chưa đủ cấp"' : gold < it.cost ? 'title="Chưa đủ vàng"' : ''}>Mua</button>` : ''}`}</div>`).join('');
     const n = have.length, total = Object.values(ITEMS).filter((it) => it.slot === 'home' || it.slot === 'yard').length;
     this.el.innerHTML = `<div class="book"><header><span style="font-size:28px">🏠</span><h2>${mine ? 'My home' : `${owner.name}'s home`} · Nhà của ${owner.name}</h2><button data-a="exit">Ra ngoài (E)</button></header><button class="x" data-a="close" title="Đóng (X)">✕</button>
       <div class="note">${mine ? `Nhà của con. Mua đồ, sơn tường ngay ở đây (tốn vàng, con có ${owner.stats.gold} ●); đồ mua về tự đặt vào nhà hoặc sân. Bấm ✕ góc trên bên phải để đóng.` : `Con đang thăm nhà của ${owner.name}. Chỉ ${owner.name} mới mua được đồ cho nhà này.`} (${n}/${total})</div>
@@ -113,7 +114,7 @@ export class HomePanel {
   }
   /** (27/11) Souvenirs (one from each land of maps 4-12, bought from that land's merchant) and the trophies of the guards. */
   showBox() {
-    const o = this.owner, have = home(o).items, cell = (id, it, how) => `<div class="it ${have.includes(id) ? '' : 'no'}"><b>${it.en}</b>${it.vi}${have.includes(id) ? (isLabelled(o, id) ? ' 🏷' : ' ✔<br><small>chưa dán nhãn (F)</small>') : `<br><small>${how}</small>`}</div>`;
+    const o = this.owner, have = home(o).items, cell = (id, it, how) => `<div class="it ${have.includes(id) ? '' : 'no'}">${itemIcon(id)}<b>${it.en}</b>${it.vi}${have.includes(id) ? (isLabelled(o, id) ? ' 🏷' : ' ✔<br><small>chưa dán nhãn (F)</small>') : `<br><small>${how}</small>`}</div>`;
     const sv = Object.entries(ITEMS).filter(([, it]) => it.land), tr = Object.entries(ITEMS).filter(([, it]) => it.trophy), pz = Object.entries(ITEMS).filter(([, it]) => it.prize), st = Object.entries(ITEMS).filter(([, it]) => it.stars);
     return `<h3>🧳 Souvenirs · Đồ lưu niệm các vùng (${sv.filter(([id]) => have.includes(id)).length}/${sv.length})</h3><div class="note">Mỗi vùng từ Map 4 có một món, chỉ thương nhân của vùng đó bán. Mỗi món +8 Ấm cúng.</div><div class="grid">${sv.map(([id, it]) => cell(id, it, `${(mapById(it.land) || {}).vi || it.land} · ${it.cost} ● · cấp ${it.level}`)).join('')}</div>
       <h3>🎁 Game prizes · Giải thưởng mini game (${pz.filter(([id]) => have.includes(id)).length}/${pz.length})</h3><div class="note">Chơi mini game riêng của vùng đạt điểm cao lần đầu là được. Mỗi món +6 Ấm cúng.</div><div class="grid">${pz.map(([id, it]) => cell(id, it, `thắng ${(PRIZES[it.prize] || {}).where || it.en}`)).join('')}</div>

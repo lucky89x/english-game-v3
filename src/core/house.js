@@ -37,6 +37,8 @@ export const STAR_THINGS = ['gm_starjar', 'gm_toykart', 'gm_musicbox'];
 /** How big each prize stands in the room. (29/11) The Tripo prizes are made at room size, so none is scaled now. */
 export const PRIZE_SCALE = {};
 export const SHOW_FILE = { ...Object.fromEntries(SOUVENIRS.map((id) => [id, 'home_' + id])), ...Object.fromEntries(TROPHIES.map((id) => [id, 'home_trophy'])), ...Object.fromEntries([...GAME_PRIZES, ...STAR_THINGS].map((id) => [id, 'home_' + id])) };
+/** The Blender or Tripo model of every piece that has one (assets/models/<file>_v01.glb); the others are drawn in world/interior.js. */
+export const HOME_FILE = { ...SHOW_FILE, bed: 'home_bed', wardrobe: 'home_wardrobe', mirror: 'home_mirror', table: 'home_table_chairs', sofa: 'home_sofa', lamp: 'home_lamp', bookcase: 'home_bookcase', desk: 'home_desk', clock: 'home_clock', picture: 'home_picture', rug: 'home_rug', plant: 'home_plant', guitar: 'home_guitar', piano: 'home_piano', drum: 'home_drum', violin: 'home_violin' };
 /** Furniture groups: each room of the house gets one group (the item ids keep their place inside the room). */
 export const GROUPS = {
   living: ['sofa', 'lamp', 'plant', 'picture', 'clock', 'rug', 'armchair', 'coffee_table', 'tv', 'fireplace', 'aquarium', 'beanbag', 'statue', 'vase', 'palm', ...SOUVENIRS, ...GAME_PRIZES, ...STAR_THINGS],

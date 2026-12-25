@@ -276,6 +276,7 @@ export class Homes {
         else if (id === 'mailbox') o = mailbox();
         else if (id === 'garden_lamp') o = gardenLamp();
         else if (id === 'veg_patch' && this.api.models.garden) { o = this.api.models.garden.clone(true); o.scale.setScalar(0.75); }
+        else if (id === 'fruit_tree' && this.api.models.fruit) o = this.api.models.fruit.clone(true);
         else if (id === 'fruit_tree' && this.api.models.tree) { o = this.api.models.tree.clone(true); o.scale.setScalar(0.76); }      // (06/12) Tripo L2 maple, 5.5 m tall in the file
         if (!o) continue;
         o.position.set(x, y, z);

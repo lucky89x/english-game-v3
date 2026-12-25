@@ -4,6 +4,7 @@
 // One fish per bite; keep fishing until you press Esc or E while waiting. The catch is read aloud (English name + meaning).
 import * as THREE from 'three';
 import * as L from '../core/layout.js';
+import { iconOf } from '../core/icons.js';
 import { rollFish, rollRiver, FISH_MODEL, SWIMMERS, RARITY, RARITY_VI } from '../core/sea.js';
 import { gameMusic, endMusic } from '../audio.js';
 import { makeRowboat } from '../world/rowboat.js';
@@ -90,14 +91,16 @@ export class Fishing {
   }
   /** Starts loading the 3D fish while the bar runs, so it is ready when the line is pulled. */
   loadCatch(item) { this.catchReady = null; if (item.junk) return; const def = FISH_MODEL[item.id]; this.makeFish(item.id, def ? def[1] * (0.9 + 0.1 * (item.r || 0)) : 0.5).then((f) => { if (f && this.pending !== undefined) this.catchReady = f; }).catch(() => {}); }
-  emojiCard(icon) {
-    if (!this.fishCache.has(icon)) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.font = `92px ${EMOJI}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(icon, 64, 72); this.fishCache.set(icon, new THREE.CanvasTexture(c)); }
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.fishCache.get(icon), transparent: true, depthWrite: false })); sp.scale.set(0.9, 0.9, 1); return sp;
+  /** What comes out of the river has no 3D model: its picture from the bag (core/icons.js) hangs on the line; the emoji stands in until it is loaded. */
+  emojiCard(icon, id = '') {
+    const key = id || icon; if (!this.fishCache.has(key)) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.font = `92px ${EMOJI}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(icon, 64, 72); const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; this.fishCache.set(key, tex);
+      const src = iconOf(id); if (src) { const im = new Image(); im.onload = () => { g.clearRect(0, 0, 128, 128); g.drawImage(im, 0, 0, 128, 128); tex.needsUpdate = true; }; im.src = src; } }
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.fishCache.get(key), transparent: true, depthWrite: false })); sp.scale.set(0.9, 0.9, 1); return sp;
   }
   /** (24/11) The bite is answered: the rod is yanked up, the line is wound in with the fish on the hook, then the hero takes it in the hand. */
   startReel() {
     const item = this.pending.item, fp = this.fpos || this.w;
-    const f = this.catchReady; const holder = f ? f.holder : this.emojiCard(item.icon); this.api.scene.add(holder);
+    const f = this.catchReady; const holder = f ? f.holder : this.emojiCard(item.icon, item.id); this.api.scene.add(holder);
     this.catchObj = { holder, mixer: f ? f.mixer : null, sprite: !f }; holder.position.set(fp.x, L.waterSurface(fp.x, fp.z) - 0.25, fp.z); holder.scale.setScalar(1); this.api.sfx('splash');
     this.hook = { x: fp.x, y: L.waterSurface(fp.x, fp.z), z: fp.z }; this.reelFrom = { x: fp.x, z: fp.z };
     if (this.api.player.emote) this.api.player.emote('Interact');      // the yank
