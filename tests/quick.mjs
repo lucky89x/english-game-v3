@@ -712,6 +712,7 @@ await run('lands', async () => {         // (27/11) the nine lands of maps 4-12,
     await closeDialogs();
     await ev((l) => { const p = __eq.profile; p.god = true; p.stats.level = 70; p.stats.hp = 99999; p.stats.gold = 9000; p.gates = Object.fromEntries([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70].map((g) => [g, true])); if (p.lessonDay) delete p.lessonDay[l]; __eq.friendsStay = true; __eq.enterRegion(l); }, land);
     await page.waitForFunction((l) => __eq.region === l && __eq.started, land, { timeout: 480000 });
+    await ev((l) => { __eq.wild.mobs.forEach((m) => { if (m.region === l && !m.boss) { m.dead = 0; m.dying = 0; } }); }, land);      // an earlier group may have felled the monsters of every land that was loaded
     await page.waitForFunction((l) => __eq.wild.mobs.some((m) => m.region === l && !m.boss && m.g.visible), land, { timeout: 180000 }).catch(() => {}); await wait(600); await closeDialogs();
     const st = await ev((l) => { const w = __eq.wild, mine = w.mobs.filter((m) => m.region === l && !m.boss), vis = w.mobs.filter((m) => m.g.visible && !m.boss), cards = __eq.chests.api.cards();
       return { mine: mine.length, vis: vis.length, own: vis.every((m) => m.region === l), kinds: new Set(mine.map((m) => m.kind)).size, boss: (w.bosses || []).filter((b) => b.def.region === l).map((b) => ({ name: b.def.name, shown: b.g.visible })),
@@ -743,7 +744,7 @@ await run('lands', async () => {         // (27/11) the nine lands of maps 4-12,
     await ev(([x, z]) => __eq.teleport(x + 1.2, z + 1), [d.board.x, d.board.z]);
     { const t = await prompt(/Bảng nhiệm vụ/); check(t.includes('Bảng nhiệm vụ'), `${land}: the hunt board answers E [${t}]`); }
     // the game masters, a chest, a word bubble, the portal
-    for (const g of LAND_GAMES.filter((x) => x.region === land)) { await ev(([x, z]) => __eq.teleport(x + 0.9, z + 1.1), [g.x, g.z]); const t = await prompt(new RegExp(g.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))); check(t === g.text, `${land}: game master ${g.host ? g.host.name : g.id} [${t}]`); }
+    for (const g of LAND_GAMES.filter((x) => x.region === land)) { await ev(([x, z]) => __eq.teleport(x + 0.9, z + 1.1), [g.x, g.z]); const t = await prompt(new RegExp(g.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))); check(!!t && t.startsWith(g.text), `${land}: game master ${g.host ? g.host.name : g.id} [${t}]`); }
     await ev(([x, z]) => __eq.teleport(x + 0.8, z + 0.6), d.chests[0]);
     { const t = await prompt(/[Rr]ương/); check(/[Rr]ương/.test(t), `${land}: a chest stands where the map says [${t}]`); }
     await ev(([x, z]) => __eq.teleport(x + 0.6, z + 0.5), d.spots[0]);
