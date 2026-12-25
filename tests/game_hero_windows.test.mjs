@@ -1,4 +1,5 @@
 // (25/12, turn 158) The windows of the hero, the parts that need no browser: news that waits its turn, what a level gives, the word book, files of the parents, pictures.
+import { exampleOf } from '../src/core/examples.js'; import { BOOK_SENTENCES } from '../src/core/booksentences.js';
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { fileURLToPath } from 'node:url';
 import * as N from '../src/core/news.js'; import * as W from '../src/core/wordbook.js'; import * as I from '../src/core/imports.js'; import * as S from '../src/core/save.js';
 import * as IC from '../src/core/icons.js'; import { showsOn, PARTS } from '../src/core/wardrobe.js'; import { ITEMS, playerAtk } from '../src/core/rules.js'; import { pageKey } from '../src/ui/pagekeys.js'; import { LevelCard } from '../src/ui/levelcard.js';
@@ -25,8 +26,11 @@ test('a level gained: the card says the health, the attack, the point and the go
 test('word book: every word of the 48 Units is in it, with its mark, found with and without accents', () => {
   for (const g of [6, 7, 8, 9]) { const units = unitsOf(g); let sentences = 0, all = 0;
     for (let n = 1; n <= 12; n++) { const l = W.wordsOf(units, g, n, {}, 0), want = new Set(units[n - 1].vocabulary.map((v) => v.word.toLowerCase())); assert.equal(l.length, want.size, `g${g} u${n}`); assert.equal(W.countOf(l).new, l.length);
-      for (const w of l) { all++; const s = W.sentenceOf(w.id, w.word); if (s) { sentences++; assert.ok(s.join('').toLowerCase().includes(w.word.toLowerCase()), w.id); assert.ok(!s.join('').includes('___')); } } }
-    assert.ok(sentences / all > 0.5, `grade ${g}: ${sentences} of ${all} words have a sentence`); }
+      for (const w of l) { all++; const s = W.sentenceOf(w.id, w.word); assert.ok(s && s.length === 3 && s[1].trim(), `${w.id} has a sentence`); sentences++; assert.ok(!/___|\[\[|\]\]/.test(s.join('')), w.id); if (exampleOf(w.id)) assert.ok(s.join('').toLowerCase().includes(w.word.toLowerCase()), w.id); } }
+    assert.equal(sentences, all, `grade ${g}`); }
+  // (turn 159) the sentences written for the book alone: never for a word that has a gap sentence, one [[word]] in the form the sentence needs, no Vietnamese, short
+  let own = 0; for (const [u, list] of Object.entries(BOOK_SENTENCES)) { const vocab = new Set(unitsOf(+u[1])[+u.slice(4) - 1].vocabulary.map((v) => v.word.toLowerCase())); for (const [w, s] of Object.entries(list)) { own++; const id = `${u}:${w}`; assert.ok(vocab.has(w), id); assert.ok(!exampleOf(id), `${id} is in examples.js too`); assert.equal((s.match(/\[\[[^\[\]]+\]\]/g) || []).length, 1, id); const t = s.replace(/\[\[|\]\]/g, ''); assert.ok(t.length <= 100 && /^[A-Z"]/.test(t) && /[.!?]$/.test(t), id); } }
+  assert.ok(own > 370, `${own}`);
   const units = unitsOf(6), id = 'g6_u01:' + units[0].vocabulary[0].word.toLowerCase(), l = W.wordsOf(units, 6, 1, { [id]: { box: 3, due: 9, seen: 3, right: 3, wrong: 0 } }, 1);
   assert.equal(l[0].state, 'known'); assert.equal(l[0].again, false); assert.equal(W.filtered(l, 'known').length, 1); assert.equal(W.filtered(l, 'all').length, l.length);
   assert.equal(W.stateOf({ box: 1 }), 'learning'); assert.ok(W.again({ box: 1, wrong: 2, due: 50 }, 1)); assert.ok(W.again({ box: 3, wrong: 0, due: 1 }, 1));

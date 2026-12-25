@@ -86,7 +86,7 @@ Người kiểm lại gói 1 còn sửa thêm một lỗi do chính đợt sửa
 
 Người thứ hai sửa thêm: đang đánh quái thì thẻ lên cấp chỉ là một dải nhỏ, đánh xong mới hiện cả thẻ; máy hết chỗ thì nhập tệp không thay hồ sơ đang chơi; quá năm bản cất thì bỏ bản ít tiến độ nhất; sổ từ có nút "Che nghĩa" để con tự kiểm tra và tìm được cả từ ngoài 12 Unit.
 
-**Còn lại của gói 2**: nhiều từ chưa có câu ví dụ (lớp 8: 206 trong 471 từ), cần viết thêm và nên có giáo viên đọc; Luna, Mika, Leo vẫn chưa thay được quần áo (cần mô hình mới); trong nhà, phím B và G có việc khác ngoài trời; ĐT ngang ở tiệm may, hàng màu phải cuộn mới thấy hết.
+**Còn lại của gói 2**: nhiều từ chưa có câu ví dụ (lượt 159 đã viết đủ 377 câu, hai người đọc; nên có giáo viên đọc lại); Luna, Mika, Leo vẫn chưa thay được quần áo (cần mô hình mới); trong nhà, phím B và G có việc khác ngoài trời; ĐT ngang ở tiệm may, hàng màu phải cuộn mới thấy hết.
 
 ## Gói 3: đời sống hằng ngày (đã xong)
 

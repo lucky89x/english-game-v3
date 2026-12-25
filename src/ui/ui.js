@@ -158,7 +158,7 @@ export class UI {
     const tools = `<span class="tools"><button data-act="say" title="Nghe lại">🔊</button></span>`;
     if (p.card) {          // "new word" card: taught before the child is asked about it
       el.innerHTML = `<div class="who">${esc(p.who || 'Từ mới')}</div>${tools}<div class="card-w"><span class="big">${esc(p.card.word)}</span><span class="mean">= ${esc(p.card.vi)}</span></div>` +
-        (p.card.example ? `<div class="ex">${esc(p.card.example).replace('___', `<b>${esc(p.card.word)}</b>`)}</div>` : '') + `<div class="vi">${esc(p.vi || 'Nghe, đọc theo rồi nhớ nghĩa nhé.')}</div><div class="next">Đã nhớ · E / Space ▸</div>`;
+        (p.card.sent ? `<div class="ex">${esc(p.card.sent[0])}<b>${esc(p.card.sent[1])}</b>${esc(p.card.sent[2])}</div>` : '') + `<div class="vi">${esc(p.vi || 'Nghe, đọc theo rồi nhớ nghĩa nhé.')}</div><div class="next">Đã nhớ · E / Space ▸</div>`;
       speak(p.card.word, true, 0.75);
     } else {
       el.innerHTML = `<div class="who">${esc(p.who === 'Ngọc' && this.hero ? this.hero : p.who)}</div>${tools}<div class="en">${this.onPick ? esc(p.en) : this.marked(p.en)}</div>${p.vi ? `<div class="vi">${esc(p.vi)}</div>` : ''}<div class="gl hidden"></div>` +

@@ -1,6 +1,7 @@
 // (25/12, turn 158) What the word book (key B, ui/wordbook.js) shows: the words of the twelve Units of the child's grade, how well the child knows each one, and a
 // search in both languages. Pure: reads the review rows (core/review.js) and never writes them; looking into the book teaches and pays nothing.
 import { exampleOf } from './examples.js';
+import { BOOK_SENTENCES } from './booksentences.js';
 import { DICT, PHRASES } from './explain.js';
 
 export const KNOWN_BOX = 3;      // answered right on three different days (core/review.js: one box a day)
@@ -48,6 +49,7 @@ export function extras(q, have = [], most = 15) {
 }
 /** The sentence of a word, cut at the word: [before, word, after]; null when none was written. */
 export function sentenceOf(id, word) {
+  const k = String(id).indexOf(':'), own = k > 0 && BOOK_SENTENCES[id.slice(0, k)], b = own && own[id.slice(k + 1)]; if (b) { const [x, rest] = b.split('[['), [y, z] = rest.split(']]'); return [x, y, z]; }
   const s = exampleOf(id); if (!s || !s.includes('___')) return null;
   const i = s.indexOf('___'), before = s.slice(0, i), first = !before.trim() || /[.!?]\s*$/.test(before);      // the first word of a sentence has a capital letter
   return [before, first ? word[0].toUpperCase() + word.slice(1) : word, s.slice(i + 3)];

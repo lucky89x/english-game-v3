@@ -49,6 +49,7 @@ import { Settings } from './ui/settings.js';
 import { WordBook } from './ui/wordbook.js';
 import { LevelCard } from './ui/levelcard.js';
 import { levelGains } from './core/news.js';
+import { sentenceOf } from './core/wordbook.js';
 import * as WR from './core/wardrobe.js';
 import { DexPanel } from './ui/dex.js';
 import { Toolbar } from './ui/toolbar.js';
@@ -1016,7 +1017,7 @@ function teach(list, then, most = 5) {
   const seen = profile.seen || (profile.seen = {}), fresh = list.filter((c) => c && !seen[c.id] && !profile.words[c.id]).slice(0, most);
   if (!fresh.length) { if (then) then(); return; }
   for (const c of fresh) seen[c.id] = Review.today(); save();
-  ui.dialogue(fresh.map((c, i) => ({ who: `Từ mới ${i + 1}/${fresh.length}`, card: { ...c, example: exampleOf(c.id) } })), then);      // (13/12) with the sentence the word lives in
+  ui.dialogue(fresh.map((c, i) => ({ who: `Từ mới ${i + 1}/${fresh.length}`, card: { ...c, sent: sentenceOf(c.id, c.word) } })), then);      // (13/12) with the sentence the word lives in; (25/12, turn 159) every word has one
 }
 // ---------------------------------------------------------------- click to walk (18/11)
 // A short click (no drag) on the ground plans a route there, the same way the minimap does; a drag still turns the
@@ -2027,7 +2028,7 @@ function mapExam(L0, pool, unit = Save.unitOf(profile)) {
         : { en: `Wonderful! ${score}. You passed the test! There is one more thing to do.`, vi: `${diem}, qua bài thi rồi. Còn một việc nữa là sang được ${name}: ${todo ? todo.vi : ''}` }) }]); return;
     }
     const lines = [{ who: 'Owl', en: `${g.right} of ${g.total}. You need ${Math.min(Exam.EXAM_PASS, g.total)} to pass.`, vi: `Con đúng ${g.right}/${g.total}, cần ${Math.min(Exam.EXAM_PASS, g.total)}. Mình học lại những câu sai nhé.` }];
-    for (const q of g.wrong) lines.push(q.card ? { who: 'Học lại', card: q.card } : { who: 'Học lại', en: q.explain.en, vi: q.explain.vi });
+    for (const q of g.wrong) lines.push(q.card ? { who: 'Học lại', card: { ...q.card, sent: sentenceOf(q.card.id, q.card.word) } } : { who: 'Học lại', en: q.explain.en, vi: q.explain.vi });
     ui.dialogue(lines, () => redo(g.wrong, 0));
   };
   const ask = (n) => {
