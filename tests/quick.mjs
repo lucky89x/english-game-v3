@@ -1050,9 +1050,9 @@ await run('eyes', async () => {        // (23/12, turn 149) what the review "wit
 await run('own', async () => {        // (23/12) lands 4-12: the land's own story played with real keys to its end, and the guard's own move seen on the screen (--lands desert,sky; SHOTS=<dir> takes pictures)
   const { LAND } = await import(new URL('../src/core/regions/lands.js', import.meta.url)), lands = process.argv.includes('--lands') ? process.argv[process.argv.indexOf('--lands') + 1].split(',') : Object.keys(LAND);
   const until = (f, a, t = 180000) => page.waitForFunction(f, a, { timeout: t }).then(() => true, () => false), S = process.env.SHOTS, shot = async (n) => { if (S) await page.screenshot({ path: `${S}/own_${n}.png` }); };
-  await ev(async () => { (await import('./src/ui/speech.js')).setVoice(false); });
+  await ev(async () => { (await import('./src/ui/speech.js')).setVoice(false); window.__told = []; const el = document.getElementById('toast'); new MutationObserver(() => __told.push(el.textContent)).observe(el, { childList: true, characterData: true, subtree: true }); });      // (25/12) news lines wait for one another: the test remembers them all, it may look too late
   for (const land of lands) {
-    const t0 = Date.now(); await closeDialogs();
+    const t0 = Date.now(); await closeDialogs(); await ev(() => { __told.length = 0; });
     await ev(async (l) => {
       const p = __eq.profile, R = await import('./src/core/residents.js'); p.god = true; __eq.friendsStay = true; __eq.dayNight.force = 13; p.stats.level = 70; p.stats.hp = 99999; p.gates = Object.fromEntries([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70].map((g) => [g, true]));
       p.flags['met_' + l] = true; delete p.own; (p.letters = p.letters || {})[l] = true; for (const r of R.RESIDENTS[l]) { R.markNote(p, r.id); R.markMessage(p, r.id); } p.lessonDay = { ...(p.lessonDay || {}), [l]: 0 }; return __eq.enterRegion(l); }, land);
@@ -1076,7 +1076,7 @@ await run('own', async () => {        // (23/12) lands 4-12: the land's own stor
       }
     }
     check(!bad && await ev(async (l) => (await import('./src/core/landquests.js')).finished(__eq.profile, l), land), `${land}: its own story played to the end with ${presses} presses of E ${bad}`);
-    await wait(600); check(await until(() => /Xong chuyện riêng/.test(document.getElementById('toast').textContent)), `${land}: the end is announced`);
+    await wait(600); check(await until(() => __told.some((t) => /Xong chuyện riêng/.test(t))), `${land}: the end is announced`);
     const kept = await ev(async (l) => { const O = await import('./src/core/landquests.js'); return O.props(__eq.profile, l).map((t) => t.at)[0]; }, land); if (kept) { await ev(([x, z]) => __eq.teleport(x + 0.6, z + 2.4), kept); await wait(900); await shot(`${land}_kept`); }
     // the guard: its move begins by itself in a fight, its sign is on the screen, and nothing stays when the child walks away
     const kind = await ev(async (l) => { const { LAND } = await import('./src/core/regions/lands.js'), M = await import('./src/core/bossmoves.js'), b = __eq.wild.bosses.find((x) => x.region === l), at = LAND[l].boss; if (!b) return ''; b.def = { ...b.def, hp: 1e9 }; b.hp = 1e9; __eq.teleport(at.x + 0.5, at.z - 5); __eq.cam.yaw = __eq.cam.tYaw = Math.PI + 0.9; __eq.cam.pitch = __eq.cam.tPitch = 0.45; __eq.cam.dist = __eq.cam.tDist = 10;

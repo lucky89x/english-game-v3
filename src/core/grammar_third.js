@@ -180,7 +180,7 @@ export const GRAMMAR_THIRD = {
     { q: 'Is there ___ recycling bin on the sky train?', options: ['an', 'a', 'many'], a: 1, why: 'bin số ít, nhắc lần đầu; recycling bắt đầu bằng phụ âm → a. many chỉ đi với số nhiều.' },
     { q: 'Nova has a goldfish and a robot cat. ___ goldfish is called Bubbles.', options: ['A', 'The', 'An'], a: 1, why: 'goldfish đã được nhắc ở câu trước → lần thứ hai dùng The.' },
     { q: 'If Bolt ___ the wrong button, all the lamps will turn pink.', options: ['will press', 'press', 'presses'], a: 2, why: 'Mệnh đề If dùng hiện tại đơn, không dùng will; Bolt (số ít) → presses.' },
-    { q: 'If Nam ___ turn off the water, the bath will be too full.', options: ["doesn't", "don't", "isn't"], a: 0, why: "Mệnh đề If ở hiện tại đơn, phủ định; Nam (số ít) + V → doesn't." },
+    { q: 'If Nam ___ turn off the water, the bath will be too full.', options: ["doesn't", "don't", "isn't"], a: 0, why: "Mệnh đề If ở hiện tại đơn; Nam (số ít), phủ định → doesn't + V." },
     { q: 'What will you ___ if your robot eats your homework?', options: ['does', 'doing', 'do'], a: 2, why: 'Mệnh đề chính của điều kiện loại 1: will + S + V nguyên mẫu → do.' },
     { q: "The Iron Warden ___ open the gate if we don't say hello.", options: ["isn't", "won't", "don't"], a: 1, why: "Có if + hiện tại đơn → mệnh đề chính dùng will / won't + V." },
     { q: 'If we use both sides of the paper, we ___ so many trees.', options: ["won't cut down", "didn't cut down", 'not cut down'], a: 0, why: "If + hiện tại đơn → mệnh đề chính: won't + V." },
@@ -257,7 +257,7 @@ export const GRAMMAR_THIRD = {
     { q: 'My sister set three alarms, ___ she still woke up late.', options: ['so', 'or', 'but'], a: 2, why: 'still (vẫn): đặt ba chuông mà vẫn dậy muộn → but.' },
   ],
   g8_u04: [
-    { q: "___ your grandmother weave her own cloth? No, she doesn't.", options: ['Do', 'Is', 'Does'], a: 2, why: "your grandmother là số ít, weave là động từ thường → Does; câu đáp có doesn't." },
+    { q: "___ your grandmother weave her own cloth? No, she doesn't.", options: ['Do', 'Is', 'Does'], a: 2, why: "your grandmother là số ít, câu đáp có doesn't → câu hỏi với động từ thường dùng Does." },
     { q: "___ these bamboo flutes difficult to play? No, they aren't.", options: ['Are', 'Do', 'Is'], a: 0, why: "difficult là tính từ, these flutes là số nhiều → Are; câu đáp có aren't." },
     { q: '___ do camels have wide feet? Because the desert sand is very soft.', options: ['How', 'Why', 'When'], a: 1, why: 'Câu trả lời bắt đầu bằng Because (vì) → hỏi lý do: Why.' },
     { q: "___ flute is this? It is my uncle's.", options: ['Whose', 'Who', "Who's"], a: 0, why: "my uncle's (của chú) → hỏi vật của ai: Whose + danh từ." },
