@@ -56,13 +56,14 @@ export function keepTarget(state, list, pos) {
   return pick;
 }
 /** The next chest, then the next bubble: { x, z, text } or null. who: the child, the day and the land (a new one starts afresh). A place she stood beside and left as it was
- *  (BESIDE, AWAY metres) goes to the end of the queue, so the arrow does not pull her back to a word she did not want. state: { id, near, who, passed } */
+ *  (BESIDE, AWAY metres) goes to the end of the queue, so the arrow does not pull her back to a word she did not want; when every one has been left once, they come again in
+ *  that order. A bubble with `off` ("Để sau") is counted but never pointed at. state: { id, near, who, passed } */
 export const BESIDE = 2.5, AWAY = 7;
 export function learnTarget(state, who, { chests, spots }, pos) {
   if (state.who !== who) Object.assign(state, { who, id: null, near: false, passed: new Set() });
-  const cur = [...chests, ...spots].find((o) => o.id === state.id), d = cur ? far(cur, pos) : 0;
-  if (cur && d < BESIDE) state.near = true; else if (cur && state.near && d > AWAY) { state.passed.add(cur.id); state.near = false; state.id = null; }
-  const fresh = (o) => !state.passed.has(o.id), old = (o) => !fresh(o), list = [chests.filter(fresh), spots.filter(fresh), chests.filter(old), spots.filter(old)].find((l) => l.length); if (!list) return null;
+  const all = [...chests, ...spots].filter((o) => !o.off), cur = all.find((o) => o.id === state.id), d = cur ? far(cur, pos) : 0;
+  if (cur && d < BESIDE) state.near = true; else if (cur && state.near && d > AWAY) { state.passed.delete(cur.id); state.passed.add(cur.id); state.near = false; state.id = null; }
+  const fresh = (o) => !state.passed.has(o.id) && !o.off, again = [...state.passed].map((id) => all.find((o) => o.id === id)).find(Boolean), list = [chests.filter(fresh), spots.filter(fresh), again ? [again] : []].find((l) => l.length); if (!list) return null;
   const at = keepTarget(state, list, pos); return { x: at.x, z: at.z, text: chests.includes(at) ? `Rương chữ, còn ${chests.length}` : `Bong bóng chữ, còn ${spots.length}` };
 }
 

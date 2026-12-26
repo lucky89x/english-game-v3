@@ -71,17 +71,27 @@ test('chests first, then bubbles; one that was left as it was waits until the en
   assert.equal(P.learnTarget(t, 'k2', { chests, spots }, { x: 8, z: 0 }).x, 0, 'tomorrow'); assert.equal(t.passed.size, 0);
   assert.equal(P.leftText(3, 6), '3 rương chữ, 6 bong bóng chữ'); assert.equal(P.leftText(0, 2), '2 bong bóng chữ'); assert.equal(P.leftText(0, 0), '');
 });
+test('all of them left as they were: they come again one after the other, not one for ever', () => {
+  const chests = [{ id: 'c1', x: 0, z: 0 }, { id: 'c2', x: 50, z: 0 }], spots = [{ id: 'b1', x: 100, z: 0 }], s = {}, pos = { x: -10, z: 0 }, seen = [], go = () => P.learnTarget(s, 'k', { chests, spots }, pos);
+  for (let k = 0; k < 9; k++) { const t = go(); seen.push(t.x); pos.x = t.x; go(); pos.x += 9; } assert.deepEqual(seen, [0, 50, 100, 0, 50, 100, 0, 50, 100]);
+});
+test('a bubble put off: counted by the arrow as by the card, never pointed at', () => {
+  const spots = [{ id: 'b1', x: 0, z: 0, off: true }, { id: 'b2', x: 60, z: 0, off: false }]; assert.deepEqual(P.learnTarget({}, 'k', { chests: [], spots }, { x: 1, z: 0 }), { x: 60, z: 0, text: 'Bong bóng chữ, còn 2' });
+  assert.equal(P.learnTarget({}, 'k', { chests: [], spots: spots.slice(0, 1) }, { x: 1, z: 0 }), null, 'only that one is left: the monsters'); const s = {}; P.learnTarget(s, 'k', { chests: [], spots: [{ ...spots[0], off: false }] }, { x: 0, z: 0 }); assert.equal(P.learnTarget(s, 'k', { chests: [], spots: spots.slice(0, 1) }, { x: 1, z: 0 }), null, 'put off while the arrow was on it');
+  const w = {}, two = (off) => ({ chests: [], spots: [{ id: 'b1', x: 0, z: 0, off }] }); for (const x of [0, 0, 9]) P.learnTarget(w, 'k', two(false), { x, z: 0 }); P.learnTarget(w, 'k', two(false), { x: 9, z: 0 }); assert.ok(w.passed.has('b1')); assert.equal(P.learnTarget(w, 'k', two(true), { x: 9, z: 0 }), null, 'left once, put off at the second visit');
+});
 test('a monster beaten before the job is taken: told once a day, only while the quest asks for jobs', () => {
   const before = (id) => { const c = {}; for (const q of Q.MAIN) { if (q.id === id) break; c[q.id] = true; } return c; }, was = Q.MAIN.map((q) => [q, q.done]);
   const p = hero(7, 'harbor'); try { const c = before('hunt3'); for (const q of Q.MAIN) q.done = () => !!c[q.id]; assert.equal(Q.mainCurrent(p).id, 'hunt3');
     hunt(p, 'harbor').active = true; assert.equal(P.huntTip(p, 'harbor', 9), ''); hunt(p, 'harbor').active = false; assert.equal(P.huntTip(p, 'village', 9), ''); assert.match(P.huntTip(p, 'harbor', 9), /Bảng săn quái/); assert.equal(P.huntTip(p, 'harbor', 9), ''); assert.match(P.huntTip(p, 'harbor', 10), /Bảng săn quái/);
-    c.hunt3 = true; assert.equal(P.huntTip(p, 'harbor', 11), ''); } finally { for (const [q, f] of was) q.done = f; }
+    c.hunt3 = true; assert.equal(P.huntTip(p, 'harbor', 11), ''); assert.ok(src('game/combat.js').includes("const tip = m.boss ? '' : huntTip(p, this.region, today()); if (tip) this.api.ui.toast(tip);")); } finally { for (const [q, f] of was) q.done = f; }
 });
 test('the game uses these rules, in this order', () => {
   const m = src('main.js'), a = m.indexOf('function pickGoal'), body = m.slice(a, m.indexOf('\n}\n', a)), at = (t) => { const i = body.indexOf(t); assert.ok(i > 0, t); return i; };
   const order = ['gateWaiting', 'wishGoal()', 'const story', 'wild.guide', 'noHuntArrow()', 'Place.questPlaces', 'Place.learnFirst', 'huntGoal()'].map(at); assert.deepEqual(order, [...order].sort((x, y) => x - y));
-  assert.ok(m.includes("if (use) use(); save(); refresh(); return `${note}"), 'the bubble is used before the card counts what is left'); assert.ok(m.includes('r.later && putOff')); assert.ok(m.includes('Place.climbing(profile, mq) ? Place.leftText('));
-  for (const f of ['game/chests.js', 'game/wordspots.js']) assert.match(src(f), /\n {2}left\(\) \{ return this\.root\.visible \?/); assert.ok(src('game/wordspots.js').includes('!this.off.has(this.offKey(s))'));
+  assert.ok(m.includes("if (use) use(); save(); refresh(); return `${note}"), 'the bubble is used before the card counts what is left'); assert.ok(m.includes('r.later && putOff')); assert.ok(m.includes('Place.learnFirst(profile, L.NAME, mq) ? Place.leftText('), 'the card counts the words by the rule that sends the arrow to them');
+  assert.ok(m.includes('if (use) use(); save(); refresh(); return; }') && m.includes('chests.opened(c); save(); refresh(); }); return; }'), 'an empty bubble or lock: the card counts again');
+  for (const f of ['game/chests.js', 'game/wordspots.js']) assert.match(src(f), /\n {2}left\(\) \{ return this\.root\.visible \?/); assert.ok(src('game/wordspots.js').includes('off: this.off.has(this.offKey(s))'));
 });
 
 test('daily jobs: a job of the village only in the village; a day that is drawn stays', () => {
@@ -96,6 +106,7 @@ test('daily jobs: a job of the village only in the village; a day that is drawn 
 test('the owl stands on the square, not beside the market', () => {
   const [, x, z] = /const OWL = \{ x: ([-\d.]+), z: ([-\d.]+) \}/.exec(src('main.js')).map(Number), d = Math.hypot(x - BEN_MARKET.npc[0], z - BEN_MARKET.npc[1]); assert.ok(d > 15, String(d)); for (const q of Q.MAIN) if (/Cú Mèo/.test(q.vi)) assert.ok(!/chợ/.test(q.vi), q.id); assert.match(quest('owl5').vi, /quảng trường/);
 });
+test('a quest of the harbour that is left behind says where it is', () => { for (const q of Q.MAIN) if (P.landOf(q) === 'harbor') assert.match(q.vi, /[Cc]ảng|Biển cả/, q.id); });
 test("Mai's stories: after the last page nothing is ticked as done today", () => {
   assert.ok(!SR.finished({})); assert.ok(!SR.finished({ serial: { n: SR.PAGES - 1, day: 3 } })); assert.ok(SR.finished({ serial: { n: SR.PAGES, day: 3 } })); assert.ok(!SR.finished({ serial: null }));
   assert.ok(src('ui/journal.js').includes("storiesOver(p) ? [false, \"Mai's stories\", 'Con đã nghe hết các truyện của Mai.', '📖']"));

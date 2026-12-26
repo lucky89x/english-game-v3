@@ -405,7 +405,7 @@ function pendingLand() { if (!profile || profile.admin) return null; for (const 
 function questNote() {
   const mine = isLand(L.NAME) ? Own.card(profile, L.NAME, profile.grade) : null; if (mine) return mine;      // (23/12) the land's own story runs: its clue in English, what kind of thing to do in Vietnamese
   const { q: mq, wait } = Q.goalNow(profile, Review.today()); if (!mq) return null; const own = /^(.+)_own$/.exec(mq.id), away = own && own[1] !== L.NAME ? `Về ${LAND[own[1]].vi}. ` : '';
-  const now = learnLeft(), left = Place.climbing(profile, mq) ? Place.leftText(now.chests.length, now.spots.length) : '';      // (26/12) the level first: what she can still learn today stands before the guard or the exam
+  const now = learnLeft(), left = Place.learnFirst(profile, L.NAME, mq) ? Place.leftText(now.chests.length, now.spots.length) : '';      // (26/12) the level first: what she can still learn today stands before the guard or the exam, or before a quest left behind in another land: whenever the arrow goes to the words
   return { en: `Quest: ${mq.en}  (N)`, vi: (wait ? `Hôm nay con học xong rồi, mai học tiếp nhé (${wait}/3 buổi). Bây giờ: ` : '') + (left ? `${wait ? 'còn' : 'Hôm nay còn:'} ${left}. ` : '') + away + (mq.now ? mq.now(profile) : mq.vi) };
 }
 /** (23/12, point 37) The own story of a land (core/landquests.js): is it the quest of the goal card, what does E do for it here, what stands in the world.
@@ -1756,14 +1756,14 @@ function hostQuiz(who, words) {
 }
 /** A word sparkle was touched: teach one word (a new one first, else one met before), with a small reward. */
 function learnWord(card, isNew, use, putOff) {
-  if (!card) { ui.dialogue([{ who: 'Pip', en: 'This bubble is empty…', vi: `Từ vựng Unit ${Save.unitOf(profile)} lớp ${profile.grade} chưa có.` }]); save(); return; }
+  if (!card) { ui.dialogue([{ who: 'Pip', en: 'This bubble is empty…', vi: `Từ vựng Unit ${Save.unitOf(profile)} lớp ${profile.grade} chưa có.` }]); if (use) use(); save(); refresh(); return; }
   (profile.seen || (profile.seen = {}))[card.id] = Review.today();
   const exp = Save.atCap(profile) ? 0 : learnExp(profile.stats.level, (isNew ? LEARN.bubbleNew : LEARN.bubbleOld) * fair()), gold = isNew ? 2 : 1, who = isNew ? '✨ Từ mới' : '🔁 Ôn lại';
   const reward = (note) => { track('bubble'); if (L.NAME === 'harbor') track('sea_bubble'); profile.stats.gold += gold; Save.addExp(profile, exp); sfx('correct'); if (use) use(); save(); refresh(); return `${note} (+${gold} vàng${exp ? `, +${exp} EXP` : ''})`; };      // (26/11) learning a word fills the bar too
   // (24/11) the reward comes only after the child reads the word aloud well; the bubble stays until then
   ui.dialogue([{ who, card, vi: isNew ? 'Nghe kỹ rồi sắp phải đọc to từ này nhé.' : 'Con nhớ từ này chứ? Nghe rồi đọc to lên nhé.' }], () => readOut(card,
     (r) => ui.dialogue([{ who, card, vi: reward(r.skipped ? 'Nghe và đọc lại nhé.' : 'Đọc chuẩn rồi, giỏi quá!') }]),
-    (r) => { if (r.later && putOff) { putOff(); refresh(); } return r.later ? ui.toast('Để sau nhé! Bong bóng vẫn còn ở đây.') : ui.dialogue([{ who: 'Pip', en: 'Almost! Try again.', vi: 'Chưa chuẩn nên chưa có thưởng. Bong bóng vẫn còn, con quay lại đọc lại nhé!' }]); }, isNew ? 'Từ mới: đọc to nhé!' : 'Ôn lại: đọc to nhé!'));
+    (r) => { if (r.later && putOff) putOff(); return r.later ? ui.toast('Để sau nhé! Bong bóng vẫn còn ở đây.') : ui.dialogue([{ who: 'Pip', en: 'Almost! Try again.', vi: 'Chưa chuẩn nên chưa có thưởng. Bong bóng vẫn còn, con quay lại đọc lại nhé!' }]); }, isNew ? 'Từ mới: đọc to nhé!' : 'Ôn lại: đọc to nhé!'));
   return 'wait';
 }
 /** Word book (B key, 📖 button): the words of every Unit opened so far, to look up quickly (ui/wordbook.js). Looking into it does not count as having been taught. */
@@ -2473,7 +2473,7 @@ async function boot() {
   spots = new WordSpots({ scene, profile: () => profile, cards: () => unitCards, learn: learnWord });
   chests = new Chests({ scene, profile: () => profile, cards: () => unitCards, dueIds: () => Review.dueIds(profile.words),
     open: (c, card) => {
-      if (!card) { ui.dialogue([{ who: 'Ngọc', en: 'This lock has no letters…', vi: `Từ vựng Unit ${Save.unitOf(profile)} lớp ${profile.grade} chưa có, rương tự mở.` }], () => { chests.opened(c); save(); }); return; }
+      if (!card) { ui.dialogue([{ who: 'Ngọc', en: 'This lock has no letters…', vi: `Từ vựng Unit ${Save.unitOf(profile)} lớp ${profile.grade} chưa có, rương tự mở.` }], () => { chests.opened(c); save(); refresh(); }); return; }
       // (22/12, turn 143) the kind of lock follows how well the word is known and the child's rank (core/deep/chest.js); the letter lock when that fails
       let g = null; if (BOARDS.chest.chestGame) try { g = BOARDS.chest.chestGame(Math.random, { card: { ...card, example: exampleOf(card.id) }, profile, voice: voiceOn(), cards: unitCards }); } catch (e) { console.error('the lock failed', e); }
       if (!g) g = spellGame({ ...card, example: exampleOf(card.id) }); const started = Date.now();      // (13/12, turn 115) the lock shows the sentence the word fits

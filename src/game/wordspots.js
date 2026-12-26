@@ -37,8 +37,8 @@ export class WordSpots {
   }
   get data() { const p = this.api.profile(); return p ? (p.spots || (p.spots = {})) : {}; }
   used(s) { return this.data[s.i] === today(); }
-  /** (26/12) The bubbles still to be used today, for the guide arrow and the goal card (core/goalplace.js). One she has put off ("Để sau") stays in the land, but the arrow leaves it alone for the rest of this session. */
-  left() { return this.root.visible ? this.list.filter((s) => s.region === this.region && !this.used(s) && !this.off.has(this.offKey(s))).map((s) => ({ id: 'b' + s.i, x: s.x, z: s.z })) : []; }
+  /** (26/12) The bubbles still to be used today, for the guide arrow and the goal card (core/goalplace.js). One she has put off ("Để sau") stays in the land and in the count (`off`), but the arrow leaves it alone for the rest of this session. */
+  left() { return this.root.visible ? this.list.filter((s) => s.region === this.region && !this.used(s)).map((s) => ({ id: 'b' + s.i, x: s.x, z: s.z, off: this.off.has(this.offKey(s)) })) : []; }
   offKey(s) { return `${(this.api.profile() || {}).id} ${today()} ${s.i}`; }
   setRegion(name) { this.region = name; this.root.visible = name === 'village' || name === 'forest' || name === 'harbor' || isLand(name); this.sync(); }
   sync() { for (const s of this.list) s.sp.visible = s.region === this.region && !this.used(s); }
