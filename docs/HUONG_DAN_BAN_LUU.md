@@ -9,7 +9,7 @@ Bản cài trên Windows (.exe) ghi tiến độ của mọi bé trên máy đó
 | `store.json` | bản lưu mới nhất (ghi lại mỗi lần game lưu) |
 | `backups\store-<năm>-<tháng>-<ngày>.json` | bản sao của từng ngày có chơi; giữ 14 ngày gần nhất. Bản cũ hơn 60 ngày và bản có ngày sau hôm nay (đồng hồ máy có lúc sai) được đếm riêng, mỗi loại nhiều nhất 14 bản, để chúng không đẩy mất các bản gần đây |
 | `backups\store-before-….json` | bản lưu ngay trước mỗi lần anh bấm khôi phục; giữ 10 bản gần nhất |
-| `backups\store-rescue-….json` | bản cứu hộ game tự cất khi thấy bản lưu sắp bị ghi đè bằng một bản trống; giữ 10 bản |
+| `backups\store-rescue-….json` | bản cứu hộ game tự cất khi bản lưu sắp bị ghi đè bằng một bản trống, hoặc khi `store.json` hỏng không đọc được; giữ 10 bản |
 
 Thư mục này nằm ngoài thư mục cài game.
 
@@ -24,6 +24,20 @@ Ba điều không nên làm:
 1. Không xoá thư mục `Documents\EnglishQuest`.
 2. Không cài một bản CŨ đè lên bản mới: bản cũ từ chối đọc bản lưu do bản mới hơn ghi.
 3. Không cho hai bé chơi cùng một tên người chơi.
+
+## Chơi trên hai máy (OneDrive) hoặc hai cửa sổ trình duyệt
+
+Nếu Windows cho OneDrive giữ thư mục Documents thì hai máy cùng tài khoản dùng chung một `store.json`. Từ lượt 163 (26/12), game không để bản lưu này đè mất bản kia nữa:
+
+- Bé có ở máy nào cũng còn: danh sách người chơi là của cả hai máy gộp lại.
+- Hai bé chơi cùng lúc trên hai máy, hoặc trên hai cửa sổ trình duyệt: không cần làm gì, bé nào giữ phần của bé đó.
+- Một bé chơi tối nay ở máy này, tối mai ở máy kia: game tự lấy bản mới hơn. Nên đợi OneDrive báo đồng bộ xong rồi mới mở game ở máy thứ hai.
+- Cùng một bé chơi ở hai nơi khi chưa đồng bộ: game dùng bản cấp cao hơn, cất bản còn lại và báo ở màn hình chọn người chơi. Muốn đổi sang bản kia thì bấm **↩ Lấy lại hồ sơ đã thay** trên đúng máy đã hiện lời báo. Danh sách này nằm riêng trên từng máy, giữ 5 bản.
+- OneDrive đặt lại một `store.json` cũ hơn trong lúc game đang chạy: game nhận ra và giữ phần chơi mới, không lấy bản cũ.
+- Một bé đang mở ở cửa sổ này mà được chơi ở cửa sổ khác: cửa sổ này dừng lại và ghi rõ lý do. Đóng cửa sổ kia rồi bấm **Chơi tiếp ở đây**.
+- Bé đã xoá trong bảng Quản trị thì không hiện lại từ máy kia. Nếu máy kia có phần chơi mới hơn lúc xoá, phần đó được cất vào danh sách nói trên.
+
+Cả hai máy phải cài bản game mới. Máy còn cài bản cũ vẫn ghi đè như trước, và có thể làm một bé đã xoá hiện lại. Phần OneDrive mới kiểm bằng bài thử tự động, chưa thử trên hai máy Windows thật.
 
 ## Lấy lại tiến độ của một bé (nút Khôi phục bản sao lưu)
 

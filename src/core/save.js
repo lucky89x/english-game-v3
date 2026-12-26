@@ -4,6 +4,8 @@ import * as Weekly from './weekly.js';
 import { dayKey } from './playtime.js';
 import { rankHp, buddyHp } from './saga.js';
 import { powers } from './skills.js';
+import { mergeStores, stamp, settle, dropChild } from './merge.js';
+import { keep } from './kept.js';
 import { expNeed, expTo, levelCap, expFactor, capGoldFactor, scaleExp, MAX_LEVEL } from './progress.js';
 export { expNeed, expTo, scaleExp };      // (24/11) the curve moved to progress.js, next to the level caps
 export const SAVE_VERSION = 2;
@@ -53,33 +55,83 @@ const parse = (raw) => { if (!raw) return null; try { return migrate(JSON.parse(
 /** What the last load() found: recovered = 'bak' | 'file' when the main save could not be read and a copy was used; lost = true when
  *  nothing could be read at all (the unreadable text is kept under KEY + '.corrupt', never thrown away). The game tells the parent. */
 export const loadInfo = { recovered: '', lost: false };
-let goodText = null;      // the text of the save we last read or wrote successfully (so persist can tell a good save from a broken one cheaply)
+let goodText = null, goodIn = null;      // the text that stands in the page storage as far as this window knows (it read or wrote it), and which storage that is
+const known = (storage, text) => { goodText = text; goodIn = storage; };
+/** (26/12, turn 163) Two windows, or two computers with the same Documents folder (core/merge.js).
+ *  active: the profile object being played in this window (set by main.js); lost: '' | 'other' | 'gone': that child was taken over by another window or deleted there, so this
+ *  window must stop; won: the child played here stays, although another window had changed her too: save at once; told: sentences for the parent (the first screen shows them). */
+export const link = { active: null, lost: '', won: false, told: [] };
+/** What the parent still has to read waits in the page storage: the window that stops loads the game again, and a browser may close at any time. */
+const TOLD = KEY + '.told', readTold = (storage) => { try { const l = JSON.parse(storage.getItem(TOLD) || '[]'); return Array.isArray(l) ? l.filter((x) => typeof x === 'string').slice(-4) : []; } catch { return []; } };
+/** The first screen shows these sentences now: each is given once. */
+export function tell(storage = globalThis.localStorage) { const t = [...new Set([...readTold(storage), ...link.told])]; link.told = []; if (t.length) put(storage, TOLD, '[]'); return t; }
+let machine = '';
+/** The name of this machine in the marks of a child: made once, never shown, never sent anywhere. */
+function machineId() {
+  if (!machine) { let st = null; try { st = globalThis.localStorage; } catch { /* no storage */ } const k = KEY + '.machine'; machine = st ? get(st, k) || '' : ''; if (!/^[a-z0-9]{4,12}$/.test(machine)) { machine = Math.floor(Math.random() * 36 ** 7).toString(36).padStart(7, '0'); if (st) put(st, k, machine); } }
+  return machine;
+}
+/** This child is being played here, now: called by the game before each save. */
+export const markSaved = (profile, now = Date.now()) => stamp(profile, machineId(), now);
+/** Everything of `theirs` (a fresh store) goes into `store`; a copy that lost its place but had something of its own is put aside. base: the text both came from. */
+function meet(store, theirs, base, storage, apart = false, now = Date.now()) {
+  const r = mergeStores(store, theirs, { base: parse(base), apart, active: link.active, machine: machineId(), now });
+  if (r.active) link.lost = r.active; link.won = r.won;
+  for (const { p, why, sure } of r.lost) {
+    const name = p.name, lv = p.stats.level; let ok = keep(storage, p, now);
+    if (!ok && why === 'other' && sure) { p.id += '-' + now.toString(36); p.name = name.slice(0, 16) + ' (2)'; store.profiles.push(p); ok = 'twin'; }      // no room for the copy: she stands in the list as one more child rather than being lost
+    const here = store.profiles.find((x) => x.id === p.id), say = ok === true ? `Bản còn lại (cấp ${lv}) đã được cất: bấm “Lấy lại hồ sơ đã thay” nếu cần.` : ok ? `Bản còn lại đứng riêng trong danh sách với tên “${p.name}”.` : '';
+    link.told = [...link.told.filter((x) => !x.startsWith(`Hồ sơ ${name} có `) && !x.startsWith(`Hồ sơ ${name} đã `)), why === 'gone' ? `Hồ sơ ${name} đã bị xoá ở máy khác hoặc cửa sổ khác. ${say}` : `Hồ sơ ${name} có hai bản khác nhau, vì được chơi ở hai máy hoặc hai cửa sổ. Game đang dùng bản cấp ${(here && ok === true ? here : store.profiles.find((x) => p.id.startsWith(x.id)) || p).stats.level}. ${say}`].map((x) => x.trim()).slice(-4);
+  }
+  if (r.lost.length) put(storage, TOLD, JSON.stringify(link.told));
+}
+/** Never lets a problem in the merge stop a save or the start of the game: the other text is put aside whole. */
+function meetText(store, text, base, storage, apart = false) {
+  const theirs = parse(text); let ok = !!theirs;
+  if (ok) try { meet(store, theirs, base, storage, apart); } catch (e) { console.warn('save: two copies could not be put together', e); ok = false; }
+  if (!ok) put(storage, KEY + '.corrupt', text);
+  return ok;
+}
+const fileAside = (d) => { try { if (d && d.keepCopy) d.keepCopy('rescue'); } catch { /* the daily copies are still there */ } };
 /** (26/11) A save that cannot be read is no longer treated as "nobody has played": the copy before the last save (.bak) is tried, then
  *  the desktop file; the broken text is put aside. Before, the next save overwrote everything and the .bak was never read. */
 export function load(storage = globalThis.localStorage) {
-  loadInfo.recovered = ''; loadInfo.lost = false; goodText = null;
+  loadInfo.recovered = ''; loadInfo.lost = false; known(storage, null); link.active = null; link.lost = ''; link.won = false; link.told = readTold(storage);
   const local = storage === globalThis.localStorage, d = local ? desk() : null;
   const fileRaw = () => { try { return d ? d.readSave() : ''; } catch { return ''; } };
-  const raw = get(storage, KEY), main = parse(raw);
-  if (main) {
-    // (02/12, review bug 13) when the page storage was full, only the desktop FILE got the last saves: the newer of the two wins (store.seq)
-    const fRaw = d ? fileRaw() : '', file = fRaw && fRaw !== raw ? parse(fRaw) : null;
-    if (file && (Number(file.seq) || 0) > (Number(main.seq) || 0)) { loadInfo.recovered = 'newer-file'; put(storage, KEY, fRaw); goodText = fRaw; return file; }
-    goodText = raw; return main;
+  const raw = get(storage, KEY); let mainRaw = raw, main = parse(raw);
+  if (raw && !main) {
+    put(storage, KEY + '.corrupt', raw);          // unreadable (broken, or written by a newer game): keep it for a rescue
+    mainRaw = get(storage, KEY + '.bak'); main = parse(mainRaw); if (main) { loadInfo.recovered = 'bak'; known(storage, put(storage, KEY, mainRaw) ? mainRaw : null); }
+  } else if (main) known(storage, raw);
+  const fRaw = fileRaw(), file = fRaw && fRaw !== mainRaw ? parse(fRaw) : null; if (fRaw && fRaw !== mainRaw && !file) fileAside(d);      // the next save would write over a file nobody could read
+  if (main && file) {
+    // (02/12, review bug 13) when the page storage was full, only the desktop FILE got the last saves; (26/12, turn 163) and the file may come from another computer: neither copy
+    // simply takes the place of the other any more, all children of both stay (core/merge.js). The newer save (store.seq) leads.
+    const newer = (Number(file.seq) || 0) > (Number(main.seq) || 0); if (newer && !loadInfo.recovered) loadInfo.recovered = 'newer-file';
+    const [out, rest] = newer ? [file, mainRaw] : [main, fRaw]; if (!meetText(out, rest, null, storage)) fileAside(d);
+    const text = JSON.stringify(out); if (text !== goodText && put(storage, KEY, text)) known(storage, text);
+    return out;
   }
-  if (raw) put(storage, KEY + '.corrupt', raw);          // unreadable (broken, or written by a newer game): keep it for a rescue
-  const bakRaw = raw ? get(storage, KEY + '.bak') : null, bak = parse(bakRaw);
-  if (bak) { loadInfo.recovered = 'bak'; put(storage, KEY, bakRaw); goodText = bakRaw; return bak; }
-  const fRaw = fileRaw(), file = parse(fRaw);
-  if (file) { if (raw) loadInfo.recovered = 'file'; put(storage, KEY, fRaw); goodText = fRaw; return file; }      // empty page storage: restore from the file (as before)
-  if (raw) { loadInfo.lost = true; console.warn('save: cannot read the save; it was kept under ' + KEY + '.corrupt'); }
+  if (main) return main;
+  if (file) { if (raw) loadInfo.recovered = 'file'; if (put(storage, KEY, fRaw)) known(storage, fRaw); return file; }      // empty page storage: restore from the file (as before)
+  if (raw || fRaw) { loadInfo.lost = true; console.warn('save: cannot read the save; it was kept under ' + KEY + '.corrupt, or in the folder of the copies'); }
   return emptyStore();
 }
+/** Another window has written the page storage (the browser tells main.js): what it wrote comes in here, nothing is written. Then look at `link`. */
+export function sync(store, storage = globalThis.localStorage) {
+  link.won = false; const text = get(storage, KEY), base = goodIn === storage ? goodText : null; if (!text || text === base || !parse(text)) return;
+  if (meetText(store, text, base, storage)) known(storage, text);
+}
+/** The desktop app found that the save FILE is not the one it wrote last (OneDrive brought the one of another computer) and did not write over it. base: the last text it knew.
+ *  That text is no proof of anything about the children (`apart`): what OneDrive brings may be older. Afterwards the game saves again; that save is written. */
+export function syncFile(store, text, base, storage = globalThis.localStorage) { link.won = false; if (!meetText(store, text, base, storage, true)) fileAside(desk()); }
 export function persist(store, storage = globalThis.localStorage) {
+  const old = get(storage, KEY); if (old && !(goodIn === storage && old === goodText)) { if (meetText(store, old, goodIn === storage ? goodText : null, storage)) known(storage, old); }      // another window saved in between: first take in what it wrote
   store.seq = (Number(store.seq) || 0) + 1;      // (02/12, review bug 13) every save has a number: load() can tell which copy is the newer
-  const text = JSON.stringify(store), old = get(storage, KEY);
-  if (old && old !== text && (old === goodText || parse(old))) put(storage, KEY + '.bak', old);          // keep the last GOOD save (never a broken one)
-  let err = null; try { storage.setItem(KEY, text); goodText = text; } catch (e) { err = e; }
+  const text = JSON.stringify(store);
+  if (old && old !== text && goodIn === storage && old === goodText) put(storage, KEY + '.bak', old);          // keep the last GOOD save (never a broken one)
+  let err = null; try { storage.setItem(KEY, text); known(storage, text); } catch (e) { err = e; }
   if (storage === globalThis.localStorage && desk()) { try { desk().writeSave(text); } catch (e) { err = err || e; } }      // the file is written even when the page storage is full
   if (err) throw err;
 }
@@ -89,15 +141,17 @@ export function importProfile(store, text) {
   if (data.kind !== 'english-quest-profile' || !data.profile) throw new Error('Không phải tệp hồ sơ English Quest');
   if (Number(data.version) > SAVE_VERSION) throw new Error('Tệp hồ sơ từ phiên bản mới hơn');
   const p = cleanProfile(data.profile); delete p.admin;      // (26/11) a file cannot make itself the admin; broken fields get their defaults
-  const i = store.profiles.findIndex((x) => x.id === p.id);
+  const i = store.profiles.findIndex((x) => x.id === p.id); settle(store, p, store.profiles[i], machineId());      // (26/12, turn 163) chosen on purpose: newer than every other copy, also of a child who was deleted
   if (i >= 0) store.profiles[i] = p; else store.profiles.push(p);
   return p;
 }
+/** (26/12, turn 163) Deletes a child for good on every computer that shares the save: the list store.gone tells the others. Returns the profile, or null. */
+export const deleteChild = (store, id, now = Date.now()) => dropChild(store, id, now);
 /** (26/12, turn 162) The parent puts a child in another grade (a wrong tap on the first screen, a new school year). Only the grade changes: words carry their grade in their id
  *  (g6_u01:…), so the old ones wait untouched and come back with the old grade. Never the admin, never a grade that does not exist. Returns true when it changed. */
 export function setGrade(store, id, grade) {
   const p = store.profiles.find((x) => x.id === id); if (!p || p.admin || !GRADES.includes(grade) || p.grade === grade) return false;
-  p.grade = grade; return true;
+  p.grade = grade; markSaved(p); return true;
 }
 /** (27/11, turn 73) The desktop app keeps a copy of the save for each day (Documents/EnglishQuest/backups). The admin panel lists them,
  *  shows which children one holds, and takes ONE child back from it: the other children keep today's progress. */
@@ -119,6 +173,7 @@ export function restoreProfile(store, text, id) {
   const p = s.profiles.find((x) => x.id === id && !x.admin); if (!p) throw new Error('Bản sao lưu này không có người chơi đó');
   const i = store.profiles.findIndex((x) => x.id === id);
   if (i >= 0 && store.profiles[i].admin) throw new Error('Không khôi phục đè lên tài khoản Quản trị');
+  settle(store, p, store.profiles[i], machineId());
   if (i >= 0) store.profiles[i] = p; else store.profiles.push(p);
   return p;
 }

@@ -5,6 +5,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import * as L from './core/layout.js';
 import * as Save from './core/save.js';
+import { keep as keepAside } from './core/kept.js';
+import { showOther } from './ui/otherwin.js';
 import * as Review from './core/review.js';
 import { loadGrade } from './core/catalog.js';
 import { grammarFor, GRAMMAR_GATES, noteFor } from './core/grammar.js';
@@ -383,7 +385,14 @@ function gearAct(a, v) {
   return '';
 }
 let saveWarned = false;
-function save() { if (!profile) return; store.last = profile.id; profile.region = L.NAME; try { Save.persist(store); saveWarned = false; } catch (e) { console.warn('save failed', e); if (!saveWarned) { saveWarned = true; ui.toast('⚠ Chưa lưu được tiến độ (bộ nhớ trình duyệt đầy hoặc bị chặn). Báo bố mẹ nhé!'); } } }
+function save() { if (!profile || otherWin) return; Save.markSaved(profile); store.last = profile.id; profile.region = L.NAME; try { Save.persist(store); saveWarned = false; } catch (e) { console.warn('save failed', e); if (!saveWarned) { saveWarned = true; ui.toast('⚠ Chưa lưu được tiến độ (bộ nhớ trình duyệt đầy hoặc bị chặn). Báo bố mẹ nhé!'); } } if (Save.link.lost) otherWindow(); }
+/** (26/12, turn 163) The child who plays here was taken over by another window or computer (core/merge.js): this window stops, and nothing it holds is written any more. */
+let otherWin = false;
+function otherWindow() { if (otherWin || !Save.link.lost || !profile) return; otherWin = true; if (online && online.code) online.leave(); showOther(Save.link.lost, profile.name, () => location.reload()); }
+addEventListener('storage', (e) => { if (e.key !== Save.KEY || otherWin) return; Save.sync(store); if (Save.link.lost) otherWindow(); else if (Save.link.won) save(); });      // another tab has saved
+if (globalThis.eqDesktop && globalThis.eqDesktop.onOtherSave) globalThis.eqDesktop.onOtherSave((text, base) => {      // the file came from another computer: take it in, then write both
+  Save.syncFile(store, text, base); otherWindow(); if (profile && !otherWin) save(); else try { Save.persist(store); } catch (e) { console.warn('save failed', e); }
+});
 addEventListener('beforeunload', () => { if (started && !(tailor && tailor.open)) save(); });
 // (02/12, review step 4.1) the last key, click or mouse move: time without any is not counted as play (core/playtime.js)
 let inputAt = performance.now(), timeSaveT = 0, fairSaid = false, voiceSaid = false, guestT = 0, tellT = 0;
@@ -1599,20 +1608,24 @@ function leaveRoom(rebuild = false) { if (!room) return; homeHand.cancel(); find
 // (27/11, turn 73) The daily copies of the save that the desktop app keeps: listed, read and taken back from the admin panel.
 const adminBackups = () => { const d = globalThis.eqDesktop; if (!d || !d.backups) return null; try { return d.backups() || []; } catch { return []; } };
 const adminBackupRead = (name) => { try { return globalThis.eqDesktop.readBackup(name) || ''; } catch { return ''; } };
+/** Is the child, as she is now, in the copy made last? */
+const copyHas = (o) => (Save.backupInfo(adminBackupRead(lastCopy)) || []).some((k) => k.id === o.id && k.level === o.stats.level && k.gold === o.stats.gold && k.words === Object.keys(o.words).length);
+let lastCopy = '';
 function adminRestore(name, id) {
   const d = globalThis.eqDesktop, text = adminBackupRead(name);
   Save.backupInfo(text).find((k) => k.id === id).id;          // throws before anything is touched when the copy or the child cannot be read
   try { Save.persist(store); } catch (e) { console.warn('save failed', e); }      // the file holds the game as it is now…
-  try { if (d.keepCopy) d.keepCopy(); } catch (e) { console.warn('copy before restore failed', e); }      // …and that file is put aside
+  try { lastCopy = (d.keepCopy && d.keepCopy()) || ''; } catch (e) { console.warn('copy before restore failed', e); }      // …and that file is put aside
+  const o = store.profiles.find((x) => x.id === id); if (o && !copyHas(o)) keepAside(localStorage, o, Date.now());      // (26/12, turn 163) the file was another computer's: then the child as she is now goes to the list of the first screen
   const p = Save.restoreProfile(store, text, id); Save.persist(store); if (homes) homes.refresh(true); return p;
 }
 // (25/12, turn 158) first a copy: the desktop app puts the whole save aside (it is in the list of copies), a browser downloads the child's profile. Returns 'copy' | 'file' | ''.
 function adminDelete(id) {
-  const i = store.profiles.findIndex((p) => p.id === id && !p.admin); if (i < 0) return ''; let kept = ''; const d = globalThis.eqDesktop;
-  if (d && d.keepCopy) { try { Save.persist(store); if (d.keepCopy()) kept = 'copy'; } catch (e) { console.warn('copy before delete', e); } }
-  if (!kept) { try { const o = store.profiles[i], a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Save.exportProfile(o)], { type: 'application/json' })); a.download = `english-quest-${fileName(o.name)}-truoc-khi-xoa.json`; a.click(); kept = 'file'; } catch (e) { console.warn('copy before delete', e); } }
+  const o = store.profiles.find((p) => p.id === id && !p.admin); if (!o) return ''; let kept = ''; const d = globalThis.eqDesktop;
+  if (d && d.keepCopy) { try { Save.persist(store); lastCopy = d.keepCopy() || ''; if (lastCopy && copyHas(o)) kept = 'copy'; } catch (e) { console.warn('copy before delete', e); } }
+  if (!kept) { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Save.exportProfile(o)], { type: 'application/json' })); a.download = `english-quest-${fileName(o.name)}-truoc-khi-xoa.json`; a.click(); kept = 'file'; } catch (e) { console.warn('copy before delete', e); } }
   if (!kept) return 'no';      // no copy, no deleting
-  store.profiles.splice(i, 1); if (store.last === id) store.last = profile.id; try { Save.persist(store); } catch (e) { console.warn('save failed', e); } if (homes) homes.refresh(true); return kept;
+  Save.deleteChild(store, id); if (store.last === id) store.last = profile.id; try { Save.persist(store); } catch (e) { console.warn('save failed', e); } if (homes) homes.refresh(true); return kept;
 }
 /** (26/12, turn 162) The meanings of the words on the parents' page, by grade (core/wordbook.js); the page draws itself again when a grade came in. */
 const viBy = {};
@@ -1779,8 +1792,9 @@ async function reloadUnit() { learning(profile, await loadGrade(profile.grade));
 async function chooseProfile(p) {
   if (online && online.code) online.leave();      // another child at this machine: the room is left
   if (notesUI && notesUI.open) notesUI.hide();
+  p = store.profiles.find((x) => x.id === p.id); if (!p) { ui.showMenu(store, chooseProfile); return; }      // (26/12, turn 163) the menu was drawn before another window saved or deleted the child
   leaveRoom(); if (intro) { intro.active = false; if (intro.boat) intro.boat.visible = false; } playT = 0; restN = 0;      // (26/11) nothing of the player before stays (their room, the opening boat)
-  unlock(); profile = p; store.last = p.id; started = false; shownLevel = 0; ui.news.clear(); if (levelCard) levelCard.clear();      // news of another child is not hers
+  unlock(); profile = Save.link.active = p; Save.link.lost = ''; store.last = p.id; started = false; shownLevel = 0; ui.news.clear(); if (levelCard) levelCard.clear();      // news of another child is not hers
   if (p.flags.forest_open && !p.flags.badge1) p.flags.badge1 = true;      // saves from before the badge: Tom already opened the forest
   ui.hero = p.name;      // lines written for 'Ngọc' are spoken by the child's own hero (19/11)
   if (p.admin) Object.assign(p.flags, { arrived: true, forest_open: true, map2: true });      // the admin may enter every map (18/11)
@@ -2414,7 +2428,7 @@ async function boot() {
     homes = new Homes({ scene, load: staticModel, profiles: () => store.profiles, models: { garden: await opt('prop_vegetable_garden_v01'), tree: await opt('tree_maple_v02'), fruit, flowers: bed, bench: await opt('yard_bench_v01'), mailbox: await opt('yard_mailbox_v01'), garden_lamp: await opt('yard_garden_lamp_v01') } });
     await homes.build(); homes.setRegion(L.NAME);
     try { outerRing = await buildOuter(staticModel); for (const g of Object.values(outerRing)) scene.add(g); showOuter(L.NAME); } catch (e) { console.warn('outer ring', e); }      // (24/11) cottages and plants round the edge of the harbour and forest
-    homePanel = new HomePanel({ onClose: () => leaveRoom(), rebuild: (o) => { const p = goHome(o, homePanel.mine, true, homePanel.admin); if (homes) homes.refresh(true); return p; }, setEditing: (on) => room && room.walk && room.setEditing(on), pickUp: (id) => room && room.walk && room.pickUp && room.pickUp(id), tool: (n) => (n === 'touch' ? homeTouch() : n === 'find' ? homeFind() : room && room.walk && room.tool && room.tool(n)), find: () => homeFind(), rest: () => homeRest(), ask: () => homeAsk(), speak: (t) => speak(t, true), picking: () => !!(visit && visit.tasks[visit.i] && ['show', 'next'].includes(visit.tasks[visit.i].kind)), finding: () => !!findGame, editing: () => !!(room && room.walk && room.editing), holding: () => !!(room && room.walk && room.holding), profile: () => profile, today: () => Review.today(), changed: () => { save(); refresh(); comfortNews(); }, sfx, track }); }
+    homePanel = new HomePanel({ onClose: () => leaveRoom(), rebuild: (o) => { const p = goHome(o, homePanel.mine, true, homePanel.admin); if (homes) homes.refresh(true); return p; }, setEditing: (on) => room && room.walk && room.setEditing(on), pickUp: (id) => room && room.walk && room.pickUp && room.pickUp(id), tool: (n) => (n === 'touch' ? homeTouch() : n === 'find' ? homeFind() : room && room.walk && room.tool && room.tool(n)), find: () => homeFind(), rest: () => homeRest(), ask: () => homeAsk(), speak: (t) => speak(t, true), picking: () => !!(visit && visit.tasks[visit.i] && ['show', 'next'].includes(visit.tasks[visit.i].kind)), finding: () => !!findGame, editing: () => !!(room && room.walk && room.editing), holding: () => !!(room && room.walk && room.holding), profile: () => profile, today: () => Review.today(), changed: () => { const o = homePanel.owner; if (homePanel.admin && o && o !== profile) Save.markSaved(o); save(); refresh(); comfortNews(); }, sfx, track }); }
   // (30/11, review bug 5) the quest book leaves the room only when the room IS the book's (the elder's hall, Lily's house): opened with N
   // inside the home, closing it used to throw the child out of the house and lose the guest's visit
   journal = new Journal({ profile: () => profile, today: () => Review.today(), onClose: () => { if (room && (room.kind === 'hall' || room.kind === 'herb')) leaveRoom(); },
@@ -2590,7 +2604,7 @@ function crashed(e) {
 }
 function frame() {
   const now = performance.now(), raw = (now - last) / 1000; let real = Math.min(0.25, raw); last = now;
-  if (hiddenWin) return;
+  if (hiddenWin || otherWin) return;
   // (02/12, review step 4.1) what the child is doing, second by second, for the parent's table in the admin panel; saved once a minute
   if (profile && started && !switching && !profile.admin && !(intro && intro.active)) {
     const kind = Playtime.activity({ asking: ui.busy && !!ui.onPick, talking: ui.busy && !ui.onPick, board: !!(arcade && arcade.open), study: !!(arcade && arcade.game && arcade.game.learn), fighting: !!(wild && wild.fighting), room: !!room, idle: (now - inputAt) / 1000 });

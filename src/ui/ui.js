@@ -38,7 +38,7 @@ export class UI {
   showMenu(store, onChoose, back = null) {
     const card = $('menucard'); $('menu').classList.remove('hidden'); $('prompt').classList.add('hidden');
     const shut = () => { $('menu').classList.add('hidden'); this.menuBack = null; }, home = () => { shut(); if (back) back.go(); };
-    let told = '';
+    let told = Save.tell().join(' ');      // (26/12, turn 163) two copies of a child were put together: what became of them
     const list = () => {
       this.menuBack = back ? home : null; const kept = keptProfiles();
       card.innerHTML = `<h1>English Quest</h1>${HEROES}<h2>${store.profiles.length ? 'Ai đang chơi?' : 'Chào mừng! Tạo hồ sơ cho con nhé.'}</h2>${told ? `<div class="told" role="status">${esc(told)}</div>` : ''}<div class="list"></div>

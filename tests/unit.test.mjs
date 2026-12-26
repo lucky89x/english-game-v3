@@ -2451,7 +2451,7 @@ test('review bug 13: every save has a number, and the desktop file wins over the
   assert.equal(S.load(st).seq, 2, 'the number is kept in the save'); assert.equal(S.load(st).profiles[0].name, 'An');
   const c = srcOf('core/save.js'), load = c.slice(c.indexOf('export function load('), c.indexOf('export function persist('));
   assert.ok(load.includes("(Number(file.seq) || 0) > (Number(main.seq) || 0)") && load.includes("loadInfo.recovered = 'newer-file'"), 'the newer copy is taken');
-  assert.ok(load.indexOf('const fRaw = d ? fileRaw()') < load.indexOf('goodText = raw; return main;'), 'the file is looked at before the page storage is trusted');
+  assert.ok(load.includes('const fRaw = fileRaw()') && load.indexOf('const fRaw = fileRaw()') < load.indexOf('if (main) return main;'), 'the file is looked at before the page storage is trusted');
   assert.ok(srcOf('main.js').includes("Save.loadInfo.recovered !== 'newer-file'"), 'taking the newer file is not announced as a broken save');
   // the real thing: the page storage is full, so only the file gets the next save; the next start reads the file
   const files = []; globalThis.eqDesktop = { readSave: () => files[files.length - 1] || '', writeSave: (t) => files.push(t) };
