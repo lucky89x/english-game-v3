@@ -8,6 +8,7 @@ Bản .exe tự dùng card đồ họa rời nếu máy có, không cần Python
 2. Tải **EnglishQuest-Setup-….exe** ở mục Assets, nháy đúp để cài. Windows có thể hỏi "Windows protected your PC": bấm **More info → Run anyway** (file chưa có chữ ký số).
 3. Mở **English Quest** trên màn hình Desktop. F11: toàn màn hình.
 - **Cập nhật:** mỗi lần có bản mới chỉ cần tải bộ cài mới và cài đè. Trên GitHub chỉ giữ **một** bản mới nhất (bản cũ tự bị xóa).
+- **Đang cài bản nào?** Tên file cài có số, ví dụ `EnglishQuest-Setup-0.9.142.exe`: số cuối lớn hơn là bản mới hơn. Trong game bấm ⚙, xem dòng cuối phần **Dành cho bố mẹ**: "Bản game: 0.9.142, ngày 25/12/2026 (7d9e747)" (tài khoản Quản trị bấm F2 cũng thấy). Hai số giống nhau là máy đang chạy đúng bản vừa tải. Khi báo lỗi, chép cả dòng này gửi cho Claude. Bản cài trước ngày 26/12/2026 chưa có dòng này.
 - **Tiến độ không bị mất khi cập nhật:** mỗi lần lưu, game ghi thêm vào thư mục **Documents\EnglishQuest** (file `store.json`, kèm thư mục `backups` giữ 14 ngày gần nhất). Cài đè hay cài lại, game tự đọc lại từ đó.
 - Chuyển từ bản trình duyệt sang bản .exe: ở bản trình duyệt bấm ⚙ → **Xuất hồ sơ**, rồi ở bản .exe chọn **Nhập hồ sơ (JSON)** ở màn hình chọn người chơi.
 - Máy **không có card đồ họa**: bản .exe tự chọn đồ họa **Thấp**; bấm ⚙ để thử Vừa nếu máy đủ khỏe.

@@ -7,7 +7,7 @@ Bản cài trên Windows (.exe) ghi tiến độ của mọi bé trên máy đó
 | File | Là gì |
 |---|---|
 | `store.json` | bản lưu mới nhất (ghi lại mỗi lần game lưu) |
-| `backups\store-<năm>-<tháng>-<ngày>.json` | bản sao của từng ngày có chơi; giữ 14 ngày gần nhất |
+| `backups\store-<năm>-<tháng>-<ngày>.json` | bản sao của từng ngày có chơi; giữ 14 ngày gần nhất (bản ghi lúc đồng hồ máy chạy sai sang tương lai được giữ riêng, không đẩy mất bản thật) |
 | `backups\store-before-….json` | bản lưu ngay trước mỗi lần anh bấm khôi phục; giữ 10 bản gần nhất |
 | `backups\store-rescue-….json` | bản cứu hộ game tự cất khi thấy bản lưu sắp bị ghi đè bằng một bản trống; giữ 10 bản |
 
@@ -37,6 +37,16 @@ Dùng khi một bé lỡ bị xoá, bị bạn chơi hộ làm hỏng, hoặc an
 Chỉ bé được chọn quay về ngày đó; các bé khác và tài khoản Quản trị giữ nguyên. Trước khi thay, game cất bản lưu hiện tại thành một nút "Trước lần khôi phục …" trong cùng danh sách, nên bấm nhầm vẫn quay lại được.
 
 Bản chạy trong trình duyệt không có các bản sao theo ngày (mục này chỉ hiện dòng giải thích).
+
+## Đổi lớp của một bé (lên lớp mới, hoặc chọn nhầm lúc đầu)
+
+1. Vào game bằng tài khoản **Quản trị**, bấm **F2**. Trang mở ra ở thẻ **Con học thế nào**.
+2. Bấm tên bé ở mục **📅 Tuần này của con**.
+3. Trong khung của bé, bấm **Đổi lớp…**, chọn lớp mới, đọc câu hỏi rồi bấm **Đổi sang lớp …**. Bấm **Không, giữ lớp …** thì không có gì thay đổi.
+
+Chỉ lớp của bé đó thay đổi. Cấp, nhà, đồ, vàng, nhiệm vụ và các bé khác giữ nguyên. Từ mới, câu hỏi và ngữ pháp từ lúc đó là của lớp mới, bắt đầu ở Unit của vùng bé đang chơi (Map 5 thì Unit 5). Từ của lớp cũ được cất nguyên; đổi về lớp cũ là game hỏi lại các từ đó. Lớp 7 và lớp 9 trong game có ít từ hơn lớp 6 và lớp 8.
+
+Hàng nút "Lớp của tài khoản Quản trị (để thử)" ở thẻ **Công cụ thử** không đổi lớp của bé nào.
 
 ## Chuyển bé sang máy khác
 

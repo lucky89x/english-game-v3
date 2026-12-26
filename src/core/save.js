@@ -93,6 +93,12 @@ export function importProfile(store, text) {
   if (i >= 0) store.profiles[i] = p; else store.profiles.push(p);
   return p;
 }
+/** (26/12, turn 162) The parent puts a child in another grade (a wrong tap on the first screen, a new school year). Only the grade changes: words carry their grade in their id
+ *  (g6_u01:…), so the old ones wait untouched and come back with the old grade. Never the admin, never a grade that does not exist. Returns true when it changed. */
+export function setGrade(store, id, grade) {
+  const p = store.profiles.find((x) => x.id === id); if (!p || p.admin || !GRADES.includes(grade) || p.grade === grade) return false;
+  p.grade = grade; return true;
+}
 /** (27/11, turn 73) The desktop app keeps a copy of the save for each day (Documents/EnglishQuest/backups). The admin panel lists them,
  *  shows which children one holds, and takes ONE child back from it: the other children keep today's progress. */
 export function backupLabel(name) {

@@ -12,6 +12,8 @@ import { today as dayNumber } from '../core/review.js';
 import { ITEMS, bag, giveLoot } from '../core/rules.js';
 import { mapById } from '../core/world.js';
 import { pageKey } from './pagekeys.js';
+import { gradesOf } from '../core/wordbook.js';
+import { buildNow } from '../core/build.js';
 export const ADMIN_PASS = '321';
 /** (25/12, turn 158) What a parent comes for stands first; what can spoil a save stands last. */
 export const TABS = [['learn', 'Con học thế nào'], ['save', 'Bản lưu và mạng'], ['tools', 'Công cụ thử']];
@@ -19,6 +21,8 @@ export const TABS = [['learn', 'Con học thế nào'], ['save', 'Bản lưu và
 export const DISARM = 5000;
 /** …and how long after the first press a second one does not count: a double click deleted a child (the red button came up under the mouse). */
 export const AGAIN = 900;
+/** The question about another grade waits longer: it is three sentences to read, and a yes can be taken back at any time. */
+export const READ = 20000;
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const STEPS = [['arrive', 'Gặp Tom lần đầu'], ['letter_find', 'Tìm bức thư'], ['letter_return', 'Mang thư về'], ['jars', 'Hũ chữ của Ben'], ['tom_bridge', 'Tom báo cầu gãy'],
   ['bridge', 'Gặp Sam ở cầu'], ['gather', 'Tìm dây, gỗ, rìu'], ['plan', 'Pip đọc kế hoạch'], ['open', 'Báo Tom (mở rừng)'], ['done', 'Xong Chương I']];
@@ -27,6 +31,7 @@ const CSS = `
   border:3px solid #6a8ab0; border-radius:14px; padding:10px 4px 6px 12px; font:14px/1.4 system-ui, sans-serif; box-shadow:0 8px 24px rgba(0,0,0,.4); }
 #admin.hidden, #adminbtn.hidden { display:none; }
 #admin h3 { display:flex; align-items:center; gap:8px; margin:0 8px 6px 0; font-size:15px; } #admin h3 span { flex:1; } #admin h4 { margin:12px 0 4px; font-size:14px; color:#9cc4ff; } #admin small { font-size:12.5px; }
+#admin .build { margin:-4px 8px 6px 0; font-size:12.5px; color:#b9cbe2; } #admin .ask { margin:4px 0; padding:6px 9px; border-radius:8px; background:#fff3c8; color:#3a2008; } #admin button.yes { background:#2a6a3a; border-color:#a8e0b0; font-weight:700; }
 #admin nav { display:flex; gap:4px; margin:0 8px 6px 0; } #admin nav button { flex:1; min-height:34px; margin:0; font-weight:700; } #admin nav button.on { background:#eaf2ff; color:#1f2a36; }
 #admin .page { flex:1 1 auto; min-height:0; overflow:auto; padding:0 8px 8px 0; } #admin .tab.off { display:none; } #admin .danger { margin-top:28px; padding:6px 10px 10px; border:2px solid #a04a40; border-radius:10px; } #admin .danger h4 { margin-top:4px; color:#ffb0a0; } #admin .danger .gone { margin:4px 0 6px; padding:6px 9px; border-radius:8px; background:#fff3c8; color:#3a2008; } #admin button.red { background:#a8322a; border-color:#ffb0a0; font-weight:700; }
 #admin button, #admin select, #admin input { font:inherit; border:1px solid #6a8ab0; border-radius:7px; background:#2c3d52; color:#fff; padding:3px 7px; margin:2px 2px 2px 0; cursor:pointer; }
@@ -40,7 +45,7 @@ body:has(#touch) #admin :is(button, select, input) { min-height:44px; min-width:
 
 export class AdminPanel {
   /** api: { profile(), places() -> [{region, name, x, z}], go(region, x, z), unlockAll(), setStep(step), resetForest(), setGrade(g),
-   *         setLevel(n), addGold(n), changed(), toast(t) } */
+   *         setLevel(n), addGold(n), changed(), toast(t), setChildGrade(id, g) -> done?, loadVi(grades) -> Promise(something new?), wordVi(id) } */
   constructor(api) {
     this.api = api;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -55,8 +60,8 @@ export class AdminPanel {
   get open() { return !this.el.classList.contains('hidden'); }
   /** Shut: a question that waits for its answer is forgotten. */
   close() { this.el.classList.add('hidden'); this.disarm(); this.armedBk = null; this.gone = ''; }
-  disarm() { clearTimeout(this.armT); this.armedDel = null; this.armedAt = 0; }
-  toggle() { const p = this.api.profile(); if (!p || !p.admin) return; if (this.open) { this.close(); return; } this.el.classList.remove('hidden'); this.render(); }
+  disarm() { clearTimeout(this.armT); this.armedDel = null; this.armedAt = 0; this.gradeOpen = false; this.askGrade = null; this.gradeSaid = ''; }
+  toggle() { const p = this.api.profile(); if (!p || !p.admin) return; if (this.open) { this.close(); return; } this.el.classList.remove('hidden'); this.render(); this.needVi(); }
   key(code) {
     if (code === 'F2') { this.toggle(); return true; } if (!this.open || (this.api.busy && this.api.busy())) return false;
     if (code === 'Escape') { this.close(); return true; } return pageKey(this.el.querySelector('.page'), code);
@@ -67,7 +72,7 @@ export class AdminPanel {
     const step = (p.quests.village && p.quests.village.step) || 'arrive';
     const old = this.el.querySelector('.page'), kids = (this.api.profiles ? this.api.profiles() : []).filter((o) => !o.admin); if (old) this.pos[old.dataset.tab] = old.scrollTop;
     const land = (r) => { const m = mapById(r); return m ? `Map ${m.no} · ${m.vi}` : r === 'isle' ? 'Đảo Kho Báu' : r; }, sect = (k, html) => `<div class="tab ${k === this.tab ? '' : 'off'}">${html}</div>`;
-    this.el.innerHTML = `<h3><span>🛠 Trang của bố mẹ (quản trị)</span><button data-a="close" title="Đóng (Esc)">✕</button></h3>
+    this.el.innerHTML = `<h3><span>🛠 Trang của bố mẹ (quản trị)</span><button data-a="close" title="Đóng (Esc)">✕</button></h3><div class="build">${esc(buildNow())}</div>
       <nav>${TABS.map(([k, vi]) => `<button data-a="tab" data-v="${k}" class="${k === this.tab ? 'on' : ''}">${vi}</button>`).join('')}</nav><div class="page" data-tab="${this.tab}">
       ${sect('learn', `${this.errorRow()}${this.weekRows()}${this.timeRows()}`)}
       ${sect('save', `${this.backupRows()}${this.onlineRows()}${this.musicRows()}`)}
@@ -75,7 +80,7 @@ export class AdminPanel {
         <button data-a="gold" data-v="1000">+1000 vàng</button><button data-a="heal">Hồi đầy máu</button>
         <button data-a="god">${p.god ? '✔ ' : ''}Không mất máu</button></div>
       <div class="row"><button data-a="magic">Học đủ phép (hệ đang chọn) + gán ô 1–3</button><button data-a="mp">Đầy mana</button><button data-a="potions">+10 bình máu/mana (túi V)</button><button data-a="loot">Nhận hết đồ hiếm</button></div>
-      <div class="row">Lớp: ${[6, 7, 8, 9].map((g) => `<button data-a="grade" data-v="${g}">${g === p.grade ? '✔ ' : ''}Lớp ${g}</button>`).join('')}</div>
+      <div class="row">Lớp của tài khoản Quản trị (để thử): ${[6, 7, 8, 9].map((g) => `<button data-a="grade" data-v="${g}">${g === p.grade ? '✔ ' : ''}Lớp ${g}</button>`).join('')}</div>
       <h4>🏠 Vào nhà từng người chơi (sơn, mua, nâng cấp, gỡ đồ mà không tốn vàng của bé)</h4><div class="row">${kids.map((o) => `<button data-a="visit" data-v="${o.id}">🏠 ${esc(o.name)} (lớp ${o.grade}, ${o.stats.gold} vàng)</button>`).join('') || 'Chưa có người chơi nào.'}</div>
       <h4>Mở khóa</h4><div class="row"><button data-a="unlock">Mở hết (rừng, cầu, Map 2, boss, cổng Cú Mèo)</button><button data-a="limits">Xóa giới hạn mini game hôm nay</button>
         <button data-a="daily">Mở lại rương + bong bóng hôm nay</button></div>
@@ -111,10 +116,10 @@ export class AdminPanel {
     if (!kids.length) return head + '<div class="row"><small>Chưa có bé nào.</small></div>';
     let out = head + `<div class="row">${kids.map((o) => `<button data-a="week" data-v="${esc(o.id)}" style="${this.weekOpen === o.id ? 'background:#2a5a8a' : ''}">📅 ${esc(o.name)}</button>`).join('')}</div>`;
     const o = kids.find((k) => k.id === this.weekOpen); if (!o) return out + '<div class="row" style="color:#9cc4ff">Bấm tên một bé để xem tuần của bé đó.</div>';
-    const gram = troubles(o, o.grade), r = Weekly.weekReport(o, Playtime.dayKey(), dayNumber()), t = r.total, vi = (id) => (this.api.wordVi ? this.api.wordVi(id, o) : '');
+    const gram = troubles(o, o.grade), r = Weekly.weekReport(o, Playtime.dayKey(), dayNumber()), t = r.total, vi = (id) => (this.api.wordVi ? this.api.wordVi(id) : '');
     const day = (d) => `<div>${d.label}: ${d.minutes || d.asked ? `<b>${d.minutes} phút</b>${d.asked ? ` · ${d.asked} câu${d.gAsked ? ` (mini game ${d.gAsked})` : ''}, đúng ${d.right}` : ''}${d.lessons ? ' · 📘 bài' : ''}` : '<span style="opacity:.55">không chơi</span>'}</div>`;
     out += `<div class="adweek" style="margin:4px 0 8px;padding:6px 8px;border:1px solid #6a8ab0;border-radius:8px;background:#253445">
-      <div><b>${esc(o.name)}</b> <small>(lớp ${o.grade} · cấp ${o.stats.level} · đang học Unit ${Save.unitOf(o)})</small></div>
+      <div><b>${esc(o.name)}</b> <small>(lớp ${o.grade} · cấp ${o.stats.level} · đang học Unit ${Save.unitOf(o)})</small></div>${this.gradeRow(o)}
       <div>Chơi <b>${t.played}/7 ngày</b>, ${t.minutes} phút; với tiếng Anh ${t.english} phút${t.minutes ? ` (${t.share} %)` : ''} · bài học hằng ngày: <b>${t.lessons}</b></div>
       <div>📘 ${t.mixed ? 'Bài học, rương, câu hỏi trước khi vào trò… (những ngày trước bản cập nhật 25/12 gồm cả mini game)' : 'Bài học, rương, Cú Mèo, câu hỏi trước khi vào trò'}: <b>${t.lAsked}</b> câu${t.lAsked ? `, đúng ${t.lRight} (<b>${t.lPct} %</b>)` : ''}${t.typed ? ` · gõ từ đúng ngay ${t.typedRight}/${t.typed}` : ''}${t.built ? ` · xếp câu đúng ${t.builtRight}/${t.built}` : ''}</div>
       <div>🎮 Mini game có câu tiếng Anh${t.mixed ? ' (đếm từ bản cập nhật 25/12)' : ''}: <b>${t.visits}</b> lượt${t.gAsked ? `, ${t.gAsked} câu, đúng ${t.gRight} (<b>${t.gPct} %</b>)` : ''}${t.stars || r.games.stars ? ` · sao: ${t.stars ? `thêm <b>${t.stars}</b>, ` : ''}có tất cả ${r.games.stars}` : ''}</div>
@@ -127,6 +132,19 @@ export class AdminPanel {
       <div style="margin-top:4px;color:#9cc4ff">Nên làm</div>${r.advice.map((a) => `<div>• ${esc(a)}</div>`).join('')}
       <small>Số câu, gõ từ, xếp câu và "mới trong tuần" đếm từ bản cập nhật ngày 13/12; phút chơi đếm từ 02/12; lượt và câu trong mini game tách riêng từ bản cập nhật 25/12. Trong mini game bé được thử và sai, nên tỉ lệ đúng thấp hơn bài học là bình thường.</small></div>`;
     return out;
+  }
+  /** (26/12, turn 162) The child's grade: a wrong tap on the first screen, or a new school year. Three steps: "Đổi lớp…", the grade, a question with the name. Only the grade changes (core/save.js setGrade). */
+  gradeRow(o) {
+    const said = this.gradeSaid ? `<div class="ask">${esc(this.gradeSaid)}</div>` : '', g = this.askGrade;
+    if (g) return `<div class="ask">Đổi <b>${esc(o.name)}</b> từ lớp ${o.grade} sang lớp ${g}? Từ và câu hỏi sẽ theo lớp ${g}, bắt đầu ở Unit ${Save.unitOf(o)} (vùng con đang chơi). Cấp, nhà, đồ, vàng giữ nguyên. Đổi lại lúc nào cũng được.${g === 7 || g === 9 ? ` Lớp ${g} trong game có ít từ hơn lớp 6 và lớp 8.` : ''}</div>
+      <div class="row"><button data-a="grade-no">Không, giữ lớp ${o.grade}</button><button class="yes" data-a="grade-yes">Đổi sang lớp ${g}</button></div>`;
+    if (this.gradeOpen) return `<div class="row">Đổi sang: ${Save.GRADES.filter((x) => x !== o.grade).map((x) => `<button data-a="grade-ask" data-v="${x}">Lớp ${x}</button>`).join('')}<button data-a="grade-no">Thôi</button></div>`;
+    return `${said}<div class="row">Lớp ${o.grade} · <button data-a="grade-open">Đổi lớp…</button></div>`;
+  }
+  /** The meanings of the missed words: the words of a child's grade are not in memory while the parents' account plays, so they are fetched and the card is drawn again. */
+  needVi() {
+    const o = (this.api.profiles ? this.api.profiles() : []).find((x) => x.id === this.weekOpen), was = this.weekOpen; if (!o || !this.api.loadVi) return;
+    Promise.resolve(this.api.loadVi(gradesOf(Object.keys(o.words || {})))).then((more) => { if (more && this.open && this.tab === 'learn' && this.weekOpen === was) this.render(); }).catch((e) => console.warn('meanings', e));
   }
   /** (02/12, review step 4.1) How each child's time was really spent, today and over the last seven days (core/playtime.js). */
   timeRows() {
@@ -142,7 +160,7 @@ export class AdminPanel {
     const names = this.api.backups ? this.api.backups() : null;
     if (!names) return head + '<div class="row" style="color:#9cc4ff">Chỉ có ở bản cài trên Windows (.exe): game tự giữ bản sao mỗi ngày trong Documents\\EnglishQuest\\backups.</div>';
     if (!names.length) return head + '<div class="row" style="color:#9cc4ff">Chưa có bản sao lưu nào (bản sao đầu tiên được ghi sau lần lưu đầu tiên).</div>';
-    let out = head + `<div class="row">${names.slice(0, 34).map((n) => `<button data-a="bk-open" data-v="${esc(n)}" style="${this.bkOpen === n ? 'background:#2a5a8a' : ''}">${esc(Save.backupLabel(n))}</button>`).join('')}</div>`;
+    let out = head + `<div class="row">${names.slice(0, 48).map((n) => `<button data-a="bk-open" data-v="${esc(n)}" style="${this.bkOpen === n ? 'background:#2a5a8a' : ''}">${esc(Save.backupLabel(n))}</button>`).join('')}</div>`;
     if (!this.bkOpen || !names.includes(this.bkOpen)) return out + '<div class="row" style="color:#9cc4ff">Bấm một ngày để xem trong bản sao đó có những bé nào.</div>';
     const kids = Save.backupInfo(this.api.backupRead(this.bkOpen)), now = this.api.profiles ? this.api.profiles() : [];
     if (!kids) return out + '<div class="row" style="color:#ffb0a0">Không đọc được bản sao này (file hỏng hoặc do bản game mới hơn ghi).</div>';
@@ -165,7 +183,14 @@ export class AdminPanel {
   act(a, v) {
     if (a === 'net-off' && this.api.online) { const o = this.api.online.get(); this.api.online.set({ off: !o.off }); this.api.toast(o.off ? 'Chơi chung: bật' : 'Chơi chung: tắt trên máy này'); this.render(); return; }
     if (a === 'net-save' && this.api.online) { const t = String(this.el.querySelector('#adsrv').value || '').trim(); if (t && !/^(https?|wss?):\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(t)) { this.api.toast('Địa chỉ phải có dạng https://tên.workers.dev'); return; } this.api.online.set({ own: t }); this.api.toast(t ? 'Đã lưu địa chỉ máy chủ phòng' : 'Dùng địa chỉ có sẵn trong game'); this.render(); return; }
-    if (a === 'week') { this.weekOpen = this.weekOpen === v ? null : v; this.render(); return; }
+    if (a === 'week') { this.disarm(); this.weekOpen = this.weekOpen === v ? null : v; this.render(); this.needVi(); return; }
+    if (a === 'grade-open' || a === 'grade-no') { this.disarm(); this.gradeOpen = a === 'grade-open'; this.render(); return; }
+    if (a === 'grade-ask') {
+      this.disarm(); this.askGrade = Number(v); this.armedAt = Date.now(); this.armT = setTimeout(() => { this.disarm(); if (this.open) this.render(); }, READ); this.render(); this.el.querySelector('[data-a="grade-yes"]')?.scrollIntoView({ block: 'nearest' }); return; }
+    if (a === 'grade-yes') {
+      const g = this.askGrade, o = (this.api.profiles ? this.api.profiles() : []).find((x) => x.id === this.weekOpen); if (g && Date.now() - this.armedAt < AGAIN) return;
+      this.disarm(); if (g && o && this.api.setChildGrade) this.gradeSaid = this.api.setChildGrade(o.id, g) ? `Đã đổi ${o.name} sang lớp ${g}.` : `Chưa đổi được lớp của ${o.name}.`;
+      this.render(); return; }
     if (a === 'bk-open') { this.bkOpen = this.bkOpen === v ? null : v; this.armedBk = null; this.render(); return; }
     if (a === 'bk-restore' && this.api.restore) {
       const k = (Save.backupInfo(this.api.backupRead(this.bkOpen)) || []).find((x) => x.id === v); if (!k) return;
