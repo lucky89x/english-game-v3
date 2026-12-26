@@ -12,7 +12,7 @@ function family() {
   R.record(bi.words, 'g8_u03:x', { correct: true, hints: 0, ms: 0 }, 100); st.profiles.push(dad, an, bi); st.last = 'dad'; return { st, an, bi, dad };
 }
 test('grade: only the grade of that child changes, and the change can be taken back', () => {
-  const { st, an } = family(), was = copy(st); assert.equal(S.setGrade(st, 'an', 7), true);
+  const { st, an } = family(), copy = (x) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'marks' || k === 'sum' ? undefined : v))), was = copy(st); assert.equal(S.setGrade(st, 'an', 7), true);      // marks, sum (turn 163): who saved the child last
   const want = copy(was); want.profiles[1].grade = 7; assert.deepEqual(copy(st), want); assert.equal(S.migrate(copy(st)).profiles[1].grade, 7, 'the new grade is read back');
   assert.equal(S.setGrade(st, 'an', 6), true); assert.deepEqual(copy(st), was); assert.equal(an.grade, 6);
   for (const [id, g] of [['dad', 7], ['an', 5], ['an', 10], ['an', '7'], ['an', NaN], ['an', undefined], ['an', 6], ['nobody', 7]]) { assert.equal(S.setGrade(st, id, g), false, `${id} ${g}`); assert.deepEqual(copy(st), was); }

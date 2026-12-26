@@ -26,8 +26,9 @@ const ROOT = app.isPackaged ? path.join(process.resourcesPath, 'game') : path.jo
 // the last 14 days kept). Updating or reinstalling the app never touches this folder.
 const saveDir = () => path.join(app.getPath('documents'), 'EnglishQuest');
 ipcMain.on('eq-save-folder', (e) => { e.returnValue = saveDir(); });
+let known = '';      // (26/12, turn 163) the text of store.json that this game last read or wrote: anything else in the file came from another computer (OneDrive)
 ipcMain.on('eq-read-save', (e) => {
-  try { e.returnValue = fs.readFileSync(path.join(saveDir(), 'store.json'), 'utf8'); } catch { e.returnValue = ''; }
+  try { known = e.returnValue = fs.readFileSync(path.join(saveDir(), 'store.json'), 'utf8'); } catch { known = e.returnValue = ''; }
 });
 // (26/11) the daily copies can be listed and read back from the admin panel ("Khôi phục bản sao lưu")
 ipcMain.on('eq-backups', (e) => { try { e.returnValue = fs.readdirSync(path.join(saveDir(), 'backups')).filter((f) => /^store-.*\.json$/.test(f)).sort().reverse(); } catch { e.returnValue = []; } });
@@ -36,8 +37,9 @@ ipcMain.on('eq-read-backup', (e, name) => { try { e.returnValue = /^store-[\w.-]
 // A file that another program holds (OneDrive, a viewer) stays for now: it must not stop the others, nor make a copy that WAS written look failed.
 function trimBackups(bk, wrote) { for (const f of toDrop(fs.readdirSync(bk), Date.now(), wrote)) try { fs.unlinkSync(path.join(bk, f)); } catch (err) { console.warn('an old copy stays', err.message); } }
 // (27/11) Before the admin takes a child back from a backup, the save as it is now is put aside: a restore can be undone.
-ipcMain.on('eq-keep-copy', (e) => {
-  try { const dir = saveDir(), bk = path.join(dir, 'backups'), name = `store-before-${Date.now()}.json`; fs.mkdirSync(bk, { recursive: true });
+// (26/12, turn 163) kind 'rescue': the game could not read the file (broken, or written by a newer game) and is about to write over it.
+ipcMain.on('eq-keep-copy', (e, kind) => {
+  try { const dir = saveDir(), bk = path.join(dir, 'backups'), name = `store-${kind === 'rescue' ? 'rescue' : 'before'}-${Date.now()}.json`; fs.mkdirSync(bk, { recursive: true });
     fs.copyFileSync(path.join(dir, 'store.json'), path.join(bk, name)); trimBackups(bk, name); e.returnValue = name;
   } catch (err) { console.warn('copy before restore failed', err.message); e.returnValue = ''; }
 });
@@ -45,11 +47,15 @@ ipcMain.on('eq-write-save', (e, text) => {
   try {
     const dir = saveDir(), bk = path.join(dir, 'backups'); fs.mkdirSync(bk, { recursive: true });
     const cur = path.join(dir, 'store.json');      // (26/11) never lose a save with players to an empty or unreadable one: keep a rescue copy first
-    try { const old = fs.readFileSync(cur, 'utf8'); const had = (JSON.parse(old).profiles || []).length; let now = 0; try { now = (JSON.parse(text).profiles || []).length; } catch { now = 0; }
-      if (had > 0 && now === 0) fs.writeFileSync(path.join(bk, `store-rescue-${Date.now()}.json`), old); } catch { /* no file yet, or it was unreadable */ }
-    const tmp = path.join(dir, 'store.json.tmp'); fs.writeFileSync(tmp, text); fs.renameSync(tmp, path.join(dir, 'store.json'));      // never leaves half a file
-    const day = new Date().toISOString().slice(0, 10); fs.writeFileSync(path.join(bk, `store-${day}.json`), text);
-    trimBackups(bk, `store-${day}.json`);
+    let old = ''; try { old = fs.readFileSync(cur, 'utf8'); } catch { /* no file yet */ }
+    const count = (t) => { try { return (JSON.parse(t).profiles || []).length; } catch { return -1; } }, had = old ? count(old) : 0;
+    // (26/12, turn 163) the file is not the one we know: another computer that shares Documents (OneDrive) has written it. It is NOT written over: the game gets it, puts all
+    // children of both together (src/core/merge.js) and saves again at once. If the game closes before that, both saves are still there (the file; the page storage and the copy of the day).
+    const daily = () => { const f = `store-${new Date().toISOString().slice(0, 10)}.json`; fs.writeFileSync(path.join(bk, f), text); return f; };
+    if (had > 0 && old !== known && old !== text) { daily(); try { e.sender.send('eq-other-save', old, known); known = old; return; } catch { fs.writeFileSync(path.join(bk, `store-rescue-${Date.now()}.json`), old); } }
+    if (had < 0 || (had > 0 && count(text) <= 0)) fs.writeFileSync(path.join(bk, `store-rescue-${Date.now()}.json`), old);
+    const tmp = path.join(dir, 'store.json.tmp'); fs.writeFileSync(tmp, text); fs.renameSync(tmp, cur); known = text;      // never leaves half a file
+    const day = daily().slice(6, 16); trimBackups(bk, `store-${day}.json`);
   } catch (err) { console.warn('save file failed', err.message); }
 });
 
