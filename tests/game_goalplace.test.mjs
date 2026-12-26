@@ -97,7 +97,7 @@ test('the game uses these rules, in this order', () => {
 test('daily jobs: a job of the village only in the village; a day that is drawn stays', () => {
   const only = ['star', 'song', 'shop']; let village = 0;
   for (const region of ['harbor', 'isle', 'forest', 'desert']) for (let day = 0; day < 60; day++) for (const id of ['a', 'b', 'c']) {
-    const d = Q.dailyOf({ id, region, flags: { map2: true }, stats: { level: 7 }, mini: { stars: [] } }, day); assert.equal(new Set(d.ids).size, 3); assert.ok(!d.ids.some((x) => only.includes(x)), `${region} ${day}: ${d.ids}`); assert.equal(d.ids.filter((x) => x.startsWith('sea_')).length, 1);
+    const d = Q.dailyOf({ id, region, flags: { map2: true }, stats: { level: 7 }, mini: { stars: [] } }, day); assert.equal(new Set(d.ids).size, 3); assert.ok(!d.ids.some((x) => only.includes(x)), `${region} ${day}: ${d.ids}`); assert.deepEqual(['sea_', 'land_'].map((k) => d.ids.filter((x) => x.startsWith(k)).length), region === 'desert' ? [0, 1] : [1, 0]);
   }
   for (let day = 0; day < 60; day++) if (Q.dailyOf({ id: 'a', region: 'village', flags: {}, stats: { level: 2 }, mini: { stars: [] } }, day).ids.some((x) => only.includes(x))) village += 1; assert.ok(village > 20, String(village));
   const old = { day: 5, ids: ['star', 'song', 'sea_job'], prog: { star: 1 }, claimed: {}, bonus: false }, p = { id: 'a', region: 'harbor', flags: { map2: true }, stats: { level: 7 }, daily: old }; assert.equal(Q.dailyOf(p, 5), old); assert.deepEqual(old.ids, ['star', 'song', 'sea_job']);

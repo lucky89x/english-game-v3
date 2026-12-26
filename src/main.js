@@ -413,7 +413,7 @@ function pendingLand() { if (!profile || profile.admin) return null; for (const 
 /** (26/11) The goal card after the opening story: the current main quest in English with the Vietnamese "where / what" under it. */
 function questNote() {
   const mine = isLand(L.NAME) ? Own.card(profile, L.NAME, profile.grade) : null; if (mine) return mine;      // (23/12) the land's own story runs: its clue in English, what kind of thing to do in Vietnamese
-  const { q: mq, wait } = Q.goalNow(profile, Review.today()); if (!mq) return null; const own = /^(.+)_own$/.exec(mq.id), away = own && own[1] !== L.NAME ? `Về ${LAND[own[1]].vi}. ` : '';
+  const { q: mq, wait } = Q.goalNow(profile, Review.today()); if (!mq) return null; const own = /^(.+)_(?:own|read|lesson)$/.exec(mq.id), away = own && LAND[own[1]] && own[1] !== L.NAME ? `Về ${LAND[own[1]].vi}. ` : '';
   const now = learnLeft(), left = Place.learnFirst(profile, L.NAME, mq) ? Place.leftText(now.chests.length, now.spots.length) : '';      // (26/12) the level first: what she can still learn today stands before the guard or the exam, or before a quest left behind in another land: whenever the arrow goes to the words
   return { en: `Quest: ${mq.en}  (N)`, vi: (wait ? `Hôm nay con học xong rồi, mai học tiếp nhé (${wait}/3 buổi). Bây giờ: ` : '') + (left ? `${wait ? 'còn' : 'Hôm nay còn:'} ${left}. ` : '') + away + (mq.now ? mq.now(profile) : mq.vi) };
 }
@@ -536,7 +536,7 @@ function huntGoal() {
   if (Save.atCap(profile) || bossJob || (L.NAME === 'village' && lv >= 4 && !profile.flags.boss1)) {
     const b = wild.mobs.find((m) => m.boss && !m.dead && !profile.flags[m.def.flag] && m.region === L.NAME && lv >= m.def.level);
     if (b) return { x: b.home.x, z: b.home.z, text: 'Trùm: ' + b.def.name };
-    if (Save.atCap(profile)) { const g = WORLD.gatesOf(L.NAME).find((q) => WORLD.canGo(profile, L.NAME, q.to).ok && WORLD.mapById(q.to).lv[1] > levelCap(profile)); return g ? { x: g.x, z: g.z, text: 'Cổng sang ' + WORLD.mapById(g.to).vi.split(' · ').pop() } : null; }      // (18/12, turn 131) the gate at the edge of the map
+    if (Save.atCap(profile)) { const g = Place.gateTowards(profile, L.NAME, mq) || WORLD.gatesOf(L.NAME).find((q) => WORLD.canGo(profile, L.NAME, q.to).ok && WORLD.mapById(q.to).lv[1] > levelCap(profile)); return g ? { x: g.x, z: g.z, text: 'Cổng sang ' + WORLD.mapById(g.to).vi.split(' · ').pop() } : null; }      // (18/12, turn 131) the gate at the edge of the map
   }
   if (!zs.length) return null;
   let best = zs[0]; for (const e of zs) if (e.lv <= lv) best = e;
@@ -909,7 +909,7 @@ function teacherHas(land) {
  *  or while a story step comes first. */
 function teacherMark(at, land, busy = false) {
   const h = teacherHas(land); if (!h.lesson && !h.letter && !h.passage) return [];
-  const cur = Q.goalNow(profile, Review.today()).q, go = !busy && ((h.lesson && !Save.atCap(profile)) || (h.letter && !!cur && cur.id === land + '_read'));
+  const cur = Q.goalNow(profile, Review.today()).q, go = !busy && ((h.lesson && (!Save.atCap(profile) || (!!cur && cur.id === land + '_lesson'))) || (h.letter && !!cur && cur.id === land + '_read'));
   return [{ x: at.x, z: at.z, text: '!', ...(go ? {} : { color: '#ffd23c' }) }];
 }
 const readingOpen = (land) => !!Readings.readingFor(land, profile.grade) && !Readings.readDone(profile, land);
@@ -975,7 +975,7 @@ function wordLesson(land, who) {
       const g = got[2];
       ui.build({ who: `${who} · sentence`, en: 'Put the words in order to make a sentence.', vi: 'Xếp các mảnh thành một câu đúng: bấm từng mảnh theo thứ tự (hoặc phím số). Bấm một mảnh đã xếp để bỏ ra. Xong thì bấm Enter.' }, built.tiles, (picked) => {
         const ok = Tasks.buildRight(built.answer, picked); Save.recordSkill(profile, 'grammar', ok, 0); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); sfx(ok ? 'correct' : 'wrong');
-        if (ok) { gRight += 1; speakThen(full(g), finish); }
+        if (ok) { track('gram'); gRight += 1; speakThen(full(g), finish); }
         else ui.dialogue([{ who, en: full(g), vi: `Câu đúng là câu trên. Con xếp: "${picked.join(' ')}". ${g.why}` }], finish);
       }, built.answer, built.end);
     };
@@ -1562,7 +1562,7 @@ function visitRight() {
   const v = visit; if (!v) return; sfx('correct'); v.right += 1; v.i += 1; visitStep();
 }
 /** (25/12, turn 161) An answer to a grammar sentence: counted, and a missed one is kept to come back on another day (core/grambook.js). */
-function gramMark(q, ok) { Save.recordSkill(profile, 'grammar', ok, 0); Gram.note(profile, q, ok, Review.today()); }
+function gramMark(q, ok) { Save.recordSkill(profile, 'grammar', ok, 0); Gram.note(profile, q, ok, Review.today()); if (ok) track('gram'); }
 /** A sentence missed for the second time: the memory page of its Unit follows the right answer. */
 const gramPage = (q) => { const n = Gram.pageFor(profile, q); return n ? [{ who: `📖 Unit ${n.no} · Xem lại cách dùng`, en: n.ex[0], vi: `${n.ex[1]} · Cách dùng: ${n.vi}` }] : []; };
 const gramVi = (q, vi) => { const d = Review.today(); return !Gram.isBack(profile, q, d) ? vi : Gram.isHalf(profile, q, d) ? `↻ Lần trước con đã làm đúng câu này. Đúng thêm lần nữa là xong nhé. ${vi}` : `↻ Câu này hôm trước con chưa đúng, thử lại nhé. ${vi}`; };
@@ -1755,7 +1755,7 @@ function ownsPrize(id) { const p = LandGames.PRIZES[id]; return !!p && ((profile
 /** (25/12, turn 155) What a visit to a level leaves behind besides the stars: new stars for the parent's week, and the unit words that went wrong
  *  come back in the spaced review. No EXP. lev: what Levels.finish gave. */
 function afterLevel(res, lev) {
-  if (lev && lev.newStar) Weekly.note(profile, { stars: lev.newStar }, Playtime.dayKey());
+  if (lev && lev.newStar) { Weekly.note(profile, { stars: lev.newStar }, Playtime.dayKey()); track('star_new', lev.newStar); }
   for (const id of new Set([res.miss, res.lost].flatMap((l) => (Array.isArray(l) ? l : [])))) if (/^g\d_u\d\d:/.test(id)) Review.record(profile.words, id, { correct: false, hints: 0, ms: 0 });
 }
 function hostQuiz(who, words) {
@@ -2058,10 +2058,10 @@ function mapExam(L0, pool, unit = Save.unitOf(profile)) {
     if (g.pass) { Save.passGate(profile, L0); sfx('fanfare'); }
     save(); holdAnnounce = true; refresh(); holdAnnounce = false;      // (26/11) the owl speaks first; frame() opens the map announcement when her talk is closed
     if (g.pass) {      // (23/12, turn 149) what is really open now: the land's guard may still stand, and after level 70 there is no next land
-      const now = WORLD.MAPS.find((m) => WORLD.levelsOf(m)[1] === L0), next = now && WORLD.MAPS.find((m) => m.no === now.no + 1), open = !!next && WORLD.opened(profile, next.id), todo = Q.goalNow(profile, Review.today()).q, name = next ? next.vi.split(' · ').pop() : '', score = `${g.right} of ${g.total}`, diem = `Con đúng ${g.right}/${g.total}`;
+      const now = WORLD.MAPS.find((m) => WORLD.levelsOf(m)[1] === L0), next = now && WORLD.MAPS.find((m) => m.no === now.no + 1), open = !!next && WORLD.opened(profile, next.id), todo = next && !open ? Place.roadAsks(profile, L.NAME, next.id) : '', name = next ? next.vi.split(' · ').pop() : '', score = `${g.right} of ${g.total}`, diem = `Con đúng ${g.right}/${g.total}`;
       ui.dialogue([{ who: 'Owl', ...(!next ? { en: `Wonderful! ${score}. This was my last test. You are the Voice of the World!`, vi: `${diem}. Đây là bài thi cuối cùng rồi. Con là Tiếng nói của Thế giới!` }
         : open ? { en: `Wonderful! ${score}. The road to the next land is open!`, vi: `${diem}, qua bài thi rồi. Đường sang ${name} đã mở!` }
-        : { en: `Wonderful! ${score}. You passed the test! There is one more thing to do.`, vi: `${diem}, qua bài thi rồi. Còn một việc nữa là sang được ${name}: ${todo ? todo.vi : ''}` }) }]); return;
+        : { en: `Wonderful! ${score}. You passed the test! There is one more thing to do.`, vi: `${diem}, qua bài thi rồi. Còn một việc nữa là sang được ${name}: ${todo}` }) }]); return;
     }
     const lines = [{ who: 'Owl', en: `${g.right} of ${g.total}. You need ${Math.min(Exam.EXAM_PASS, g.total)} to pass.`, vi: `Con đúng ${g.right}/${g.total}, cần ${Math.min(Exam.EXAM_PASS, g.total)}. Mình học lại những câu sai nhé.` }];
     for (const q of g.wrong) lines.push(q.card ? { who: 'Học lại', card: { ...q.card, sent: sentenceOf(q.card.id, q.card.word) } } : { who: 'Học lại', en: q.explain.en, vi: q.explain.vi });
@@ -2105,7 +2105,7 @@ function owlReview() {
       const fullG = g.q.replace('___', g.options[g.a]), bt = n === total - 1 && gram.length >= 2 ? Tasks.buildTiles(fullG) : null;
       if (bt) {
         ui.build({ who: `Owl · ${n + 1}/${total}`, en: 'Put the words in order to make a sentence.', vi: 'Xếp các mảnh thành một câu đúng (bấm từng mảnh hoặc phím số; bấm mảnh đã xếp để bỏ ra), xong bấm Enter.' }, bt.tiles, (picked) => {
-          const ok = Tasks.buildRight(bt.answer, picked); if (ok) right += 1; Save.recordSkill(profile, 'grammar', ok, 0); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); sfx(ok ? 'correct' : 'wrong');
+          const ok = Tasks.buildRight(bt.answer, picked); if (ok) right += 1; Save.recordSkill(profile, 'grammar', ok, 0); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); sfx(ok ? 'correct' : 'wrong'); if (ok) track('gram');
           if (ok) speakThen(fullG, () => ask(n + 1)); else ui.dialogue([{ who: 'Owl', en: fullG, vi: `Câu đúng là câu trên. Con xếp: "${picked.join(' ')}". ${g.why}` }], () => ask(n + 1));
         }, bt.answer, bt.end);
         return;
@@ -2504,13 +2504,13 @@ async function boot() {
       g.onResult = (res) => {
         Review.record(profile.words, card.id, { correct: res.wrong === 0, hints: res.wrong ? 1 : 0, ms: Date.now() - started }); Save.recordSkill(profile, 'spelling', res.wrong === 0, res.wrong ? 1 : 0);
         const rank = DEEP.chest.opened && res.kind ? DEEP.chest.opened(profile, res) : '';      // one Vietnamese line when a new kind of lock is reached
-        chests.opened(c); track('chest'); if (L.NAME === 'harbor') track('sea_chest'); profile.stats.gold += res.gold; const cx = Save.atCap(profile) ? 0 : learnExp(profile.stats.level, LEARN.chest * (res.wrong ? 0.5 : 1) * fair()); Save.addExp(profile, cx); sfx('fanfare'); save(); refresh();      // (26/11) spelling the word pays EXP (half with mistakes)
+        chests.opened(c); track('chest'); if (!res.wrong) track('chest_clean'); if (L.NAME === 'harbor') track('sea_chest'); profile.stats.gold += res.gold; const cx = Save.atCap(profile) ? 0 : learnExp(profile.stats.level, LEARN.chest * (res.wrong ? 0.5 : 1) * fair()); Save.addExp(profile, cx); sfx('fanfare'); save(); refresh();      // (26/11) spelling the word pays EXP (half with mistakes)
         ui.dialogue([{ who: 'Ngọc', en: `${res.text} (+${res.gold} gold${cx ? `, +${cx} EXP` : ''})`, vi: `${card.word} = ${card.vi}${rank ? ` · ${rank}` : ''}` }]);
       };
       teach([card], () => arcade.start(g));
     } });
   floaters = new Floaters(scene);
-  wild = new Wild({ scene, player, ui, sfx, profile: () => profile, save, gainItems, owns: (c) => WR.wardrobe(profile).owned.includes(WR.itemId(c.kind, c.color)), onChange: refresh, floater: (x, z, t, c, k) => floaters.add(x, z, t, c, k), hitStop: fxStop, fx: () => spells, wave: (at, k) => post.wave(at, k), say: (t) => speak(t), goldMul: petGoldMul, onKill: (m) => { track('kill'); if (m && m.region === 'harbor') track('sea_kill'); if (m && m.region === 'harbor') seaFound(m.kind); }, onJob: (region) => { if (region === 'harbor') track('sea_job'); },
+  wild = new Wild({ scene, player, ui, sfx, profile: () => profile, save, gainItems, owns: (c) => WR.wardrobe(profile).owned.includes(WR.itemId(c.kind, c.color)), onChange: refresh, floater: (x, z, t, c, k) => floaters.add(x, z, t, c, k), hitStop: fxStop, fx: () => spells, wave: (at, k) => post.wave(at, k), say: (t) => speak(t), goldMul: petGoldMul, onKill: (m) => { track('kill'); if (m && m.region === 'harbor') track('sea_kill'); if (m && m.region === 'harbor') seaFound(m.kind); }, onJob: (region, job) => { if (region === 'harbor') track('sea_job'); if (job && job.type) track('read_job'); },
     quiz: (bossName, done) => {       // word shield: pick the English word for the Vietnamese meaning (unit vocabulary, due words first)
       if (bossName === LAND_BOSSES.dream.name) { kindShield(bossName, done); return; }      // (23/12, point 38) Lord Hush asks for no magic word
       // (26/11, turn 63) maps 4-12: every second shield of a land's guard is a GRAMMAR shield, a sentence of the land's unit to complete
@@ -2521,7 +2521,7 @@ async function boot() {
       if (gb) {
         const full = gi.q.replace('___', gi.options[gi.a]);
         ui.build({ who: bossName, en: 'Put my words in order to break my shield!', vi: 'Khiên câu: xếp các mảnh thành câu đúng (bấm từng mảnh hoặc phím số), xong bấm Enter.' }, gb.tiles, (picked) => {
-          const ok = Tasks.buildRight(gb.answer, picked); Save.recordSkill(profile, 'grammar', ok, 0); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); save();
+          const ok = Tasks.buildRight(gb.answer, picked); Save.recordSkill(profile, 'grammar', ok, 0); Weekly.note(profile, { built: 1, builtRight: ok ? 1 : 0 }, Playtime.dayKey()); if (ok) track('gram'); save();
           if (ok) speak(full, true); else ui.dialogue([{ who: bossName, en: 'Ha ha! That is not my sentence!', vi: `${full} · ${gi.why} Khiên vẫn còn: bấm E để thử câu khác nhé.` }]);
           done(ok);
         }, gb.answer, gb.end);

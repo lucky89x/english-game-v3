@@ -24,14 +24,14 @@ test('eyes: after today\'s lesson the card shows another job of the land, tomorr
   before.forEach((m) => { m.done = () => true; });
   try {
     assert.equal(Q.mainCurrent(p).id, 'desert_lesson'); assert.deepEqual([Q.goalNow(p, 100).q.id, Q.goalNow(p, 100).wait], ['desert_boss', 1]); assert.deepEqual([Q.goalNow(p, 101).q.id, Q.goalNow(p, 101).wait], ['desert_lesson', 0]);
-    assert.equal(Q.goalNow({ ...p, flags: { ...p.flags, boss5: true }, gates: { 25: true } }, 100).q.id, 'desert_lesson', 'nothing else left in this land: the lesson stays');
+    assert.equal(Q.goalNow({ ...p, flags: { ...p.flags, boss5: true }, gates: { 25: true } }, 100).q.id, 'mountain_meet', 'nothing else left in this land today: the way ahead (turn 163)');
   } finally { before.forEach((m, i) => { m.done = keep[i]; }); }
   const at = (id) => Q.MAIN.find((m) => m.id === id); assert.ok(Q.anyTime(p, at('desert_exam'))); assert.ok(!Q.anyTime(p, at('mountain_hunt'))); assert.ok(!Q.anyTime(p, at('jars')));
 });
 test('eyes: no daily job in a land the child has left behind', () => {
   for (let day = 0; day < 60; day++) {
     const h = Q.dailyOf(hero(7, { flags: { map2: true } }), day), far = Q.dailyOf(hero(33, { region: 'ruins', flags: { map2: true }, gates: { 5: true, 10: true, 20: true } }), day);
-    assert.equal(h.ids.filter((id) => id.startsWith('sea_')).length, 1); assert.equal(new Set(far.ids).size, 3); assert.ok(!far.ids.some((id) => id.startsWith('sea_') || ['star', 'song', 'shop'].includes(id)), far.ids.join());
+    assert.equal(h.ids.filter((id) => id.startsWith('sea_')).length, 1); assert.equal(new Set(far.ids).size, 3); assert.ok(far.ids.some((id) => id.startsWith('land_')) && !far.ids.some((id) => id.startsWith('sea_') || ['star', 'song', 'shop'].includes(id)), far.ids.join());
   }
 });
 test('eyes: the forest board starts with bats, and a reading job pays more than the plain ones beside it', () => {

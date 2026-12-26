@@ -408,7 +408,7 @@ export class Wild {
     // (01/12, review step 4.4) a reading job shows its description again, and never the monster's name
     if (h.got < q.need) { ui.dialogue(q.type ? [{ who: 'Quest board', en: huntLine(q, p.grade), vi: 'Đọc lại lời tả: hệ gì, cấp mấy, sống ở hướng nào?' }, { who: 'Quest board', en: `${h.got} of ${q.need}. Keep looking!`, vi: q.type === 'fetch' ? `Đã có ${h.got} trên ${q.need} ${q.item.vi}.` : `Đã hạ ${h.got} trên ${q.need} con.` }] : [{ who: 'Quest board', en: `${name}: ${h.got} of ${q.need}. Keep going!`, vi: `${name}: ${h.got} trên ${q.need}. Cố lên!` }]); return; }
     const pay = () => {
-      const capped = atCap(p), jobGold = capGold(p, q.gold); p.stats.gold += jobGold; addExp(p, q.exp); h.done += 1; h.i += 1; h.active = false; h.got = 0; this.api.sfx('fanfare'); if (this.api.onJob) this.api.onJob(this.region);
+      const capped = atCap(p), jobGold = capGold(p, q.gold); p.stats.gold += jobGold; addExp(p, q.exp); h.done += 1; h.i += 1; h.active = false; h.got = 0; this.api.sfx('fanfare'); if (this.api.onJob) this.api.onJob(this.region, q);
       ui.dialogue([{ who: 'Quest board', en: `Thank you, hero! (+${jobGold} gold, +${capped ? 0 : q.exp} EXP)`, vi: capped ? `Con đã ở cấp tối đa của vùng này: vàng giảm dần, không còn EXP. Sang vùng mới để chơi tiếp nhé!` : 'Quay lại bảng để nhận nhiệm vụ mới.' }]); this.api.save(); this.api.onChange();
     };
     if (q.type !== 'spot') { pay(); return; }

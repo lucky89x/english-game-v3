@@ -9,6 +9,7 @@ import * as SAGA from '../core/saga.js';
 import { questExp } from '../core/progress.js';
 import { gameBook } from '../core/gamebook.js';
 import * as GB from './gamebook.js';
+import { LAND } from '../core/regions/lands.js';
 import { pageKey } from './pagekeys.js';
 
 /** Who gives the daily lesson of a map: the keeper of a land (as in its "…'s lessons" quest), Sam on maps 1-3. */
@@ -38,6 +39,9 @@ const CSS = `
 ${GB.CSS}`;
 /** The tabs: short names, so that all five stand in one line. */
 const TABS = [['journey', '🧭', 'Hành trình'], ['main', '⭐', 'Nhiệm vụ'], ['daily', '📅', 'Hằng ngày'], ['games', '🎮', 'Trò chơi'], ['family', '⚓', 'Tàu']];
+
+/** (26/12, turn 163) 'Ở Sa mạc cát vàng: ' for a quest left behind whose own line does not say where its giver is. */
+const whereOf = (q) => { const m = /^(.+)_(?:own|read|lesson)$/.exec(q.id), l = m && LAND[m[1]]; return l ? `Ở ${l.vi}: ` : ''; };
 
 export class Journal {
   /** api: { profile(), today(), claimMain(id), claimDaily(id) } */
@@ -76,14 +80,15 @@ export class Journal {
     const p = this.api.profile(), day = this.api.today(), first = mainCurrent(p), viOf = (q) => (q.now && !q.done(p) ? q.now(p) : q.vi);      // (23/12) a land's own story says the step she is at
     let body = '';
     if (this.tab === 'main') {
-      const B = questBook(p, day), free = (q) => q === first || anyTime(p, q), reward = (q) => 'Thưởng: ' + [q.gold && `${q.gold} vàng`, q.exp && `${questExp(p.stats.level, q)} EXP`, q.unlock && `mở ${q.unlock}`].filter(Boolean).join(' · ');
+      const B = questBook(p, day), free = (q) => q === first || anyTime(p, q) || B.left.includes(q), reward = (q) => 'Thưởng: ' + [q.gold && `${q.gold} vàng`, q.exp && `${questExp(p.stats.level, q)} EXP`, q.unlock && `mở ${q.unlock}`].filter(Boolean).join(' · ');
       const row = (q, cls, ic, vi, right = '') => `<div class="q ${cls}"><span class="ic">${ic}</span><div><b>${q.en}</b>${vi ? `<div class="vi">${vi}</div>` : ''}<div class="rw">${reward(q)}</div></div><div>${right}</div></div>`;
       const fold = (id, n, text) => (n ? `<button class="fold" data-a="fold" data-v="${id}" aria-expanded="${!!this.fold[id]}"><i>${this.fold[id] ? '▾' : '▸'}</i>${text}</button>` : '');
-      const show = this.fold.claim ? B.claim : B.claim.slice(0, 3), m = B.wait && /^(.+)_lesson$/.exec((first || {}).id || '');
+      const show = this.fold.claim ? B.claim : B.claim.slice(0, 3), m = B.wait ? B.land : '';
       body = `<h3>⭐ Việc bây giờ</h3>${B.now ? row(B.now, 'cur', '⭐', viOf(B.now)) : '<div class="note">Con đã làm xong mọi nhiệm vụ chính. Giỏi quá!</div>'}`
-        + (m ? `<div class="note">Hôm nay con học xong với ${teacherOf(m[1])} rồi (${B.wait}/3 buổi). Mai học tiếp nhé.</div>` : '')
+        + (m ? `<div class="note">Hôm nay con học xong với ${teacherOf(m)} rồi (${B.wait}/3 buổi). Mai học tiếp nhé.</div>` : '')
         + (B.claim.length ? `<h3>🎁 Phần thưởng chờ con: ${B.claim.length}</h3>${show.map((q) => row(q, 'gift', '🎁', '', `<button class="take" data-a="main" data-v="${q.id}">Nhận thưởng</button>`)).join('')}${fold('claim', B.claim.length > 3, this.fold.claim ? 'Thu gọn' : `Còn ${B.claim.length - 3} phần thưởng nữa`)}` : '')
         + (B.next.length ? `<h3>Tiếp theo</h3>${B.next.map((q) => row(q, free(q) ? '' : 'soon', free(q) ? '▫' : '🔒', (free(q) ? 'Con có thể làm việc này bất cứ lúc nào: ' : '') + viOf(q))).join('')}` : '')
+        + fold('left', B.left.length, `🧭 Còn ${B.left.length} việc ở vùng đã qua, làm lúc nào cũng được`) + (this.fold.left ? B.left.map((q) => row(q, '', '▫', whereOf(q) + viOf(q))).join('') : '')      // (26/12, turn 163)
         + fold('later', B.later.length, `🔒 Còn ${B.later.length} nhiệm vụ phía sau`) + (this.fold.later ? B.later.map((q) => row(q, free(q) ? '' : 'lock', free(q) ? '▫' : '🔒', free(q) ? viOf(q) : '')).join('') : '')
         + fold('done', B.done.length, `✅ Đã xong ${B.done.length} nhiệm vụ`) + (this.fold.done ? B.done.map((q) => row(q, 'ok', '✅', q.vi, '<span class="rw">Đã nhận</span>')).join('') : '');
     } else if (this.tab === 'journey') {
