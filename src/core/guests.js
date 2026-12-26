@@ -5,6 +5,7 @@
 import { ITEMS } from './rules.js';
 import { mobGold } from './progress.js';
 import { onlyNeighbour } from './homeplay.js';
+import { newFriend } from './hugh.js';
 
 /** Who can come, in the order of the story. needs: the flag that makes this person a friend; unit: whose grammar they ask about. */
 export const GUESTS = [
@@ -25,9 +26,12 @@ export const guestById = (id) => GUESTS.find((g) => g.id === id) || null;
 /** The friends who can visit this child now. */
 export const roster = (p) => GUESTS.filter((g) => p && p.flags && p.flags[g.needs]);
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
-/** Today's guest: one of the friends, the same all day, another one most days; null when nobody can come yet or the visit is over. */
+/** Today's guest: one of the friends, the same all day, another one most days; null when nobody can come yet or the visit is over.
+ *  (26/12, turn 164) Hugh comes from the day AFTER he became a friend, and then he is the guest until he has been there once: drawn with the
+ *  eleven others he came after a week or more. On the day itself the draw is the one of the morning, so the guest already told of stays. */
 export function todayGuest(p, today) {
-  const r = roster(p); if (!r.length || (p.guestDay === today)) return null;
+  const hugh = guestById('hugh'), r = roster(p).filter((g) => g !== hugh || !newFriend(p, today)); if (!r.length || (p.guestDay === today)) return null;
+  if (r.includes(hugh) && !(p.guests && p.guests.hugh)) return hugh;
   return r[hash(today + ':' + (p.id || p.name || '')) % r.length];
 }
 /** The visits this child has had: { guestId: count }. */

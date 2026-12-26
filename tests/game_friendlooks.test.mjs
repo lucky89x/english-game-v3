@@ -14,7 +14,7 @@ import { OLD, BEARD, MAN, WOMAN, GREY } from './model_people.mjs';
 const src = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8').replace(/\r/g, ''), PEOPLE = Object.values(FRIENDS).filter((f) => f.role !== 'owl'), land = (f) => f.region || 'village';
 /** What the texts call them: she, he (young or a father's age), old (ông, bác, cụ with a white or grey beard, or a professor). */
 const SHE = ['Hazel', 'Poppy', 'Lily', 'Rose', 'Mia', 'Zara', 'Greta', 'Professor Ada', 'Aria', 'Flora', 'Thistle', 'Cinder', 'Opal', 'Nova', 'Luma', 'Stella', 'Ella', 'Lune', 'Anna', 'Nadia', 'Freya', 'Clio', 'Orla', 'Fern', 'Rhea', 'Juno', 'Ivy', 'Wren'];
-const HE = ['Professor Finn', 'Bram', 'Milo', 'Nimbus', 'Flint', 'Bolt', 'Dozy', 'Ginger', 'Amir', 'Pell', 'Otto', 'Hugo', 'Magnus'], GREYBEARD = ['Omar', 'Bjorn', 'Brann', 'Henrik', 'Theo', 'Bramble', 'Basil'];
+const HE = ['Professor Finn', 'Bram', 'Milo', 'Nimbus', 'Flint', 'Bolt', 'Dozy', 'Ginger', 'Amir', 'Pell', 'Otto', 'Hugo', 'Magnus', 'Hugh'], GREYBEARD = ['Omar', 'Bjorn', 'Brann', 'Henrik', 'Theo', 'Bramble', 'Basil'];
 
 test('friends: a woman has the body of a woman, a man the body of a man, an old man is an old man', () => {
   assert.deepEqual(PEOPLE.map((f) => f.who).filter((n) => ![...SHE, ...HE, ...GREYBEARD].includes(n)), [], 'a new person: say in this test who it is');

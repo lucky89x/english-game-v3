@@ -101,6 +101,7 @@ import * as Guests from './core/guests.js';
 import * as Buddies from './core/buddies.js';
 import * as Letters from './core/letters.js';
 import * as Residents from './core/residents.js';
+import * as Hugh from './core/hugh.js';
 import * as Own from './core/landquests.js';
 import { OwnProps } from './world/ownprops.js';
 import * as Readings from './core/readings.js';
@@ -626,7 +627,20 @@ function applyBridge() {
   const changed = L.setBridgeOpen('village', 'south', open);
   if (L.NAME === 'village' && world) { world.setBridgeOpen('south', open); if (changed && minimap) minimap.rebuild(); }
 }
-function placeActors() { placeActorsNow(); placeBuddies(); }
+function placeActors() { placeActorsNow(); placeHugh(); placeBuddies(); }
+/** (26/12, turn 164) Hugh in the Dream Kingdom, once he is a friend: by the Silent Door, on Fridays with Basil (core/hugh.js). After midnight he
+ *  stays where he is until she comes in again, and his talk goes with that place (f.day). frame() asks again when the last talk of the fight is over. */
+function placeHugh() {
+  const f = friends.find((x) => x.role === 'hugh'), at = profile && L.NAME === 'dream' ? Hugh.hughAt(profile, Review.today()) : null; if (!f) return;
+  f.day = at ? at.day : 0; if (at) f.npc.move(...at.at); else f.npc.hide();
+}
+function hughTalk(f) {
+  const t = Hugh.hughTalk(profile, f.day), page = (l) => Hugh.lineFor(l, profile.grade), k = t.talk;
+  if (t.again) { ui.dialogue([page(k.again)]); return; }
+  ui.dialogue([...(t.first ? [Hugh.HELLO] : []), ...k.say].map(page), () => ui.choose(page(k.q), k.o.map((o) => o.t), (n) => {
+    Hugh.talked(profile, f.day); save(); ui.dialogue([k.o[n].then, ...(k.end ? [k.end] : [])].map(page));
+  }));
+}
 function placeActorsNow() {
   if (L.NAME === 'village') {
     tom.move(2.6, 7.6, -0.4); ben.move(BEN_MARKET.npc[0], BEN_MARKET.npc[1], Math.PI / 2);      // (24/11) Ben stands at his own word-jar stall
@@ -1587,7 +1601,7 @@ async function goHome(o, mine, keepList = false, admin = false) {
   const items = [...homesItems(o)]; await loadHomeModels(items); const was = room && room.walk ? { ...room.me } : null;
   homeOwner = o; homeMine = !!mine && o === profile; const keepFind = keepList ? findGame : null, keepVisit = keepList ? visit : null;
   let guest = null; const gdef = homeMine && !admin && !profile.admin ? (keepVisit ? keepVisit.guest : Guests.todayGuest(profile, Review.today())) : null;      // (27/11, turn 65) today's guest waits inside
-  if (gdef) { try { const gm = await gltf(gdef.file), root = freshCopy(gm.scene); root.traverse((n) => { if (n.isMesh) n.material = n.material.clone(); }); dressFriend(root, FRIENDS[gdef.id] || gdef);      // (29/11) Tripo models are a little dark in the game: Hugh is not a friend on the map, so his guest copy brightens itself
+  if (gdef) { try { const gm = await gltf(gdef.file), root = freshCopy(gm.scene); root.traverse((n) => { if (n.isMesh) n.material = n.material.clone(); }); dressFriend(root, FRIENDS[gdef.id] || gdef);      // (29/11) Tripo models are a little dark in the game: a guest with no friend on the map brightens itself
     guest = { root, clips: gm.animations.length ? gm.animations : (await gltf('chr_ngoc_adventurer_v04')).animations, def: gdef }; } catch (e) { console.warn('guest: ' + e.message); } }
   enterRoom('home', { items, model: homeModel, pieces: Saga.pieces(o), house: houseOf(o), editable: mine, avatar: { root: player.root, clips: Object.values(player.actions).map((a) => a.getClip()) },
     jar: Book.jarStep(Book.starTotal(o)),      // (25/12, turn 155) how full the star jar is
@@ -2234,6 +2248,7 @@ function interactTarget() {
       if (f.role === 'keeper') return { text: `E · Nói chuyện với ${f.who}`, run: () => keeperTalk(L.NAME) };
       if (f.role === 'owl') return { text: 'E · Cú Mèo: ôn tập và bài thi', run: () => owlReview() };
       if (f.resident) { const st = Residents.stateOf(profile, f.resident); return { text: `E · Nói chuyện với ${f.who}${st === 'note' ? ' (nhờ con đọc sổ tay)' : st === 'deliver' ? ' (đưa lời nhắn)' : ''}`, run: () => residentTalk(f.resident) }; }
+      if (f.role === 'hugh') return { text: 'E · Nói chuyện với Hugh', run: () => hughTalk(f) };
       if (!f.role) return { text: 'E · Nói chuyện với ' + f.who, run: () => ui.dialogue(f.lines.map((en) => ({ who: f.who, en }))) };      // (25/12) Ginger, Stella, Ella and Lune of the dream kingdom stood there since turn 111 and never answered
     }
     if (near(d.shopAt[0], d.shopAt[1], 2.6)) { const m = friends.find((f) => f.region === L.NAME && f.role === 'merchant'); return { text: `E · Cửa hàng của ${m ? m.who : 'thương nhân'} (vũ khí, giáp, thuốc)`, run: () => landShop(L.NAME) }; }
@@ -2651,6 +2666,7 @@ function frame() {
   // (30/11, review step 2.1) inside a house the world outside is not drawn: its people, monsters, water and portals rest too
   const out = !room;
   if (out) { tom.update(dt, player.pos, talkingTo === 'Tom'); sam.update(dt, player.pos, talkingTo === 'Sam'); ben.update(dt, player.pos, talkingTo === 'Ben'); }
+  if (out && L.NAME === 'dream' && !ui.busy && Hugh.hughAt(profile, 0) && friends.some((f) => f.role === 'hugh' && f.npc.x > 1e5)) placeHugh();      // (26/12, turn 164) the talk after the last fight is over: the boy stands there
   if (out) for (const f of friends) f.npc.update(dt, player.pos, talkingTo === f.who);
   for (const b of buddies) updateBuddy(b, dt, talkingTo === b.who, real);
   if (crowd && started && !room) crowd.update(dt, player.pos, talkingTo, ui.busy || !!(wild && wild.fighting) || !!(arcade && arcade.open), real);
@@ -2704,6 +2720,7 @@ function frame() {
       if (ow && Save.gateWaiting(profile)) markers.push({ x: ow.npc.x, z: ow.npc.z, text: '🦉' });
       markers.push(...Own.marks(profile, L.NAME, ownIsGoal(), player.pos.x, player.pos.z, ownFirst()));      // (23/12, point 37)
       for (const rid of Residents.waiting(profile, L.NAME)) { const rf = friends.find((f) => f.resident === rid); if (rf) markers.push({ x: rf.npc.x, z: rf.npc.z, text: '!' }); }      // (14/12, Gói 3 B1) a notebook to read, a message to deliver
+      if (L.NAME === 'dream' && !Hugh.met(profile)) for (const f of friends) if (f.role === 'hugh' && f.npc.x < 1e5) markers.push({ x: f.npc.x, z: f.npc.z, text: '!' });      // (26/12, turn 164) he asked her to come: here he is
       markers.push(...mini.markers(), ...wild.markers(), ...chests.markers(), ...spots.markers()); if (peers) markers.push(...peers.markers());      // (23/12) mini: the ♪ of the game hosts was missing on maps 4-12
       for (const b of buddies) if (b.npc.x < 1e5) { const st = Buddies.state(profile, b.id).status; if (st === 'offer' || !Buddies.record(profile).met[b.id]) markers.push({ x: b.npc.x, z: b.npc.z, text: '!' }); else if (st === 'ready') markers.push({ x: b.npc.x, z: b.npc.z, text: '?' }); }      // (27/11, turn 66)
     } else if (L.NAME === 'forest') {
