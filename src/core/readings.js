@@ -25,7 +25,7 @@ export const READINGS = {
       'My best friend Mai enjoys making paper flowers, and she sells them at the market on Sundays.',
       'I am keen on reading, but I hate sitting in front of a screen for hours.',
       'Last week, we all decided to try something new together: cooking.',
-      'We made noodles for our grandparents, and they said it was delicious.',
+      'We made noodles for our grandparents, and they said the noodles were delicious.',
       'Doing things together is the best way to relax.'],
       ask: [A('What does Kit love doing?', 'Fishing with Uncle Sam', 'Making paper flowers', 'Cooking noodles', 1), T('Mai sells paper flowers on Sundays.', true, 3), T('The writer likes sitting in front of a screen for hours.', false, 4)] },
   },
@@ -136,7 +136,7 @@ export const READINGS = {
   },
   sky: {
     6: { title: 'The Sky Channel', lines: [
-      'On the Sky Kingdom, every house has a small television.',
+      'In the Sky Kingdom, every house has a small television.',
       'The most popular channel is the Sky Channel.',
       'What is on it? Cartoons, the weather news and a quiz show.',
       'When does the quiz show start? It starts at seven o\'clock every evening.',
@@ -335,7 +335,7 @@ const R79 = {      // (17/12, turn 127) grades 7 and 9: the topic and grammar of
       'While the wind was blowing, the camels were lying close together.',
       'He and his friends were sitting behind the camels, waiting for the storm to end.',
       'When the sky was clear again, they saw an oasis that was not on their map.',
-      'Grandfather says, "I wish I had a camera then."',
+      'Grandfather says, "I didn\'t have a camera then. What a pity!"',
       'I wish I could travel with a caravan too.'],
       ask: [A('What happened when he was leading a caravan?', 'A sandstorm started', 'A camel got lost', 'It started to rain', 1), A('What did they see when the sky was clear?', 'An oasis', 'A city', 'A river', 4), T('Grandfather had a camera at that time.', false, 5)] },
   },
@@ -351,7 +351,7 @@ const R79 = {      // (17/12, turn 127) grades 7 and 9: the topic and grammar of
     9: { title: 'My best adventure', lines: [
       'I have visited the snowy mountain three times.',
       'I have climbed to the watchtower, and I have seen the frozen lake from above.',
-      'I have never been inside the ice cave, because it was always closed.',
+      'I have never been inside the ice cave, because it was closed every time.',
       'This year, Freya has opened the cave for small groups.',
       'My parents have already booked a visit for next month.',
       'Have you ever seen an ice cave?',
