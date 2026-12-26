@@ -93,11 +93,17 @@ export function importProfile(store, text) {
   if (i >= 0) store.profiles[i] = p; else store.profiles.push(p);
   return p;
 }
+/** (26/12, turn 162) The parent puts a child in another grade (a wrong tap on the first screen, a new school year). Only the grade changes: words carry their grade in their id
+ *  (g6_u01:…), so the old ones wait untouched and come back with the old grade. Never the admin, never a grade that does not exist. Returns true when it changed. */
+export function setGrade(store, id, grade) {
+  const p = store.profiles.find((x) => x.id === id); if (!p || p.admin || !GRADES.includes(grade) || p.grade === grade) return false;
+  p.grade = grade; return true;
+}
 /** (27/11, turn 73) The desktop app keeps a copy of the save for each day (Documents/EnglishQuest/backups). The admin panel lists them,
  *  shows which children one holds, and takes ONE child back from it: the other children keep today's progress. */
-export function backupLabel(name) {
+export function backupLabel(name, now = 0) {      // now (26/12, turn 162): a day after tomorrow or later was written while the clock was wrong, and stands first in the list: say so
   const two = (n) => String(n).padStart(2, '0'); let m = /^store-(\d{4})-(\d\d)-(\d\d)\.json$/.exec(String(name));
-  if (m) return `Ngày ${m[3]}/${m[2]}/${m[1]}`;
+  if (m) return `Ngày ${m[3]}/${m[2]}/${m[1]}${now && Date.parse(`${m[1]}-${m[2]}-${m[3]}T00:00:00Z`) >= (Math.floor(now / 864e5) + 2) * 864e5 ? ' (sau hôm nay: đồng hồ sai)' : ''}`;
   m = /^store-(rescue|before)-(\d+)\.json$/.exec(String(name)); if (!m) return String(name);
   const d = new Date(Number(m[2]));
   return `${m[1] === 'rescue' ? 'Bản cứu hộ' : 'Trước lần khôi phục hoặc xoá'} ${two(d.getDate())}/${two(d.getMonth() + 1)} ${two(d.getHours())}:${two(d.getMinutes())}`;

@@ -1,6 +1,7 @@
 // (25/12, turn 158) The settings window (⚙). It was a small card in the corner of the running game: monsters bit while the child read it, the finger buttons lay over it, no key closed
 // it. Now a window like the others: dark back, Esc, the world stands still. What a parent needs (a copy of the child's progress as a file, how fast the machine draws) has its own part.
 import { Panel } from './panel.js';
+import { buildNow } from '../core/build.js';
 
 const CSS = `
 #gearwin .set { display:grid; grid-template-columns:repeat(auto-fit, minmax(270px, 1fr)); gap:7px 12px; margin:4px 0 6px; } #gearwin h3 { margin:12px 0 4px; font-size:16px; border-bottom:2px solid rgba(47,127,168,.3); padding-bottom:2px; } #gearwin h3:first-of-type { margin-top:6px; }
@@ -32,7 +33,7 @@ export class Settings {
       <h3>🎨 Hình ảnh</h3><div class="seg" id="gq">Đồ họa: ${s.qualities.map(([k, t]) => `<button data-a="gq" data-v="${k}" class="${k === s.quality ? 'on' : ''}">${t}</button>`).join('')}</div><div class="note">Máy chạy giật thì chọn Thấp.</div>
       <div class="set">${sw('gc', 'Giảm chớp và rung', s.calm, 'Phép loé nhẹ hơn, đỡ mỏi mắt')}</div>
       <h3>🎮 Trò chơi</h3><div class="set"><button id="gk" data-a="gk">${s.touch ? '👆 Cách chơi' : '⌨ Phím'}<small>${s.touch ? 'Xem lại các nút trên màn hình' : 'Xem lại các phím điều khiển'}</small></button><button id="gsw" data-a="gsw">👥 Đổi người chơi<small>Tiến độ của ${esc(s.name)} được lưu lại</small></button></div>
-      <div class="dad"><h3>👨‍👩‍👧 Dành cho bố mẹ</h3>${this.told ? `<div class="told">${esc(this.told)}</div>` : ''}<div class="set"><button id="ge" data-a="ge">💾 Lưu bản sao ra tệp<small>Giữ tiến độ của ${esc(s.name)}, hoặc mang sang máy khác</small></button>${sw('gf', 'Số đo máy chạy', s.perf, 'Mượt hay giật (phím F3)')}${s.fx === null ? '' : sw('gx', 'Hiệu ứng chiêu mới', s.fx, 'Tắt nếu máy yếu')}</div></div>`);
+      <div class="dad"><h3>👨‍👩‍👧 Dành cho bố mẹ</h3>${this.told ? `<div class="told">${esc(this.told)}</div>` : ''}<div class="set"><button id="ge" data-a="ge">💾 Lưu bản sao ra tệp<small>Giữ tiến độ của ${esc(s.name)}, hoặc mang sang máy khác</small></button>${sw('gf', 'Số đo máy chạy', s.perf, 'Mượt hay giật (phím F3)')}${s.fx === null ? '' : sw('gx', 'Hiệu ứng chiêu mới', s.fx, 'Tắt nếu máy yếu')}</div><div class="note build">${esc(buildNow())}</div></div>`);
     const c = this.panel.el.querySelector('header [data-a="close"]'); if (c) c.id = 'gclose'; this.panel.el.firstChild.scrollTop = top;
   }
 }

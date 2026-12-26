@@ -50,7 +50,7 @@ import { Settings } from './ui/settings.js';
 import { WordBook } from './ui/wordbook.js';
 import { LevelCard } from './ui/levelcard.js';
 import { levelGains } from './core/news.js';
-import { sentenceOf } from './core/wordbook.js';
+import { sentenceOf, meanings, meaningOf } from './core/wordbook.js';
 import * as WR from './core/wardrobe.js';
 import { DexPanel } from './ui/dex.js';
 import { Toolbar } from './ui/toolbar.js';
@@ -1607,6 +1607,10 @@ function adminDelete(id) {
   if (!kept) return 'no';      // no copy, no deleting
   store.profiles.splice(i, 1); if (store.last === id) store.last = profile.id; try { Save.persist(store); } catch (e) { console.warn('save failed', e); } if (homes) homes.refresh(true); return kept;
 }
+/** (26/12, turn 162) The meanings of the words on the parents' page, by grade (core/wordbook.js); the page draws itself again when a grade came in. */
+const viBy = {};
+async function loadVi(grades) { let more = false; for (const g of grades) if (!viBy[g]) { viBy[g] = meanings(await loadGrade(g), g); more = true; } return more; }
+const wordVi = (id) => meaningOf(viBy, id, L.REGIONS.forest.LANDMARKS);
 function adminPlaces() {
   const out = [], add = (region, name, x, z) => out.push({ region, name, x, z });
   for (const r of ['village', 'forest', 'harbor', 'isle', ...LAND_IDS]) for (const l of L.REGIONS[r].LANDMARKS) add(r, l.label, ...(l.spot || [l.x, l.z]));
@@ -2542,7 +2546,7 @@ async function boot() {
     spells: () => SK.SPELLS.map((n) => ({ id: n.id, en: n.en || n.id, vi: n.vi || '', el: n.el })), demo: (id) => (room ? 'place' : spells.demo(id)), slow: (k) => { spells.slow = k; },
     meta: () => ({ build: (document.querySelector('meta[name="eq-build"]') || {}).content || '', quality, screen: `${innerWidth}x${innerHeight}`, gpu: (() => { try { const gl = renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; } catch { return ''; } })(), errors: savedErrors() }),
     saveFile: (name, text) => { try { if (globalThis.eqDesktop && globalThis.eqDesktop.saveNotes) return globalThis.eqDesktop.saveNotes(name, text) || ''; } catch { /* fall back to a download */ } const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); return ''; } });      // (27/11, turn 72) the admin's review notes on F1
-  admin = new AdminPanel({ wordVi: (id, o) => { const c = o && o.grade === profile.grade && cardOfFn ? cardOfFn(id) : null; return c ? c.vi : ''; }, online: { get: onlineSet, set: (o) => { try { if (o.off != null) localStorage.setItem('eq-online-off', o.off ? '1' : '0'); if (o.own != null) localStorage.setItem('eq-online-server', o.own); } catch { /* no storage */ } if (online && online.code && !onlineServer()) online.leave(); if (toolbar) toolbar.sync(profile); } }, profile: () => profile, profiles: () => store.profiles, backups: adminBackups, backupRead: adminBackupRead, restore: adminRestore, visitHome: (o) => goHome(o, true, false, true), deleteProfile: adminDelete, busy: () => ui.busy || !!(homePanel && homePanel.inside), places: adminPlaces, go: adminGo, unlockAll: adminUnlock, setStep: adminStep,
+  admin = new AdminPanel({ wordVi, loadVi, setChildGrade: (id, g) => { const ok = Save.setGrade(store, id, g); if (ok) save(); return ok; }, online: { get: onlineSet, set: (o) => { try { if (o.off != null) localStorage.setItem('eq-online-off', o.off ? '1' : '0'); if (o.own != null) localStorage.setItem('eq-online-server', o.own); } catch { /* no storage */ } if (online && online.code && !onlineServer()) online.leave(); if (toolbar) toolbar.sync(profile); } }, profile: () => profile, profiles: () => store.profiles, backups: adminBackups, backupRead: adminBackupRead, restore: adminRestore, visitHome: (o) => goHome(o, true, false, true), deleteProfile: adminDelete, busy: () => ui.busy || !!(homePanel && homePanel.inside), places: adminPlaces, go: adminGo, unlockAll: adminUnlock, setStep: adminStep,
     resetForest: () => { delete profile.quests.forest; if (L.NAME === 'forest') enterRegion('forest'); }, setGrade: (g) => { profile.grade = g; save(); chooseProfile(profile); },
     setLevel: adminLevel, addGold: (n) => { profile.stats.gold += n; }, changed: () => { save(); refresh(); setSword(); setWear(); }, toast: (t) => ui.toast(t) });
   minimap = new Minimap($('minimap'), (path) => { if (!room) player.route = path.slice(1); });      // (25/12, turn 158) not from inside a house: the hidden hero walked off in the land outside
