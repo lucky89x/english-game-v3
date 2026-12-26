@@ -6,19 +6,18 @@
 //  - keepTarget, learnTarget: ONE of several places, kept until it is done or another one is clearly nearer: the arrow must not jump to and fro.
 import { BOSSES, LAND_BOSSES, hunt } from './rules.js';
 import { atCap } from './save.js';
-import { goalNow } from './quests.js';
+import { goalNow, landOf } from './quests.js';
 import { HARBOR, PLAY } from './regions/harbor.js';
 import { LAND } from './regions/lands.js';
 import { SHOPS } from './hosts.js';
 import { capOfMap } from './progress.js';
-import { mapNo } from './world.js';
+import { mapNo, gatesOf } from './world.js';
+import { reach } from './gamebook.js';
+export { landOf };
 
 /** The hunting board of every land (game/combat.js builds them here). Village: on the Quest Square, facing the fountain; forest: by the entrance path; harbour: beside the square. */
 export const BOARDS = { village: { x: -6.2, z: 0.6 }, forest: { x: -33.5, z: 46 }, harbor: PLAY.board, ...Object.fromEntries(Object.entries(LAND).map(([k, d]) => [k, d.board])) };
 
-const HARBOR_QUESTS = ['harbor', 'shops', 'dex', 'treasure', 'hunt3', 'harbor_read', 'boss4', 'owl10'], FOREST_QUESTS = ['crystals', 'hunt2', 'forest_read', 'owl15', 'boss3', 'boss2', 'owl20'];
-/** The land a main quest (core/quests.js MAIN) is done in. */
-export const landOf = (q) => { const m = /^(.+)_[a-z]+$/.exec(q.id); return m && LAND[m[1]] ? m[1] : HARBOR_QUESTS.includes(q.id) ? 'harbor' : FOREST_QUESTS.includes(q.id) ? 'forest' : 'village'; };
 const isHunt = (q) => /^hunt[23]$|_hunt$/.test(q.id);
 
 /** [{ id, x, z, text }] */
@@ -39,6 +38,8 @@ export function levelOf(q) {
 }
 /** Is the quest of the card waiting for a level she can still reach in this land? */
 export const climbing = (profile, q) => !!q && !profile.admin && profile.stats.level < levelOf(q) && !atCap(profile);
+/** (26/12, turn 163) The card asks for a quest of another land (the way ahead, or one left behind): the gate of this land that leads there; null when the quest is here or no way is open. */
+export function gateTowards(profile, region, q) { const to = q && landOf(q), way = to && to !== region ? reach(profile, region)[to] : null; return (way && gatesOf(region).find((g) => g.to === way.via)) || null; }
 /** Learning comes before the monsters: while she climbs, and while the card shows a quest left over from a land behind her. */
 export const learnFirst = (profile, region, q) => !!q && !profile.admin && !atCap(profile) && (climbing(profile, q) || mapNo(landOf(q)) < mapNo(region));
 

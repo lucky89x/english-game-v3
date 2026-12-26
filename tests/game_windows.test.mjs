@@ -38,7 +38,7 @@ test('world map: plates stand apart and inside the picture; every road with a ga
 test('quest book: the quest of today first, then the rewards, the next three; every main quest stands in exactly one place', () => {
   const p0 = S.newProfile('An', 6), a = Q.questBook(p0, '2026-12-25'); assert.equal(a.now, Q.MAIN[0]); assert.equal(a.claim.length, 0); assert.equal(a.done.length, 0); assert.equal(a.next.length, 3); assert.equal(a.next[0], Q.MAIN[1]);
   const p1 = far(53, [1, 2, 3, 4, 5, 6, 7, 8, 9], [5, 10, 15, 20, 25, 30, 35, 40, 45, 50], { arrived: true, forest_open: true, map2: true, badge1: true }); const first = Q.mainToClaim(p1); assert.ok(first.length > 3); Q.claimMain(p1, first[0].id);
-  for (const p of [p0, p1]) { const b = Q.questBook(p, '2026-12-25'), all = [b.now, ...b.claim, ...b.next, ...b.later, ...b.done].filter(Boolean); assert.equal(all.length, Q.MAIN.length); assert.equal(new Set(all).size, Q.MAIN.length); assert.ok(b.next.length <= 3); }
+  for (const p of [p0, p1]) { const b = Q.questBook(p, '2026-12-25'), all = [b.now, ...b.claim, ...b.next, ...b.left, ...b.later, ...b.done].filter(Boolean); assert.equal(all.length, Q.MAIN.length); assert.equal(new Set(all).size, Q.MAIN.length); assert.ok(b.next.length <= 3); }
   const b = Q.questBook(p1, '2026-12-25'); assert.ok(b.done.includes(first[0]) && !b.claim.includes(first[0]));
 });
 test('windows: the arrows, Page and Home/End keys move a long page', () => {
