@@ -24,9 +24,9 @@ function bubbleTexture() {
 }
 
 export class WordSpots {
-  /** api: { scene, profile(), cards() -> [{id, word, vi}], learn(card, isNew) } */
+  /** api: { scene, profile(), cards() -> [{id, word, vi}], learn(card, isNew, use, putOff) } */
   constructor(api) {
-    this.api = api; this.t = 0; this.root = new THREE.Group(); api.scene.add(this.root);
+    this.api = api; this.t = 0; this.off = new Set(); this.root = new THREE.Group(); api.scene.add(this.root);
     const tex = bubbleTexture();
     this.list = [...SPOTS.map((p) => [...p, 'village']), ...FOREST_SPOTS.map((p) => [...p, 'forest']), ...HARBOR_SPOTS.map((p) => [...p, 'harbor']), ...Object.entries(LAND).flatMap(([k, d]) => d.spots.map((p) => [...p, k]))].map(([x, z, region], i) => {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false })); sp.scale.setScalar(1.0); sp.renderOrder = 4;
@@ -37,6 +37,9 @@ export class WordSpots {
   }
   get data() { const p = this.api.profile(); return p ? (p.spots || (p.spots = {})) : {}; }
   used(s) { return this.data[s.i] === today(); }
+  /** (26/12) The bubbles still to be used today, for the guide arrow and the goal card (core/goalplace.js). One she has put off ("Để sau") stays in the land and in the count (`off`), but the arrow leaves it alone for the rest of this session. */
+  left() { return this.root.visible ? this.list.filter((s) => s.region === this.region && !this.used(s)).map((s) => ({ id: 'b' + s.i, x: s.x, z: s.z, off: this.off.has(this.offKey(s)) })) : []; }
+  offKey(s) { return `${(this.api.profile() || {}).id} ${today()} ${s.i}`; }
   setRegion(name) { this.region = name; this.root.visible = name === 'village' || name === 'forest' || name === 'harbor' || isLand(name); this.sync(); }
   sync() { for (const s of this.list) s.sp.visible = s.region === this.region && !this.used(s); }
   /** The word a sparkle teaches: the first unit word never met, else the one met longest ago. */
@@ -48,7 +51,7 @@ export class WordSpots {
   interact(pos) {
     if (!this.root.visible) return null;
     for (const s of this.list) if (s.region === this.region && !this.used(s) && Math.hypot(pos.x - s.x, pos.z - s.z) < 1.8) {
-      return { text: 'E · Học từ mới (bong bóng chữ)', run: () => { const w = this.pick(), use = () => { this.data[s.i] = today(); this.sync(); }; const r = this.api.learn(w && w.card, w ? w.isNew : false, use); if (r !== 'wait') use(); } };      // (24/11) learn() may answer 'wait': the bubble is used up only once the child read the word aloud well
+      return { text: 'E · Học từ mới (bong bóng chữ)', run: () => { const w = this.pick(), use = () => { this.data[s.i] = today(); this.sync(); }; const r = this.api.learn(w && w.card, w ? w.isNew : false, use, () => this.off.add(this.offKey(s))); if (r !== 'wait') use(); } };      // (24/11) learn() may answer 'wait': the bubble is used up only once the child read the word aloud well
     }
     return null;
   }

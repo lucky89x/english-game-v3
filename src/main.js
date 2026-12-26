@@ -146,6 +146,7 @@ import { QuestMarks } from './game/marks.js';
 import { keyCode } from './core/keys.js';
 import { FlashGate, readCalm, writeCalm } from './core/calm.js';
 import { WordSpots } from './game/wordspots.js';
+import * as Place from './core/goalplace.js';
 
 const $ = (id) => document.getElementById(id);
 const QUALITY = {
@@ -404,7 +405,8 @@ function pendingLand() { if (!profile || profile.admin) return null; for (const 
 function questNote() {
   const mine = isLand(L.NAME) ? Own.card(profile, L.NAME, profile.grade) : null; if (mine) return mine;      // (23/12) the land's own story runs: its clue in English, what kind of thing to do in Vietnamese
   const { q: mq, wait } = Q.goalNow(profile, Review.today()); if (!mq) return null; const own = /^(.+)_own$/.exec(mq.id), away = own && own[1] !== L.NAME ? `Về ${LAND[own[1]].vi}. ` : '';
-  return { en: `Quest: ${mq.en}  (N)`, vi: (wait ? `Hôm nay con học xong rồi, mai học tiếp nhé (${wait}/3 buổi). Bây giờ: ` : '') + away + (mq.now ? mq.now(profile) : mq.vi) };
+  const now = learnLeft(), left = Place.learnFirst(profile, L.NAME, mq) ? Place.leftText(now.chests.length, now.spots.length) : '';      // (26/12) the level first: what she can still learn today stands before the guard or the exam, or before a quest left behind in another land: whenever the arrow goes to the words
+  return { en: `Quest: ${mq.en}  (N)`, vi: (wait ? `Hôm nay con học xong rồi, mai học tiếp nhé (${wait}/3 buổi). Bây giờ: ` : '') + (left ? `${wait ? 'còn' : 'Hôm nay còn:'} ${left}. ` : '') + away + (mq.now ? mq.now(profile) : mq.vi) };
 }
 /** (23/12, point 37) The own story of a land (core/landquests.js): is it the quest of the goal card, what does E do for it here, what stands in the world.
  *  The giver's notebook and message come before the story, unless the story is the current quest. */
@@ -513,7 +515,9 @@ function haloTexture() {
 // ---------------------------------------------------------------- guide arrow (18/11: "an arrow to where the quest is")
 // A gold arrow floats in front of the hero and points at the current goal: the owl when a gate waits, else the story's
 // next "!" / "?" / letter / star, else the monsters the hunt board asked for. A small sign under it gives the distance.
-let guideGoal = null, guide = null;
+let guideGoal = null, guide = null; const aim = { quest: {}, learn: {} };
+/** (26/12) The word chests and word bubbles still waiting in this land today. */
+const learnLeft = () => ({ chests: chests ? chests.left() : [], spots: spots ? spots.left() : [] });
 /** (26/11) No story step and no board job: the arrow leads to the fight the hero is ready for. Below the map's top level that is the
  *  monster field of their level; at the top level it is the map's boss while it stands, then the portal to the next land. */
 function huntGoal() {
@@ -537,7 +541,10 @@ function pickGoal(markers) {
   const story = !reading && markers.find((m) => !m.host && !m.color && ['!', '?', '✉', '★'].includes(m.text));
   if (story) return { x: story.x, z: story.z, text: story.text === '✉' ? 'Bức thư' : 'Nhiệm vụ' };
   const job = wild && !reading ? wild.guide(player.pos) : null; if (job) return job;
-  return noHuntArrow() ? null : huntGoal();
+  if (noHuntArrow()) return null;
+  // (26/12, turn 162) the place the goal card asks for; while a level is missing the chests and bubbles of today; the monsters last (core/goalplace.js)
+  const today = Review.today(), q = Q.goalNow(profile, today).q, at = Place.keepTarget(aim.quest, Place.questPlaces(profile, L.NAME, q), player.pos); if (at) return at;
+  return (Place.learnFirst(profile, L.NAME, q) && Place.learnTarget(aim.learn, `${profile.id} ${today} ${L.NAME}`, learnLeft(), player.pos)) || huntGoal();
 }
 /** (25/12, turn 155) game.wish: the arrow to a host of this land, asked for with 'Đi' in the games book (core/gamebook.js). It ends beside him, in
  *  another land and with a second press; while she searches by reading it waits. */
@@ -1752,15 +1759,15 @@ function hostQuiz(who, words) {
   ui.dialogue([{ who, en: 'Before you go: do you remember the words from the game?', vi: `${who} hỏi lại ${list.length} từ con vừa gặp (chỉ để ôn, không có thưởng).` }], () => ask(0));
 }
 /** A word sparkle was touched: teach one word (a new one first, else one met before), with a small reward. */
-function learnWord(card, isNew, use) {
-  if (!card) { ui.dialogue([{ who: 'Pip', en: 'This bubble is empty…', vi: `Từ vựng Unit ${Save.unitOf(profile)} lớp ${profile.grade} chưa có.` }]); save(); return; }
+function learnWord(card, isNew, use, putOff) {
+  if (!card) { ui.dialogue([{ who: 'Pip', en: 'This bubble is empty…', vi: `Từ vựng Unit ${Save.unitOf(profile)} lớp ${profile.grade} chưa có.` }]); if (use) use(); save(); refresh(); return; }
   (profile.seen || (profile.seen = {}))[card.id] = Review.today();
   const exp = Save.atCap(profile) ? 0 : learnExp(profile.stats.level, (isNew ? LEARN.bubbleNew : LEARN.bubbleOld) * fair()), gold = isNew ? 2 : 1, who = isNew ? '✨ Từ mới' : '🔁 Ôn lại';
-  const reward = (note) => { track('bubble'); if (L.NAME === 'harbor') track('sea_bubble'); profile.stats.gold += gold; Save.addExp(profile, exp); sfx('correct'); save(); refresh(); if (use) use(); return `${note} (+${gold} vàng${exp ? `, +${exp} EXP` : ''})`; };      // (26/11) learning a word fills the bar too
+  const reward = (note) => { track('bubble'); if (L.NAME === 'harbor') track('sea_bubble'); profile.stats.gold += gold; Save.addExp(profile, exp); sfx('correct'); if (use) use(); save(); refresh(); return `${note} (+${gold} vàng${exp ? `, +${exp} EXP` : ''})`; };      // (26/11) learning a word fills the bar too
   // (24/11) the reward comes only after the child reads the word aloud well; the bubble stays until then
   ui.dialogue([{ who, card, vi: isNew ? 'Nghe kỹ rồi sắp phải đọc to từ này nhé.' : 'Con nhớ từ này chứ? Nghe rồi đọc to lên nhé.' }], () => readOut(card,
     (r) => ui.dialogue([{ who, card, vi: reward(r.skipped ? 'Nghe và đọc lại nhé.' : 'Đọc chuẩn rồi, giỏi quá!') }]),
-    (r) => (r.later ? ui.toast('Để sau nhé! Bong bóng vẫn còn ở đây.') : ui.dialogue([{ who: 'Pip', en: 'Almost! Try again.', vi: 'Chưa chuẩn nên chưa có thưởng. Bong bóng vẫn còn, con quay lại đọc lại nhé!' }])), isNew ? 'Từ mới: đọc to nhé!' : 'Ôn lại: đọc to nhé!'));
+    (r) => { if (r.later && putOff) putOff(); return r.later ? ui.toast('Để sau nhé! Bong bóng vẫn còn ở đây.') : ui.dialogue([{ who: 'Pip', en: 'Almost! Try again.', vi: 'Chưa chuẩn nên chưa có thưởng. Bong bóng vẫn còn, con quay lại đọc lại nhé!' }]); }, isNew ? 'Từ mới: đọc to nhé!' : 'Ôn lại: đọc to nhé!'));
   return 'wait';
 }
 /** Word book (B key, 📖 button): the words of every Unit opened so far, to look up quickly (ui/wordbook.js). Looking into it does not count as having been taught. */
@@ -2475,7 +2482,7 @@ async function boot() {
   spots = new WordSpots({ scene, profile: () => profile, cards: () => unitCards, learn: learnWord });
   chests = new Chests({ scene, profile: () => profile, cards: () => unitCards, dueIds: () => Review.dueIds(profile.words), oldDue: () => oldDue(),
     open: (c, card) => {
-      if (!card) { ui.dialogue([{ who: 'Ngọc', en: 'This lock has no letters…', vi: `Từ vựng Unit ${Save.unitOf(profile)} lớp ${profile.grade} chưa có, rương tự mở.` }], () => { chests.opened(c); save(); }); return; }
+      if (!card) { ui.dialogue([{ who: 'Ngọc', en: 'This lock has no letters…', vi: `Từ vựng Unit ${Save.unitOf(profile)} lớp ${profile.grade} chưa có, rương tự mở.` }], () => { chests.opened(c); save(); refresh(); }); return; }
       // (22/12, turn 143) the kind of lock follows how well the word is known and the child's rank (core/deep/chest.js); the letter lock when that fails
       let g = null; if (BOARDS.chest.chestGame) try { g = BOARDS.chest.chestGame(Math.random, { card: { ...card, example: exampleOf(card.id) }, profile, voice: voiceOn(), cards: unitPool(card) }); } catch (e) { console.error('the lock failed', e); }
       if (!g) g = spellGame({ ...card, example: exampleOf(card.id) }); const started = Date.now();      // (13/12, turn 115) the lock shows the sentence the word fits

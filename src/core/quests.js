@@ -20,12 +20,12 @@ export const MAIN = [
   // (04/12) the reading job of maps 1-3 (core/letters.js): Sam has the letter; a child already past the map is not sent back for it
   { id: 'village_read', en: "A letter for Sam", vi: 'Nói chuyện với chú Sam (ở gần bến thuyền bên sông), chọn "Read the letter": con đọc lá thư tiếng Anh rồi trả lời đúng cả 3 câu hỏi (chưa hiểu từ nào thì bấm H).', done: (p) => !!((p.letters && p.letters.village) || p.flags.map2), gold: 30, exp: 80 },
   { id: 'boss1', en: 'The Slime King', vi: 'Lên cấp 4: làm nhiệm vụ, học bài hằng ngày với chú Sam, bắt bong bóng chữ, mở rương chữ (nhiều EXP nhất); thêm vào đó săn quái ở Đồng Hoang bên kia sông. Rồi tìm Vua Slime ở phía Bắc đồng và đánh bại nó.', done: (p) => !!p.flags.boss1, gold: 80, exp: 0 },
-  { id: 'owl5', en: "The Owl's first review", vi: 'Lên cấp 5, cấp cao nhất của làng (nhiệm vụ hằng ngày, bài học, rương chữ, bong bóng chữ trả nhiều EXP hơn săn quái), rồi gặp Cú Mèo cạnh chợ để ôn tập.', done: (p) => gate(p, 5), gold: 30, exp: 0 },
+  { id: 'owl5', en: "The Owl's first review", vi: 'Lên cấp 5, cấp cao nhất của làng (nhiệm vụ hằng ngày, bài học, rương chữ, bong bóng chữ trả nhiều EXP hơn săn quái), rồi gặp Cú Mèo ở quảng trường, gần bác Tom, để ôn tập.', done: (p) => gate(p, 5), gold: 30, exp: 0 },
   { id: 'map2', en: 'Explorer rank', vi: 'Lên cấp 5, thắng Vua Slime và qua cổng ôn tập của Cú Mèo: lên hạng Thám hiểm, Biển cả (cấp 5–10) mở ra.', done: (p) => !!p.flags.map2, gold: 150, exp: 0, unlock: 'Map 2' },
   { id: 'harbor', en: 'Sail to Sunny Harbour', vi: 'Ra bến thuyền bên sông (gần chú Sam) rồi đi thuyền tới Cảng Mặt Trời.', done: (p) => !!p.flags.harbor_seen, gold: 100, exp: 200 },
   { id: 'shops', en: 'The three harbour shops', vi: 'Chơi đủ 3 trò ở cảng: Style Boutique (thời trang), Seaside Café (nấu ăn), Beauty Salon (làm đẹp).', done: (p) => ['style', 'cafe', 'salon'].every((k) => p.mini && p.mini.best && p.mini.best[k] !== undefined), gold: 120, exp: 300 },
-  { id: 'dex', en: 'The Sea Dex', vi: 'Câu cá ở cầu tàu nhỏ (E ở cuối cầu) và đánh quái biển để ghi 8 sinh vật vào Album biển (phím G).', done: (p) => dexCount(p) >= 8, gold: 150, exp: 300 },
-  { id: 'treasure', en: 'Treasure hunter', vi: 'Đi thuyền từ cầu tàu nhỏ tới Đảo Kho Báu, đọc bản đồ tiếng Anh (phím M) và đào được 1 kho báu.', done: (p) => !!(p.treasure && p.treasure.total >= 1), gold: 150, exp: 350 },
+  { id: 'dex', en: 'The Sea Dex', vi: 'Ở Cảng Mặt Trời: câu cá ở cầu tàu nhỏ (E ở cuối cầu) và đánh quái biển để ghi 8 sinh vật vào Album biển (phím G).', done: (p) => dexCount(p) >= 8, gold: 150, exp: 300 },
+  { id: 'treasure', en: 'Treasure hunter', vi: 'Ở Cảng Mặt Trời: đi thuyền từ cầu tàu nhỏ tới Đảo Kho Báu, đọc bản đồ tiếng Anh (phím M) và đào được 1 kho báu.', done: (p) => !!(p.treasure && p.treasure.total >= 1), gold: 150, exp: 350 },
   { id: 'hunt3', en: 'Harbour hunter', vi: 'Hoàn thành 2 việc ở bảng săn quái cạnh quảng trường cảng (cua, sứa, cướp biển).', done: (p) => !!(p.hunt3 && p.hunt3.done >= 2), gold: 150, exp: 400 },
   { id: 'harbor_read', en: "Captain Mira's note", vi: 'Ở Cảng Mặt Trời, nói chuyện với chú Sam (cuối cầu tàu nhỏ, phía Nam cảng), chọn "Read the letter": con đọc lá thư tiếng Anh rồi trả lời đúng cả 3 câu hỏi.', done: (p) => !!((p.letters && p.letters.harbor) || p.flags.boss4), gold: 120, exp: 300 },
   { id: 'boss4', en: 'Compass piece 2: Captain Octopus', vi: 'Đạt cấp 9, ra mũi hải đăng phía Bắc cảng, đánh bại Thuyền trưởng Bạch Tuộc để lấy mảnh La Bàn của Biển cả.', done: (p) => !!p.flags.boss4, gold: 300, exp: 0 },
@@ -85,9 +85,9 @@ export const DAILY = [
   { id: 'chest', ev: 'chest', need: 2, en: 'Open 2 word chests', vi: 'Mở 2 rương khóa chữ.' },
   { id: 'mini', ev: 'mini', need: 1, en: 'Play a mini game', vi: 'Chơi xong 1 trò chơi với một chủ trò (dấu ♪ trên bản đồ nhỏ, vùng nào cũng có).' },
   { id: 'right', ev: 'right', need: 5, en: 'Answer 5 English questions right', vi: 'Trả lời đúng 5 câu tiếng Anh (Cú Mèo, khiên boss, hũ chữ, rương…).' },
-  { id: 'star', ev: 'star', need: 1, en: 'Find a hidden star', vi: 'Tìm một ngôi sao vàng còn giấu trong làng.' },
-  { id: 'song', ev: 'song', need: 1, en: 'Sing a song with Anna', vi: 'Vào nhà Anna, nghe trọn một bài hát.' },
-  { id: 'shop', ev: 'shopquest', need: 1, en: "Do a shopkeeper's word quest", vi: 'Vào cửa hàng, bấm 📜 Word quest của Bram hoặc Rose.' },
+  { id: 'star', ev: 'star', need: 1, en: 'Find a hidden star', vi: 'Ở Làng Khởi Đầu: tìm một ngôi sao vàng còn giấu.' },
+  { id: 'song', ev: 'song', need: 1, en: 'Sing a song with Anna', vi: 'Ở Làng Khởi Đầu: vào nhà Anna, nghe trọn một bài hát.' },
+  { id: 'shop', ev: 'shopquest', need: 1, en: "Do a shopkeeper's word quest", vi: 'Ở Làng Khởi Đầu: vào Village Shop, bấm 📜 Word quest của Bram hoặc Rose.' },
   // Sunny Harbour (Map 2): once Map 2 is open each day has one of these (map: 2) and two of the others (19/11)
   { id: 'sea_kill', map: 2, ev: 'sea_kill', need: 5, en: 'Defeat 5 sea monsters', vi: 'Hạ 5 con quái biển (cua, sứa, cướp biển) ở Cảng Mặt Trời.' },
   { id: 'sea_chest', map: 2, ev: 'sea_chest', need: 2, en: 'Open 2 harbour chests', vi: 'Mở 2 rương khóa chữ ở Cảng Mặt Trời.' },
@@ -98,11 +98,11 @@ export const DAILY = [
   { id: 'sea_games', map: 2, ev: 'sea_game', need: 1, en: 'Play a harbour shop game', vi: 'Chơi xong 1 trò ở Style Boutique, Seaside Café hoặc Beauty Salon.' },
 ];
 const hash = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
-const HOME_MAPS = ['village', 'harbor', 'isle', 'forest'], VILLAGE_ONLY = ['star', 'song', 'shop'];
+const VILLAGE_ONLY = ['star', 'song', 'shop'];
 /** Today's three quests for this profile (same three all day); stars drop out once all twelve are found. */
 export function dailyOf(p, day) {
   if (p.daily && p.daily.day === day) return p.daily;
-  const away = !!p.region && !HOME_MAPS.includes(p.region);      // on maps 4-12 no job that can only be done in the village (the stars, Anna's songs, the shops of Bram and Rose)
+  const away = !!p.region && p.region !== 'village';      // no job that can only be done in the village (the stars, Anna's songs, the shops of Bram and Rose) for a child who is anywhere else; (26/12) the harbour, its isle and the forest too: Anna and Bram are not there
   const pool = DAILY.filter((q) => !q.map && !(away && VILLAGE_ONLY.includes(q.id)) && (q.id !== 'star' || !(p.mini && p.mini.stars && p.mini.stars.length >= 12)));
   const pick = (list, n, salt) => [...list].sort((a, b) => hash(a.id + day + p.id + salt) - hash(b.id + day + p.id + salt)).slice(0, n).map((q) => q.id);
   // Map 2 open: one harbour quest a day, (23/12, turn 149) but only while the harbour is her land: after the level-10 exam she lives further on, and there is no fast travel
