@@ -27,7 +27,8 @@ export function stamp(p, machine, now = Date.now()) {
 }
 const both = (a, b) => { const out = { ...marksOf(a) }; for (const [k, v] of Object.entries(marksOf(b))) out[k] = Math.max(n(out[k]), n(v)); return out; };
 /** Is everything in x also in the copy with these marks? */
-const within = (x, marks) => { const k = Object.keys(marksOf(x)); return k.length > 0 && x.sum === sumOf(x) && k.every((id) => n(marks[id]) >= n(x.marks[id])); };
+const covers = (marks, x) => Object.keys(marksOf(x)).every((id) => n(marks[id]) >= n(x.marks[id]));
+const within = (x, marks) => { const k = Object.keys(marksOf(x)); return k.length > 0 && x.sum === sumOf(x) && covers(marks, x); };
 /** Which of two copies stays: one the parent put there on purpose (a file, a copy of another day) which the other has not seen; else the farther one: level, EXP, words, then the later save. Both windows must give the same answer, so a full tie is broken by the text. */
 function farther(a, b) {
   const key = (p) => [n(p.back), p.stats.level, p.stats.exp, learned(p.words || {}), Math.max(0, ...Object.values(marksOf(p)).map(n))], x = key(a), y = key(b);
@@ -42,7 +43,7 @@ export function dropChild(store, id, now = Date.now()) {
 /** The child p is put into the store on purpose (a file, a copy of another day), in the place of `old` when there is one: it counts as newer than all that is known of the child. */
 export function settle(store, p, old, machine, now = Date.now()) {
   const g = goneOf(store).find((x) => x.id === p.id); p.marks = both(p, old || {}); if (g) p.marks = both(p, g);
-  p.back = Math.max(now, n(p.back), g ? g.at : 0); if (g) store.gone = goneOf(store).filter((x) => x !== g); return stamp(p, machine, now);
+  p.back = Math.max(now, n(p.back), old ? n(old.back) + 1 : 0, g ? n(g.at) : 0); if (g) store.gone = goneOf(store).filter((x) => x !== g); return stamp(p, machine, now);
 }
 /** A child who is in a store lives there, whatever its list says (a game from before this turn does not know the list). */
 function tidy(s) { for (const g of goneOf(s)) { const p = s.profiles.find((x) => x.id === g.id); if (p) p.back = Math.max(n(p.back), n(g.at)); } s.gone = goneOf(s).filter((g) => !s.profiles.some((p) => p.id === g.id)); }
@@ -52,12 +53,14 @@ function twoLegacy(a, b) {
   const p = Date.parse(x.created) > Date.parse(y.created) ? x : y; p.id = 'legacy-' + n(Date.parse(p.created)).toString(36);
 }
 /** Puts everything of `theirs` into `mine` (in place: the game holds these objects). `theirs` must be a fresh copy: its objects are used.
- *  base: the save both started from, or null. active: the profile object being played here: it is never changed under the game.
+ *  base: the save both started from, or null. apart: `theirs` was NOT made from base (OneDrive may put an older file, or one played without the net, in the place of ours): the
+ *  children are judged by their marks alone, base only helps to add up the family ship. A window of this game always saves
+ *  with a higher number (seq) than what it read; a lower one is a tab with a game from before this turn, which writes back what it has held for hours: `apart` too. active: the profile object being played here: it is never changed under the game.
  *  Returns { lost: [{ p, why: 'other'|'gone', sure }] copies that had something of their own, sure: that is proven,
  *            active: '' | 'other' | 'gone' (the child being played here was taken over by the other save, or deleted there), won: she stayed although the other save had changed her too }. */
-export function mergeStores(mine, theirs, { base = null, active = null, machine = 'x', now = Date.now() } = {}) {
+export function mergeStores(mine, theirs, { base = null, apart = false, active = null, machine = 'x', now = Date.now() } = {}) {
   const out = { lost: [], active: '', won: false }; tidy(mine); tidy(theirs); twoLegacy(mine, theirs);
-  const first = (id) => (base ? base.profiles.find((p) => p.id === id) : null), same = (a, b) => !!a && !!b && body(a) === body(b);
+  const kin = !!base && !apart && n(theirs.seq) > n(base.seq), first = (id) => (kin ? base.profiles.find((p) => p.id === id) : null), same = (a, b) => !!a && !!b && body(a) === body(b);
   const level = (a, b) => JSON.stringify(marksOf(a)) === JSON.stringify(marksOf(b)) && sumOf(a) === sumOf(b), still = (p, b) => !!b && (same(p, b) || level(p, b));      // still: nobody has played the child since (drawing her house may add an empty list)
   const buried = (s, p) => { const g = s.gone.find((x) => x.id === p.id); return g && !(n(p.back) >= n(g.at)) ? g : null; };
   const bury = (p, g) => { if (!p.admin && !still(p, first(p.id)) && !within(p, marksOf(g))) out.lost.push({ p, why: 'gone', sure: true }); };
@@ -65,9 +68,12 @@ export function mergeStores(mine, theirs, { base = null, active = null, machine 
     const i = mine.profiles.findIndex((p) => p.id === t.id), m = mine.profiles[i];
     if (!m) { const g = buried(mine, t); if (g) bury(t, g); else if (!(t.admin && mine.profiles.some((p) => p.admin))) mine.profiles.push(t); continue; }
     const b = first(t.id), marks = both(m, t), back = Math.max(n(m.back), n(t.back)), eq = same(m, t); let take = false, fight = false;
-    if (!eq) {
-      if (still(t, b)) take = m !== active && same(m, b); else if (still(m, b)) take = true;
-      else if (!b && level(m, t) && Object.keys(marksOf(m)).length) take = n(theirs.seq) > n(mine.seq);
+    // nothing played differs, but the minutes and the place may: the copy that was saved later has them
+    if (eq) take = m !== active && covers(marksOf(t), m) && !covers(marksOf(m), t);
+    else {
+      if (still(t, b)) take = m !== active && same(m, b);
+      else if (still(m, b)) take = true;
+      else if (!b && level(m, t) && Object.keys(marksOf(m)).length) take = m !== active && n(theirs.seq) > n(mine.seq);
       else { const old = !b && within(m, marksOf(t)), older = !b && within(t, marksOf(m)); if (old !== older) take = old; else { fight = true; take = !farther(m, t); } }
     }
     const win = take ? t : m, lose = take ? m : t; if (fight && !win.admin) out.lost.push({ p: JSON.parse(JSON.stringify(lose)), why: 'other', sure: !!b || (within(m, marksOf(m)) && within(t, marksOf(t))) });

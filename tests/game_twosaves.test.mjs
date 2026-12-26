@@ -54,7 +54,7 @@ test('two computers, one child, one after the other: the newer one is taken with
 });
 test('two computers, one child, both without the net: the farther one stays, the other is put aside and the parent reads it', async () => {
   const f = cloud(), s1 = disk(), s2 = disk(), a = await win(s1, f); a.open(); a.add(kid('an', 'An', 4)); a.play('an'); a.save(10); const b = await win(s2, f); b.open(); const alone = cloud(f.text), b2 = await win(s2, alone); b2.open(); b2.play('an'); b2.me.stats.level = 7; b2.save(20); a.me.stats.level = 5; a.save(9e12);
-  const c = await win(s2, f); c.open(); assert.deepEqual(levels(c.store), { An: 7 }); assert.deepEqual(c.kept(), ['An 5']); assert.equal(c.link.told.length, 1); assert.match(c.link.told[0], /Hồ sơ An có hai bản khác nhau.*cấp 7.*cấp 5.*đã được cất/); c.play('an'); c.save(30);
+  const c = await win(s2, f); c.open(); assert.deepEqual(levels(c.store), { An: 7 }); assert.deepEqual(c.kept(), ['An 5']); assert.equal(c.link.told.length, 1); assert.match(c.link.told[0], /Hồ sơ An có hai bản khác nhau.*cấp 7.*cấp 5.*đã được cất/); c.as(() => c.S.tell()); c.play('an'); c.save(30);
   const d = await win(s1, f); d.open(); assert.deepEqual(levels(d.store), { An: 7 }); assert.deepEqual(d.link.told, [], 'the first computer sees one child that has all of it'); const e = await win(s2, f); e.open(); assert.deepEqual(e.link.told, []);
 });
 test('two computers: a deleted child does not come back from the file or the page storage; one who was played on after that is put aside; taken back is taken back', async () => {
@@ -105,12 +105,64 @@ test('the desktop app: a file from another computer is not written over; the gam
   try {
     need('../desktop/main.js'); const at = path.join(dir, 'EnglishQuest', 'store.json'), bk = path.join(dir, 'EnglishQuest', 'backups'), sent = [], e = { sender: { send: (...x) => sent.push(x) } }, file = { readSave() { const q = {}; heard['eq-read-save'](q); return q.returnValue; }, writeSave: (t) => heard['eq-write-save'](e, t), keepCopy: (k) => { const q = {}; heard['eq-keep-copy'](q, k); return q.returnValue; } };
     const a = await win(disk(), file); a.open(); a.add(kid('an', 'An', 4)); a.play('an'); a.save(); assert.equal(sent.length, 0); const other = JSON.stringify({ version: 2, last: 'mi', seq: 2, profiles: [kid('mi', 'Minh', 8)] }); fs.writeFileSync(at, other);
-    a.me.stats.level = 5; a.save(); assert.equal(fs.readFileSync(at, 'utf8'), other, 'not written over'); assert.equal(sent.length, 1); assert.equal(sent[0][0], 'eq-other-save'); assert.equal(sent[0][1], other); assert.equal(a.other(sent[0][1], sent[0][2]), ''); assert.deepEqual(levels(JSON.parse(fs.readFileSync(at, 'utf8'))), { An: 5, Minh: 8 }); assert.equal(a.me, a.store.profiles[0]); a.save(); assert.equal(sent.length, 1, 'no second time'); assert.deepEqual(a.kept(), []);
+    a.me.stats.level = 5; a.save(); assert.equal(fs.readFileSync(at, 'utf8'), other, 'not written over'); assert.equal(sent.length, 1); assert.equal(sent[0][0], 'eq-other-save'); assert.equal(sent[0][1], other); a.save(); a.save(); assert.equal(fs.readFileSync(at, 'utf8'), other, 'more saves before the game has read it: still not written over'); assert.equal(sent.length, 1, 'given once'); heard['eq-other-taken']({}, sent[0][3]); assert.equal(a.other(sent[0][1], sent[0][2]), ''); assert.deepEqual(levels(JSON.parse(fs.readFileSync(at, 'utf8'))), { An: 5, Minh: 8 }); assert.equal(a.me, a.store.profiles[0]); a.save(); assert.equal(sent.length, 1, 'no second time'); assert.deepEqual(a.kept(), []);
     fs.writeFileSync(at, '{"vers'); a.save(); assert.deepEqual(levels(JSON.parse(fs.readFileSync(at, 'utf8'))), { An: 5, Minh: 8 }); assert.equal(fs.readdirSync(bk).filter((x) => x.includes('rescue')).length, 1, 'a broken file is put aside, then written'); assert.match(file.keepCopy('rescue'), /^store-rescue-\d+\.json$/); assert.match(file.keepCopy(), /^store-before-\d+\.json$/);
-    assert.match(fs.readFileSync(new URL('../desktop/preload.js', import.meta.url), 'utf8'), /onOtherSave: \(fn\) => ipcRenderer\.on\('eq-other-save', \(_e, text, base\) => fn\(/);
+    // the evening is in the file, then OneDrive puts the file of before in its place: the next save must not lose the evening
+    const before = fs.readFileSync(at, 'utf8'); a.me.stats.level = 9; a.save(); fs.writeFileSync(at, before); sent.length = 0; a.me.stats.gold += 1; a.save(); assert.equal(sent.length, 1); heard['eq-other-taken']({}, sent[0][3]); assert.equal(a.other(sent[0][1], sent[0][2]), ''); assert.equal(levels(JSON.parse(fs.readFileSync(at, 'utf8'))).An, 9);
+    // the window is closing: nobody can be told, so the file of the other computer stays; the next start has both
+    fs.writeFileSync(at, other); e.sender.send = () => { throw new Error('gone'); }; a.me.stats.level = 10; a.save(); assert.equal(fs.readFileSync(at, 'utf8'), other); const z = await win(a.st, file); z.open(); assert.deepEqual(levels(z.store), { An: 10, Minh: 8 });
+    assert.match(fs.readFileSync(new URL('../desktop/preload.js', import.meta.url), 'utf8'), /onOtherSave: \(fn\) => ipcRenderer\.on\('eq-other-save', \(_e, text, base, n\) => \{ ipcRenderer\.send\('eq-other-taken', n\); fn\(/);
   } finally { Module._load = real; delete need.cache[id]; fs.rmSync(dir, { recursive: true }); }
 });
 test('an import that cannot be written keeps the children another window has just added', async () => {
   const st = disk(); globalThis.localStorage = undefined; const s = S0.load(st); s.profiles.push(kid('an', 'An', 9)); S0.persist(s, st); const b = (await win(st)).open(); b.add(kid('mi', 'Minh', 3)); const set = st.setItem; st.setItem = function (k, v) { if (k === S0.KEY) throw new Error('quota'); set.call(this, k, v); };
   assert.throws(() => I.applyImport(s, S0.exportProfile(kid('an', 'An', 2)), st, 5), /vẫn giữ nguyên/); assert.deepEqual(levels(s), { An: 9, Minh: 3 }); st.setItem = set; S0.persist(s, st); assert.deepEqual(levels(JSON.parse(st.o[S0.KEY])), { An: 9, Minh: 3 }); assert.equal(I.importCheck(s, S0.exportProfile(s.profiles[0])).same, true);
+});
+// ---- found by the second reader (turn 163) ----
+test('a file that OneDrive put back is no newer copy: the evening of this computer stays, silently when the file is only older', async () => {
+  for (const marked of [true, false]) {
+    const f = cloud(), a = await win(disk(), f); a.open(); a.add(kid('an', 'An', 3)); a.play('an'); if (marked) a.save(10); const old = f.text; a.me.stats.level = 6; a.save(20); const base = f.text;
+    assert.equal(a.other(old, base), ''); assert.deepEqual(levels(a.store), { An: 6 }); assert.deepEqual(levels(JSON.parse(f.text)), { An: 6 }); assert.deepEqual(a.kept(), marked ? [] : ['An 3']);
+    // an evening of the other computer that has not seen this one: both are kept
+    const far = JSON.parse(old); far.profiles[0].stats.level = 7; M.stamp(far.profiles[0], 'pcother', 5); assert.equal(a.other(JSON.stringify(far), f.text), 'other'); assert.deepEqual(levels(a.store), { An: 7 }); assert.ok(a.kept().includes('An 6'));
+  }
+  // deleted on the other computer, which had not seen the evening here: it is put aside
+  const f = cloud(), a = await win(disk(), f); a.open(); a.add(kid('an', 'An', 3)); a.add(kid('bi', 'Bi', 3)); a.play('an'); a.save(10); const s = JSON.parse(f.text); M.dropChild(s, 'an', 15); a.me.stats.level = 8; a.save(20); assert.equal(a.other(JSON.stringify(s), f.text), 'gone'); assert.deepEqual(a.kept(), ['An 8']);
+});
+test('a tab with a game from before this turn writes back what it has held for hours: the farther copy stays', async () => {
+  const { st, a } = await start(kid('an', 'An')); const old = JSON.parse(st.o[S0.KEY]); a.play('an'); for (let i = 2; i < 10; i++) { a.me.stats.level = i; a.save(i); }
+  old.profiles[0].stats.gold = 5; old.seq += 1; st.o[S0.KEY] = JSON.stringify(old); assert.equal(a.hear(), 'won'); a.save(50); assert.deepEqual(levels(JSON.parse(st.o[S0.KEY])), { An: 9 }); assert.deepEqual(a.kept(), ['An 1']);
+});
+test('what the parent has to read outlives the reload of the stopped window, and is said once', async () => {
+  const { st, a } = await start(kid('an', 'An', 3)), b = (await win(st)).open(); a.play('an'); b.play('an'); b.me.stats.level = 9; b.save(100); a.me.stats.level = 5; assert.equal(a.save(110), 'other');
+  const c = (await win(st)).open(), said = c.S.tell(st); assert.equal(said.length, 1); assert.match(said[0], /cấp 9.*cấp 5.*đã được cất/); assert.deepEqual(c.S.tell(st), []); assert.deepEqual((await win(st)).open().link.told, []); st.o[S0.KEY + '.told'] = '{'; assert.deepEqual((await win(st)).open().link.told, []);
+});
+test('taken back on purpose wins also over a copy that was taken back while the clock was wrong', () => {
+  const s = { version: 2, last: '', profiles: [kid('an', 'An', 9)] }; S0.importProfile(s, S0.exportProfile(kid('an', 'An', 8))); s.profiles[0].back = 4e12; const far = copy(s); far.profiles[0].stats.level = 12; M.stamp(far.profiles[0], 'pcother', 5);
+  S0.importProfile(s, S0.exportProfile(kid('an', 'An', 4))); const r = M.mergeStores(s, far); assert.deepEqual(levels(s), { An: 4 }); assert.equal(r.lost[0].p.stats.level, 12);
+});
+test('an import that fails forgets no deletion that another window has just made', async () => {
+  const st = disk(); globalThis.localStorage = undefined; const s = S0.load(st); for (const k of [kid('an', 'An', 9), kid('bi', 'Bi', 2), kid('mi', 'Minh', 2)]) s.profiles.push(k); S0.deleteChild(s, 'mi', 5); S0.persist(s, st); const b = (await win(st)).open(); b.drop('bi', 50); const set = st.setItem; st.setItem = function (k, v) { if (k === S0.KEY) throw new Error('quota'); set.call(this, k, v); };
+  assert.throws(() => I.applyImport(s, S0.exportProfile(kid('mi', 'Minh', 2)), st, 60)); assert.deepEqual(levels(s), { An: 9 }); assert.deepEqual(s.gone.map((g) => g.id).sort(), ['bi', 'mi']);
+});
+test('minutes and place of the other child come from the window she plays in', async () => {
+  const { st, a } = await start(kid('an', 'An', 5), kid('bi', 'Bi', 7)), b = (await win(st)).open(); a.play('an'); b.play('bi'); b.save(5); a.hear(); b.me.region = 'forest'; b.me.time = { x: 9 }; b.save(10); a.hear(); a.save(11); const bi = JSON.parse(st.o[S0.KEY]).profiles[1]; assert.equal(bi.region, 'forest'); assert.deepEqual(bi.time, { x: 9 });
+});
+test('the game itself: every save is marked, both alarms are heard, a stopped window is silent, a parent who changes a house marks its owner', () => {
+  const m = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), has = (t) => assert.ok(m.includes(t), t);
+  has('if (!profile || otherWin) return; Save.markSaved(profile);'); has('if (Save.link.lost) otherWindow(); }'); has("addEventListener('storage', (e) => { if (e.key !== Save.KEY || otherWin) return; Save.sync(store); if (Save.link.lost) otherWindow(); else if (Save.link.won) save(); });"); has('globalThis.eqDesktop.onOtherSave((text, base) => {'); has('Save.syncFile(store, text, base); otherWindow();');
+  has('if (hiddenWin || otherWin) return;'); has('profile = Save.link.active = p;'); has('Save.deleteChild(store, id);'); has('if (homePanel.admin && o && o !== profile) Save.markSaved(o); save();'); assert.ok(fs.readFileSync(new URL('../src/ui/ui.js', import.meta.url), 'utf8').includes("Save.tell().join(' ')"));
+});
+test('many evenings at random on two computers whose shared file is now and then put back: nothing played is without a copy', async () => {
+  let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  for (let run = 0; run < 40; run++) {
+    const pcs = [0, 1].map(() => { const st = disk(), set = st.setItem, pc = { st, text: '', known: '', dirty: false, base: '', kept: new Set() }; st.setItem = function (k, v) { set.call(this, k, v); if (k === KEPT) for (const x of JSON.parse(v)) for (const q in x.profile.quests) pc.kept.add(q); }; return pc; }), all = new Set(); let net = '', t = 1e12, w = [null, null];
+    const cloudy = (pc) => { if (pc.dirty && (!net || pc.base === net)) net = pc.text; else if (net) pc.text = net; pc.dirty = false; pc.base = net; };
+    const open = async (i, id) => { const pc = pcs[i], given = [], x = await win(pc.st, { readSave() { return (pc.known = pc.text); }, writeSave(v) { if (pc.text && pc.text !== pc.known && pc.text !== v) { given.push([pc.text, pc.known]); return; } pc.text = pc.known = v; pc.dirty = true; }, keepCopy: () => '' }); x.open();
+      x.keep = () => { if (x.link.lost) return; x.save(t += 1000); while (given.length) { const [text, base] = given.shift(); given.length = 0; pc.known = pc.text; x.other(text, base); } }; w[i] = x; if (!x.store.profiles.length) for (const k of [kid('an', 'An'), kid('bi', 'Bi')]) x.add(k); x.play(id); return x; };
+    await open(0, 'an'); w[0].keep(); cloudy(pcs[0]); cloudy(pcs[1]);
+    for (let i = 0; i < 24; i++) { const r = rnd(), k = rnd() < 0.5 ? 0 : 1; if (r < 0.2 || !w[k]) await open(k, rnd() < 0.5 ? 'an' : 'bi'); else if (r < 0.75) { const x = w[k]; if (x.link.lost) continue; const q = `q${i}`; x.me.quests[q] = 1; x.me.stats.exp += 1; if (rnd() < 0.3) x.me.stats.level += 1; x.keep(); all.add(q); } else cloudy(pcs[k]); }
+    for (let i = 0; i < 3; i++) for (const k of [0, 1]) { cloudy(pcs[k]); (await open(k, 'an')).keep(); cloudy(pcs[k]); }
+    const have = new Set([...JSON.parse(net).profiles.flatMap((p) => Object.keys(p.quests)), ...pcs[0].kept, ...pcs[1].kept]); assert.deepEqual([...all].filter((q) => !have.has(q)), [], 'run ' + run);
+  }
 });

@@ -33,6 +33,7 @@ Nếu Windows cho OneDrive giữ thư mục Documents thì hai máy cùng tài k
 - Hai bé chơi cùng lúc trên hai máy, hoặc trên hai cửa sổ trình duyệt: không cần làm gì, bé nào giữ phần của bé đó.
 - Một bé chơi tối nay ở máy này, tối mai ở máy kia: game tự lấy bản mới hơn. Nên đợi OneDrive báo đồng bộ xong rồi mới mở game ở máy thứ hai.
 - Cùng một bé chơi ở hai nơi khi chưa đồng bộ: game dùng bản cấp cao hơn, cất bản còn lại và báo ở màn hình chọn người chơi. Muốn đổi sang bản kia thì bấm **↩ Lấy lại hồ sơ đã thay** trên đúng máy đã hiện lời báo. Danh sách này nằm riêng trên từng máy, giữ 5 bản.
+- OneDrive đặt lại một `store.json` cũ hơn trong lúc game đang chạy: game nhận ra và giữ phần chơi mới, không lấy bản cũ.
 - Một bé đang mở ở cửa sổ này mà được chơi ở cửa sổ khác: cửa sổ này dừng lại và ghi rõ lý do. Đóng cửa sổ kia rồi bấm **Chơi tiếp ở đây**.
 - Bé đã xoá trong bảng Quản trị thì không hiện lại từ máy kia. Nếu máy kia có phần chơi mới hơn lúc xoá, phần đó được cất vào danh sách nói trên.
 

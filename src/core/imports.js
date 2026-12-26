@@ -17,8 +17,8 @@ export function importCheck(store, text) {
 }
 /** Takes the text into the store and SAVES it; when the machine cannot write, everything stands as it was and a sentence for the parent is thrown. */
 function put(store, text, storage) {
-  const before = [...store.profiles], gone = store.gone, p = importProfile(store, text), old = before.find((x) => x.id === p.id);
-  try { persist(store, storage); return p; } catch { const i = store.profiles.findIndex((x) => x.id === p.id); if (i >= 0) store.profiles.splice(i, 1, ...(old ? [old] : [])); if (gone) store.gone = gone; try { persist(store, storage); } catch { /* the old save is still the one on the disk */ } throw new Error('Máy hết chỗ nên chưa nhập được. Hồ sơ trong máy vẫn giữ nguyên.'); }
+  const before = [...store.profiles], was = store.gone, p = importProfile(store, text), old = before.find((x) => x.id === p.id), grave = Array.isArray(was) ? was.find((g) => g && g.id === p.id) : null;
+  try { persist(store, storage); return p; } catch { const i = store.profiles.findIndex((x) => x.id === p.id); if (i >= 0) store.profiles.splice(i, 1, ...(old ? [old] : [])); if (grave) store.gone = [...(store.gone || []).filter((g) => g && g.id !== p.id), grave]; try { persist(store, storage); } catch { /* the old save is still the one on the disk */ } throw new Error('Máy hết chỗ nên chưa nhập được. Hồ sơ trong máy vẫn giữ nguyên.'); }
 }
 /** Takes the checked file into the store. A child who is replaced is put aside first. Returns { profile, replaced } or throws a sentence for the parent. */
 export function applyImport(store, text, storage = globalThis.localStorage, at = Date.now()) {

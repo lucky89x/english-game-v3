@@ -61,6 +61,10 @@ const known = (storage, text) => { goodText = text; goodIn = storage; };
  *  active: the profile object being played in this window (set by main.js); lost: '' | 'other' | 'gone': that child was taken over by another window or deleted there, so this
  *  window must stop; won: the child played here stays, although another window had changed her too: save at once; told: sentences for the parent (the first screen shows them). */
 export const link = { active: null, lost: '', won: false, told: [] };
+/** What the parent still has to read waits in the page storage: the window that stops loads the game again, and a browser may close at any time. */
+const TOLD = KEY + '.told', readTold = (storage) => { try { const l = JSON.parse(storage.getItem(TOLD) || '[]'); return Array.isArray(l) ? l.filter((x) => typeof x === 'string').slice(-4) : []; } catch { return []; } };
+/** The first screen shows these sentences now: each is given once. */
+export function tell(storage = globalThis.localStorage) { const t = [...new Set([...readTold(storage), ...link.told])]; link.told = []; if (t.length) put(storage, TOLD, '[]'); return t; }
 let machine = '';
 /** The name of this machine in the marks of a child: made once, never shown, never sent anywhere. */
 function machineId() {
@@ -70,8 +74,8 @@ function machineId() {
 /** This child is being played here, now: called by the game before each save. */
 export const markSaved = (profile, now = Date.now()) => stamp(profile, machineId(), now);
 /** Everything of `theirs` (a fresh store) goes into `store`; a copy that lost its place but had something of its own is put aside. base: the text both came from. */
-function meet(store, theirs, base, storage, now = Date.now()) {
-  const r = mergeStores(store, theirs, { base: parse(base), active: link.active, machine: machineId(), now });
+function meet(store, theirs, base, storage, apart = false, now = Date.now()) {
+  const r = mergeStores(store, theirs, { base: parse(base), apart, active: link.active, machine: machineId(), now });
   if (r.active) link.lost = r.active; link.won = r.won;
   for (const { p, why, sure } of r.lost) {
     const name = p.name, lv = p.stats.level; let ok = keep(storage, p, now);
@@ -79,11 +83,12 @@ function meet(store, theirs, base, storage, now = Date.now()) {
     const here = store.profiles.find((x) => x.id === p.id), say = ok === true ? `Bản còn lại (cấp ${lv}) đã được cất: bấm “Lấy lại hồ sơ đã thay” nếu cần.` : ok ? `Bản còn lại đứng riêng trong danh sách với tên “${p.name}”.` : '';
     link.told = [...link.told.filter((x) => !x.startsWith(`Hồ sơ ${name} có `) && !x.startsWith(`Hồ sơ ${name} đã `)), why === 'gone' ? `Hồ sơ ${name} đã bị xoá ở máy khác hoặc cửa sổ khác. ${say}` : `Hồ sơ ${name} có hai bản khác nhau, vì được chơi ở hai máy hoặc hai cửa sổ. Game đang dùng bản cấp ${(here && ok === true ? here : store.profiles.find((x) => p.id.startsWith(x.id)) || p).stats.level}. ${say}`].map((x) => x.trim()).slice(-4);
   }
+  if (r.lost.length) put(storage, TOLD, JSON.stringify(link.told));
 }
 /** Never lets a problem in the merge stop a save or the start of the game: the other text is put aside whole. */
-function meetText(store, text, base, storage) {
+function meetText(store, text, base, storage, apart = false) {
   const theirs = parse(text); let ok = !!theirs;
-  if (ok) try { meet(store, theirs, base, storage); } catch (e) { console.warn('save: two copies could not be put together', e); ok = false; }
+  if (ok) try { meet(store, theirs, base, storage, apart); } catch (e) { console.warn('save: two copies could not be put together', e); ok = false; }
   if (!ok) put(storage, KEY + '.corrupt', text);
   return ok;
 }
@@ -91,7 +96,7 @@ const fileAside = (d) => { try { if (d && d.keepCopy) d.keepCopy('rescue'); } ca
 /** (26/11) A save that cannot be read is no longer treated as "nobody has played": the copy before the last save (.bak) is tried, then
  *  the desktop file; the broken text is put aside. Before, the next save overwrote everything and the .bak was never read. */
 export function load(storage = globalThis.localStorage) {
-  loadInfo.recovered = ''; loadInfo.lost = false; known(storage, null); link.active = null; link.lost = ''; link.won = false; link.told = [];
+  loadInfo.recovered = ''; loadInfo.lost = false; known(storage, null); link.active = null; link.lost = ''; link.won = false; link.told = readTold(storage);
   const local = storage === globalThis.localStorage, d = local ? desk() : null;
   const fileRaw = () => { try { return d ? d.readSave() : ''; } catch { return ''; } };
   const raw = get(storage, KEY); let mainRaw = raw, main = parse(raw);
@@ -119,8 +124,8 @@ export function sync(store, storage = globalThis.localStorage) {
   if (meetText(store, text, base, storage)) known(storage, text);
 }
 /** The desktop app found that the save FILE is not the one it wrote last (OneDrive brought the one of another computer) and did not write over it. base: the last text it knew.
- *  Afterwards the game saves again; that save is written. */
-export function syncFile(store, text, base, storage = globalThis.localStorage) { link.won = false; if (!meetText(store, text, base, storage)) fileAside(desk()); }
+ *  That text is no proof of anything about the children (`apart`): what OneDrive brings may be older. Afterwards the game saves again; that save is written. */
+export function syncFile(store, text, base, storage = globalThis.localStorage) { link.won = false; if (!meetText(store, text, base, storage, true)) fileAside(desk()); }
 export function persist(store, storage = globalThis.localStorage) {
   const old = get(storage, KEY); if (old && !(goodIn === storage && old === goodText)) { if (meetText(store, old, goodIn === storage ? goodText : null, storage)) known(storage, old); }      // another window saved in between: first take in what it wrote
   store.seq = (Number(store.seq) || 0) + 1;      // (02/12, review bug 13) every save has a number: load() can tell which copy is the newer
