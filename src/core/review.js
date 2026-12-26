@@ -8,7 +8,7 @@ export const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset
 
 /** (25/12, turn 162) Is this word to be asked today? No honest answer sets a date more than 30 days ahead: a later one was written on an evening when the clock of
  *  the computer stood in the future, and would keep the word away for as long as that. Such a word counts as due, and its next answer gives it a sane date. */
-export const dueNow = (row, day = today()) => row.due <= day || row.due > day + INTERVAL_DAYS[MAX_BOX];
+export const dueNow = (row, day = today()) => !!row && !(row.due > day && row.due <= day + INTERVAL_DAYS[MAX_BOX]);      // a row that lost its date is due too
 
 /** result: {correct, hints, ms}. Returns the updated row. */
 export function record(words, id, result, day = today()) {
@@ -20,7 +20,7 @@ export function record(words, id, result, day = today()) {
   else {
     row.right += 1;
     // (26/11) a word climbs one box only when it was DUE (or new): six right answers in one afternoon used to push it 30 days away
-    if ((result.hints || 0) === 0) { row.firstTry += 1; if (!early) row.box = Math.min(row.box + 1, MAX_BOX); else keep = true; }
+    if ((result.hints || 0) === 0) { row.firstTry += 1; if (!early) row.box = Math.min((row.box || 0) + 1, MAX_BOX); else keep = true; }
     else row.box = 1;      // needed help: review again tomorrow
   }
   if (!keep) row.due = day + INTERVAL_DAYS[row.box];      // an early right answer leaves the date alone
@@ -31,9 +31,10 @@ export function dueIds(words, day = today()) {
   return Object.keys(words).filter((id) => dueNow(words[id], day)).sort((a, b) => words[a].box - words[b].box);
 }
 /** (25/12, turn 162) The due words of the OTHER Units of this grade: the lowest box first, then the ones that have waited longest. unitKey: the Unit of the land
- *  ('g8_u05'). Words of another grade and the forest's own ('forest:...') are never among them. */
-export function dueOld(words, unitKey, grade, day = today()) {
-  const mine = new RegExp(`^g${grade}_u\\d\\d:`);
-  return Object.keys(words).filter((id) => mine.test(id) && !id.startsWith(unitKey + ':') && dueNow(words[id], day)).sort((a, b) => words[a].box - words[b].box || words[a].due - words[b].due);
+ *  ('g8_u05'). Words of another grade and the forest's own ('forest:...') are never among them. last: the furthest Unit the child has reached; the quest of the
+ *  forest already teaches a few words of later Units ('cottage' is in Unit 10 of grade 6), which wait until she gets there: their wrong answers would be strangers. */
+export function dueOld(words, unitKey, grade, day = today(), last = 12) {
+  const mine = new RegExp(`^g${grade}_u(\\d\\d):`), no = (id) => { const m = mine.exec(id); return m ? Number(m[1]) : 99; };
+  return Object.keys(words).filter((id) => no(id) <= last && !id.startsWith(unitKey + ':') && dueNow(words[id], day)).sort((a, b) => words[a].box - words[b].box || words[a].due - words[b].due);
 }
 export function learned(words) { return Object.values(words).filter((r) => r.right > 0).length; }

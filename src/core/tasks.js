@@ -118,7 +118,8 @@ export function lessonPlan(five, { known = () => false, voice = false, pool = fi
     return { card, form: n % 4 === 0 ? 'mean' : voice ? 'listen' : 'word' };
   });
   if (!plan.some((p) => p.form === 'gap')) { const k = five.findIndex((c, i) => plan[i].form !== 'hear' && hasGap(c, poolOf(c))); if (k >= 0) plan[k] = { card: five[k], form: 'gap' }; }      // the heard sentence stays heard; another word is read in its sentence
-  const can = five.filter((c) => typeable(c.word)), last = can.find(known) || can[0];      // the typed word: one the child knew before, else the first of the lesson
+  // the typed word: one the child knew before, else the first of the lesson; not one that means the same as another word of the lesson ('hate', 'detest') while there is a choice
+  const can = five.filter((c) => typeable(c.word)), clear = can.filter((c) => !five.some((x) => x !== c && sharesMeaning(x.vi, c.vi))), last = clear.find(known) || can.find(known) || clear[0] || can[0];
   if (last) plan.push({ card: last, form: 'type' });
   return plan;
 }

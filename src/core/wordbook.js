@@ -1,6 +1,7 @@
 // (25/12, turn 158) What the word book (key B, ui/wordbook.js) shows: the words of the twelve Units of the child's grade, how well the child knows each one, and a
 // search in both languages. Pure: reads the review rows (core/review.js) and never writes them; looking into the book teaches and pays nothing.
 import { exampleOf } from './examples.js';
+import { dueNow } from './review.js';
 import { BOOK_SENTENCES } from './booksentences.js';
 import { DICT, PHRASES } from './explain.js';
 
@@ -8,7 +9,7 @@ export const KNOWN_BOX = 3;      // answered right on three different days (core
 /** 'known' · 'learning' (met, not sure yet) · 'new' (never asked). */
 export const stateOf = (row) => (!row ? 'new' : (row.box || 0) >= KNOWN_BOX ? 'known' : 'learning');
 /** Should this word be looked at again today? Missed and not climbed again, or its day has come. */
-export const again = (row, today) => !!row && ((row.wrong > 0 && row.box < 2) || row.due <= today);
+export const again = (row, today) => !!row && ((row.wrong > 0 && row.box < 2) || dueNow(row, today));
 
 const uid = (grade, n) => `g${grade}_u${String(n).padStart(2, '0')}`;
 /** All words of one Unit (1-12) as [{ id, word, vi, unit, state, again, right, wrong }]; no word is left out, however long. */

@@ -807,12 +807,12 @@ function keeperTalk(land) {
   // (01/12, review step 4.3) the keeper also has a LETTER to read (core/letters.js): the lesson stays the first choice
   const offer = () => {
     const ready = lessonReady(land), unread = !!Letters.LETTERS[land] && !Letters.letterRead(profile, land), opts = [], acts = [], passage = readingOpen(land);
-    if (!ready && !unread && !passage) { ui.dialogue([{ who, en: 'We had our lesson today. Come back tomorrow!', vi: 'Hôm nay học rồi. Mai quay lại học 5 từ mới và ôn trang ngữ pháp nhé.' }]); return; }
+    if (!ready && !unread && !passage) { ui.dialogue([{ who, en: 'We had our lesson today. Come back tomorrow!', vi: 'Hôm nay học rồi. Mai quay lại học 5 từ (từ mới và từ cần ôn) và một trang ngữ pháp nhé.' }]); return; }
     if (ready) { opts.push('Yes, please! · Học luôn'); acts.push(() => wordLesson(land, who)); }
     if (unread) { opts.push('Read the letter · Đọc lá thư'); acts.push(() => readLetter(land, who)); }
     if (passage) { opts.push('Reading · Bài đọc'); acts.push(() => readPassage(land, who)); }      // (16/12, Gói 4 A1)
     opts.push('Not now · Để sau'); acts.push(() => {});
-    const page = !ready && !unread ? { who, en: 'We had our lesson today. But here is a story about this land. Will you read it?', vi: 'Hôm nay học rồi. Còn một bài đọc tiếng Anh về vùng này (6–8 câu, 3 câu hỏi như đề kiểm tra ở trường).' } : ready ? { who, en: 'Shall we learn five words of this land, and one page of grammar?', vi: 'Bài học hôm nay: 5 từ (có câu điền từ, một từ phải gõ lại) + 1 trang ngữ pháp của Unit (2 câu chọn, 1 câu xếp)' + lessonPays() + (unread ? ' Hoặc đọc giúp một lá thư tiếng Anh (nhiệm vụ đọc hiểu của vùng).' : '') }
+    const page = !ready && !unread ? { who, en: 'We had our lesson today. But here is a story about this land. Will you read it?', vi: 'Hôm nay học rồi. Còn một bài đọc tiếng Anh về vùng này (6–8 câu, 3 câu hỏi như đề kiểm tra ở trường).' } : ready ? { who, en: 'Shall we learn five words today, and one page of grammar?', vi: 'Bài học hôm nay: 5 từ (có câu điền từ, một từ phải gõ lại) + 1 trang ngữ pháp của Unit (2 câu chọn, 1 câu xếp)' + lessonPays() + (unread ? ' Hoặc đọc giúp một lá thư tiếng Anh (nhiệm vụ đọc hiểu của vùng).' : '') }
       : { who, en: 'We had our lesson today. But I have a letter here. Will you read it with me?', vi: 'Hôm nay học rồi. Còn một lá thư tiếng Anh: con đọc rồi trả lời 3 câu hỏi nhé (nhiệm vụ đọc hiểu của vùng).' };
     ui.choose(page, opts, (k) => acts[k]());
   };
@@ -2013,7 +2013,7 @@ let gradeUnits = [];
 /** (25/12, turn 162) The due words of the Units before this land's, as cards; the cards of the Unit a word belongs to (its wrong answers come from there, the example
  *  sentences are only safe inside one Unit); ' · ↻ Unit 4' for a word of another Unit. */
 const unitKey = () => `g${profile.grade}_u${String(Save.unitOf(profile)).padStart(2, '0')}`, backMark = (c) => { const m = Tasks.backMark(c.id, unitKey()); return m && ` · ${m}`; };
-const oldDue = () => Review.dueOld(profile.words, unitKey(), profile.grade).map((id) => cardOfFn(id)).filter((c) => c && c.word.length <= 22 && c.vi.length <= 34);
+const oldDue = () => Review.dueOld(profile.words, unitKey(), profile.grade, Review.today(), Math.max(Save.unitOf(profile), Save.unitOf({ ...profile, region: bestRegion() }))).map((id) => cardOfFn(id)).filter((c) => c && c.word.length <= 22 && c.vi.length <= 34);
 const unitPool = (c) => cardsOfUnit(Number(c.id.slice(4, 6)));
 const cardsOfUnit = (n) => { const un = gradeUnits[n - 1], uid = `g${profile.grade}_u${String(n).padStart(2, '0')}`; return ((un && un.vocabulary) || []).filter((w) => w.word.length <= 22 && w.vi.length <= 34).map((w) => ({ id: `${uid}:${w.word.toLowerCase()}`, word: w.word, vi: w.vi })); };
 function mapExam(L0, pool, unit = Save.unitOf(profile)) {

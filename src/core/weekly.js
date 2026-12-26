@@ -54,7 +54,7 @@ export function weekReport(p, today, dayNumber) {
   total.lPct = total.lAsked ? Math.round(total.lRight / total.lAsked * 100) : 0; total.gPct = total.gAsked ? Math.round(total.gRight / total.gAsked * 100) : 0;
   total.mixed = days.some((d) => d.mixed);
   total.share = total.minutes ? Math.round(total.english / total.minutes * 100) : 0;
-  const rows = Object.entries(words), from = dayNumber - 6;
+  const rows = Object.entries(words).filter(([, r]) => r && typeof r === 'object'), from = dayNumber - 6;
   const asks = (id) => !p.grade || id.startsWith(`g${p.grade}_`);      // (25/12, turn 162) words of a grade the child has left, and the forest's own, are never asked again
   const count = { met: rows.length, firm: rows.filter(([, r]) => r.box >= 3).length, fresh: rows.filter(([, r]) => r.first >= from && r.first <= dayNumber).length, due: rows.filter(([id, r]) => asks(id) && dueNow(r, dayNumber)).length };
   // the words missed most: those still low in the boxes first (a word missed five times and known now is no longer the trouble)

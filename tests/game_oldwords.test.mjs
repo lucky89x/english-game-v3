@@ -1,6 +1,6 @@
 // (25/12, turn 162) Words of finished Units come back in the daily lesson, the chests and the guards' shields; an evening with the clock of the computer in the future freezes nothing.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import * as T from '../src/core/tasks.js'; import * as R from '../src/core/review.js'; import * as W from '../src/core/weekly.js'; import * as B from '../src/core/grambook.js'; import * as C from '../src/core/deep/chest.js';
+import * as T from '../src/core/tasks.js'; import * as R from '../src/core/review.js'; import * as W from '../src/core/weekly.js'; import * as B from '../src/core/grambook.js'; import * as C from '../src/core/deep/chest.js'; import * as WB from '../src/core/wordbook.js';
 import { GRAMMAR } from '../src/core/grammar.js'; import { sharesMeaning } from '../src/core/meaning.js'; import { spellable } from '../src/core/spell.js'; import { exampleOf } from '../src/core/examples.js';
 
 const pad = (n) => String(n).padStart(2, '0'), key = (g, u) => `g${g}_u${pad(u)}`, unitAt = (id) => id.slice(0, 6);
@@ -75,4 +75,26 @@ test('a clock in the future: a grammar sentence missed that evening is asked tod
   B.note(p, q, true, day); assert.equal(B.isBack(p, q, day), false); assert.equal(B.isHalf(p, q, day + 3), true); B.note(p, q, true, day + 3); assert.equal(B.missed(p, 8).length, 0);
   B.note(p, q, false, day); B.note(p, q, true, day + 1); assert.equal(B.isBack(p, q, day + 1), false, 'three days ahead is an honest date');
   const h = { gram: { g8_u07: { [B.keyOf(q)]: [2, 1, day + 365] } } }; assert.equal(B.isHalf(h, q, day), true);
+});
+test('old words: a word of a Unit the child has not reached (the forest quest teaches "cottage", Unit 10 of grade 6) waits until she gets there', () => {
+  const words = { 'g6_u10:cottage': { box: 0, due: 1 }, 'g6_u05:cave': { box: 0, due: 2 }, 'g6_u01:school': { box: 3, due: 3 } };
+  assert.deepEqual(R.dueOld(words, 'g6_u02', 6, 10, 2), ['g6_u01:school']); assert.deepEqual(R.dueOld(words, 'g6_u06', 6, 10, 6), ['g6_u05:cave', 'g6_u01:school']);
+  assert.deepEqual(R.dueOld(words, 'g6_u02', 6, 10, 10), ['g6_u10:cottage', 'g6_u05:cave', 'g6_u01:school'], 'back in an earlier land: the later Units she has reached come too');
+});
+test('old words: rows that are empty or lost their date stop nothing', () => {
+  const words = { 'g8_u01:a': null, 'g8_u01:b': { right: 1, wrong: 0 }, 'g8_u01:c': { box: 1, due: null }, 'g8_u01:d': { box: 1, due: 40 } }; assert.deepEqual(R.dueIds(words, 10).sort(), ['g8_u01:b', 'g8_u01:c']); assert.equal(R.dueOld(words, 'g8_u05', 8, 10).length, 2);
+  const r = R.record(words, 'g8_u01:b', right, 10); assert.equal(r.box, 1); assert.equal(r.due, 11); assert.equal(R.record(words, 'g8_u01:a', right, 10).due, 11);
+  words['g8_u01:e'] = null; assert.equal(W.weekReport({ grade: 8, words }, '2026-12-26', 10).count.met, 4); assert.equal(T.lessonCards(grades[8][4], words, R.dueIds(words, 99), seeded(2), 5, []).length, 5);
+});
+test('old words: the word to type has one right answer among the words of the lesson', () => {
+  const c = (id, word, vi) => ({ id, word, vi }), five = [c('g8_u05:x1', 'lantern', 'đèn lồng'), c('g8_u05:x2', 'detest', 'ghét'), c('g8_u01:x3', 'hate', 'ghét'), c('g8_u01:x4', 'fancy', 'mê'), c('g8_u05:x5', 'ritual', 'nghi lễ')];
+  const typed = (known) => T.lessonPlan(five, { known }).at(-1).card.word; assert.equal(typed((x) => ['hate', 'fancy'].includes(x.word)), 'fancy'); assert.equal(typed((x) => x.word === 'hate'), 'hate', 'a word she knew before still comes first'); assert.equal(typed(() => false), 'lantern');
+});
+test('a clock in the future: the word book marks those words too', () => { const row = { box: 1, due: 1365, wrong: 0, right: 1 }; assert.equal(WB.again(row, 1000), true); assert.equal(WB.again({ ...row, due: 1002 }, 1000), false); assert.equal(WB.again({ ...row, box: 6, due: 1030 }, 1000), false); });
+test('old words: the lesson, the chests and the shields of the game are wired to them', () => {
+  const src = (f) => fs.readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8').replace(/\r/g, ''), main = src('main.js'), part = (a, b) => { const i = main.indexOf(a); assert.ok(i > 0, a); return main.slice(i, main.indexOf(b, i)); };
+  const lesson = part('function wordLesson(', 'function teach('); assert.match(lesson, /lessonCards\([^;]*oldDue\(\)\)/); assert.match(lesson, /lessonPlan\(five, \{[^}]*pool: poolOf \}/); assert.equal(lesson.match(/gapQuestion\(c, poolOf\(c\)\)/g).length, 2); assert.match(lesson, /mix\(poolOf\(c\)\.filter/); assert.match(lesson, /head = [^;]*backMark\(c\)/);
+  const chest = part('chests = new Chests(', 'floaters = '); assert.match(chest, /oldDue: \(\) => oldDue\(\)/); assert.match(chest, /cards: unitPool\(card\)/); assert.match(chest, /g\.title \+= backMark\(card\)/); assert.match(src('game/chests.js'), /chestCard\(c\.i, this\.api\.cards\(\), this\.api\.dueIds\(\), this\.api\.oldDue\(\)/);
+  const shield = part('quiz: (bossName, done)', 'respawn:'); assert.match(shield, /shieldCard\(quizN, pool, [^;]*oldDue\(\)\)/); assert.match(shield, /backMark\(card\) \? unitPool\(card\) : pool/); assert.match(shield, /who: bossName \+ backMark\(card\)/);
+  assert.match(part('const oldDue = ', ';'), /dueOld\([^;]*Math\.max\([^;]*bestRegion\(\)/, 'only Units she has reached'); assert.ok(!main.includes('học 5 từ mới'), 'a lesson has at most three new words: no text promises five');
 });
