@@ -2044,10 +2044,10 @@ function mapExam(L0, pool, unit = Save.unitOf(profile)) {
     if (g.pass) { Save.passGate(profile, L0); sfx('fanfare'); }
     save(); holdAnnounce = true; refresh(); holdAnnounce = false;      // (26/11) the owl speaks first; frame() opens the map announcement when her talk is closed
     if (g.pass) {      // (23/12, turn 149) what is really open now: the land's guard may still stand, and after level 70 there is no next land
-      const now = WORLD.MAPS.find((m) => WORLD.levelsOf(m)[1] === L0), next = now && WORLD.MAPS.find((m) => m.no === now.no + 1), open = !!next && WORLD.opened(profile, next.id), todo = Q.goalNow(profile, Review.today()).q, name = next ? next.vi.split(' · ').pop() : '', score = `${g.right} of ${g.total}`, diem = `Con đúng ${g.right}/${g.total}`;
+      const now = WORLD.MAPS.find((m) => WORLD.levelsOf(m)[1] === L0), next = now && WORLD.MAPS.find((m) => m.no === now.no + 1), open = !!next && WORLD.opened(profile, next.id), todo = next && !open ? Place.roadAsks(profile, L.NAME, next.id) : '', name = next ? next.vi.split(' · ').pop() : '', score = `${g.right} of ${g.total}`, diem = `Con đúng ${g.right}/${g.total}`;
       ui.dialogue([{ who: 'Owl', ...(!next ? { en: `Wonderful! ${score}. This was my last test. You are the Voice of the World!`, vi: `${diem}. Đây là bài thi cuối cùng rồi. Con là Tiếng nói của Thế giới!` }
         : open ? { en: `Wonderful! ${score}. The road to the next land is open!`, vi: `${diem}, qua bài thi rồi. Đường sang ${name} đã mở!` }
-        : { en: `Wonderful! ${score}. You passed the test! There is one more thing to do.`, vi: `${diem}, qua bài thi rồi. Còn một việc nữa là sang được ${name}: ${todo ? todo.vi : ''}` }) }]); return;
+        : { en: `Wonderful! ${score}. You passed the test! There is one more thing to do.`, vi: `${diem}, qua bài thi rồi. Còn một việc nữa là sang được ${name}: ${todo}` }) }]); return;
     }
     const lines = [{ who: 'Owl', en: `${g.right} of ${g.total}. You need ${Math.min(Exam.EXAM_PASS, g.total)} to pass.`, vi: `Con đúng ${g.right}/${g.total}, cần ${Math.min(Exam.EXAM_PASS, g.total)}. Mình học lại những câu sai nhé.` }];
     for (const q of g.wrong) lines.push(q.card ? { who: 'Học lại', card: { ...q.card, sent: sentenceOf(q.card.id, q.card.word) } } : { who: 'Học lại', en: q.explain.en, vi: q.explain.vi });

@@ -8,7 +8,8 @@ import * as P from '../src/core/goalplace.js';
 import * as T from '../src/core/tasks.js';
 import * as G from '../src/core/grambook.js';
 import * as W from '../src/core/world.js';
-import { newProfile, atCap } from '../src/core/save.js';
+import { newProfile, atCap, load, gateWaiting } from '../src/core/save.js';
+import { shopQuest } from '../src/core/shopwords.js';
 import { LAND, LAND_IDS } from '../src/core/regions/lands.js';
 import { hunt, jobNow, LAND_BOSSES } from '../src/core/rules.js';
 import { hosts, gamesOf } from '../src/core/hosts.js';
@@ -123,4 +124,42 @@ test('card and arrow: the quest is in this land, or the gate towards it is known
 test('the quest book: what is left behind has its own place, is never locked, and nothing is lost', () => {
   for (const id of ['hunt2', 'desert_hunt', 'sky_boss', 'dream_exam']) { const l = P.landOf(quest(id)), p = upTo(id, l, [...LEFT, 'mountain_hunt']), b = Q.questBook(p, 5), all = [b.now, ...b.claim, ...b.next, ...b.left, ...b.later, ...b.done].filter(Boolean); assert.equal(all.length, Q.MAIN.length); assert.equal(new Set(all).size, Q.MAIN.length); assert.equal(b.now.id, id); assert.ok(LEFT.every((x) => b.left.includes(quest(x)))); assert.ok(!b.next.some((q) => LEFT.includes(q.id))); }
   const p = upTo('hunt2', 'forest', LEFT); for (const x of [...LEFT, 'owl15', 'boss2']) assert.ok(Q.anyTime(p, quest(x)), x); assert.ok(!Q.anyTime(child(), quest('dex'))); assert.ok(!Q.anyTime(upTo('crystals', 'forest'), quest('hunt2')), 'the board of the forest waits for the crystals');
+});
+
+// ---------------------------------------------------------------- what the second reader found
+test('no job two days running in ANY land, the forest and the harbour after its exam too: they had five jobs for three places', () => {
+  for (const [region, gates] of [['village', { 5: true }], ['harbor', { 5: true }], ['harbor', { 5: true, 10: true }], ['isle', { 10: true }], ['forest', { 5: true, 10: true }], ['desert', { 10: true, 20: true }]]) for (const id of ['a', 'p17', 'kid-2']) {
+    const p = child(14, region), seen = new Set(); p.id = id; p.gates = gates; p.flags = { ...p.flags, map2: true, bridge_fixed: true }; let was = [];
+    for (let day = 0; day < 60; day++) { const d = Q.dailyOf(p, day).ids; assert.equal(new Set(d).size, 3); assert.ok(!d.some((x) => was.includes(x)), `${region} day ${day}: ${was} then ${d}`); if (!LAND[region]) assert.ok(!d.some((x) => ['land_read', 'land_shop'].includes(x)), 'a board or a merchant of maps 4-12 only there'); if (region === 'isle') assert.ok(!d.includes('land_star')); d.forEach((x) => seen.add(x)); was = d; }
+    if (region === 'forest') assert.deepEqual([...seen].sort(), ['bubble', 'chest', 'kill', 'land_clean', 'land_gram', 'land_star', 'mini', 'right12']);
+  }
+});
+test('a broken save, and the saves of the fixtures, still get their three jobs, a card and a book', () => {
+  for (const bad of [{ hunt4: {} }, { hunt4: { i: 'x' } }, { shopQuest: null }, { mini: undefined }, { mini: { lv: { torch: 5 } } }, { gates: undefined }, { lessons: null, lessonDay: null }, { daily: { day: 3 } }, { daily: { day: 3, ids: ['no_such_job', 'mini'], prog: {}, claimed: {} } }, { daily: { day: 2, ids: 'abc' } }]) {
+    const p = { ...child(22, 'desert'), ...bad }; assert.equal(Q.dailyOf(p, 3).ids.length, 3, JSON.stringify(bad)); Q.track(p, 3, 'mini'); assert.ok(Q.dailyDone(p, 3) <= 3); assert.ok(Q.goalNow(p, 3).q); assert.ok(Q.questBook(p, 3).now);
+  }
+  for (const f of ['save_2026-11-25', 'save_levels', 'save_levels_broken']) { const raw = JSON.parse(readFileSync(fileURLToPath(new URL(`./fixtures/${f}.json`, import.meta.url)), 'utf8')).storage;
+    for (const p of load({ getItem: (k) => raw[k] ?? null, setItem() {}, removeItem() {} }).profiles) for (const region of [p.region, 'village', 'isle', ...LAND_IDS]) for (const day of [1, 2]) { p.region = region; assert.equal(Q.dailyOf(p, day).ids.length, 3); const { q } = Q.goalNow(p, day); assert.ok(q); P.gateTowards(p, region, q); assert.equal(Q.questBook(p, day).now, q); } }
+});
+test('the owl waits for an exam: the card says so, as the arrow does, whatever else is open', () => {
+  const exams = Q.MAIN.filter((q) => Q.examLevel(q)); assert.deepEqual(exams.map((q) => Q.examLevel(q)), [5, 10, 15, 20, 25, 30, 35, 45, 50, 55, 60, 65, 70]);
+  for (const q of exams) for (const skip of [[], LEFT]) {
+    const land = P.landOf(q), first = Q.MAIN.find((x) => P.landOf(x) === land && !/letter|jars|bridge|gate/.test(x.id)), p = upTo(first.id, land, skip); p.stats.level = Q.examLevel(q); assert.equal(gateWaiting(p), Q.examLevel(q), q.id);
+    for (const region of [land, 'village']) { p.region = region; assert.equal(Q.goalNow(p, 5).q.id, q.id, `${q.id} in ${region}`); assert.equal(Q.questBook(p, 5).now, q); }
+    p.region = land; p.gates[Q.examLevel(q)] = true; assert.notEqual(Q.goalNow(p, 5).q, q, 'and then the rest of the land'); assert.ok(!Q.goalNow(p, 5).q.done(p));
+  }
+  const p = upTo('sky_hunt', 'sky'); p.stats.level = 40; assert.equal(gateWaiting(p), 40); assert.equal(Q.goalNow(p, 5).q.id, 'sky_hunt', 'the review of level 40 is no quest of the book');
+});
+test('after an exam the owl names what the road really asks, not the first open job of the card', () => {
+  const p = upTo('hunt2', 'forest', LEFT); p.stats.level = 20; for (const g of [15, 20]) p.gates[g] = true; assert.equal(Q.goalNow(p, 5).q.id, 'hunt2'); for (const at of ['village', 'forest']) assert.match(P.roadAsks(p, at, 'desert'), /Golem Cổ/); p.flags.boss2 = true; assert.equal(P.roadAsks(p, 'village', 'desert'), '');
+  for (const l of LAND_IDS.slice(1)) { const from = LAND[l].from, c = upTo(`${from}_hunt`, from); c.stats.level = capOfMap(from); c.gates[capOfMap(from)] = true; assert.match(P.roadAsks(c, from, l), /^Đánh bại /, l); }
+  assert.ok(src('main.js').includes('todo = next && !open ? Place.roadAsks(profile, L.NAME, next.id)'));
+});
+test("the merchant's word quest is counted by a shop alone, not by a job for Kit or Mai or by a guest at home; every merchant has one", () => {
+  assert.equal(job('land_shop').ev, 'shop_words'); assert.ok(src('ui/shop.js').includes("this.api.track('shop_words')")); for (const f of ['main.js', 'ui/home.js']) assert.ok(!src(f).includes('shop_words'), f);
+  for (const l of LAND_IDS) for (let i = 0; i < 20; i++) assert.equal((shopQuest(child(30, l), l) || []).length, 3, l);
+});
+test('card and book name the land of a quest that is somewhere else, and the book draws what is left behind', () => {
+  const m = src('main.js'), j = src('ui/journal.js'); assert.ok(m.includes("/^(.+)_(?:own|read|lesson)$/.exec(mq.id)") && m.includes("own[1] !== L.NAME ? `Về ${LAND[own[1]].vi}. `"));
+  assert.ok(j.includes("fold('left', B.left.length") && j.includes('B.left.map((q) => row(q') && j.includes('whereOf(q) + viOf(q)') && j.includes('B.left.includes(q)') && j.includes('B.wait ? B.land'));
 });

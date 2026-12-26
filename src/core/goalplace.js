@@ -6,12 +6,11 @@
 //  - keepTarget, learnTarget: ONE of several places, kept until it is done or another one is clearly nearer: the arrow must not jump to and fro.
 import { BOSSES, LAND_BOSSES, hunt } from './rules.js';
 import { atCap } from './save.js';
-import { goalNow, landOf } from './quests.js';
+import { goalNow, landOf, examLevel } from './quests.js';
 import { HARBOR, PLAY } from './regions/harbor.js';
 import { LAND } from './regions/lands.js';
 import { SHOPS } from './hosts.js';
-import { capOfMap } from './progress.js';
-import { mapNo, gatesOf } from './world.js';
+import { mapNo, gatesOf, landStates } from './world.js';
 import { reach } from './gamebook.js';
 export { landOf };
 
@@ -33,13 +32,14 @@ export function questPlaces(profile, region, q) {
 /** The level a quest waits for: a guard wakes at its level, an exam of the owl is at the level of its gate (0: the quest asks no level). */
 export function levelOf(q) {
   const b = BOSSES.find((x) => x.flag === q.id); if (b) return b.level;
-  const m = /^(.+)_(boss|exam)$/.exec(q.id); if (m && LAND[m[1]]) return m[2] === 'boss' ? LAND_BOSSES[m[1]].level : capOfMap(m[1]);
-  const o = /^owl(\d+)$/.exec(q.id); return o ? Number(o[1]) : 0;
+  const m = /^(.+)_boss$/.exec(q.id); return m && LAND[m[1]] ? LAND_BOSSES[m[1]].level : examLevel(q);
 }
 /** Is the quest of the card waiting for a level she can still reach in this land? */
 export const climbing = (profile, q) => !!q && !profile.admin && profile.stats.level < levelOf(q) && !atCap(profile);
 /** (26/12, turn 163) The card asks for a quest of another land (the way ahead, or one left behind): the gate of this land that leads there; null when the quest is here or no way is open. */
 export function gateTowards(profile, region, q) { const to = q && landOf(q), way = to && to !== region ? reach(profile, region)[to] : null; return (way && gatesOf(region).find((g) => g.to === way.via)) || null; }
+/** What the road to `land` still asks, one Vietnamese line ('' when it is open): the owl says it after an exam that did not open the road. */
+export const roadAsks = (profile, region, land) => ((landStates(profile, region).find((r) => r.id === land) || {}).missing || [])[0] || '';
 /** Learning comes before the monsters: while she climbs, and while the card shows a quest left over from a land behind her. */
 export const learnFirst = (profile, region, q) => !!q && !profile.admin && !atCap(profile) && (climbing(profile, q) || mapNo(landOf(q)) < mapNo(region));
 

@@ -146,7 +146,7 @@ export class ShopWindow {
     if (next) { this.ask(`${ok ? '✔ Right!' : '✘ Not quite.'} ${word}`); return; }
     const p = this.api.profile(), gold = q.right * 6; p.stats.gold += gold; (p.shopQuest || (p.shopQuest = {}))[q.k] = this.api.today();
     this.say[q.k] = `${ok ? '✔ Right!' : '✘ Not quite.'} ${word}<br>` + (q.right === 3 ? `Perfect! You know all my shop words! (+${gold} gold)` : `${q.right} of 3 right. (+${gold} gold) Try again tomorrow!`);
-    this.quiz = null; if (this.api.track) this.api.track('shopquest'); this.api.changed();
+    this.quiz = null; if (this.api.track) { this.api.track('shopquest'); this.api.track('shop_words'); } this.api.changed();
   }
   /** Until she leaves, what was sold can be had back for the same gold: the last sale from the line at the foot, any thing from its card. */
   undo(rec) {
