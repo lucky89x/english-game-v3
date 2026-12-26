@@ -556,6 +556,7 @@ export class Wild {
     if (q.type) return null;
     let best = null, bd = 1e9;
     for (const m of this.mobs) if (!m.dead && !m.boss && m.kind === q.kind && this.here(m, p)) { const d = Math.hypot(m.x - pos.x, m.z - pos.z); if (d < bd) { bd = d; best = m; } }
+    best = best || (ZONES[this.region] || []).find((z) => z.kind === q.kind);      // (26/12) all beaten for now: their ground, where they come back, and not the ground of another monster
     return best ? { x: best.x, z: best.z, text: `Săn: ${MONSTERS[q.kind].name}` } : null;
   }
   markers() {

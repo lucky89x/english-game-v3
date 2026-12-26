@@ -12,7 +12,7 @@ import { LAND_IDS } from '../src/core/regions/lands.js';
 import { BEN_MARKET } from '../src/core/regions/village.js';
 import { SHOPS } from '../src/core/hosts.js';
 import { GATES, newProfile } from '../src/core/save.js';
-import { hunt, BOSSES } from '../src/core/rules.js';
+import { hunt, huntsOf, BOSSES } from '../src/core/rules.js';
 
 const src = (f) => readFileSync(fileURLToPath(new URL('../src/' + f, import.meta.url)), 'utf8').replace(/\r/g, '');
 const quest = (id) => { const q = Q.MAIN.find((x) => x.id === id); assert.ok(q, id); return q; };
@@ -32,6 +32,7 @@ test('every quest with a place of its own: the arrow has it, away from the monst
 });
 test('a job in hand: the hunt itself leads (combat.js guide), the board does not', () => {
   for (const [id, land] of HUNTS) { const p = hero(20, land); hunt(p, land).active = true; assert.deepEqual(P.questPlaces(p, land, quest(id)), []); hunt(p, land).active = false; assert.equal(P.questPlaces(p, land, quest(id))[0].text, 'Bảng săn quái'); }
+  for (const l of Object.keys(P.BOARDS)) for (const r of [0, 1]) for (const h of huntsOf(l, r)) if (!h.type) assert.ok(ZONES[l].some((z) => z.kind === h.kind), `${l}: a ground for ${h.kind}, where the arrow waits while all of them are beaten`); assert.ok(src('game/combat.js').includes('best = best || (ZONES[this.region] || []).find((z) => z.kind === q.kind);'));
   assert.equal(P.BOARDS.harbor.x, -3.2); assert.equal(Object.keys(P.BOARDS).length, 12); assert.ok(!/BOARD_OF/.test(src('game/combat.js')) && src('game/combat.js').includes('BOARDS[this.region]'), 'one list of boards');
 });
 test('the three shops, one after the other, and then nothing', () => {
