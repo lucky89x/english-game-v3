@@ -807,12 +807,12 @@ function keeperTalk(land) {
   // (01/12, review step 4.3) the keeper also has a LETTER to read (core/letters.js): the lesson stays the first choice
   const offer = () => {
     const ready = lessonReady(land), unread = !!Letters.LETTERS[land] && !Letters.letterRead(profile, land), opts = [], acts = [], passage = readingOpen(land);
-    if (!ready && !unread && !passage) { ui.dialogue([{ who, en: 'We had our lesson today. Come back tomorrow!', vi: 'Hôm nay học rồi. Mai quay lại học 5 từ mới và ôn trang ngữ pháp nhé.' }]); return; }
+    if (!ready && !unread && !passage) { ui.dialogue([{ who, en: 'We had our lesson today. Come back tomorrow!', vi: 'Hôm nay học rồi. Mai quay lại học 5 từ (từ mới và từ cần ôn) và một trang ngữ pháp nhé.' }]); return; }
     if (ready) { opts.push('Yes, please! · Học luôn'); acts.push(() => wordLesson(land, who)); }
     if (unread) { opts.push('Read the letter · Đọc lá thư'); acts.push(() => readLetter(land, who)); }
     if (passage) { opts.push('Reading · Bài đọc'); acts.push(() => readPassage(land, who)); }      // (16/12, Gói 4 A1)
     opts.push('Not now · Để sau'); acts.push(() => {});
-    const page = !ready && !unread ? { who, en: 'We had our lesson today. But here is a story about this land. Will you read it?', vi: 'Hôm nay học rồi. Còn một bài đọc tiếng Anh về vùng này (6–8 câu, 3 câu hỏi như đề kiểm tra ở trường).' } : ready ? { who, en: 'Shall we learn five words of this land, and one page of grammar?', vi: 'Bài học hôm nay: 5 từ (có câu điền từ, một từ phải gõ lại) + 1 trang ngữ pháp của Unit (2 câu chọn, 1 câu xếp)' + lessonPays() + (unread ? ' Hoặc đọc giúp một lá thư tiếng Anh (nhiệm vụ đọc hiểu của vùng).' : '') }
+    const page = !ready && !unread ? { who, en: 'We had our lesson today. But here is a story about this land. Will you read it?', vi: 'Hôm nay học rồi. Còn một bài đọc tiếng Anh về vùng này (6–8 câu, 3 câu hỏi như đề kiểm tra ở trường).' } : ready ? { who, en: 'Shall we learn five words today, and one page of grammar?', vi: 'Bài học hôm nay: 5 từ (có câu điền từ, một từ phải gõ lại) + 1 trang ngữ pháp của Unit (2 câu chọn, 1 câu xếp)' + lessonPays() + (unread ? ' Hoặc đọc giúp một lá thư tiếng Anh (nhiệm vụ đọc hiểu của vùng).' : '') }
       : { who, en: 'We had our lesson today. But I have a letter here. Will you read it with me?', vi: 'Hôm nay học rồi. Còn một lá thư tiếng Anh: con đọc rồi trả lời 3 câu hỏi nhé (nhiệm vụ đọc hiểu của vùng).' };
     ui.choose(page, opts, (k) => acts[k]());
   };
@@ -938,7 +938,7 @@ function wordLesson(land, who) {
   // (13/12, turn 115, "Đợt 1: học cho ra học") up to three NEW words and words that are due again; the forms now make the child read a
   // sentence (gap), type one word of the lesson, and put a sentence in order (core/tasks.js). Nine answers instead of seven.
   const mix = (a) => [...a].sort(() => Math.random() - 0.5), known = (c) => !!(profile.words[c.id] && profile.words[c.id].right > 0);
-  const five = Tasks.lessonCards(pool, profile.words, Review.dueIds(profile.words)), plan = Tasks.lessonPlan(five, { known, voice: voiceOn(), pool }); let right = 0, gained = 0;
+  const five = Tasks.lessonCards(pool, profile.words, Review.dueIds(profile.words), Math.random, Tasks.LESSON_WORDS, oldDue()), poolOf = (c) => (backMark(c) ? unitPool(c) : pool), plan = Tasks.lessonPlan(five, { known, voice: voiceOn(), pool: poolOf }); let right = 0, gained = 0;
   // (26/11, turn 63) the lesson ends with the GRAMMAR of the land's unit: the page the Dark Wind blew out of the keeper's book
   // (one card: the rule in Vietnamese and two examples), then two sentences to complete and one to put in order. Units without grammar skip this part.
   let gRight = 0, gAsked = 0;
@@ -977,10 +977,10 @@ function wordLesson(land, who) {
   };
   const ask = (n) => {
     if (n >= plan.length) { grammarPart(); return; }
-    const c = plan[n].card, kind = plan[n].form, t0 = Date.now(), head = `${who} · ${n + 1}/${plan.length}`, next = () => ask(n + 1);
+    const c = plan[n].card, kind = plan[n].form, t0 = Date.now(), head = `${who} · ${n + 1}/${plan.length}${backMark(c)}`, next = () => ask(n + 1);
     const mark = (ok, skill, hints = 0) => { Review.record(profile.words, c.id, { correct: ok, hints, ms: Date.now() - t0 }); Save.recordSkill(profile, skill, ok, hints); sfx(ok ? 'correct' : 'wrong'); };
     if (kind === 'hear') {      // (13/12, turn 116, A2) the whole sentence is read aloud (not shown); the child picks the word she heard in it
-      const q = Tasks.gapQuestion(c, pool);
+      const q = Tasks.gapQuestion(c, poolOf(c));
       ui.choose({ who: head, en: '🔊 Listen to the sentence. Which word did you hear?', vi: 'Nghe cả câu (bấm 🔊 để nghe lại) rồi chọn từ có trong câu.', say: q.full }, q.options, (i) => {
         const ok = i === q.a; mark(ok, 'listening');
         if (ok) { right += 1; next(); } else ui.dialogue([{ who, en: q.full, vi: `Từ trong câu: ${c.word} = ${c.vi}` }], next);
@@ -988,7 +988,7 @@ function wordLesson(land, who) {
       return;
     }
     if (kind === 'gap') {      // the sentence the word fits: read it, pick the word
-      const q = Tasks.gapQuestion(c, pool);
+      const q = Tasks.gapQuestion(c, poolOf(c));
       ui.choose({ who: head, en: q.en, vi: 'Đọc câu rồi chọn từ điền vào chỗ trống.' }, q.options, (i) => {
         const ok = i === q.a; mark(ok, 'vocabulary');
         if (ok) { right += 1; speakThen(q.full, next); } else ui.dialogue([{ who, en: q.full, vi: `Từ đúng: ${c.word} = ${c.vi}` }], next);
@@ -1005,7 +1005,7 @@ function wordLesson(land, who) {
       });
       attempt(0); return;
     }
-    const opts = mix([c, ...mix(pool.filter((x) => x.id !== c.id && !sharesMeaning(x.vi, c.vi) && x.word !== c.word)).slice(0, 2)]);
+    const opts = mix([c, ...mix(poolOf(c).filter((x) => x.id !== c.id && !sharesMeaning(x.vi, c.vi) && x.word !== c.word)).slice(0, 2)]);
     ui.choose(kind === 'mean' ? { who: head, en: `What does "${c.word}" mean?` } : kind === 'word' ? { who: head, en: `Which word means "${c.vi}"?` } : { who: head, en: '🔊 Listen! Which word did you hear?', vi: 'Nghe rồi chọn từ vừa đọc (bấm 🔊 để nghe lại).', say: c.word }, opts.map((o) => (kind === 'mean' ? o.vi : o.word)), (i) => {
       const ok = opts[i].id === c.id; mark(ok, kind === 'listen' ? 'listening' : 'vocabulary');
       if (ok) { right += 1; next(); }
@@ -2010,6 +2010,11 @@ function gainItems(list) {
  *  at the end. A failed paper sends the child through the missed questions again until each one is right; the next paper is new. */
 /** The word cards of any unit of this grade (the map exams ask the finished map's unit even after the next map opened). */
 let gradeUnits = [];
+/** (25/12, turn 162) The due words of the Units before this land's, as cards; the cards of the Unit a word belongs to (its wrong answers come from there, the example
+ *  sentences are only safe inside one Unit); ' · ↻ Unit 4' for a word of another Unit. */
+const unitKey = () => `g${profile.grade}_u${String(Save.unitOf(profile)).padStart(2, '0')}`, backMark = (c) => { const m = Tasks.backMark(c.id, unitKey()); return m && ` · ${m}`; };
+const oldDue = () => Review.dueOld(profile.words, unitKey(), profile.grade, Review.today(), Math.max(Save.unitOf(profile), Save.unitOf({ ...profile, region: bestRegion() }))).map((id) => cardOfFn(id)).filter((c) => c && c.word.length <= 22 && c.vi.length <= 34);
+const unitPool = (c) => cardsOfUnit(Number(c.id.slice(4, 6)));
 const cardsOfUnit = (n) => { const un = gradeUnits[n - 1], uid = `g${profile.grade}_u${String(n).padStart(2, '0')}`; return ((un && un.vocabulary) || []).filter((w) => w.word.length <= 22 && w.vi.length <= 34).map((w) => ({ id: `${uid}:${w.word.toLowerCase()}`, word: w.word, vi: w.vi })); };
 function mapExam(L0, pool, unit = Save.unitOf(profile)) {
   const st = Exam.examState(profile), paper = Exam.buildExam({ cards: pool, grammar: grammarFor(profile.grade, unit, 20), avoid: st.last, gap: (c, rnd) => Tasks.gapQuestion(c, pool, rnd, 3) });
@@ -2464,12 +2469,13 @@ async function boot() {
   arcade.onError = (e) => noteError(e && e.message || e, e);
   arcade.known = () => [ui.gloss, ui.names || []]; arcade.onWhy = (en, x) => { if (ui.onWhy) ui.onWhy(en, x); };      // (25/12, turn 156) "Chưa hiểu" on a board: the same words and the same notebook as in a talk
   spots = new WordSpots({ scene, profile: () => profile, cards: () => unitCards, learn: learnWord });
-  chests = new Chests({ scene, profile: () => profile, cards: () => unitCards, dueIds: () => Review.dueIds(profile.words),
+  chests = new Chests({ scene, profile: () => profile, cards: () => unitCards, dueIds: () => Review.dueIds(profile.words), oldDue: () => oldDue(),
     open: (c, card) => {
       if (!card) { ui.dialogue([{ who: 'Ngọc', en: 'This lock has no letters…', vi: `Từ vựng Unit ${Save.unitOf(profile)} lớp ${profile.grade} chưa có, rương tự mở.` }], () => { chests.opened(c); save(); }); return; }
       // (22/12, turn 143) the kind of lock follows how well the word is known and the child's rank (core/deep/chest.js); the letter lock when that fails
-      let g = null; if (BOARDS.chest.chestGame) try { g = BOARDS.chest.chestGame(Math.random, { card: { ...card, example: exampleOf(card.id) }, profile, voice: voiceOn(), cards: unitCards }); } catch (e) { console.error('the lock failed', e); }
+      let g = null; if (BOARDS.chest.chestGame) try { g = BOARDS.chest.chestGame(Math.random, { card: { ...card, example: exampleOf(card.id) }, profile, voice: voiceOn(), cards: unitPool(card) }); } catch (e) { console.error('the lock failed', e); }
       if (!g) g = spellGame({ ...card, example: exampleOf(card.id) }); const started = Date.now();      // (13/12, turn 115) the lock shows the sentence the word fits
+      g.title += backMark(card);
       g.onResult = (res) => {
         Review.record(profile.words, card.id, { correct: res.wrong === 0, hints: res.wrong ? 1 : 0, ms: Date.now() - started }); Save.recordSkill(profile, 'spelling', res.wrong === 0, res.wrong ? 1 : 0);
         const rank = DEEP.chest.opened && res.kind ? DEEP.chest.opened(profile, res) : '';      // one Vietnamese line when a new kind of lock is reached
@@ -2506,9 +2512,9 @@ async function boot() {
         return;
       }
       const pool = unitCards.filter((c) => c.word.length <= 18); if (pool.length < 4) { done(true); return; }
-      const due = Review.dueIds(profile.words).map((id) => pool.find((c) => c.id === id)).filter(Boolean), card = (due.length ? due : pool)[Math.floor(Math.random() * (due.length || pool.length))];
-      const opts = [card, ...pool.filter((c) => c.id !== card.id && !sharesMeaning(c.vi, card.vi)).sort(() => Math.random() - 0.5).slice(0, 3)].sort(() => Math.random() - 0.5), started = Date.now();
-      teach([card], () => ui.choose({ who: bossName, en: 'Say the magic word to break my shield!', vi: `"${card.vi}" trong tiếng Anh là gì?` }, opts.map((o) => o.word), (i) => {
+      const card = Tasks.shieldCard(quizN, pool, Review.dueIds(profile.words), oldDue());      // (25/12, turn 162) every third shield: a due word of a Unit before, with wrong words of that Unit
+      const opts = [card, ...(backMark(card) ? unitPool(card) : pool).filter((c) => c.id !== card.id && !sharesMeaning(c.vi, card.vi)).sort(() => Math.random() - 0.5).slice(0, 3)].sort(() => Math.random() - 0.5), started = Date.now();
+      teach([card], () => ui.choose({ who: bossName + backMark(card), en: 'Say the magic word to break my shield!', vi: `"${card.vi}" trong tiếng Anh là gì?` }, opts.map((o) => o.word), (i) => {
         const ok = opts[i].id === card.id; Review.record(profile.words, card.id, { correct: ok, hints: 0, ms: Date.now() - started }); Save.recordSkill(profile, 'vocabulary', ok, 0); save();
         if (!ok) ui.dialogue([{ who: bossName, en: 'Ha ha! Wrong word!', vi: `${card.word} = ${card.vi}. Khiên vẫn còn: bấm E để thử câu khác nhé.` }]);
         done(ok);

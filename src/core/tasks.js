@@ -8,6 +8,7 @@
 import { exampleOf, gapChoices } from './examples.js';
 import { sharesMeaning } from './meaning.js';
 import { NAMES } from './explain.js';
+import { spellable } from './spell.js';
 
 const shuffle = (a, rnd) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
@@ -91,27 +92,52 @@ export const buildLead = (answer, picked) => { let n = 0; while (n < answer.leng
 // ---------------------------------------------------------------- the daily lesson
 export const LESSON_WORDS = 5;
 /** The five cards of a lesson: up to three NEW words, then words that are DUE again (so every lesson reviews), then any other word.
- *  words: the profile's review rows; due: ids due today (lowest box first). */
-export function lessonCards(pool, words, due, rnd = Math.random, n = LESSON_WORDS) {
+ *  words: the profile's review rows; due: ids due today (lowest box first).
+ *  (25/12, turn 162) oldCards: the due words of the Units before (review.js dueOld), in the order they should be asked. One or two of them come in every lesson while
+ *  there are any; beside three new words, a due word of this Unit keeps the fifth place. The new words come as fast as ever. */
+export function lessonCards(pool, words, due, rnd = Math.random, n = LESSON_WORDS, oldCards = []) {
   const fresh = shuffle(pool.filter((c) => !words[c.id]), rnd), old = due.map((id) => pool.find((c) => c.id === id)).filter(Boolean);
   const seen = shuffle(pool.filter((c) => words[c.id]), rnd).sort((a, b) => words[a.id].box - words[b.id].box);
-  const take = [...fresh.slice(0, old.length || seen.length ? 3 : n), ...old, ...seen, ...fresh];
+  const first = fresh.slice(0, old.length || seen.length || oldCards.length ? 3 : n), has = (list, c) => list.some((x) => tidy(x.word) === tidy(c.word)), back = [];
+  const most = n - first.length > 2 || !old.length ? 2 : 1;
+  for (const c of oldCards) if (back.length < most && !has(first, c) && !has(back, c)) back.push(c);
+  const take = [...first, ...back, ...[...old, ...seen, ...fresh].filter((c) => !has(back, c))];      // no word twice: two Units may teach the same one
   return [...new Set(take)].slice(0, n);
 }
 /** The form of each question of the lesson, and one more at the end: a word of the five that the child TYPES.
  *  New words are met in the easy forms first (meaning, the sentence it fits); a word the child already knows is asked in the sentence form
- *  or by ear. opts: { known(card) -> bool, voice: bool, pool: the unit's cards }.
+ *  or by ear. opts: { known(card) -> bool, voice: bool, pool: the unit's cards, or a function card -> the cards of ITS Unit }.
  *  (13/12, turn 116, A2) with the voice on, the third word is heard in its whole SENTENCE ('hear'): the sentence is read, the child picks the word.
  *  Returns [{ card, form }] with form: 'mean' | 'word' | 'listen' | 'hear' | 'gap' | 'type'. */
 export function lessonPlan(five, { known = () => false, voice = false, pool = five } = {}) {
+  const poolOf = typeof pool === 'function' ? pool : () => pool;
   const plan = five.map((card, n) => {
-    const gap = hasGap(card, pool);
+    const gap = hasGap(card, poolOf(card));
     if (gap && voice && n === 2) return { card, form: 'hear' };
     if (gap && (known(card) || n % 2 === 1)) return { card, form: 'gap' };
     return { card, form: n % 4 === 0 ? 'mean' : voice ? 'listen' : 'word' };
   });
-  if (!plan.some((p) => p.form === 'gap')) { const k = five.findIndex((c, i) => plan[i].form !== 'hear' && hasGap(c, pool)); if (k >= 0) plan[k] = { card: five[k], form: 'gap' }; }      // the heard sentence stays heard; another word is read in its sentence
-  const can = five.filter((c) => typeable(c.word)), last = can.find(known) || can[0];      // the typed word: one the child knew before, else the first of the lesson
+  if (!plan.some((p) => p.form === 'gap')) { const k = five.findIndex((c, i) => plan[i].form !== 'hear' && hasGap(c, poolOf(c))); if (k >= 0) plan[k] = { card: five[k], form: 'gap' }; }      // the heard sentence stays heard; another word is read in its sentence
+  // the typed word: one the child knew before, else the first of the lesson; not one that means the same as another word of the lesson ('hate', 'detest') while there is a choice
+  const can = five.filter((c) => typeable(c.word)), clear = can.filter((c) => !five.some((x) => x !== c && sharesMeaning(x.vi, c.vi))), last = clear.find(known) || can.find(known) || clear[0] || can[0];
   if (last) plan.push({ card: last, form: 'type' });
   return plan;
 }
+
+// ---------------------------------------------------------------- (25/12, turn 162) words of the Units before, elsewhere
+/** The word of chest number i: two of every five chests ask a due word of a Unit before (`old`, cards in the order they should be asked) when there is one that can be
+ *  spelled; the others a due word of this Unit first, otherwise any word of it. null: this Unit has no word that fits a lock. */
+export function chestCard(i, pool, due, old, day) {
+  const cards = pool.filter((c) => spellable(c.word)); if (!cards.length) return null;
+  if (i % 5 < 2) { const w = old.filter((c) => spellable(c.word))[i % 5]; if (w) return w; }
+  const again = due.map((id) => cards.find((c) => c.id === id)).filter(Boolean), from = again.length ? again : cards;
+  return from[(i * 7 + day) % from.length];
+}
+/** The word of the n-th shield of a guard (1, 2, 3 …): every third one asks the first due word of a Unit before, the others a word of this Unit, the due ones first. */
+export function shieldCard(n, pool, due, old, rnd = Math.random) {
+  if (n % 3 === 0 && old.length) return old[0];
+  const again = due.map((id) => pool.find((c) => c.id === id)).filter(Boolean), from = again.length ? again : pool;
+  return from[Math.floor(rnd() * from.length)];
+}
+/** '↻ Unit 4' for a word of another Unit than the one of the land, '' for its own: the child sees why a word she does not find in this land comes. */
+export const backMark = (id, unitKey) => { const m = /^g\d_u(\d\d):/.exec(id); return m && !id.startsWith(unitKey + ':') ? `↻ Unit ${Number(m[1])}` : ''; };

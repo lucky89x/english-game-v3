@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as L from '../core/layout.js';
 import { today } from '../core/review.js';
-import { spellable } from '../core/spell.js';
+import { chestCard } from '../core/tasks.js';
 import { PLAY } from '../core/regions/harbor.js';
 import { LAND, isLand } from '../core/regions/lands.js';
 
@@ -14,7 +14,7 @@ export const FOREST_CHESTS = [[-6, -10], [25, -12], [-19, 15], [30, 35], [45, -3
 export const HARBOR_CHESTS = PLAY.chests;
 
 export class Chests {
-  /** api: { scene, profile() -> profile, cards() -> [{id, word, vi}], dueIds() -> [id], open(chest, card) } */
+  /** api: { scene, profile() -> profile, cards() -> [{id, word, vi}], dueIds() -> [id], oldDue() -> the due cards of the Units before, open(chest, card) } */
   constructor(api) {
     this.api = api; this.root = new THREE.Group(); api.scene.add(this.root); this.t = 0;
     const wood = new THREE.MeshStandardMaterial({ color: 0x9a5a2c, roughness: 0.8 }), band = new THREE.MeshStandardMaterial({ color: 0xe2b04a, roughness: 0.3, metalness: 0.8 });
@@ -38,12 +38,8 @@ export class Chests {
   /** A chest takes part in this region (harbor ones once Map 2 is open; the forest is the last chapter of Map 1). */
   live(c) { const p = this.api.profile(); return c.region === this.region && (c.region !== 'harbor' || !!(p && p.flags.map2)); }
   sync() { for (const c of this.list) { c.g.visible = this.live(c); const o = this.isOpen(c); c.lid.rotation.x = o ? -1.9 : 0; c.lock.visible = !o; c.glow.visible = !o; } }
-  /** Chooses the lock word: a due review word first, otherwise a word of the unit; null when the unit has none that fit. */
-  word(c) {
-    const cards = this.api.cards().filter((w) => spellable(w.word)); if (!cards.length) return null;
-    const due = this.api.dueIds().map((id) => cards.find((w) => w.id === id)).filter(Boolean);
-    const pool = due.length ? due : cards; return pool[(c.i * 7 + today()) % pool.length];
-  }
+  /** Chooses the lock word (core/tasks.js chestCard): a due word of a Unit before on two of every five chests, a due word of this one first on the others; null when the unit has none that fit. */
+  word(c) { return chestCard(c.i, this.api.cards(), this.api.dueIds(), this.api.oldDue(), today()); }
   interact(pos) {
     if (!this.root.visible) return null;
     for (const c of this.list) if (this.live(c) && Math.hypot(pos.x - c.x, pos.z - c.z) < 1.9) {
