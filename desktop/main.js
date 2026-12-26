@@ -33,7 +33,8 @@ ipcMain.on('eq-read-save', (e) => {
 ipcMain.on('eq-backups', (e) => { try { e.returnValue = fs.readdirSync(path.join(saveDir(), 'backups')).filter((f) => /^store-.*\.json$/.test(f)).sort().reverse(); } catch { e.returnValue = []; } });
 ipcMain.on('eq-read-backup', (e, name) => { try { e.returnValue = /^store-[\w.-]+\.json$/.test(String(name)) ? fs.readFileSync(path.join(saveDir(), 'backups', String(name)), 'utf8') : ''; } catch { e.returnValue = ''; } });
 // Old copies are thrown away: 14 days and 10 of each other kind stay (desktop/trim.js). `wrote`: the file just written, never thrown away.
-function trimBackups(bk, wrote) { for (const f of toDrop(fs.readdirSync(bk), Date.now(), wrote)) fs.unlinkSync(path.join(bk, f)); }
+// A file that another program holds (OneDrive, a viewer) stays for now: it must not stop the others, nor make a copy that WAS written look failed.
+function trimBackups(bk, wrote) { for (const f of toDrop(fs.readdirSync(bk), Date.now(), wrote)) try { fs.unlinkSync(path.join(bk, f)); } catch (err) { console.warn('an old copy stays', err.message); } }
 // (27/11) Before the admin takes a child back from a backup, the save as it is now is put aside: a restore can be undone.
 ipcMain.on('eq-keep-copy', (e) => {
   try { const dir = saveDir(), bk = path.join(dir, 'backups'), name = `store-before-${Date.now()}.json`; fs.mkdirSync(bk, { recursive: true });

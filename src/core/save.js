@@ -101,9 +101,9 @@ export function setGrade(store, id, grade) {
 }
 /** (27/11, turn 73) The desktop app keeps a copy of the save for each day (Documents/EnglishQuest/backups). The admin panel lists them,
  *  shows which children one holds, and takes ONE child back from it: the other children keep today's progress. */
-export function backupLabel(name) {
+export function backupLabel(name, now = 0) {      // now (26/12, turn 162): a day after tomorrow or later was written while the clock was wrong, and stands first in the list: say so
   const two = (n) => String(n).padStart(2, '0'); let m = /^store-(\d{4})-(\d\d)-(\d\d)\.json$/.exec(String(name));
-  if (m) return `Ngày ${m[3]}/${m[2]}/${m[1]}`;
+  if (m) return `Ngày ${m[3]}/${m[2]}/${m[1]}${now && Date.parse(`${m[1]}-${m[2]}-${m[3]}T00:00:00Z`) >= (Math.floor(now / 864e5) + 2) * 864e5 ? ' (sau hôm nay: đồng hồ sai)' : ''}`;
   m = /^store-(rescue|before)-(\d+)\.json$/.exec(String(name)); if (!m) return String(name);
   const d = new Date(Number(m[2]));
   return `${m[1] === 'rescue' ? 'Bản cứu hộ' : 'Trước lần khôi phục hoặc xoá'} ${two(d.getDate())}/${two(d.getMonth() + 1)} ${two(d.getHours())}:${two(d.getMinutes())}`;

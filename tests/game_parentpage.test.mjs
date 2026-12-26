@@ -26,6 +26,7 @@ test('grade: after 6 to 7 the lesson has words of grade 7, back in grade 6 the o
 test('meanings: every word of every grade has one, and the page knows which grades to fetch', () => {
   for (const g of S.GRADES) { const U = unitsOf(g), m = W.meanings(U, g); let n = 0; U.forEach((u, i) => { for (const v of u.vocabulary) { n += 1; const vi = m.get(`g${g}_u${String(i + 1).padStart(2, '0')}:${v.word.toLowerCase()}`); assert.ok(vi && vi.trim(), `${u.id} ${v.word}`); } }); assert.ok(n > 200, `grade ${g}: ${n}`); }
   assert.deepEqual(W.gradesOf(['g8_u01:a', 'g6_u12:b', 'forest:cave', 'g8_u02:c', 'g5_u01:d', 'x']), [6, 8]); assert.deepEqual(W.gradesOf([]), []); assert.equal(W.meanings([], 6).size, 0);
+  const by = { 8: W.meanings(unitsOf(8), 8) }, c = cards(8, 3)[0]; assert.equal(W.meaningOf(by, c.id), c.vi); assert.equal(W.meaningOf(by, cards(6, 3)[0].id), '', 'grade 6 is not loaded yet'); assert.equal(W.meaningOf({}, 'forest:cave', [{ en: 'cave', vi: 'hang' }]), 'hang'); for (const odd of ['', 'forest:x', 'g8_u99:x', 'g8_u03:nothing']) assert.equal(W.meaningOf(by, odd), '');
 });
 
 /** The page without a browser: its HTML is a text. */
@@ -44,8 +45,15 @@ test("grade: the parents' page asks with the child's name, a double click change
   for (const away of [() => a.act('week', 'bi'), () => a.act('tab', 'save'), () => a.close()]) { a.weekOpen = 'an'; a.act('grade-ask', '9'); assert.equal(a.askGrade, 9); away(); a.weekOpen = 'an'; a.armedAt = 0; a.act('grade-yes'); assert.equal(asked.length, 1, String(away)); }
   a.disarm(); assert.ok(html().includes('Lớp của tài khoản Quản trị (để thử)'));
 });
+test("the parents' page: opened again it fetches the meanings, and the list of copies hides none and names a wrong clock", () => {
+  const { st, dad } = family(), got = [], DAY = 864e5, day = (n) => `store-${new Date(Date.now() + n * DAY).toISOString().slice(0, 10)}.json`, days = (from, n) => Array.from({ length: n }, (_, i) => day(from + i));
+  const kind = (k, off) => Array.from({ length: 10 }, (_, i) => `store-${k}-${Date.now() + off * DAY + i}.json`), names = [...days(-13, 14), ...days(400, 14), ...kind('before', -9), ...kind('before', 400), ...kind('rescue', -9), ...kind('rescue', 400)].sort().reverse();
+  const { toDrop } = need('../desktop/trim.js'); assert.deepEqual(toDrop(names, Date.now(), day(0)), [], 'all of these are kept'); const a = page({ profile: () => dad, profiles: () => st.profiles, places: () => [], backups: () => names, backupRead: () => '', loadVi: async (g) => { got.push(g); return false; } });
+  a.el.classList.add('hidden'); a.weekOpen = 'an'; a.toggle(); assert.deepEqual(got, [[6]], 'the page was closed with the child open'); a.act('tab', 'save'); const html = a.el.innerHTML; for (const n of names) assert.ok(html.includes(`data-v="${n}"`), n);
+  assert.equal(html.split('sau hôm nay').length - 1, 14); assert.equal(S.backupLabel(day(1), Date.now()), S.backupLabel(day(1))); assert.match(S.backupLabel(day(2), Date.now()), /sau hôm nay/);
+});
 test('grade and meanings are wired in the game (source)', () => {
-  const m = srcOf('src/main.js'); assert.ok(m.includes('new AdminPanel({ wordVi, loadVi, setChildGrade: (id, g) => { const ok = Save.setGrade(store, id, g); if (ok) save(); return ok; }')); assert.ok(m.includes('viBy[g] = meanings(await loadGrade(g), g)'));
+  const m = srcOf('src/main.js'); assert.ok(m.includes('new AdminPanel({ wordVi, loadVi, setChildGrade: (id, g) => { const ok = Save.setGrade(store, id, g); if (ok) save(); return ok; }')); assert.ok(m.includes('viBy[g] = meanings(await loadGrade(g), g)')); assert.ok(m.includes('const wordVi = (id) => meaningOf(viBy, id, L.REGIONS.forest.LANDMARKS);'));
 });
 
 test('build: one line for the parents, whatever stands in the tag', () => {
@@ -75,7 +83,11 @@ test('copies of the save: a wrong clock never costs the copy of today or the rea
   assert.deepEqual(toDrop([...days(365, 14), day(0)], now, day(0)), [], 'fourteen copies of a wrong clock do not push out today'); const all = [...days(365, 14), ...days(-19, 20)]; assert.deepEqual(toDrop(all, now, day(0)).sort(), days(-19, 6)); assert.deepEqual(toDrop(days(300, 16), now, ''), days(300, 2), 'they are bounded too');
   const back = Date.parse('2015-01-01T00:05:00Z'); assert.deepEqual(toDrop(['store-2015-01-01.json', ...days(-13, 14)], back, 'store-2015-01-01.json'), [], 'a clock that fell back throws no real copy away');
   assert.ok(!toDrop(days(-13, 15), now, day(1)).includes(day(1)), 'tomorrow by universal time is no wrong clock');
+  let had = new Map(); const evening = (n, off) => { const at = now + (n + off) * DAY, f = `store-${new Date(at).toISOString().slice(0, 10)}.json`; had.set(f, n); for (const x of toDrop([...had.keys()], at, f)) had.delete(x); assert.ok(had.has(f)); };
+  for (let n = 0; n < 200; n++) { evening(n, n % 5 === 4 ? 365 : 0); if (n > 30) { const left = [...had.values()].filter((d) => n - d < 14).length; assert.ok(left >= 12, `evening ${n}: ${left} of the last fourteen evenings`); } assert.ok(had.size <= 42); }      // the date moved on every fifth evening
+  had = new Map(); for (let n = 0; n < 100; n++) evening(n, 0); assert.deepEqual([...had.values()], Array.from({ length: 14 }, (_, i) => 86 + i), 'a right clock: fourteen days, no more');
   const kind = (k, from, n) => Array.from({ length: n }, (_, i) => `store-${k}-${now + (from + i) * DAY}.json`), names = [...kind('before', -11, 12), ...kind('rescue', -2, 3), ...kind('before', 400, 10), 'store.json', 'notes.txt', 'store-2026-1-1.json']; assert.deepEqual(toDrop(names, now, ''), kind('before', -11, 2), 'other kinds are counted apart, other files are left alone');
+  const fresh = `store-before-${now}.json`, hour = Array.from({ length: 10 }, (_, i) => `store-before-${now + (i + 1) * 36e5}.json`); assert.ok(toDrop([fresh, ...hour], now, '').includes(fresh)); assert.deepEqual(toDrop([fresh, ...hour], now, fresh), [], 'a clock put back twelve hours: the copy just written stays');
   const pkg = JSON.parse(srcOf('desktop/package.json')), main = srcOf('desktop/main.js'); for (const m of main.matchAll(/require\('\.\/([\w.]+)'\)/g)) assert.ok(pkg.build.files.includes(m[1]), m[1] + ' is packed'); assert.ok(pkg.build.files.includes('trim.js') && main.includes('trimBackups(bk, name)') && main.includes('trimBackups(bk, `store-${day}.json`)'));
 });
 test('copies of the save: the desktop app itself (its main.js, with a stand-in for Electron) writes, keeps and trims', () => {
@@ -85,8 +97,9 @@ test('copies of the save: the desktop app itself (its main.js, with a stand-in f
   try {
     need('../desktop/main.js'); const bk = path.join(dir, 'EnglishQuest', 'backups'), today = `store-${new Date().toISOString().slice(0, 10)}.json`, save = (n) => JSON.stringify({ version: 2, profiles: Array(n).fill({}) }); fs.mkdirSync(bk, { recursive: true });
     for (let i = 10; i < 26; i++) fs.writeFileSync(path.join(bk, `store-2099-01-${i}.json`), 'x'); for (let i = 10; i < 26; i++) fs.writeFileSync(path.join(bk, `store-2020-01-${i}.json`), 'x');
-    heard['eq-write-save']({}, save(2)); const left = fs.readdirSync(bk).sort(); assert.equal(fs.readFileSync(path.join(bk, today), 'utf8'), save(2)); assert.equal(left.filter((f) => f.includes('2099')).length, 14); assert.deepEqual(left.filter((f) => !f.includes('2099')), [...Array.from({ length: 13 }, (_, i) => `store-2020-01-${i + 13}.json`), today]);
+    heard['eq-write-save']({}, save(2)); const left = fs.readdirSync(bk).sort(); assert.equal(fs.readFileSync(path.join(bk, today), 'utf8'), save(2)); assert.equal(left.filter((f) => f.includes('2099')).length, 14); assert.deepEqual(left.filter((f) => !f.includes('2099')), [...Array.from({ length: 14 }, (_, i) => `store-2020-01-${i + 12}.json`), today]);
     const e = {}; heard['eq-keep-copy'](e); assert.match(e.returnValue, /^store-before-\d+\.json$/); assert.equal(fs.readFileSync(path.join(bk, e.returnValue), 'utf8'), save(2)); heard['eq-write-save']({}, save(0)); assert.equal(fs.readdirSync(bk).filter((f) => f.includes('rescue')).length, 1);
-    heard['eq-backups'](e); assert.equal(e.returnValue.length, 30);
+    heard['eq-backups'](e); assert.equal(e.returnValue.length, 31);
+    fs.mkdirSync(path.join(bk, 'store-2099-01-01.json')); fs.writeFileSync(path.join(bk, 'store-2099-01-02.json'), 'x'); heard['eq-keep-copy'](e); assert.match(e.returnValue, /^store-before-/, 'an old copy that cannot be deleted does not make the new one look failed'); assert.ok(!fs.existsSync(path.join(bk, 'store-2099-01-02.json')), 'the others are still thrown away');
   } finally { Module._load = real; delete need.cache[file]; fs.rmSync(dir, { recursive: true }); }
 });

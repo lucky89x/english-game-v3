@@ -160,7 +160,7 @@ export class AdminPanel {
     const names = this.api.backups ? this.api.backups() : null;
     if (!names) return head + '<div class="row" style="color:#9cc4ff">Chỉ có ở bản cài trên Windows (.exe): game tự giữ bản sao mỗi ngày trong Documents\\EnglishQuest\\backups.</div>';
     if (!names.length) return head + '<div class="row" style="color:#9cc4ff">Chưa có bản sao lưu nào (bản sao đầu tiên được ghi sau lần lưu đầu tiên).</div>';
-    let out = head + `<div class="row">${names.slice(0, 48).map((n) => `<button data-a="bk-open" data-v="${esc(n)}" style="${this.bkOpen === n ? 'background:#2a5a8a' : ''}">${esc(Save.backupLabel(n))}</button>`).join('')}</div>`;
+    let out = head + `<div class="row">${names.map((n) => `<button data-a="bk-open" data-v="${esc(n)}" style="${this.bkOpen === n ? 'background:#2a5a8a' : ''}">${esc(Save.backupLabel(n, Date.now()))}</button>`).join('')}</div>`;
     if (!this.bkOpen || !names.includes(this.bkOpen)) return out + '<div class="row" style="color:#9cc4ff">Bấm một ngày để xem trong bản sao đó có những bé nào.</div>';
     const kids = Save.backupInfo(this.api.backupRead(this.bkOpen)), now = this.api.profiles ? this.api.profiles() : [];
     if (!kids) return out + '<div class="row" style="color:#ffb0a0">Không đọc được bản sao này (file hỏng hoặc do bản game mới hơn ghi).</div>';

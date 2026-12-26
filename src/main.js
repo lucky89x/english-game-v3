@@ -50,7 +50,7 @@ import { Settings } from './ui/settings.js';
 import { WordBook } from './ui/wordbook.js';
 import { LevelCard } from './ui/levelcard.js';
 import { levelGains } from './core/news.js';
-import { sentenceOf, meanings } from './core/wordbook.js';
+import { sentenceOf, meanings, meaningOf } from './core/wordbook.js';
 import * as WR from './core/wardrobe.js';
 import { DexPanel } from './ui/dex.js';
 import { Toolbar } from './ui/toolbar.js';
@@ -1610,7 +1610,7 @@ function adminDelete(id) {
 /** (26/12, turn 162) The meanings of the words on the parents' page, by grade (core/wordbook.js); the page draws itself again when a grade came in. */
 const viBy = {};
 async function loadVi(grades) { let more = false; for (const g of grades) if (!viBy[g]) { viBy[g] = meanings(await loadGrade(g), g); more = true; } return more; }
-function wordVi(id) { const g = Number(/^g(\d)_/.exec(id)?.[1]), mark = g ? null : L.REGIONS.forest.LANDMARKS.find((l) => 'forest:' + l.en === id); return (viBy[g] && viBy[g].get(id)) || (mark && mark.vi) || ''; }
+const wordVi = (id) => meaningOf(viBy, id, L.REGIONS.forest.LANDMARKS);
 function adminPlaces() {
   const out = [], add = (region, name, x, z) => out.push({ region, name, x, z });
   for (const r of ['village', 'forest', 'harbor', 'isle', ...LAND_IDS]) for (const l of L.REGIONS[r].LANDMARKS) add(r, l.label, ...(l.spot || [l.x, l.z]));

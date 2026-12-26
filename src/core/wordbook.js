@@ -25,6 +25,8 @@ export function wordsOf(units, grade, n, words = {}, today = 0) {
 export const gradesOf = (ids) => [...new Set(ids.map((id) => /^g([6-9])_u\d\d:/.exec(id)).filter(Boolean).map((m) => Number(m[1])))].sort();
 /** All meanings of one grade: Map 'g8_u03:word' -> Vietnamese. */
 export function meanings(units, grade) { const m = new Map(); for (let n = 1; n <= 12; n++) for (const w of wordsOf(units, grade, n)) m.set(w.id, w.vi); return m; }
+/** The meaning of one word: by: { 6: Map, 8: Map … }, marks: the places of the forest, whose words ('forest:cave') belong to no Unit. '' when it is not known (yet). */
+export function meaningOf(by, id, marks = []) { const g = /^g(\d)_/.exec(id), mark = g ? null : marks.find((l) => 'forest:' + l.en === id); return (g && by[g[1]] && by[g[1]].get(id)) || (mark && mark.vi) || ''; }
 export const countOf = (list) => { const c = { all: list.length, known: 0, learning: 0, new: 0, again: 0 }; for (const w of list) { c[w.state] += 1; if (w.again) c.again += 1; } return c; };
 export const FILTERS = [['all', 'Tất cả'], ['again', 'Cần ôn'], ['learning', 'Đang học'], ['known', 'Đã thuộc'], ['new', 'Mới']];
 export const filtered = (list, f) => (f === 'all' ? list : f === 'again' ? list.filter((w) => w.again) : list.filter((w) => w.state === f));

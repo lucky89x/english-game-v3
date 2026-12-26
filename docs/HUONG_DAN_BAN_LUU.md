@@ -7,7 +7,7 @@ Bản cài trên Windows (.exe) ghi tiến độ của mọi bé trên máy đó
 | File | Là gì |
 |---|---|
 | `store.json` | bản lưu mới nhất (ghi lại mỗi lần game lưu) |
-| `backups\store-<năm>-<tháng>-<ngày>.json` | bản sao của từng ngày có chơi; giữ 14 ngày gần nhất (bản ghi lúc đồng hồ máy chạy sai sang tương lai được giữ riêng, không đẩy mất bản thật) |
+| `backups\store-<năm>-<tháng>-<ngày>.json` | bản sao của từng ngày có chơi; giữ 14 ngày gần nhất. Bản cũ hơn 60 ngày và bản có ngày sau hôm nay (đồng hồ máy có lúc sai) được đếm riêng, mỗi loại nhiều nhất 14 bản, để chúng không đẩy mất các bản gần đây |
 | `backups\store-before-….json` | bản lưu ngay trước mỗi lần anh bấm khôi phục; giữ 10 bản gần nhất |
 | `backups\store-rescue-….json` | bản cứu hộ game tự cất khi thấy bản lưu sắp bị ghi đè bằng một bản trống; giữ 10 bản |
 
@@ -30,7 +30,7 @@ Ba điều không nên làm:
 Dùng khi một bé lỡ bị xoá, bị bạn chơi hộ làm hỏng, hoặc anh muốn đưa bé về một ngày trước.
 
 1. Vào game bằng tài khoản **Quản trị**, bấm **F2** (bảng 🛠 Admin).
-2. Tìm mục **💾 Khôi phục bản sao lưu**. Mỗi nút là một ngày có bản sao.
+2. Tìm mục **💾 Khôi phục bản sao lưu**. Mỗi nút là một ngày có bản sao. Nút ghi "sau hôm nay" là bản ghi lúc đồng hồ máy chạy sai: nên chọn các ngày thật ở phía sau.
 3. Bấm một ngày: bảng hiện từng bé có trong bản sao đó (cấp, vàng, số từ đã học) và tình trạng của bé đó trong game hiện nay để anh so.
 4. Bấm **Khôi phục <tên bé>**, rồi bấm lần nữa để xác nhận.
 
@@ -44,7 +44,7 @@ Bản chạy trong trình duyệt không có các bản sao theo ngày (mục n�
 2. Bấm tên bé ở mục **📅 Tuần này của con**.
 3. Trong khung của bé, bấm **Đổi lớp…**, chọn lớp mới, đọc câu hỏi rồi bấm **Đổi sang lớp …**. Bấm **Không, giữ lớp …** thì không có gì thay đổi.
 
-Chỉ lớp của bé đó thay đổi. Cấp, nhà, đồ, vàng, nhiệm vụ và các bé khác giữ nguyên. Từ mới, câu hỏi và ngữ pháp từ lúc đó là của lớp mới, bắt đầu ở Unit của vùng bé đang chơi (Map 5 thì Unit 5). Từ của lớp cũ được cất nguyên; đổi về lớp cũ là game hỏi lại các từ đó. Lớp 7 và lớp 9 trong game có ít từ hơn lớp 6 và lớp 8.
+Chỉ lớp của bé đó thay đổi. Cấp, nhà, đồ, vàng, nhiệm vụ và các bé khác giữ nguyên. Từ mới, câu hỏi và ngữ pháp từ lúc đó là của lớp mới, bắt đầu ở Unit của vùng bé đang chơi (Map 5 thì Unit 5). Từ của lớp cũ được cất nguyên; đổi về lớp cũ là game hỏi lại các từ đó. Lớp 7 và lớp 9 trong game có ít từ hơn lớp 6 và lớp 8. Lá thư, bài đọc và chuyện riêng của vùng mà bé đã làm xong thì không mở lại cho lớp mới.
 
 Hàng nút "Lớp của tài khoản Quản trị (để thử)" ở thẻ **Công cụ thử** không đổi lớp của bé nào.
 
