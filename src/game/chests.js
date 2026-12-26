@@ -34,6 +34,8 @@ export class Chests {
   }
   get data() { const p = this.api.profile(); return p ? (p.chests || (p.chests = {})) : {}; }
   isOpen(c) { return this.data[c.i] === today(); }
+  /** (26/12) The chests of this land that are still shut today, for the guide arrow and the goal card (core/goalplace.js). */
+  left() { return this.root.visible ? this.list.filter((c) => this.live(c) && !this.isOpen(c)).map((c) => ({ id: 'c' + c.i, x: c.x, z: c.z })) : []; }
   setRegion(name) { this.region = name; this.root.visible = name === 'village' || name === 'forest' || name === 'harbor' || isLand(name); this.sync(); }
   /** A chest takes part in this region (harbor ones once Map 2 is open; the forest is the last chapter of Map 1). */
   live(c) { const p = this.api.profile(); return c.region === this.region && (c.region !== 'harbor' || !!(p && p.flags.map2)); }

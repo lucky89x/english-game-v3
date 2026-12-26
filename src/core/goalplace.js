@@ -1,0 +1,73 @@
+// (26/12, turn 162) Where the gold arrow leads when no "!" waits. The goal card asks for a shop, a fish, a treasure or a job of the board: the arrow
+// goes to that place. The card asks for a level she has not reached: the arrow goes to the word chests and the word bubbles of today first, and to the
+// monsters only when they are used up (law (ax): learning is the way to the next level). Pure rules, no three.js: main.js pickGoal and questNote use them.
+//  - questPlaces(profile, region, q): the places of a main quest in this land ([]: it has none here, or a job of the board is in hand),
+//  - climbing(profile, q), learnFirst(profile, region, q): is there a level to climb, does learning come before the monsters,
+//  - keepTarget, learnTarget: ONE of several places, kept until it is done or another one is clearly nearer: the arrow must not jump to and fro.
+import { BOSSES, LAND_BOSSES, hunt } from './rules.js';
+import { atCap } from './save.js';
+import { goalNow } from './quests.js';
+import { HARBOR, PLAY } from './regions/harbor.js';
+import { LAND } from './regions/lands.js';
+import { SHOPS } from './hosts.js';
+import { capOfMap } from './progress.js';
+import { mapNo } from './world.js';
+
+/** The hunting board of every land (game/combat.js builds them here). Village: on the Quest Square, facing the fountain; forest: by the entrance path; harbour: beside the square. */
+export const BOARDS = { village: { x: -6.2, z: 0.6 }, forest: { x: -33.5, z: 46 }, harbor: PLAY.board, ...Object.fromEntries(Object.entries(LAND).map(([k, d]) => [k, d.board])) };
+
+const HARBOR_QUESTS = ['harbor', 'shops', 'dex', 'treasure', 'hunt3', 'harbor_read', 'boss4', 'owl10'], FOREST_QUESTS = ['crystals', 'hunt2', 'forest_read', 'owl15', 'boss3', 'boss2', 'owl20'];
+/** The land a main quest (core/quests.js MAIN) is done in. */
+export const landOf = (q) => { const m = /^(.+)_[a-z]+$/.exec(q.id); return m && LAND[m[1]] ? m[1] : HARBOR_QUESTS.includes(q.id) ? 'harbor' : FOREST_QUESTS.includes(q.id) ? 'forest' : 'village'; };
+const isHunt = (q) => /^hunt[23]$|_hunt$/.test(q.id);
+
+/** [{ id, x, z, text }] */
+export function questPlaces(profile, region, q) {
+  if (!q || !profile || profile.admin || landOf(q) !== region) return [];
+  if (q.id === 'shops') { const best = (profile.mini && profile.mini.best) || {}; return SHOPS.filter((s) => best[s.id] === undefined).map((s) => ({ id: s.id, x: s.x, z: s.z, text: s.sign.replace(/^\S+\s/, '') })); }
+  if (q.id === 'dex') return [{ id: 'dex', x: HARBOR.fishing.x, z: HARBOR.fishing.z, text: 'Chỗ câu cá' }];
+  if (q.id === 'treasure') return [{ id: 'treasure', x: HARBOR.isle.x, z: HARBOR.isle.z, text: 'Thuyền ra Đảo Kho Báu' }];
+  if (isHunt(q) && !hunt(profile, region).active) return [{ id: 'board', x: BOARDS[region].x, z: BOARDS[region].z, text: 'Bảng săn quái' }];
+  return [];
+}
+
+/** The level a quest waits for: a guard wakes at its level, an exam of the owl is at the level of its gate (0: the quest asks no level). */
+export function levelOf(q) {
+  const b = BOSSES.find((x) => x.flag === q.id); if (b) return b.level;
+  const m = /^(.+)_(boss|exam)$/.exec(q.id); if (m && LAND[m[1]]) return m[2] === 'boss' ? LAND_BOSSES[m[1]].level : capOfMap(m[1]);
+  const o = /^owl(\d+)$/.exec(q.id); return o ? Number(o[1]) : 0;
+}
+/** Is the quest of the card waiting for a level she can still reach in this land? */
+export const climbing = (profile, q) => !!q && !profile.admin && profile.stats.level < levelOf(q) && !atCap(profile);
+/** Learning comes before the monsters: while she climbs, and while the card shows a quest left over from a land behind her. */
+export const learnFirst = (profile, region, q) => !!q && !profile.admin && !atCap(profile) && (climbing(profile, q) || mapNo(landOf(q)) < mapNo(region));
+
+/** '3 rương chữ, 6 bong bóng chữ'; '' when both are used up. */
+export const leftText = (chests, spots) => [chests ? `${chests} rương chữ` : '', spots ? `${spots} bong bóng chữ` : ''].filter(Boolean).join(', ');
+
+const far = (o, pos) => Math.hypot(o.x - pos.x, o.z - pos.z);
+const nearest = (list, pos) => list.reduce((a, b) => (a && far(a, pos) <= far(b, pos) ? a : b), null);
+/** One place of the list. The one she is going to stays, unless another is less than half as far and at least SWITCH metres nearer. state: { id } */
+export const SWITCH = 8;
+export function keepTarget(state, list, pos) {
+  const cur = list.find((o) => o.id === state.id), best = nearest(list, pos);
+  const pick = cur && !(far(best, pos) < far(cur, pos) / 2 && far(cur, pos) - far(best, pos) > SWITCH) ? cur : best;
+  if (!pick || pick.id !== state.id) { state.id = pick ? pick.id : null; state.near = false; }
+  return pick;
+}
+/** The next chest, then the next bubble: { x, z, text } or null. who: the child, the day and the land (a new one starts afresh). A place she stood beside and left as it was
+ *  (BESIDE, AWAY metres) goes to the end of the queue, so the arrow does not pull her back to a word she did not want. state: { id, near, who, passed } */
+export const BESIDE = 2.5, AWAY = 7;
+export function learnTarget(state, who, { chests, spots }, pos) {
+  if (state.who !== who) Object.assign(state, { who, id: null, near: false, passed: new Set() });
+  const cur = [...chests, ...spots].find((o) => o.id === state.id), d = cur ? far(cur, pos) : 0;
+  if (cur && d < BESIDE) state.near = true; else if (cur && state.near && d > AWAY) { state.passed.add(cur.id); state.near = false; state.id = null; }
+  const fresh = (o) => !state.passed.has(o.id), old = (o) => !fresh(o), list = [chests.filter(fresh), spots.filter(fresh), chests.filter(old), spots.filter(old)].find((l) => l.length); if (!list) return null;
+  const at = keepTarget(state, list, pos); return { x: at.x, z: at.z, text: chests.includes(at) ? `Rương chữ, còn ${chests.length}` : `Bong bóng chữ, còn ${spots.length}` };
+}
+
+/** Once a day, when a monster falls while the quest asks for jobs of the board and none is in hand: nothing counts yet. '' otherwise. (profile.toldHunt: the day) */
+export function huntTip(profile, region, day) {
+  const q = goalNow(profile, day).q; if (!q || profile.admin || !isHunt(q) || landOf(q) !== region || hunt(profile, region).active || profile.toldHunt === day) return '';
+  profile.toldHunt = day; return 'Hạ quái lúc này chưa tính vào nhiệm vụ. Con nhận việc ở Bảng săn quái trước nhé!';
+}

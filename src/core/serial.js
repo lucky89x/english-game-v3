@@ -155,6 +155,8 @@ export const PAGES = ALL.length;
 export const serial = (p) => (p.serial && typeof p.serial === 'object' ? p.serial : (p.serial = { n: 0, day: 0 }));
 /** The page Mai can read today (0-based), or -1: one page a day, none after the last. `today` is the day number of core/review.js. */
 export function pageDue(p, today) { const s = p.serial || { n: 0, day: 0 }; return (s.n || 0) < ALL.length && s.day !== today ? (s.n || 0) : -1; }
+/** (26/12) Has she heard every page of every story? Then nothing of Mai's is due, today or later (until a new story is written). */
+export const finished = (p) => ((p.serial && p.serial.n) || 0) >= PAGES;
 /** The lines and the question of a page for a grade; `n` counts across the stories, `no`/`of` are inside the page's own story (`book` 0, 1 …). */
 export function pageOf(n, grade) { const a = ALL[n]; return a ? { no: a.k + 1, of: a.st.pages.length, lines: grade >= 8 ? a.pg.hard : a.pg.easy, ask: a.pg.ask, title: a.st.title, vi: a.st.vi, book: a.b } : null; }
 /** The page has been read today (whatever the answer was). */

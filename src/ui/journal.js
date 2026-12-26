@@ -1,7 +1,7 @@
 // Quest journal window (N key or the 📜 button): five tabs; the main story quests in order (done / current / locked)
 // and today's three daily quests with progress bars. Rewards are claimed here. (25/12, turn 155) The tab 'Trò chơi' is the games book (ui/gamebook.js).
 import { MAPS } from '../core/world.js';
-import { pageDue } from '../core/serial.js';
+import { pageDue, finished as storiesOver } from '../core/serial.js';
 import { todayGuest } from '../core/guests.js';
 import { MAIN, mainCurrent, anyTime, mainToClaim, questBook, DAILY, dailyOf, dailyReward } from '../core/quests.js';
 import * as FAM from '../core/family.js';
@@ -96,9 +96,9 @@ export class Journal {
       const d = dailyOf(p, day), r = dailyReward(p);
       // (23/12, turn 149) everything there is today in one place (it was in four): the lesson, Mai's page and the guest pay as before, nothing is claimed here
       const land = MAPS.some((m) => m.id === p.region) ? p.region : 'village', who = teacherOf(land), today = [[(p.lessonDay || {})[land] === day, "Today's lesson", `Bài học hôm nay với ${who}: 5 từ và 1 trang ngữ pháp.`]];
-      if (p.buddy && p.buddy.met && p.buddy.met.mai) today.push([pageDue(p, day) < 0, "Mai's story page", 'Trang truyện hôm nay của Mai: gặp Mai (gần cổng vùng con đang ở) để nghe.']);
+      if (p.buddy && p.buddy.met && p.buddy.met.mai) today.push(storiesOver(p) ? [false, "Mai's stories", 'Con đã nghe hết các truyện của Mai.', '📖'] : [pageDue(p, day) < 0, "Mai's story page", 'Trang truyện hôm nay của Mai: gặp Mai (gần cổng vùng con đang ở) để nghe.']);
       if (todayGuest(p, day) || p.guestDay === day) today.push([p.guestDay === day, 'A guest at home', 'Hôm nay có khách tới nhà con: về nhà tiếp khách nhé.']);
-      body = `<div class="note">Mỗi ngày 3 việc mới. Mỗi việc thưởng ${r.gold} vàng, ${r.exp} EXP; xong cả 3 được thêm 30 vàng.</div>` + today.map(([ok, en, vi]) => `<div class="q"><span class="ic">${ok ? '✅' : '▫'}</span><div><b>${en}</b><div class="vi">${vi}</div></div><div class="rw">${ok ? 'Hôm nay xong rồi' : ''}</div></div>`).join('') + d.ids.map((id) => {
+      body = `<div class="note">Mỗi ngày 3 việc mới. Mỗi việc thưởng ${r.gold} vàng, ${r.exp} EXP; xong cả 3 được thêm 30 vàng.</div>` + today.map(([ok, en, vi, ic]) => `<div class="q"><span class="ic">${ic || (ok ? '✅' : '▫')}</span><div><b>${en}</b><div class="vi">${vi}</div></div><div class="rw">${ok ? 'Hôm nay xong rồi' : ''}</div></div>`).join('') + d.ids.map((id) => {
         const q = DAILY.find((x) => x.id === id), n = d.prog[id] || 0, ok = n >= q.need;
         return `<div class="q ${ok && !d.claimed[id] ? 'cur' : ''}"><span class="ic">${d.claimed[id] ? '✅' : ok ? '🎁' : '📅'}</span><div><b>${q.en}</b><div class="vi">${q.vi}</div><div class="bar"><u style="width:${Math.round(n / q.need * 100)}%"></u></div><div class="rw">${n}/${q.need}</div></div>
           <div>${d.claimed[id] ? '<span class="rw">Đã nhận</span>' : `<button data-a="daily" data-v="${id}" ${ok ? '' : 'disabled'}>Nhận thưởng</button>`}</div></div>`;
