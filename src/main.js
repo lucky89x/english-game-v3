@@ -894,7 +894,7 @@ function residentTalk(id) {
   }
   if (st === 'wait') { ui.dialogue([{ who, en: r.hello.en, vi: r.hello.vi }, { who, en: r.wait.en, vi: r.wait.vi }]); return; }
   const news = Own.greeting(profile, r.land, id, profile.grade); if (news) { ui.dialogue([{ who, ...news }]); return; }      // (23/12) after the land's own story they talk about it
-  ui.dialogue([{ who, en: r.hello.en, vi: r.hello.vi }, { who, en: r.thanks ? 'Thank you again for the message!' : 'Thank you for reading my notebook!', vi: 'Cảm ơn con đã giúp.' }]);
+  ui.dialogue([{ who, en: r.hello.en, vi: r.hello.vi }, { who, en: r.thanks ? 'Thank you again for the message!' : 'Thank you for reading my notebook!', vi: 'Cảm ơn vì đã giúp nhé!' }]);
 }
 /** (16/12, Gói 4 A1) The READING PASSAGE of a land (core/readings.js): the title, six to eight lines (no Vietnamese under them: H explains
  *  every word), then three questions like a school test (choose the answer, True / False). All three right the first time: it pays like

@@ -11,7 +11,8 @@ import { STORY } from '../src/core/serial.js';
 import { OWN, CLOSING } from '../src/core/landquests.js';
 import { RESIDENTS } from '../src/core/residents.js';
 
-const poolOf = (unit) => JSON.parse(readFileSync(new URL(`../data/learning/${unit}.json`, import.meta.url), 'utf8')).vocabulary.filter((w) => w.word.length <= 18).map((w) => ({ id: `${unit}:${w.word.toLowerCase()}`, word: w.word, vi: w.vi }));
+// the cards of a unit as main.js cardsOfUnit gives them to the exam and to the words that come back (up to 22 letters: "translation machine" is one)
+const poolOf = (unit) => JSON.parse(readFileSync(new URL(`../data/learning/${unit}.json`, import.meta.url), 'utf8')).vocabulary.filter((w) => w.word.length <= 22 && w.vi.length <= 34).map((w) => ({ id: `${unit}:${w.word.toLowerCase()}`, word: w.word, vi: w.vi }));
 const seeded = (s) => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
 
 test('gap sentences: two words that could both be right are never offered together, with two and with three wrong choices', () => {
@@ -66,4 +67,25 @@ test('one person, one way to speak to the child: Pell and Opal say "mình … b�
     for (const l of lines) { const t = l.replace(/(chim|cừu|rùa) con|con (chim|rùa|cừu)|một con|mấy con/giu, ''); assert.ok(!has(t, 'con'), `${name}: ${l}`); if (me === 'mình') assert.ok(!has(l, 'chị') && !has(l, 'cô'), l); else assert.ok(!has(l, 'mình') && !has(l, 'cô'), l); }
   }
   const fern = RESIDENTS.fairy.find((r) => r.id === 'fern'); assert.ok(!/cô sẽ/.test(fern.thanks.vi), 'the letters call her "chị" too');
+});
+
+test('second reading: twenty-four more sentences where another word of the Unit was good English keep the clue that rules it out', () => {
+  for (const [id, other, clue] of [['g6_u10:iron', 'look after', /on a table until it is hot and flat/], ['g6_u10:electric fan', 'water', /some wind/], ['g6_u10:washing machine', 'water', /press the button/], ['g6_u12:household chores', 'useful', /are three ___ that/],
+    ['g8_u01:go cycling', 'stay in shape', /to the next village/], ['g8_u01:do puzzles', 'make paper flowers', /one big picture/], ['g8_u01:go to the cinema', 'surf the net', /two tickets/], ['g8_u04:stilt house', 'farmhouse', /floor is on tall wooden posts/], ['g8_u05:row', 'admire', /sit in the long boat/],
+    ['g8_u05:maintain', 'gather', /keep doing them/], ['g8_u05:pray', 'gather', /close their eyes/], ['g8_u06:hug each other', 'shake hands', /arms around the other/], ['g8_u07:coral', 'plastic bags', /grows very slowly/], ['g8_u08:advertisement', 'online shop', /one-minute/], ['g8_u08:online shop', 'advertisement', /website of an/],
+    ['g8_u08:display', 'change', /people in the street can see/], ['g8_u09:earthquake', 'tornado', /the ground under/], ['g8_u10:language barrier', 'translation machine', /cannot talk/], ['g8_u10:video call', 'webcam', /talk and see each other/], ['g8_u11:epidemic', 'semester', /from city to city/],
+    ['g8_u12:habitable', 'solid', /no air and no water/], ['g8_u12:take over', 'punish', /is ill/], ['g8_u12:crater', 'trace', /a big round hole/], ['g8_u12:rocket', 'commander', /burned all its fuel/]]) {
+    assert.match(exampleOf(id), clue, `${id}: or "${other}" would be right too`); assert.ok(EXAMPLES[id.split(':')[0]][other], `"${other}" is a word of the Unit that could be offered`);
+  }
+  for (const [u, l] of Object.entries(NEVER_TOGETHER)) for (const p of l) { assert.equal(p.length, 2); for (const w of p) assert.ok(EXAMPLES[u][w], `${u}: "${w}" is written as in EXAMPLES`); }
+});
+
+test('grammar: no yes / no question offers both some and any (both are good English there)', () => {
+  let n = 0; for (const [unit, l] of Object.entries(GRAMMAR)) for (const x of l) if (/^(Do|Does|Did|Is|Are|Was|Were|Have|Has|Can|Could|Would|Will)\b[^.!]*___[^.!]*\?/.test(x.q) && x.options.includes('any')) { n += 1; assert.ok(!x.options.includes('some'), `${unit}: ${x.q}`); }
+  assert.ok(n >= 6, `${n} questions with any`);
+});
+
+test('readings agree with the people of the game: Nimbus is a shopkeeper, not a bird; Opal is a girl, so she has not worked for ten years', () => {
+  assert.doesNotMatch(READINGS.sky[6].lines.join(' '), /Nimbus/); const c = READINGS.crystal[9]; assert.doesNotMatch(c.lines.join(' '), /worked/); assert.match(c.ask.map((a) => a.q).join(' '), /How long has Opal lived near the lake/);
+  assert.doesNotMatch(readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), /Cảm ơn con đã giúp/, 'every resident says this line, also those who call the child "bạn" or "em"');
 });

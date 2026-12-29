@@ -43,7 +43,7 @@ export const GRAMMAR_MORE = {
     { q: 'Children ___ eat too many sweets at Tet.', options: ['should', "shouldn't", "don't should"], a: 1, why: "lời khuyên không nên: shouldn't + V." },
     { q: 'We have ___ peach blossoms in the living room.', options: ['any', 'a', 'some'], a: 2, why: 'câu khẳng định + danh từ số nhiều → some.' },
     { q: "There aren't ___ balloons in the shop.", options: ['any', 'some', 'a'], a: 0, why: 'câu phủ định → any.' },
-    { q: 'Do you have ___ lucky money this year?', options: ['some', 'any', 'many'], a: 1, why: 'câu hỏi để biết có hay không → any; money không đếm được nên không dùng many.' },
+    { q: 'Do you have ___ lucky money this year?', options: ['a', 'any', 'many'], a: 1, why: 'câu hỏi để biết có hay không → any; money không đếm được nên không dùng a, many.' },
     { q: 'These old books are very fragile. You ___ touch them.', options: ['should', 'should not to', "shouldn't"], a: 2, why: "sách cổ dễ hỏng → không nên: shouldn't + V." },
     { q: 'Milo found ___ gold coins under the old street.', options: ['some', 'any', 'a'], a: 0, why: 'câu khẳng định + danh từ số nhiều → some.' },
     { q: 'It is dark in the ruins. We ___ bring a lamp.', options: ["shouldn't", 'should', 'should to'], a: 1, why: 'trời tối → nên mang đèn: should + V.' },

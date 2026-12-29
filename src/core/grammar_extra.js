@@ -84,7 +84,7 @@ export const GRAMMAR_EXTRA = {
     { q: 'Children ___ say "Happy New Year" to their relatives.', options: ["shouldn't", 'should to', 'should'], a: 2, why: 'việc nên làm: should + V.' },
     { q: 'The stairs are old. You ___ run in the ruins.', options: ["shouldn't", 'should', 'should not to'], a: 0, why: "cầu thang cũ nên không nên chạy: shouldn't + V." },
     { q: 'Milo has ___ old keys in his bag.', options: ['any', 'some', 'a'], a: 1, why: 'câu khẳng định, số nhiều → some.' },
-    { q: 'Are there ___ lamps in the lost library?', options: ['some', 'a', 'any'], a: 2, why: 'câu hỏi để biết có hay không → any.' },
+    { q: 'Are there ___ lamps in the lost library?', options: ['much', 'a', 'any'], a: 2, why: 'câu hỏi để biết có hay không → any; lamps là số nhiều nên không dùng a, much.' },
     { q: 'The gate is heavy. We ___ ask Professor Ada for help.', options: ['should', "shouldn't", 'should to'], a: 0, why: 'lời khuyên nên làm: should + V.' },
   ],
   g6_u07: [            // Wh- question words; and, but, so (Television · Sky Kingdom)
