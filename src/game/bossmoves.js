@@ -5,6 +5,7 @@ import * as L from '../core/layout.js';
 import { MOVES, fresh, step, helperStep, helperHp } from '../core/bossmoves.js';
 import { LIGHTS } from '../core/kindwords.js';
 import { MONSTERS } from '../core/rules.js';
+import { forHand } from '../core/fingers.js';
 import { label } from '../world/common.js';
 
 const CALM = { hold: false, pace: 1, guard: 1 };      // what a guard without a move of its own (maps 1-3) is told every frame
@@ -40,7 +41,7 @@ export class BossMoves {
         m.shotCool = Math.max(m.shotCool || 0, 0) + s.skip;      // the move takes the place of balls
         w.cue(m, m.acts && m.acts.Cast ? 'Cast' : 'Attack'); sfx('swish'); this.banner(m, d.say, Math.max(2.6, d.sign[0] + 1));
         // the first two times the child is also told in Vietnamese what to do, and the English line is read aloud
-        const n = this.told[m.def.flag] = (this.told[m.def.flag] || 0) + 1; if (n <= 2) { ui.toast(`${m.def.name}: ${d.say} · ${d.vi}`, true); if (w.api.say) w.api.say(d.say); }
+        const n = this.told[m.def.flag] = (this.told[m.def.flag] || 0) + 1; if (n <= 2) { ui.toast(`${m.def.name}: ${d.say} · ${forHand(d.vi)}`, true); if (w.api.say) w.api.say(d.say); }
         break; }
       case 'ring': if (fx) { this.warn(m, fx, at3(e.x, e.z), el, e.r, e.t); this.keep(m, fx.mark(at3(e.x, e.z), 'target', el, e.r, e.t + 0.1, { spin: 0.5, hold: 0.95 })); } break;
       case 'strike': if (fx) fx.explode(at3(e.x, e.z), el, e.r * 0.9); sfx('boom'); break;

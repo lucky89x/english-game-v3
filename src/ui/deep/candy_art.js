@@ -12,6 +12,8 @@ export const W = 560, H = 690, CELL = 80;
 const { C, INK, TEXT } = K, N = 7, MID = (i) => [(i % N + 0.5) * CELL, (Math.floor(i / N) + 0.5) * CELL], colX = (k) => 4 + k * 92;
 /** Every place a finger can press, for the rules and for the pictures. */
 export const AT = { head: (k) => ({ x: colX(k), y: 414, w: 92, h: 72 }), less: (k) => ({ x: colX(k) + 1, y: 488, w: 44, h: 44 }), more: (k) => ({ x: colX(k) + 47, y: 488, w: 44, h: 44 }), no: (k) => ({ x: colX(k) + 1, y: 538, w: 90, h: 44 }), lid: { x: 150, y: 594, w: 260, h: 56 }, ask: { x: 2, y: 562, w: 88, h: 126 }, shake: { x: 292, y: 634, w: 116, h: 50 }, tip: { x: 94, y: 632, w: 314, h: 52 } };
+/** (26/12, turn 164) The same on a phone (g.small), where the board is about half as big: a tap on a sweet chooses the colour, and the four big buttons under the six sweets are for that colour. */
+export const AT_S = { ...AT, head: (k) => ({ x: colX(k), y: 414, w: 92, h: 84 }), less: () => ({ x: 8, y: 506, w: 118, h: 80 }), more: () => ({ x: 131, y: 506, w: 118, h: 80 }), no: () => ({ x: 254, y: 506, w: 118, h: 80 }), lid: { x: 382, y: 506, w: 170, h: 80 }, hear: { x: 466, y: 0, w: 94, h: 80 }, shake: { x: 286, y: 626, w: 130, h: 64 } };
 const HUE = ['#f0283a', '#ff8c14', '#ffd21a', '#3fcf4a', '#2f7dff', '#b048f0'], INKS = ['#b3172a', '#a8560a', '#80640a', '#1c7a2a', '#1c55b8', '#7a28b0'];
 const IMG = typeof Image === 'undefined' ? [] : HUE.map((_, k) => Object.assign(new Image(), { src: `./assets/ui/candy_${k}.png` })), has = (k) => !!(IMG[k] && IMG[k].complete && IMG[k].naturalWidth);
 const LAND = { '': { wall: '#ffe3cf', stripe: '#ffd6bd', wood: '#c98a4a', dark: '#8a4f24', sky: ['#8fd0f0', '#e8f7fb'], cloth: C.red }, sky: { wall: '#dcecfb', stripe: '#cde2f7', wood: '#8fb2dc', dark: '#3d68a8', sky: ['#5aa6ea', '#e4f3fd'], cloth: C.blue }, dream: { wall: '#e6d8f6', stripe: '#dacaf0', wood: '#a884cc', dark: '#54408f', sky: ['#37307a', '#a77cc4'], cloth: '#9a68cc' } };
@@ -99,6 +101,18 @@ function column(c, k, { on, wrong, off, n }) {
   for (const [b, d] of [[AT.less(k), 0], [AT.more(k), 1]]) { const pale = !d && !n; K.box(c, b.x + 1, b.y + 3, b.w - 2, b.h - 3, 10, pale ? '#cfc4a8' : d ? '#25722f' : '#a8662a', null); K.box(c, b.x + 1, b.y, b.w - 2, b.h - 4, 10, pale ? '#ece3cc' : d ? '#5cc065' : '#ffd277', pale ? '#b5a98c' : INK, 2.2); const X = b.x + b.w / 2, Y = b.y + 20, ink = pale ? '#b5a98c' : d ? '#ffffff' : TEXT; K.line(c, [[X - 8, Y], [X + 8, Y]], ink, 4.4); if (d) K.line(c, [[X, Y - 8], [X, Y + 8]], ink, 4.4); }
   const b = AT.no(k); K.box(c, b.x + 1, b.y + 3, b.w - 2, b.h - 3, 10, off ? '#7a1f12' : '#c9b78e', null); K.box(c, b.x + 1, b.y + (off ? 2 : 0), b.w - 2, b.h - 4, 10, off ? '#e4573f' : '#fffaf0', off ? INK : '#a08a5e', 2.2); K.label(c, 'NO', b.x + 45, b.y + (off ? 22 : 20), 19, off ? '#ffffff' : '#8a5a34');
 }
+/** One sweet of the phone's panel, all but its number. */
+function columnS(c, k, { on, wrong, off }) {
+  const h = AT_S.head(k); K.box(c, h.x + 2, h.y, h.w - 4, h.h - 1, 12, wrong ? '#ffe9a8' : on ? '#ffffff' : 'rgba(255,255,255,.45)', wrong ? C.orange : on ? C.blue : 'rgba(160,138,94,.6)', on || wrong ? 4 : 2);
+  c.globalAlpha = off ? 0.55 : 1; sweet(c, k, h.x + 28, 446, k ? 46 : 44); c.globalAlpha = 1; if (off) ban(c, h.x + 28, 446, 19); K.label(c, COLOURS[k], h.x + 46, 483, 19, INKS[k], { max: 82 });
+}
+/** The buttons under them: one less, one more, NO, all for the colour that is chosen; its sweet is on each of them. */
+function barS(c, k, { n, off, dim }) {
+  const x = colX(k) + 46; if (!dim) K.poly(c, [[x - 13, 505], [x, 495], [x + 13, 505]], C.blue, null);
+  const key = (b, deep, face, line, down) => { K.box(c, b.x, b.y + 4, b.w, b.h - 4, 14, deep, null); K.box(c, b.x, b.y + (down ? 3 : 0), b.w, b.h - 6, 14, face, line, 3); };
+  for (const [b, d] of [[AT_S.less(k), 0], [AT_S.more(k), 1]]) { const pale = dim || (!d && !n), ink = pale ? '#b5a98c' : d ? '#ffffff' : TEXT, X = b.x + 34, Y = b.y + 37; key(b, pale ? '#cfc4a8' : d ? '#25722f' : '#a8662a', pale ? '#ece3cc' : d ? '#5cc065' : '#ffd277', pale ? '#b5a98c' : INK); K.line(c, [[X - 14, Y], [X + 14, Y]], ink, 7); if (d) K.line(c, [[X, Y - 14], [X, Y + 14]], ink, 7); c.globalAlpha = pale ? 0.45 : 1; sweet(c, k, b.x + 82, Y, 50); c.globalAlpha = 1; }
+  const b = AT_S.no(k); c.globalAlpha = dim ? 0.6 : 1; key(b, off ? '#7a1f12' : '#c9b78e', off ? '#e4573f' : '#fffaf0', off ? INK : '#a08a5e', off); K.label(c, 'NO', b.x + 34, b.y + (off ? 40 : 37), 28, off ? '#ffffff' : '#8a5a34'); sweet(c, k, b.x + 84, b.y + 38, 44); ban(c, b.x + 84, b.y + 38, 19); c.globalAlpha = 1;
+}
 function setting(c, g, A, t) {
   const s = g.shown, bad = s && !s.ok, sad = bad ? 'oh' : s && s.ok ? 'glad' : 'happy', trial = g.step.kind === 'trial', phone = g.step.kind === 'phone', marks = g.wrong ? [g.wrong.mark].flat() : g.helper ? helpMarks(g.q) : [];
   const head = g.q.party && !phone; if (head) partySet(c, g, A, t, marks, sad, bad); else shop(c, g, A, t, { say: g.q.text, name: phone ? 'On the phone: once more!' : trial ? 'Try one first!' : `Jar ${Math.min(JARS, g.done4.filter((j) => !j.trial).length + 1)}`, mood: sad, arm: s && s.ok ? 'up' : 'down', hostMood: bad ? 'think' : s ? 'glad' : 'happy', hostArm: s ? 'up' : 'down', marks, style: g.wrong ? 'glow' : 'line' });
@@ -107,10 +121,12 @@ function setting(c, g, A, t) {
   if (head && g.q.ps) postScript(c, g, A.came, { marks, style: g.wrong ? 'glow' : 'line' }); A.panel.draw(c); if (head) K.ribbon(c, g.q.jar, 280, 391, { px: 19, col: '#b5525c' }); const sum = total6(g.set);
   for (let k = 0; k < 6; k++) {
     const on = g.sel === k && !s, wrong = g.wrong && (s && !s.ok ? g.wrong.k === k || (g.model && g.wrong.bad.includes(k)) : false), off = g.never[k], n = g.set[k];
-    A.cols[k](c, `${on}${!!wrong}${off}${n > 0}${has(k)}`, colX(k), 412, (d) => K.at(d, -colX(k), -412, {}, () => column(d, k, { on, wrong, off, n }))); const jump = spring(t - (A.num[k] || -9), 0.5);
-    K.at(c, colX(k) + 68, 440, { s: 1 + Math.abs(jump) }, () => K.label(c, off ? 'NO' : String(n), 0, 0, off ? 21 : n > 9 ? 29 : 34, off ? C.bad : n ? TEXT : '#a3906c'));
+    A.cols[k](c, `${g.small ? 'S' : ''}${on}${!!wrong}${off}${n > 0}${has(k)}`, colX(k), 412, (d) => K.at(d, -colX(k), -412, {}, () => (g.small ? columnS : column)(d, k, { on, wrong, off, n }))); const jump = spring(t - (A.num[k] || -9), 0.5);
+    K.at(c, colX(k) + 68, g.small ? 446 : 440, { s: 1 + Math.abs(jump) }, () => K.label(c, off ? 'NO' : String(n), 0, 0, off ? 21 : n > 9 ? 29 : 34, off ? C.bad : n ? TEXT : '#a3906c'));
   }
+  if (g.small) { barS(c, g.sel, { n: g.set[g.sel], off: g.never[g.sel], dim: !!s }); K.button(c, AT_S.lid, 'Lid on!', { tone: s ? 'cream' : sum ? 'green' : 'cream', state: s ? 'off' : 'normal', px: 32 }); }
   if (s) { const line = s.line; K.card(c, 14, 590, 532, 64, { tone: s.ok ? 'good' : 'sun' }); (s.ok ? K.tick : K.star)(c, 42, 622, s.ok ? 15 : 16); richText(c, line, 68, 594, 466, 54, { max: 23, min: 17 }); K.label(c, bad && !g.model ? 'Con sửa lại rồi bấm Lid on! nhé.' : g.model ? 'Mình đặt lại giúp con rồi đó.' : '', 280, 670, 15, '#6a4a24', { weight: 700 }); }
+  else if (g.small) { K.label(c, `${sum}`, 84, 620, 40, sum ? TEXT : '#a3906c'); K.label(c, 'altogether', 84, 654, 20, '#6a4a24', { weight: 700 }); K.para(c, g.hintVi || 'Chạm một màu, rồi chạm + hoặc −. Không tính giờ đâu.', 168, 594, 380, 84, { max: 24, min: 19, col: '#6a4a24' }); }
   else { K.button(c, AT.lid, 'Lid on!', { key: 'Enter', tone: sum ? 'green' : 'cream', px: 26 }); K.label(c, `${sum}`, 104, 616, 30, sum ? TEXT : '#a3906c'); K.label(c, 'altogether', 78, 644, 15, '#6a4a24', { weight: 700 }); if (g.keysHint) { K.keycap(c, '← →', 452, 612, 10); K.label(c, 'màu', 506, 612, 15, '#6a4a24', { weight: 700 }); K.keycap(c, '↑ ↓', 452, 642, 10); K.label(c, 'số viên', 510, 642, 15, '#6a4a24', { weight: 700 }); } K.label(c, g.hintVi || 'Không tính giờ, con cứ đọc kỹ nhé.', 280, 670, 15, '#6a4a24', { weight: 700 }); }
 }
 

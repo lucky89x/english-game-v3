@@ -8,7 +8,7 @@ import * as R from './style_art3.js';
 import { shades, choice, tab, slot, onDot } from '../art/shops.js';
 import { sayCard, hearAt, levelEnd, levelMask, richText } from '../levels.js';
 import { COLOURS, WRITERS, PS } from '../../core/deep/style.js';
-import { HEX, SHOPPERS, PLACES, GAGS, alone, customer, figure, top, hexOf, still, placeOf, wallpaper, wood } from './style_art.js';
+import { backTab, HEX, SHOPPERS, PLACES, GAGS, alone, customer, figure, top, hexOf, still, placeOf, wallpaper, wood } from './style_art.js';
 
 const { INK } = K, COL = (i) => 8 + i * 182;
 /** Where everything stands; ui/deep/style.js uses the same boxes for the finger. */
@@ -17,6 +17,8 @@ export const AT2 = {
   show: { x: 341, y: 370, w: 211, h: 46 }, sure: { x: 341, y: 419, w: 211, h: 46 }, ready: { x: 341, y: 419, w: 211, h: 46 }, letter: { x: 8, y: 6, w: 362, h: 274 }, notes: { x: 8, y: 285, w: 362, h: 82 }, doll: { x: 376, y: 64, w: 176, h: 302 }, who: (i) => ({ x: COL(i), y: 396, w: 178, h: 158 }),
   feet: (show, i) => (show ? [COL(i) + 89, 322, 0.475] : [464, 360, 0.86]),
 };
+/** (26/12, turn 164) The lower part on a phone (g.small): two rows of clothes over the two buttons, or (g.open) the ten colours of one piece. */
+export const AT2_S = { ...AT2, tab: (i) => ({ x: 8 + (i % 7) * 78, y: 370 + Math.floor(i / 7) * 63, w: 76, h: 62 }), show: { x: 8, y: 496, w: 269, h: 62 }, sure: { x: 283, y: 496, w: 269, h: 62 }, ready: { x: 283, y: 496, w: 269, h: 62 }, back: { x: 8, y: 370, w: 100, h: 187 }, card: (k) => ({ x: 113 + (k % 5) * 88, y: 370 + Math.floor(k / 5) * 94, w: 86, h: 92 }), hear: { x: 466, y: 0, w: 94, h: 72 } };
 
 // ---------------------------------------------------------------- the seagull, the owl, the doll
 /** A seagull that flies to the left (flip: to the right), about 90 wide; hold(c): what hangs from its beak. */
@@ -137,8 +139,13 @@ export function painter2(g) {
     if (g.phase === 'dress') g.ws.forEach((w, i) => { const k = JSON.stringify(w); if (k !== A.worn[i]) { const was = A.worn[i] ? JSON.parse(A.worn[i]) : {}; for (const it of Object.keys(w)) if (was[it] !== w[it] && A.whoT > 0.3) { const [x, y] = spot(i, it); fx.sparkle(x, y, 7, 26); } A.worn[i] = k; } });
   }
   /** The lower part: the pieces with the number of the model who wears them, the ten colours. */
+  function shelfS(c) {
+    const w = g.ws[g.m], of = (it) => g.ws.findIndex((v) => v[it]), hue = (it) => (of(it) >= 0 ? HEX[g.ws[of(it)][it]] : '#ecd3ab');
+    if (g.open) { backTab(c, AT2_S.back, g.sel, hue(g.sel), true); COLOURS.forEach((col, k) => { const b = AT2_S.card(k), x = b.x + b.w / 2; choice(c, b.x, b.y, b.w, b.h - 5, w[g.sel] === col); alone(c, g.sel, HEX[col], x, b.y + 36, 52); K.label(c, col, x, b.y + 73, 20, K.TEXT, { max: b.w - 4 }); }); return; }
+    g.items.forEach((it, i) => { const b = AT2_S.tab(i), x = b.x + b.w / 2, j = of(it), lost = g.q.gone.includes(it); tab(c, b.x, b.y, b.w, b.h - 5, false, '#e26a9c'); K.at(c, 0, 0, { a: lost ? 0.3 : 1 }, () => alone(c, it, hue(it), x, b.y + 29, it === 'bag' || it === 'glasses' ? 40 : 46)); if (lost) K.cross(c, b.x + b.w - 10, b.y + 10, 9); else if (j >= 0) { if (show) K.badge(c, j + 1, b.x + b.w - 11, b.y + 11, 11, j === g.m ? K.C.orange : '#6a7ab8'); else K.tick(c, b.x + b.w - 9, b.y + 9, 10); } });
+  }
   function shelf(c) {
-    const w = g.ws[g.m];
+    if (g.small) { shelfS(c); return; } const w = g.ws[g.m];
     g.items.forEach((it, i) => { const b = AT2.tab(i), on = it === g.sel, x = b.x + b.w / 2, j = g.ws.findIndex((v) => v[it]), lost = g.q.gone.includes(it); tab(c, b.x, b.y, b.w, b.h - 3, on, lost ? '#9aa0a8' : '#e26a9c'); K.at(c, 0, 0, { a: lost ? 0.3 : 1 }, () => alone(c, it, j >= 0 ? HEX[g.ws[j][it]] : on ? '#fff3cf' : '#ecd3ab', x, b.y + 21, it === 'bag' || it === 'glasses' ? 30 : /shoes|sandals/.test(it) ? 31 : 36)); if (lost) K.cross(c, b.x + b.w - 8, b.y + 8, 8); else if (j >= 0) { if (show) K.badge(c, j + 1, b.x + b.w - 8, b.y + 8, 8.6, j === g.m ? K.C.orange : '#6a7ab8'); else K.tick(c, b.x + b.w - 7, b.y + 7, 8); } });
     K.label(c, show ? `${g.sel} · number ${g.m + 1}` : g.sel, 172, 474.5, 17, '#8a2f5e');
     COLOURS.forEach((col, k) => { const b = AT2.card(k), x = b.x + b.w / 2; choice(c, b.x, b.y, b.w, b.h - 3, w[g.sel] === col); alone(c, g.sel, HEX[col], x, b.y + 25, 38); K.label(c, col, x, b.y + 54, 15, K.TEXT, { max: b.w - 3 }); });
@@ -148,9 +155,9 @@ export function painter2(g) {
   /** What each model says about her own wishes: the first one that is missing, or the first one that is right. */
   const noteOf = (i) => { const l = g.notes.lines.filter((x) => x.at === i); return l.find((x) => !x.ok) || l[0]; };
   function buttons(c, t) {
-    const press = g.press, tip = g.tip && !show ? g.tip.line : ''; if (g.notes) { const r = show ? g.notes.lines.find((x) => x.at < 0) : null, b = AT2.show; if (r) { K.card(c, b.x, b.y, b.w, b.h - 3, { tone: r.ok ? 'good' : 'paper', r: 10, lw: 2.4, lift: 2 }); (r.ok ? K.tick : K.cross)(c, b.x + 14, b.y + 22, 10); K.para(c, r.ok ? 'The rule of the show is right!' : r.line, b.x + 28, b.y + 1, b.w - 34, 42, { max: 16, min: 15, col: r.ok ? '#1f5a30' : '#8a2a14' }); } else K.steps(c, b.x + 65, b.y + 22, list(), 41, 9);
-      K.button(c, AT2.ready, "That's it!", { key: 'Enter', tone: 'green', px: 20, state: press === 'ready' ? 'pressed' : 'normal' });
-    } else { K.button(c, AT2.show, 'Show me!', { key: 'Enter', tone: 'pink', px: 20, state: press === 'show' ? 'pressed' : 'normal' }); K.button(c, AT2.sure, g.trial ? "I'm sure!" : "I'm sure! x2", { key: 'Space', tone: 'orange', px: 20, state: g.trial ? 'off' : press === 'sure' ? 'pressed' : 'normal' }); } return tip;
+    if (g.small && g.open) return ''; const press = g.press, tip = g.tip && !show ? g.tip.line : '', B = g.small ? AT2_S : AT2, key = (s) => (g.small ? '' : s), px = g.small ? 26 : 20; if (g.notes) { const r = show ? g.notes.lines.find((x) => x.at < 0) : null, b = B.show; if (r) { K.card(c, b.x, b.y, b.w, b.h - 3, { tone: r.ok ? 'good' : 'paper', r: 10, lw: 2.4, lift: 2 }); (r.ok ? K.tick : K.cross)(c, b.x + 14, b.y + b.h / 2 - 1, 10); K.para(c, r.ok ? 'The rule of the show is right!' : r.line, b.x + 28, b.y + 1, b.w - 34, b.h - 4, { max: g.small ? 21 : 16, min: 15, col: r.ok ? '#1f5a30' : '#8a2a14' }); } else K.steps(c, b.x + (g.small ? 94 : 65), b.y + b.h / 2 - 1, list(), 41, 9);
+      K.button(c, B.ready, "That's it!", { key: key('Enter'), tone: 'green', px, state: press === 'ready' ? 'pressed' : 'normal' });
+    } else { K.button(c, B.show, 'Show me!', { key: key('Enter'), tone: 'pink', px, state: press === 'show' ? 'pressed' : 'normal' }); K.button(c, B.sure, g.trial ? "I'm sure!" : "I'm sure! x2", { key: key('Space'), tone: 'orange', px, state: g.trial ? 'off' : press === 'sure' ? 'pressed' : 'normal' }); } return tip;
   }
   const list = () => Array.from({ length: g.rounds }, (_, i) => g.marks[i] || (i === g.marks.length && !g.extra ? 'now' : ''));
   const tipBar = (c, s, x, y, w, t) => K.at(c, 0, 0, { a: K.clamp(g.tip.t * 4) }, () => { K.card(c, x, y, w, 38, { tone: 'sun', r: 12, lw: 2.6, lift: 3 }); K.stampPortrait(c, 'tailor', x + 21, y + 19, 16, { mood: 'talk', t }); K.para(c, s, x + 42, y + 2, w - 50, 34, { max: 18, min: 15 }); });
@@ -169,14 +176,14 @@ export function painter2(g) {
       else if (!g.tip && !ev) { K.card(c, b.x + 90, b.y + 28, 180, 34, { r: 15, lw: 2.2, lift: 2 }); K.steps(c, b.x + 139, b.y + 45, list(), 41, 9); K.stampPerson(c, 'tailor', b.x + 44, b.y + 82, 74, { mood: 'happy', arm: 'hips', lean: Math.sin(t * 1.1) * 0.012 }); K.item(c, 'letter', b.x + 316, b.y + 46, 44); }
     }
     if (g.extra || g.trial) K.ribbon(c, g.trial ? 'Just a try!' : 'Once more!', show ? 90 : 189, show ? 346 : 240, { px: 16, col: K.C.orange });
-    low(c, `${g.sel}|${g.m}|${JSON.stringify(g.ws)}|${g.q.gone}|${g.at}`, 0, 368, shelf); buttons(c, t); hearAt(c);
+    low(c, `${g.small ? `S${g.open}` : ''}${g.sel}|${g.m}|${JSON.stringify(g.ws)}|${g.q.gone}|${g.at}`, 0, 368, shelf); buttons(c, t); hearAt(c);
     if (g.moved && g.moved.t < 0.5 && show) { const m = g.moved, [x0, y0] = spot(m.from, m.it), [x1, y1] = spot(m.to, m.it), k = K.ease(K.clamp(m.t / 0.45)); alone(c, m.it, HEX[m.c], x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - Math.sin(Math.PI * k) * 40, 44); }
     if (ev) { if (!show) thief(c, t, ev); news(c, ev); } fx.draw(c); if (g.tip) tipBar(c, g.tip.line, show ? 80 : 12, show ? 330 : 306, show ? 400 : 354, t);
     if (g.guide) { const b = g.guide(); if (b) K.hand(c, b.x + b.w / 2 + 6, b.y + b.h * 0.6 + Math.abs(Math.sin(t * 4)) * 8, 0.9); }
   }
   /** The seagull comes, takes a piece (or brings the P.S.) and flies away. */
   function thief(c, t, ev) {
-    const aim = show ? (ev.from >= 0 ? spot(ev.from, ev.gone) : [AT2.tab(g.items.indexOf(ev.gone)).x + 22, AT2.tab(g.items.indexOf(ev.gone)).y + 20]) : [290, 246], q = ev.t < 1.2 ? K.ease(ev.t / 1.2) : 1, z = K.clamp((ev.t - 1.3) / 1.2), away = show ? -aim[0] - 180 : 420, x = ev.t < 1.2 ? 640 + (aim[0] + 60 - 640) * q : aim[0] + 60 + z * away, y = ev.t < 1.2 ? 60 + (aim[1] - 60) * q - Math.sin(Math.PI * q) * 30 : aim[1] - z * z * 260 + Math.sin(z * 9) * 8;
+    const aim = show ? (ev.from >= 0 ? spot(ev.from, ev.gone) : [(g.small ? AT2_S : AT2).tab(g.items.indexOf(ev.gone)).x + 22, (g.small ? AT2_S : AT2).tab(g.items.indexOf(ev.gone)).y + 20]) : [290, 246], q = ev.t < 1.2 ? K.ease(ev.t / 1.2) : 1, z = K.clamp((ev.t - 1.3) / 1.2), away = show ? -aim[0] - 180 : 420, x = ev.t < 1.2 ? 640 + (aim[0] + 60 - 640) * q : aim[0] + 60 + z * away, y = ev.t < 1.2 ? 60 + (aim[1] - 60) * q - Math.sin(Math.PI * q) * 30 : aim[1] - z * z * 260 + Math.sin(z * 9) * 8;
     const hold = show ? (ev.came ? (d) => alone(d, ev.gone, ev.col ? HEX[ev.col] : '#ecd3ab', 0, 26, 46) : null) : ev.came ? null : (d) => { K.box(d, -26, -2, 44, 30, 3, '#fff3b8', INK, 2.2); for (const y1 of [8, 16]) K.line(d, [[-20, y1], [10, y1]], '#b08a5a', 2); };
     bird(c, x, y, 1.25, t, { hold, flip: !show && ev.came });
     if (ev.came && !A.flash) { A.flash = 1; fx.puff(aim[0], aim[1], 8, '#ffffff', 40); } if (!ev.came) A.flash = 0;

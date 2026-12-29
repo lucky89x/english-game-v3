@@ -10,8 +10,9 @@ import { HEAR_HIT } from '../levels.js';
 import { inBox, skip, wane, rest, say, again } from '../landgames.js';
 import { pickIndex } from '../../core/keys.js';
 import { readTime } from '../speech.js';
-import { painter2, AT2, IDEAS2 } from './style_art2.js';
-import { painter, AT, SHOPPERS, IDEAS, colsOf, pieceAt, scene } from './style_art.js';
+import { smallBoard } from '../../core/fingers.js';
+import { painter2, AT2, AT2_S, IDEAS2 } from './style_art2.js';
+import { painter, AT, AT_S, SHOPPERS, IDEAS, colsOf, pieceAt, scene } from './style_art.js';
 
 const keyOf = (w) => Object.keys(w).sort().map((k) => k + w[k]).join();
 /** (25/12, turn 155) Space places or picks something in most other games, here it means "no second try, twice the points": the first press only asks,
@@ -23,6 +24,16 @@ const spaceSure = (g, tell, ready) => {
   tell(ASK_SURE, 3); g.tip.sure = true;
 }, unsure = (g) => { if (g.tip && g.tip.sure) g.tip = null; };
 
+/** (26/12, turn 164) On a phone (g.small) the clothes and the colours take turns in one place, so that each is big enough for a finger: g.open = the colours of g.sel lie open.
+ *  Used by both games: a tap on the shelf. B: the boxes, wear and choose of the game. True when the tap was for the shelf. */
+const phone = (g) => { Object.assign(g, { small: false, open: false }); g.sized = (scale) => { g.small = smallBoard(scale); if (!g.small) g.open = false; }; };
+const tapShelf = (g, B, x, y, choose, wear) => {
+  if (!g.open) { const t = g.items.findIndex((_, i) => inBox(x, y, B.tab(i, g.items.length))); if (t < 0) return false; choose(t); if (g.q.gone && g.q.gone.includes(g.sel)) wear(0); else g.open = true; return true; }      // the piece the seagull has got: wear() only says so
+  if (inBox(x, y, B.back)) { g.open = false; return true; } const k = S.COLOURS.findIndex((_, i) => inBox(x, y, B.card(i))); if (k < 0) return false; if (g.calm <= 0) { wear(k); g.open = false; } return true;
+};
+/** Where the hand of the first try points on a phone: the piece, then its colour; back when another piece lies open. */
+const guideShelf = (g, B, it, colour) => (!g.open ? B.tab(g.items.indexOf(it), g.items.length) : g.sel === it ? B.card(S.COLOURS.indexOf(colour)) : B.back);
+
 export function deepGame(rnd = Math.random, o = {}) { return o.level > 3 ? bigGame(rnd, o) : firstGame(rnd, o); }
 function firstGame(rnd, { grade = 6, level = 1, st = null, helper = false, first = false } = {}) {
   const row = S.LEVELS[level - 1], items = S.itemsOf(level), used = [], prices = level === 3 ? S.newPrices(rnd) : null;
@@ -31,12 +42,12 @@ function firstGame(rnd, { grade = 6, level = 1, st = null, helper = false, first
   const g = { title: '👗 Style Studio', help: `Khách nói mình thích gì, đi đâu, có bao nhiêu xu (R: nghe lại). Chọn món đồ (← →), chọn màu (1–9, 0); bấm lại để cởi ra. "Show me!" (Enter): khách nhận xét, con được sửa 1 lần. "I'm sure!" (Space hai lần): chắc chắn, không sửa, điểm gấp đôi.`,
     music: 'synthwave', tap: true, look: 'tailor', hostName: 'Mia', levelRow: row, helper, money: level === 3, items, phase: 'start', step: null, at: 0, n: 0, right: 0, once: 0, sure: 0, pts: 0, score: 0, marks: [], q: null, sel: items[0], worn: {}, who: SHOPPERS[0], queue: [],
     trial: false, extra: false, notes: null, trip: null, tip: null, album: [], slips: 0, shown: null, calm: 0, endT: 0, over: false, press: '', pressT: 0 };
-  const line = SHOPPERS.map((l) => [rnd(), l]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), back = new Again(2, 1), seen = [], good = [], kinds = new Set();
+  phone(g); const line = SHOPPERS.map((l) => [rnd(), l]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), back = new Again(2, 1), seen = [], good = [], kinds = new Set();
   g.queue = line.slice(6);
   const tell = (s, t = 2.6) => { g.tip = { line: s, t }; };
   // ---- the steps of a visit
   const next = () => {
-    const once = !g.extra && !g.trial ? back.due(g.at < steps.length ? g.n : 99) : null; g.step = once ? { kind: 'extra', id: S.kin(once.id, grade, used, rnd), mend: once.id } : steps[g.at]; Object.assign(g, { shown: null, notes: null, trip: null, tip: null, worn: {}, sel: items[0], calm: 0.5 });
+    const once = !g.extra && !g.trial ? back.due(g.at < steps.length ? g.n : 99) : null; g.step = once ? { kind: 'extra', id: S.kin(once.id, grade, used, rnd), mend: once.id } : steps[g.at]; Object.assign(g, { shown: null, notes: null, trip: null, tip: null, worn: {}, sel: items[0], open: false, calm: 0.5 });
     if (!g.step) { finish(); return; } if (!once) g.at += 1; g.trial = g.step.kind === 'trial'; g.extra = g.step.kind === 'extra';
     g.q = S.makeBrief(g.trial ? S.TRIALS[level - 1] : g.step.id, rnd, prices); if (g.step.kind === 'guest') seen.push(g.q.id); if (g.extra) used.push(g.q.id);
     const i = Math.max(0, line.findIndex((l) => !g.q.girl || l.girl)); g.who = line.splice(i, 1)[0]; line.push(g.who); g.phase = 'dress'; g.answer = g.trial ? S.mend(g.q, {}, rnd) : null; say(g, g.q.text);
@@ -62,7 +73,7 @@ function firstGame(rnd, { grade = 6, level = 1, st = null, helper = false, first
   const tell2 = () => { tell('Change something first!'); g.calm = 0.5; };
   const press = (s) => { g.press = s; g.pressT = 0.16; }, wear = (k) => { if (g.phase === 'dress' && g.calm <= 0 && S.COLOURS[k]) { g.worn = S.dress(g.worn, g.sel, S.COLOURS[k]); g.tip = null; } }, choose = (i) => { if (items[i]) g.sel = items[i]; };
   /** Where the hand of the first try points: the piece, its colour, a piece too many (a press takes it off), the button. */
-  g.guide = () => { if (!g.trial || !g.answer) return null; if (S.right(g.q, g.worn)) return g.notes ? AT.ready : AT.show; const it = Object.keys(g.answer).find((k) => g.worn[k] !== g.answer[k]), spare = Object.keys(g.worn).find((k) => !(k in g.answer)), at = it || spare; if (!at) return null; return at !== g.sel ? AT.tab(items.indexOf(at), items.length) : AT.card(S.COLOURS.indexOf(it ? g.answer[it] : g.worn[spare])); };
+  g.guide = () => { if (!g.trial || !g.answer) return null; const B = g.small ? AT_S : AT; if (S.right(g.q, g.worn)) return g.open ? B.back : g.notes ? B.ready : B.show; const it = Object.keys(g.answer).find((k) => g.worn[k] !== g.answer[k]), spare = Object.keys(g.worn).find((k) => !(k in g.answer)), at = it || spare; if (!at) return null; if (g.small) return guideShelf(g, B, at, it ? g.answer[it] : g.worn[spare]); return at !== g.sel ? AT.tab(items.indexOf(at), items.length) : AT.card(S.COLOURS.indexOf(it ? g.answer[it] : g.worn[spare])); };
   // ---- hands
   g.hear = () => { unsure(g); if (g.phase === 'dress' && g.q) g.line = g.q.text; again(g); };
   // "Chưa hiểu" (ui/arcade.js): the words of the customer, with what she says about the clothes
@@ -74,7 +85,8 @@ function firstGame(rnd, { grade = 6, level = 1, st = null, helper = false, first
     else if (code === 'Backspace' || code === 'Delete') { if (g.worn[g.sel]) wear(S.COLOURS.indexOf(g.worn[g.sel])); } else if (c >= 0) wear(c); else if (code === 'Digit0' || code === 'Numpad0') wear(9);
   };
   g.click = (x, y) => {
-    if (g.over || !g.q) return; if (inBox(x, y, HEAR_HIT)) { g.hear(); return; } if (skip(g)) return; if (g.phase !== 'dress') return; unsure(g);
+    if (g.over || !g.q) return; if (inBox(x, y, g.small ? AT_S.hear : HEAR_HIT)) { g.hear(); return; } if (skip(g)) return; if (g.phase !== 'dress') return; unsure(g);
+    if (g.small) { if (tapShelf(g, AT_S, x, y, choose, wear)) return; if (inBox(x, y, g.notes ? AT_S.ready : AT_S.show)) { g.open = false; ready(false); } else if (!g.notes && inBox(x, y, AT_S.sure)) { g.open = false; ready(true); } else if (inBox(x, y, AT.body)) { const it = pieceAt(g.worn, x, y); if (it) { g.sel = it; g.open = true; } } return; }
     const t = items.findIndex((_, i) => inBox(x, y, AT.tab(i, items.length))); if (t >= 0) { choose(t); return; } const k = S.COLOURS.findIndex((_, i) => inBox(x, y, AT.card(i))); if (k >= 0) { wear(k); return; }
     if (g.notes ? inBox(x, y, AT.ready) : inBox(x, y, AT.show)) ready(false); else if (!g.notes && inBox(x, y, AT.sure)) ready(true); else if (inBox(x, y, AT.body)) { const it = pieceAt(g.worn, x, y); if (it) g.sel = it; }
   };
@@ -103,11 +115,11 @@ function bigGame(rnd, { grade = 6, level = 4, st = null, helper = false, first =
     : 'Thư không ghi tên: con đọc rồi mặc đồ cho hình nộm (← → chọn món, 1–9, 0 chọn màu). "Show me!" (Enter): được sửa 1 lần. "I\'m sure!" (Space hai lần): không sửa, điểm gấp đôi. Sau đó đoán ai viết thư (1–3). R: nghe lại.',
   music: 'synthwave', tap: true, look: 'tailor', hostName: 'Mia', levelRow: row, helper, level, show, rounds: show ? S.ROUNDS : S.LETTERS_A_DAY, need: show ? S.NEED : S.LETTERS_A_DAY - 1, items, phase: 'start', step: null, at: 0, n: 0, right: 0, once: 0, sure: 0, found: 0, pts: 0, score: 0, marks: [], q: null, sel: items[0], m: 0, ws: [], models: [],
   trial: false, extra: false, notes: null, trip: null, tip: null, ev: null, choice: null, face: 0, album: [], slips: 0, shown: null, calm: 0, endT: 0, over: false, press: '', pressT: 0 };
-  const line = SHOPPERS.map((l) => [rnd(), l]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), back = new Again(2, show || !first ? 1 : 0), seen = [], good = [], kinds = new Set();
+  phone(g); const line = SHOPPERS.map((l) => [rnd(), l]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), back = new Again(2, show || !first ? 1 : 0), seen = [], good = [], kinds = new Set();
   const tell = (s, t = 2.8) => { g.tip = { line: s, t }; }, keyAll = () => g.ws.map(keyOf).join('/'), words = () => (show ? [g.q.text, ...g.q.wishes].join(' ') : g.q.text), press = (s) => { g.press = s; g.pressT = 0.16; };
   // ---- the steps of a visit
   const next = () => {
-    const once = !g.extra && !g.trial ? back.due(g.at < steps.length ? g.n : 99) : null; g.step = once ? { kind: 'extra', id: S.kin2(level, grade, done, rnd), mend: once.id } : steps[g.at]; Object.assign(g, { shown: null, notes: null, trip: null, tip: null, ev: null, choice: null, face: -1, m: 0, ws: Array.from({ length: n }, () => ({})), sel: items[0], calm: 0.5 });
+    const once = !g.extra && !g.trial ? back.due(g.at < steps.length ? g.n : 99) : null; g.step = once ? { kind: 'extra', id: S.kin2(level, grade, done, rnd), mend: once.id } : steps[g.at]; Object.assign(g, { shown: null, notes: null, trip: null, tip: null, ev: null, choice: null, face: -1, m: 0, ws: Array.from({ length: n }, () => ({})), sel: items[0], open: false, calm: 0.5 });
     if (!g.step) { finish(); return; } if (!once) g.at += 1; g.trial = g.step.kind === 'trial'; g.extra = g.step.kind === 'extra'; if (g.extra) done.push(g.step.id); if (g.step.kind === 'guest') seen.push(g.step.id);
     g.q = S.makeTask(level, g.trial ? (show ? 't4' : 't5') : g.step.id, grade, rnd); if (!g.step.turn) g.q.turn = null;
     if (show) { g.models = g.q.girls.map((girl) => { const i = Math.max(0, line.findIndex((l) => !girl || l.girl)); return line.splice(i, 1)[0]; }); line.push(...g.models); }
@@ -147,8 +159,8 @@ function bigGame(rnd, { grade = 6, level = 4, st = null, helper = false, first =
   const onward = () => { if (show || g.phase === 'reveal') next(); else if (g.extra) reveal('Thank you! I wrote that letter!', true); else { g.phase = 'guess'; g.shown = null; g.calm = Math.max(g.calm, 0.35); say(g, 'Who wrote this letter?'); } };
   /** Where the hand of the first try points. */
   g.guide = () => {
-    if (!g.trial || !g.answer) return null; if (g.phase === 'guess') return AT2.who(g.q.faces.indexOf(g.q.writer)); if (g.phase !== 'dress') return null; if (S.right2(g.q, g.ws)) return g.notes ? AT2.ready : AT2.show;
-    const i = g.answer.findIndex((w, k) => keyOf(w) !== keyOf(g.ws[k])); if (i < 0) return null; if (show && i !== g.m) return AT2.body(i); const a = g.answer[i], w = g.ws[i], it = Object.keys(a).find((k) => w[k] !== a[k]), spare = Object.keys(w).find((k) => !(k in a)), at = it || spare; return at !== g.sel ? AT2.tab(items.indexOf(at)) : AT2.card(S.COLOURS.indexOf(it ? a[it] : w[spare]));
+    if (!g.trial || !g.answer) return null; if (g.phase === 'guess') return AT2.who(g.q.faces.indexOf(g.q.writer)); if (g.phase !== 'dress') return null; const B = g.small ? AT2_S : AT2; if (S.right2(g.q, g.ws)) return g.open ? B.back : g.notes ? B.ready : B.show;
+    const i = g.answer.findIndex((w, k) => keyOf(w) !== keyOf(g.ws[k])); if (i < 0) return null; if (show && i !== g.m) return AT2.body(i); const a = g.answer[i], w = g.ws[i], it = Object.keys(a).find((k) => w[k] !== a[k]), spare = Object.keys(w).find((k) => !(k in a)), at = it || spare; if (g.small) return guideShelf(g, B, at, it ? a[it] : w[spare]); return at !== g.sel ? AT2.tab(items.indexOf(at)) : AT2.card(S.COLOURS.indexOf(it ? a[it] : w[spare]));
   };
   // ---- hands
   g.hear = () => { unsure(g); if ((g.phase === 'dress' || g.phase === 'guess') && g.q) g.line = words(); again(g); };
@@ -167,11 +179,12 @@ function bigGame(rnd, { grade = 6, level = 4, st = null, helper = false, first =
     else if (code === 'Backspace' || code === 'Delete') { const w = g.ws[g.m][g.sel]; if (w) wear(S.COLOURS.indexOf(w)); } else if (c >= 0) wear(c); else if (code === 'Digit0' || code === 'Numpad0') wear(9);
   };
   g.click = (x, y) => {
-    if (g.over || !g.q) return; if (inBox(x, y, HEAR_HIT)) { g.hear(); return; } if (busy() || skip(g)) return;
+    if (g.over || !g.q) return; if (inBox(x, y, g.small ? AT2_S.hear : HEAR_HIT)) { g.hear(); return; } if (busy() || skip(g)) return;
     if (g.phase === 'guess') { const i = g.q.faces.findIndex((_, k) => inBox(x, y, AT2.who(k))); if (i >= 0) { g.face = i; guess(i); } return; } if (g.phase !== 'dress') return; unsure(g);
+    if (g.small) { if (tapShelf(g, AT2_S, x, y, choose, wear)) return; if (!g.open && inBox(x, y, g.notes ? AT2_S.ready : AT2_S.show)) { ready(false); return; } if (!g.open && !g.notes && inBox(x, y, AT2_S.sure)) { ready(true); return; } } else {
     const t = items.findIndex((_, i) => inBox(x, y, AT2.tab(i))); if (t >= 0) { choose(t); return; } const k = S.COLOURS.findIndex((_, i) => inBox(x, y, AT2.card(i))); if (k >= 0) { wear(k); return; }
-    if (g.notes ? inBox(x, y, AT2.ready) : inBox(x, y, AT2.show)) { ready(false); return; } if (!g.notes && inBox(x, y, AT2.sure)) { ready(true); return; }
-    for (let i = 0; i < n; i++) if (show ? inBox(x, y, AT2.body(i)) || inBox(x, y, AT2.wish(i)) : inBox(x, y, AT2.doll)) { if (i !== g.m) model(i); else { const it = pieceAt(g.ws[i], x, y, AT2.feet(show, i)); if (it) g.sel = it; } return; }
+    if (g.notes ? inBox(x, y, AT2.ready) : inBox(x, y, AT2.show)) { ready(false); return; } if (!g.notes && inBox(x, y, AT2.sure)) { ready(true); return; } }
+    for (let i = 0; i < n; i++) if (show ? inBox(x, y, AT2.body(i)) || inBox(x, y, AT2.wish(i)) : inBox(x, y, AT2.doll)) { if (i !== g.m) model(i); else { const it = pieceAt(g.ws[i], x, y, AT2.feet(show, i)); if (it) { g.sel = it; g.open = g.small; } } return; }
   };
   g.update = (dt) => {
     rest(g, dt); if (g.pressT > 0) { g.pressT -= dt; if (g.pressT <= 0) g.press = ''; } if (g.tip) { g.tip.t -= dt; if (g.tip.t <= 0) g.tip = null; } if (g.moved) g.moved.t += dt; if (g.reveal) g.reveal.t += dt;
