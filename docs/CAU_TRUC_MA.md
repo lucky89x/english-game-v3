@@ -335,3 +335,4 @@ Báo cáo: `docs/RA_SOAT_MAT_TRE_EM.md` (40 mục). Đã sửa mục 1–23, 24 
 - Bẫy: "Giảm chớp và rung" BẬT SẴN (`core/calm.js readCalm`): hình nào bị `L.calm()` bỏ qua thì đa số người chơi không thấy; tia vàng vẽ cộng sáng trên cỏ thành trắng, phải vẽ pha màu thường.
 
 - (29/12) Câu điền từ lớp 7, 9 đã soát như lớp 6, 8 (một người đọc, che đáp án): sửa câu Quan họ (g7_u04) và câu `touching` (g9_u05); thêm cặp không đứng cạnh nhau ở g7_u11 (eco-friendly với solar-powered, economical) và g9_u12 (well-paid, rewarding). Giáo viên chưa đọc.
+- (29/12) Nhà sát chợ Sa mạc nhìn từ bãi bọ cạp như khối hộp: `lighten` tô mọi vật liệu về một màu cát. Nay mục trang trí có thêm `keep` (tên vật liệu giữ màu) và `paint` (tô riêng), dùng ở `world/lands.js landExtras`; thêm hai cây cọ, thùng, thảm sát tường (chắn đi ở `lateSolids`).

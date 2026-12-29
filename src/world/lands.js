@@ -76,7 +76,7 @@ export async function landExtras(add, loadModel, shadowed) {
   for (const d of R.decor || []) { if (d.f[0] === '@') continue; const src = await get(d.f); if (!src) continue; const m = shadowed(src.clone(true)); m.position.set(d.x, L.groundHeight(d.x, d.z) - 0.05, d.z); m.rotation.y = d.rot; m.scale.setScalar(d.s);
     if (/_stall_v01$/.test(d.f)) peekAll(m);      // (25/12) the hero walking behind a merchant's stall is still seen through its roof, as in the village market
     if (R.rockTint && /rock/.test(d.f)) darken(m, R.rockTint);      // (05/12) the volcano's rocks in dark basalt
-    if (d.lighten) m.traverse((c) => { if (c.isMesh && c.material && !Array.isArray(c.material)) { c.material = c.material.clone(); c.material.color.lerp(new THREE.Color(d.lighten), 0.6); } });      // (05/12) e.g. the sky arena in white and gold
+    if (d.lighten) m.traverse((c) => { if (c.isMesh && c.material && !Array.isArray(c.material)) { const n = c.material.name, own = d.paint && d.paint[n]; if (!own && d.keep && d.keep.includes(n)) return; c.material = c.material.clone(); if (own) c.material.color.set(own); else c.material.color.lerp(new THREE.Color(d.lighten), 0.6); } });      // (05/12) e.g. the sky arena in white and gold
     add(m); }
   // the small things on the ground: off the roads, out of the towns, the hunting grounds and the boss's arena
   const zones = ZONES[L.NAME] || [], clear = R.keepClear || [];
