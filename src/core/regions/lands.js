@@ -332,7 +332,7 @@ const volcano = makeLand({
   },
   decor: VOLCANO_DECOR, clump: true, plazas: [{ x: -44, z: -18, r: 5.5, tone: 'basalt' }, { x: 50, z: -6, r: 6, tone: 'basalt' }],      // (14/12, Gói 3 C1, C6)
   lava: LAVA, lavaStreams: LAVA_STREAMS.map(([i, j]) => [LAVA[i], LAVA[j]]), keepClear: clearOf(VOLCANO_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 3, z: 42, r: 13 }, ...LAVA.map(([x, z, r]) => ({ x, z, r: r + 2 }))]), solids: [...solidsOf(VOLCANO_DECOR), ...blocks(LAVA)], lateSolids: [...BASALT.map(([x, z, r]) => ({ x, z, r })), { x: -44, z: -18, r: 3.3 }], basalt: BASALT, rockTint: 0x2f2826,      // (05/12) dark basalt rocks, no green moss
-  scatter: [['nat_rock_a_v01', 70, 1.3], ['nat_rock_b_v01', 40, 1.2], ['map3_dune_rock_a_v01', 30, 1.3], ['map3_dune_rock_c_v01', 24, 1.2]],      // (05/12) no tree stumps or logs
+  scatter: [['nat_rock_a_v01', 70, 1.3], ['nat_rock_b_v01', 40, 1.2], ['map3_dune_rock_a_v01', 30, 1.3], ['map3_dune_rock_c_v01', 24, 0.6]],      // (05/12) no tree stumps or logs
 });
 
 // ---------------------------------------------------------------- Map 10: the Crystal Cave (Unit 10)

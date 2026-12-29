@@ -66,7 +66,7 @@ function pool(x, z, r, color, { y = 0.14, opacity = 0.9, pulse = 0, glow = false
 function gem(parts, x, y, z, h, r, rnd) { const tilt = (rnd() - 0.5) * 0.7, turn = rnd() * 6.28; const a = new THREE.CylinderGeometry(r * 0.62, r, h * 0.78, 6), b = new THREE.ConeGeometry(r * 0.62, h * 0.22, 6); b.translate(0, h * 0.5, 0); for (const g of [a, b]) { g.translate(0, h * 0.39, 0); parts.push(put(g.toNonIndexed(), x, y, z, tilt, turn, 0)); } }
 const flat = (g) => { g.computeVertexNormals(); return g; };
 
-const darken = (m, hex) => m.traverse((c) => { if (c.isMesh && c.material && !Array.isArray(c.material)) { c.material = c.material.clone(); c.material.color.lerp(new THREE.Color(hex), 0.7); } });
+const darken = (m, hex, k = 0.7) => m.traverse((c) => { if (c.isMesh && c.material && !Array.isArray(c.material)) { c.material = c.material.clone(); c.material.color.lerp(new THREE.Color(hex), k); } });
 /** (25/12, turn 161) Mossy stones on a land of cloud: a tint only makes a dark picture darker, so the stone gets a light of its own colour (hex) and loses most of its green. */
 const paleStone = (m, hex) => m.traverse((c) => { if (c.isMesh && c.material && !Array.isArray(c.material)) { c.material = c.material.clone(); c.material.color.setRGB(1.05, 1.08, 1.4); if (c.material.emissive) { c.material.emissive = new THREE.Color(hex); c.material.emissiveMap = null; c.material.emissiveIntensity = 0.27; } } });
 export async function landExtras(add, loadModel, shadowed) {
@@ -88,7 +88,7 @@ export async function landExtras(add, loadModel, shadowed) {
         const m = 3 + Math.floor(rnd() * 4), big = 1 + rnd() * 0.35;
         for (let j = 0, put1 = 0; j < m * 4 && put1 < m && list.length < n; j++) { const b = rnd() * 6.283, e = 0.8 + rnd() * (2.2 + m * 0.45), x = cx + Math.sin(b) * e, z = cz + Math.cos(b) * e; if (!free(x, z)) continue; list.push({ x, z, s: s * big * (0.6 + rnd() * 0.6) * (e < 1.8 ? 1.15 : 0.9), ry: rnd() * 6.283 }); put1 += 1; } }
     } else for (let k = 0; k < n * 30 && list.length < n; k++) { const a = rnd() * 6.283, d = 6 + Math.sqrt(rnd()) * (R.PLAY_RADIUS + 4), x = Math.sin(a) * d, z = Math.cos(a) * d; if (free(x, z)) list.push({ x, z, s: s * (0.8 + rnd() * 0.5), ry: rnd() * 6.283 }); }
-    const g = new THREE.Group(), one = shadowed(src.clone(true)); if (R.rockTint && /rock/.test(f)) darken(one, R.rockTint); if (R.rockPale && /rock/.test(f)) paleStone(one, R.rockPale); instances(g, one, list); add(g);
+    const g = new THREE.Group(), one = shadowed(src.clone(true)); if (R.rockTint && /rock/.test(f)) darken(one, R.rockTint, /dune/.test(f) ? 0.88 : 0.7); if (R.rockPale && /rock/.test(f)) paleStone(one, R.rockPale); instances(g, one, list); add(g);
   }
   // (14/12, Gói 3 C6, D2) a paved floor under the far landmarks, so a tower or a library does not grow straight out of flat sand or snow:
   // flagstones in the colours of the land, each lying on the ground where it is, a rim of small stones round the edge
@@ -232,6 +232,13 @@ export async function landExtras(add, loadModel, shadowed) {
       const y = gy(x, z), tall = h > 26, base = 4.2, upper = tall ? h * 0.32 : 0, tint = new THREE.Color(col).lerp(new THREE.Color(0xdfe9f4), 0.72).getHex();
       body.push([put(new THREE.BoxGeometry(w + 1.6, base, d + 1.6).toNonIndexed(), x, y + base / 2, z), 0xe6ecf3]);      // podium
       lights.push([put(new THREE.BoxGeometry(w + 1.7, 0.9, d + 1.7).toNonIndexed(), x, y + 2.4, z), col]);      // the shop windows' glowing band
+      // (29/12) the foot of an outer tower was a blank grey box next to the hunting grounds: framed windows below the band, small ones above it
+      { const pw = w + 1.6, pd = d + 1.6;
+        for (const q of [-1, 1]) for (const i of [-1, 0, 1]) {
+          box(body, 0.1, 1.5, pd / 4 + 0.2, x + q * (pw / 2 + 0.03), y + 1.05, z + i * pd / 3.4, 0x8a84b8); box(lights, 0.1, 1.3, pd / 4, x + q * (pw / 2 + 0.08), y + 1.05, z + i * pd / 3.4, 0x6fc8e8);
+          box(body, pw / 4 + 0.2, 1.5, 0.1, x + i * pw / 3.4, y + 1.05, z + q * (pd / 2 + 0.03), 0x8a84b8); box(lights, pw / 4, 1.3, 0.1, x + i * pw / 3.4, y + 1.05, z + q * (pd / 2 + 0.08), 0x6fc8e8);
+          box(lights, 0.1, 0.7, pd / 5, x + q * (pw / 2 + 0.03), y + 3.45, z + i * pd / 3.4, 0xffe9a8); box(lights, pw / 5, 0.7, 0.1, x + i * pw / 3.4, y + 3.45, z + q * (pd / 2 + 0.03), 0xffe9a8);
+        } }
       glassBox(w, h - base - upper, d, x, y + base, z, tint);
       if (tall) { glassBox(w * 0.72, upper, d * 0.72, x, y + h - upper, z, tint); body.push([put(new THREE.BoxGeometry(w + 0.3, 0.5, d + 0.3).toNonIndexed(), x, y + h - upper, z), 0xf2f6fa]); }
       const top = y + h, tw = tall ? w * 0.72 : w, td = tall ? d * 0.72 : d;
@@ -282,7 +289,8 @@ export async function landExtras(add, loadModel, shadowed) {
     // the sky train: a rail on tall legs all round the city, three cars that never stop
     const rail = [], RR = 74, RY = 15;
     { const g = new THREE.TorusGeometry(RR, 0.4, 5, 120); g.rotateX(Math.PI / 2); rail.push([put(g.toNonIndexed(), 0, RY, 0), 0xdfe6ee]); }
-    for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283 + 0.16, x = Math.cos(a) * RR, z = Math.sin(a) * RR, y = gy(x, z); rail.push([put(new THREE.CylinderGeometry(0.45, 0.6, RY - y, 6).toNonIndexed(), x, (RY + y) / 2, z), 0x8f9cab]); }
+    // (29/12) the phase keeps every pillar more than 2 degrees to one side of each hunting ground: one stood just behind the guard robots
+    for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283 + 0.135, x = Math.cos(a) * RR, z = Math.sin(a) * RR, y = gy(x, z); rail.push([put(new THREE.CylinderGeometry(0.45, 0.6, RY - y, 6).toNonIndexed(), x, (RY + y) / 2, z), 0x8f9cab]); }
     add(mergedC(rail, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 })));
     const train = new THREE.Group(), carM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 }), win = new THREE.MeshBasicMaterial({ color: 0x6ad8ff });
     for (let i = 0; i < 3; i++) { const a = i * 0.105, car = new THREE.Group(), b = new THREE.Mesh(new THREE.CapsuleGeometry(1.3, 4.6, 4, 10), carM); b.rotation.x = Math.PI / 2; car.add(b); const wn = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.6, 4.4), win); wn.position.y = 0.35; car.add(wn); car.position.set(Math.cos(a) * RR, RY + 1.6, Math.sin(a) * RR); car.rotation.y = -a; train.add(car); }
