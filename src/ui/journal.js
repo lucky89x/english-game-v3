@@ -87,9 +87,9 @@ export class Journal {
       body = `<h3>⭐ Việc bây giờ</h3>${B.now ? row(B.now, 'cur', '⭐', viOf(B.now)) : '<div class="note">Con đã làm xong mọi nhiệm vụ chính. Giỏi quá!</div>'}`
         + (m ? `<div class="note">Hôm nay con học xong với ${teacherOf(m)} rồi (${B.wait}/3 buổi). Mai học tiếp nhé.</div>` : '')
         + (B.claim.length ? `<h3>🎁 Phần thưởng chờ con: ${B.claim.length}</h3>${show.map((q) => row(q, 'gift', '🎁', '', `<button class="take" data-a="main" data-v="${q.id}">Nhận thưởng</button>`)).join('')}${fold('claim', B.claim.length > 3, this.fold.claim ? 'Thu gọn' : `Còn ${B.claim.length - 3} phần thưởng nữa`)}` : '')
-        + (B.next.length ? `<h3>Tiếp theo</h3>${B.next.map((q) => row(q, free(q) ? '' : 'soon', free(q) ? '▫' : '🔒', (free(q) ? 'Con có thể làm việc này bất cứ lúc nào: ' : '') + viOf(q))).join('')}` : '')
-        + fold('left', B.left.length, `🧭 Còn ${B.left.length} việc ở vùng đã qua, làm lúc nào cũng được`) + (this.fold.left ? B.left.map((q) => row(q, '', '▫', whereOf(q) + viOf(q))).join('') : '')      // (26/12, turn 163)
-        + fold('later', B.later.length, `🔒 Còn ${B.later.length} nhiệm vụ phía sau`) + (this.fold.later ? B.later.map((q) => row(q, free(q) ? '' : 'lock', free(q) ? '▫' : '🔒', free(q) ? viOf(q) : '')).join('') : '')
+        + (B.next.length ? `<h3>Tiếp theo</h3>${B.next.map((q) => row(q, free(q) ? '' : 'soon', free(q) ? '⬜' : '🔒', (free(q) ? 'Con có thể làm việc này bất cứ lúc nào: ' : '') + viOf(q))).join('')}` : '')
+        + fold('left', B.left.length, `🧭 Còn ${B.left.length} việc ở vùng đã qua, làm lúc nào cũng được`) + (this.fold.left ? B.left.map((q) => row(q, '', '⬜', whereOf(q) + viOf(q))).join('') : '')      // (26/12, turn 163)
+        + fold('later', B.later.length, `🔒 Còn ${B.later.length} nhiệm vụ phía sau`) + (this.fold.later ? B.later.map((q) => row(q, free(q) ? '' : 'lock', free(q) ? '⬜' : '🔒', free(q) ? viOf(q) : '')).join('') : '')
         + fold('done', B.done.length, `✅ Đã xong ${B.done.length} nhiệm vụ`) + (this.fold.done ? B.done.map((q) => row(q, 'ok', '✅', q.vi, '<span class="rw">Đã nhận</span>')).join('') : '');
     } else if (this.tab === 'journey') {
       body = this.journeyHtml(p);
@@ -103,7 +103,7 @@ export class Journal {
       const land = MAPS.some((m) => m.id === p.region) ? p.region : 'village', who = teacherOf(land), today = [[(p.lessonDay || {})[land] === day, "Today's lesson", `Bài học hôm nay với ${who}: 5 từ và 1 trang ngữ pháp.`]];
       if (p.buddy && p.buddy.met && p.buddy.met.mai) today.push(storiesOver(p) ? [false, "Mai's stories", 'Con đã nghe hết các truyện của Mai.', '📖'] : [pageDue(p, day) < 0, "Mai's story page", 'Trang truyện hôm nay của Mai: gặp Mai (gần cổng vùng con đang ở) để nghe.']);
       if (todayGuest(p, day) || p.guestDay === day) today.push([p.guestDay === day, 'A guest at home', 'Hôm nay có khách tới nhà con: về nhà tiếp khách nhé.']);
-      body = `<div class="note">${dailyNote(p, !!(this.api.capped && this.api.capped()))}</div>` + today.map(([ok, en, vi, ic]) => `<div class="q"><span class="ic">${ic || (ok ? '✅' : '▫')}</span><div><b>${en}</b><div class="vi">${vi}</div></div><div class="rw">${ok ? 'Hôm nay xong rồi' : ''}</div></div>`).join('') + d.ids.map((id) => {
+      body = `<div class="note">${dailyNote(p, !!(this.api.capped && this.api.capped()))}</div>` + today.map(([ok, en, vi, ic]) => `<div class="q"><span class="ic">${ic || (ok ? '✅' : '⬜')}</span><div><b>${en}</b><div class="vi">${vi}</div></div><div class="rw">${ok ? 'Hôm nay xong rồi' : ''}</div></div>`).join('') + d.ids.map((id) => {
         const q = DAILY.find((x) => x.id === id), n = d.prog[id] || 0, ok = n >= q.need;
         return `<div class="q ${ok && !d.claimed[id] ? 'cur' : ''}"><span class="ic">${d.claimed[id] ? '✅' : ok ? '🎁' : '📅'}</span><div><b>${q.en}</b><div class="vi">${q.vi}</div><div class="bar"><u style="width:${Math.round(n / q.need * 100)}%"></u></div><div class="rw">${n}/${q.need}</div></div>
           <div>${d.claimed[id] ? '<span class="rw">Đã nhận</span>' : `<button data-a="daily" data-v="${id}" ${ok ? '' : 'disabled'}>Nhận thưởng</button>`}</div></div>`;

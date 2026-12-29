@@ -164,3 +164,10 @@ test('the game: the card and the arrow of that evening are one thing', () => {
   const m = src('main.js'), a = m.indexOf('function pickGoal'), body = m.slice(a, m.indexOf('\n}\n', a)); assert.ok(body.indexOf('wishGoal()') < body.indexOf('afterArrow()') && body.indexOf('afterArrow()') < body.indexOf('if (story) return'), 'after the owl and her wish, before the old order');
   assert.match(m, /afterNow = mq \? null : Q\.afterGoal\(/); assert.match(m, /if \(!mq\) return afterNow;/); assert.match(m, /over = !cur && !profile\.admin && Q\.lessonLeft\(/); assert.match(m, /Place\.groundFor\(L\.NAME, lv\)/);
 });
+
+test('the way on the world map only goes through gates that stand in the game', async () => {
+  const W = await import('../src/core/world.js'), p = { admin: true, flags: {}, stats: { level: 70 }, gates: {} };
+  assert.deepEqual(W.wayTo(p, 'forest', 'harbor'), ['forest', 'village', 'harbor']); assert.deepEqual(W.wayTo(p, 'desert', 'harbor'), ['desert', 'forest', 'village', 'harbor']);
+  for (const a of W.MAPS) for (const b of W.MAPS) { const way = a.id !== b.id && W.wayTo(p, a.id, b.id); if (!way) continue; for (let i = 1; i < way.length; i++) assert.ok(W.gateTo(way[i - 1], way[i]), `${a.id} -> ${b.id}: no gate from ${way[i - 1]} to ${way[i]}`); }
+  for (const m of W.MAPS) if (m.built && m.id !== 'village') assert.ok(W.wayTo(p, 'village', m.id), m.id);
+});

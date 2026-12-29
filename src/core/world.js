@@ -95,10 +95,11 @@ export function canGo(profile, from, to) {
   return { ok: !missing.length, missing, built: true };
 }
 /** (25/12) The lands the child can walk to: a search over the roads that are open, from the village and from the land they stand in. Returns Map(land -> the land before it on the way
- *  from `from`, null for the starts). It ends for every save, also for one whose conditions do not follow each other. */
+ *  from `from`, null for the starts). It ends for every save, also for one whose conditions do not follow each other. (29/12) Only roads that have a GATE count: the coast road
+ *  from the forest to the harbour has none, and the map must not send the child to a way she cannot walk. */
 function reach(profile, starts) {
   const seen = new Map(starts.filter((id) => mapById(id)).map((id) => [id, null])), queue = [...seen.keys()];
-  for (const at of queue) for (const n of neighbours(at)) if (!seen.has(n) && canGo(profile, at, n).ok) { seen.set(n, at); queue.push(n); }
+  for (const at of queue) for (const n of neighbours(at)) if (!seen.has(n) && gateTo(at, n) && canGo(profile, at, n).ok) { seen.set(n, at); queue.push(n); }
   return seen;
 }
 export const openLands = (profile, here = 'village') => new Set(reach(profile, ['village', here]).keys());
@@ -125,7 +126,7 @@ export function landStates(profile, here) {
     if (state === 'lock') {          // what its road asks belongs to the land before it (its guard, its top level): while that land is shut too, it has to be opened first
       const prev = MAPS.find((x) => x.no === m.no - 1), from = neighbours(m.id).map(mapById).filter((x) => x && x.built && x.no < m.no).map((x) => canGo(profile, x.id, m.id)).find((c) => c.missing.length);
       row.missing = from ? from.missing : []; if (prev && !open.has(prev.id)) row.before = prev.id;
-      if (!row.before) { const ways = neighbours(m.id).map((n) => wayTo(profile, here, n)).filter(Boolean).sort((a, b) => a.length - b.length); if (ways[0]) row.way = [...ways[0], m.id]; }
+      if (!row.before) { const ways = neighbours(m.id).filter((n) => gateTo(n, m.id)).map((n) => wayTo(profile, here, n)).filter(Boolean).sort((a, b) => a.length - b.length); if (ways[0]) row.way = [...ways[0], m.id]; }
     }
     return row;
   });
