@@ -139,5 +139,26 @@ export function shieldCard(n, pool, due, old, rnd = Math.random) {
   const again = due.map((id) => pool.find((c) => c.id === id)).filter(Boolean), from = again.length ? again : pool;
   return from[Math.floor(rnd() * from.length)];
 }
+// ---------------------------------------------------------------- (26/12, turn 164) the word bubbles
+/** The word of a bubble; n: how many bubbles she has used today. A word read once in a bubble was never asked again unless a lesson drew it: so every second bubble ASKS a word
+ *  she met on an earlier day and has never answered (no review row), the one met longest ago first: { card, isNew: false, ask: true }. The others teach the first word she has
+ *  never met, or let her read again the one met longest ago. seen: { id: the day it was met }. null: this Unit has no words. */
+export function bubbleWord(cards, seen, words, today, n) {
+  if (!cards.length) return null; const when = (c) => Number(seen[c.id]) || 0, oldest = (list) => [...list].sort((a, b) => when(a) - when(b))[0];
+  if (n % 2 === 1) { const met = cards.filter((c) => seen[c.id] && seen[c.id] !== today && !words[c.id]); if (met.length) return { card: oldest(met), isNew: false, ask: true }; }
+  const fresh = cards.find((c) => !seen[c.id] && !words[c.id]); return fresh ? { card: fresh, isNew: true } : { card: oldest(cards), isNew: false };
+}
+/** What such a bubble asks: the sentence the word fits, or its meaning among three when it has no such sentence. pool: the cards of ITS Unit. { en, vi, options, a }, null: nothing to choose from. */
+export function metQuestion(card, pool, rnd = Math.random) {
+  const g = gapQuestion(card, pool, rnd); if (g) return { en: g.en, vi: 'Đọc câu rồi chọn từ điền vào chỗ trống.', options: g.options, a: g.a };
+  const others = []; for (const c of shuffle(pool || [], rnd)) if (others.length < 2 && c.id !== card.id && tidy(c.word) !== tidy(card.word) && ![card, ...others].some((x) => sharesMeaning(x.vi, c.vi))) others.push(c);
+  if (!others.length) return null; const order = shuffle([card, ...others], rnd); return { en: `What does "${card.word}" mean?`, vi: 'Chọn nghĩa đúng của từ.', options: order.map((c) => c.vi), a: order.indexOf(card) };
+}
+/** (turn 164) The words of all the Units (lists of cards) that she has never answered, each word once; one that two Units teach counts as answered when either was. When every quest is
+ *  done the daily lesson takes its new words from here, and the goal card counts them. */
+export function neverAsked(units, words) {
+  const done = new Set(), out = new Map(); for (const c of units.flat()) if (words[c.id]) done.add(tidy(c.word));
+  for (const c of units.flat()) { const w = tidy(c.word); if (!done.has(w) && !out.has(w)) out.set(w, c); } return [...out.values()];
+}
 /** '↻ Unit 4' for a word of another Unit than the one of the land, '' for its own: the child sees why a word she does not find in this land comes. */
 export const backMark = (id, unitKey) => { const m = /^g\d_u(\d\d):/.exec(id); return m && !id.startsWith(unitKey + ':') ? `↻ Unit ${Number(m[1])}` : ''; };

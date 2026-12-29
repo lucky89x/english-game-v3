@@ -410,10 +410,24 @@ const NOTES_VI = {      // (23/12, turn 149) the first day is the hardest to rea
 };
 /** (26/11) The next land (after the desert) the hero has just earned and has not been told about yet. */
 function pendingLand() { if (!profile || profile.admin) return null; for (const l of LAND_IDS) if (l !== 'desert' && !profile.flags['open_' + l] && WORLD.canGo(profile, LAND[l].from, l).ok) return l; return null; }
+/** (26/12, turn 164) Every main quest is done: what the goal card shows then (core/quests.js afterGoal; null while a quest is left), and where such a thing is in this land. */
+let afterNow = null, waiting = [];
+function afterPlaces() {
+  const now = learnLeft(), mai = buddies.find((b) => b.id === 'mai'), kp = isLand(L.NAME) ? (friends.find((f) => f.region === L.NAME && f.role === 'keeper') || {}).npc : sam, home = L.NAME === 'village', job = wild ? wild.guide(player.pos) : null;
+  return Place.afterPlaces(profile, L.NAME, { chest: () => now.chests, bubble: () => now.spots.filter((s) => !s.off), mark: () => waiting, hunt: () => (job ? [{ id: 'hunt', ...job }] : []),
+    teacher: () => (kp && kp.x < 1e5 ? [{ id: 'teacher', x: kp.x, z: kp.z, text: `Bài học với ${Q.teacherOf(L.NAME)}` }] : []), mai: () => (mai && mai.npc.x < 1e5 ? [{ id: 'mai', x: mai.npc.x, z: mai.npc.z, text: 'Mai' }] : []),
+    song: () => (home ? [{ id: 'song', x: ANNA_DOOR.x, z: ANNA_DOOR.z, text: 'Nhà Anna' }] : []), shop: () => (home ? [{ id: 'shop', x: SHOP_DOOR.x, z: SHOP_DOOR.z, text: 'Village Shop' }] : []) });
+}
+/** The arrow for that card: the same place, or no arrow. */
+function afterArrow() {
+  if (!afterNow.place || (L.NAME === 'village' && story.market)) return null; const at = afterPlaces()[afterNow.place]();
+  if (afterNow.place === 'chest' || afterNow.place === 'bubble') return Place.learnTarget(aim.learn, `${profile.id} ${Review.today()} ${L.NAME}`, { chests: [], spots: [], [afterNow.place === 'chest' ? 'chests' : 'spots']: at }, player.pos);
+  return Place.keepTarget(aim.quest, at, player.pos);
+}
 /** (26/11) The goal card after the opening story: the current main quest in English with the Vietnamese "where / what" under it. */
 function questNote() {
-  const mine = isLand(L.NAME) ? Own.card(profile, L.NAME, profile.grade) : null; if (mine) return mine;      // (23/12) the land's own story runs: its clue in English, what kind of thing to do in Vietnamese
-  const { q: mq, wait } = Q.goalNow(profile, Review.today()); if (!mq) return null; const own = /^(.+)_(?:own|read|lesson)$/.exec(mq.id), away = own && LAND[own[1]] && own[1] !== L.NAME ? `Về ${LAND[own[1]].vi}. ` : '';
+  afterNow = null; const mine = isLand(L.NAME) ? Own.card(profile, L.NAME, profile.grade) : null; if (mine) return mine;      // (23/12) the land's own story runs: its clue in English, what kind of thing to do in Vietnamese
+  const { q: mq, wait } = Q.goalNow(profile, Review.today()); afterNow = mq ? null : Q.afterGoal(profile, Review.today(), { places: afterPlaces(), lesson: teacherHas(L.NAME).lesson, left: Tasks.neverAsked(lessonUnits(), profile.words).length }); if (!mq) return afterNow; const own = /^(.+)_(?:own|read|lesson)$/.exec(mq.id), away = own && LAND[own[1]] && own[1] !== L.NAME ? `Về ${LAND[own[1]].vi}. ` : '';
   const now = learnLeft(), left = Place.learnFirst(profile, L.NAME, mq) ? Place.leftText(now.chests.length, now.spots.length) : '';      // (26/12) the level first: what she can still learn today stands before the guard or the exam, or before a quest left behind in another land: whenever the arrow goes to the words
   return { en: `Quest: ${mq.en}  (N)`, vi: (wait ? `Hôm nay con học xong rồi, mai học tiếp nhé (${wait}/3 buổi). Bây giờ: ` : '') + (left ? `${wait ? 'còn' : 'Hôm nay còn:'} ${left}. ` : '') + away + (mq.now ? mq.now(profile) : mq.vi) };
 }
@@ -531,23 +545,25 @@ const learnLeft = () => ({ chests: chests ? chests.left() : [], spots: spots ? s
  *  monster field of their level; at the top level it is the map's boss while it stands, then the portal to the next land. */
 function huntGoal() {
   if (!wild || !profile || profile.admin || !wild.on(L.NAME, profile)) return null;
-  const lv = profile.stats.level, zs = (ZONES[L.NAME] || []).map((z) => ({ z, lv: (MONSTERS[z.kind] || {}).level || 1 })).sort((a, b) => a.lv - b.lv);
+  const lv = profile.stats.level;
   const mq = Q.goalNow(profile, Review.today()).q, bossJob = !!mq && /^boss[234]$|_boss$/.test(mq.id);      // (23/12, turn 149) one level below the top the guard's first win still pays: the arrow shows it as soon as it is the job
   if (Save.atCap(profile) || bossJob || (L.NAME === 'village' && lv >= 4 && !profile.flags.boss1)) {
     const b = wild.mobs.find((m) => m.boss && !m.dead && !profile.flags[m.def.flag] && m.region === L.NAME && lv >= m.def.level);
     if (b) return { x: b.home.x, z: b.home.z, text: 'Trùm: ' + b.def.name };
     if (Save.atCap(profile)) { const g = Place.gateTowards(profile, L.NAME, mq) || WORLD.gatesOf(L.NAME).find((q) => WORLD.canGo(profile, L.NAME, q.to).ok && WORLD.mapById(q.to).lv[1] > levelCap(profile)); return g ? { x: g.x, z: g.z, text: 'Cổng sang ' + WORLD.mapById(g.to).vi.split(' · ').pop() } : null; }      // (18/12, turn 131) the gate at the edge of the map
   }
-  if (!zs.length) return null;
-  let best = zs[0]; for (const e of zs) if (e.lv <= lv) best = e;
-  return { x: best.z.x, z: best.z.z, text: `${best.z.vi} · Lv ${best.lv}` };
+  return Place.groundFor(L.NAME, lv);
 }
 function pickGoal(markers) {
   if (Save.gateWaiting(profile) && isLand(L.NAME)) { const ow = friends.find((f) => f.region === L.NAME && f.role === 'owl'); if (ow) return { x: ow.npc.x, z: ow.npc.z, text: 'Cú Mèo' }; }
   if (Save.gateWaiting(profile)) return L.NAME === 'village' ? { x: OWL.x, z: OWL.z, text: 'Cú Mèo' } : (() => { const g = [...WORLD.gatesOf(L.NAME)].sort((a, b) => WORLD.mapNo(a.to) - WORLD.mapNo(b.to))[0] || L.EXITS[0]; return { x: g.x, z: g.z, text: 'Về làng gặp Cú Mèo' }; })();      // the owl lives in the village
   { const w = wishGoal(); if (w) return w; }      // (25/12, turn 155) the host she has chosen in the games book
   const reading = isLand(L.NAME) && Own.searching(profile, L.NAME);      // (23/12) she searches by reading and the goal card shows her clue: no "!" of somebody else and no hunt may pull her away
-  const story = !reading && markers.find((m) => !m.host && !m.color && ['!', '?', '✉', '★'].includes(m.text));
+  const calls = markers.filter((m) => !m.host && !m.color && ['!', '?', '✉', '★'].includes(m.text)); const story = !reading && calls[0];
+  if (afterNow && L.NAME !== 'isle') {      // (26/12, turn 164) no quest is left: the arrow goes where the card says; the card is written again when somebody begins or stops to wait for her
+    const now = calls.map((m, i) => ({ id: 'mark' + i, x: m.x, z: m.z, text: 'Có người đợi con' })); if (!now.length === !waiting.length) waiting = now; else if (!ui.busy) { waiting = now; refresh(); }
+    return afterNow ? afterArrow() : null;
+  }
   if (story) return { x: story.x, z: story.z, text: story.text === '✉' ? 'Bức thư' : 'Nhiệm vụ' };
   const job = wild && !reading ? wild.guide(player.pos) : null; if (job) return job;
   if (noHuntArrow()) return null;
@@ -909,7 +925,7 @@ function teacherHas(land) {
  *  or while a story step comes first. */
 function teacherMark(at, land, busy = false) {
   const h = teacherHas(land); if (!h.lesson && !h.letter && !h.passage) return [];
-  const cur = Q.goalNow(profile, Review.today()).q, go = !busy && ((h.lesson && (!Save.atCap(profile) || (!!cur && cur.id === land + '_lesson'))) || (h.letter && !!cur && cur.id === land + '_read'));
+  const cur = Q.goalNow(profile, Review.today()).q, over = !cur && !profile.admin && Q.lessonLeft(profile, Review.today()), go = !busy && ((h.lesson && (!Save.atCap(profile) || (!!cur && cur.id === land + '_lesson'))) || (h.lesson && over) || (h.letter && !!cur && cur.id === land + '_read'));
   return [{ x: at.x, z: at.z, text: '!', ...(go ? {} : { color: '#ffd23c' }) }];
 }
 const readingOpen = (land) => !!Readings.readingFor(land, profile.grade) && !Readings.readDone(profile, land);
@@ -950,11 +966,13 @@ function readLetter(land, who) {
   ui.dialogue(pages, () => ask(0));
 }
 function wordLesson(land, who) {
-  const pool = unitCards.filter((c) => c.word.length <= 18); if (pool.length < 4) { ui.dialogue([{ who, en: 'I have no words to teach yet…', vi: `Từ vựng Unit ${Save.unitOf(profile)} lớp ${profile.grade} chưa được soạn.` }]); return; }
+  const own = unitCards.filter((c) => c.word.length <= 18); if (own.length < 4) { ui.dialogue([{ who, en: 'I have no words to teach yet…', vi: `Từ vựng Unit ${Save.unitOf(profile)} lớp ${profile.grade} chưa được soạn.` }]); return; }
   // (13/12, turn 115, "Đợt 1: học cho ra học") up to three NEW words and words that are due again; the forms now make the child read a
   // sentence (gap), type one word of the lesson, and put a sentence in order (core/tasks.js). Nine answers instead of seven.
+  // (26/12, turn 164) every quest done: the new words come from all twelve Units, the ones she has never answered; their wrong answers from their own Unit as always
+  const pool = Q.mainCurrent(profile) || profile.admin ? own : [...own, ...Tasks.neverAsked(lessonUnits(), profile.words).filter((c) => !own.some((o) => Tasks.tidy(o.word) === Tasks.tidy(c.word)))];
   const mix = (a) => [...a].sort(() => Math.random() - 0.5), known = (c) => !!(profile.words[c.id] && profile.words[c.id].right > 0);
-  const five = Tasks.lessonCards(pool, profile.words, Review.dueIds(profile.words), Math.random, Tasks.LESSON_WORDS, oldDue()), poolOf = (c) => (backMark(c) ? unitPool(c) : pool), plan = Tasks.lessonPlan(five, { known, voice: voiceOn(), pool: poolOf }); let right = 0, gained = 0;
+  const five = Tasks.lessonCards(pool, profile.words, Review.dueIds(profile.words), Math.random, Tasks.LESSON_WORDS, oldDue()), poolOf = (c) => (backMark(c) ? unitPool(c) : own), plan = Tasks.lessonPlan(five, { known, voice: voiceOn(), pool: poolOf }); let right = 0, gained = 0;
   // (26/11, turn 63) the lesson ends with the GRAMMAR of the land's unit: the page the Dark Wind blew out of the keeper's book
   // (one card: the rule in Vietnamese and two examples), then two sentences to complete and one to put in order. Units without grammar skip this part.
   let gRight = 0, gAsked = 0;
@@ -1771,16 +1789,25 @@ function hostQuiz(who, words) {
   };
   ui.dialogue([{ who, en: 'Before you go: do you remember the words from the game?', vi: `${who} hỏi lại ${list.length} từ con vừa gặp (chỉ để ôn, không có thưởng).` }], () => ask(0));
 }
+/** (26/12, turn 164) asked: this bubble asks a word she met on an earlier day and never answered (core/tasks.js bubbleWord). The question stands BEFORE the card, because the card
+ *  shows the word and its meaning. Right or wrong it is written into the review and the pay is the same; a wrong answer is followed by the word in its whole sentence. */
+function askMet(card, asked, then) {
+  const q = Tasks.metQuestion(card, unitPool(card)), t0 = Date.now(); if (!q) { then(null); return; }
+  ui.choose({ who: '🔁 Con còn nhớ không?', en: q.en, vi: q.vi }, q.options, (i) => {
+    const ok = i === q.a; Review.record(profile.words, card.id, { correct: ok, hints: 0, ms: Date.now() - t0 }); Save.recordSkill(profile, 'vocabulary', ok, 0); asked(); sfx(ok ? 'correct' : 'wrong'); save(); then(ok);
+  });
+}
 /** A word sparkle was touched: teach one word (a new one first, else one met before), with a small reward. */
-function learnWord(card, isNew, use, putOff) {
+function learnWord(card, isNew, use, putOff, asked) {
   if (!card) { ui.dialogue([{ who: 'Pip', en: 'This bubble is empty…', vi: `Từ vựng Unit ${Save.unitOf(profile)} lớp ${profile.grade} chưa có.` }]); if (use) use(); save(); refresh(); return; }
   (profile.seen || (profile.seen = {}))[card.id] = Review.today();
   const exp = Save.atCap(profile) ? 0 : learnExp(profile.stats.level, (isNew ? LEARN.bubbleNew : LEARN.bubbleOld) * fair()), gold = isNew ? 2 : 1, who = isNew ? '✨ Từ mới' : '🔁 Ôn lại';
   const reward = (note) => { track('bubble'); if (L.NAME === 'harbor') track('sea_bubble'); profile.stats.gold += gold; Save.addExp(profile, exp); sfx('correct'); if (use) use(); save(); refresh(); return `${note} (+${gold} vàng${exp ? `, +${exp} EXP` : ''})`; };      // (26/11) learning a word fills the bar too
   // (24/11) the reward comes only after the child reads the word aloud well; the bubble stays until then
-  ui.dialogue([{ who, card, vi: isNew ? 'Nghe kỹ rồi sắp phải đọc to từ này nhé.' : 'Con nhớ từ này chứ? Nghe rồi đọc to lên nhé.' }], () => readOut(card,
+  const show = (ok) => ui.dialogue([{ who, card: ok === undefined ? card : { ...card, sent: sentenceOf(card.id, card.word) }, vi: isNew ? 'Nghe kỹ rồi sắp phải đọc to từ này nhé.' : ok ? 'Đúng rồi! Giờ nghe rồi đọc to từ này nhé.' : ok === false ? 'Chưa đúng, nhưng không sao: đây là từ và câu đúng. Nghe rồi đọc to nhé.' : 'Con nhớ từ này chứ? Nghe rồi đọc to lên nhé.' }], () => readOut(card,
     (r) => ui.dialogue([{ who, card, vi: reward(r.skipped ? 'Nghe và đọc lại nhé.' : 'Đọc chuẩn rồi, giỏi quá!') }]),
-    (r) => { if (r.later && putOff) putOff(); return r.later ? ui.toast('Để sau nhé! Bong bóng vẫn còn ở đây.') : ui.dialogue([{ who: 'Pip', en: 'Almost! Try again.', vi: 'Chưa chuẩn nên chưa có thưởng. Bong bóng vẫn còn, con quay lại đọc lại nhé!' }]); }, isNew ? 'Từ mới: đọc to nhé!' : 'Ôn lại: đọc to nhé!'));
+    (r) => { if (r.later && putOff) { putOff(); if (afterNow) refresh(); } return r.later ? ui.toast('Để sau nhé! Bong bóng vẫn còn ở đây.') : ui.dialogue([{ who: 'Pip', en: 'Almost! Try again.', vi: 'Chưa chuẩn nên chưa có thưởng. Bong bóng vẫn còn, con quay lại đọc lại nhé!' }]); }, isNew ? 'Từ mới: đọc to nhé!' : 'Ôn lại: đọc to nhé!'));
+  if (asked) askMet(card, asked, (ok) => show(ok === null ? undefined : ok)); else show();
   return 'wait';
 }
 /** Word book (B key, 📖 button): the words of every Unit opened so far, to look up quickly (ui/wordbook.js). Looking into it does not count as having been taught. */
@@ -2038,8 +2065,9 @@ let gradeUnits = [];
 /** (25/12, turn 162) The due words of the Units before this land's, as cards; the cards of the Unit a word belongs to (its wrong answers come from there, the example
  *  sentences are only safe inside one Unit); ' · ↻ Unit 4' for a word of another Unit. */
 const unitKey = () => `g${profile.grade}_u${String(Save.unitOf(profile)).padStart(2, '0')}`, backMark = (c) => { const m = Tasks.backMark(c.id, unitKey()); return m && ` · ${m}`; };
-const oldDue = () => Review.dueOld(profile.words, unitKey(), profile.grade, Review.today(), Math.max(Save.unitOf(profile), Save.unitOf({ ...profile, region: bestRegion() }))).map((id) => cardOfFn(id)).filter((c) => c && c.word.length <= 22 && c.vi.length <= 34);
-const unitPool = (c) => cardsOfUnit(Number(c.id.slice(4, 6)));
+const reached = () => Math.max(Save.unitOf(profile), Save.unitOf({ ...profile, region: bestRegion() }));
+const oldDue = () => [...Review.dueOld(profile.words, unitKey(), profile.grade, Review.today(), reached()), ...Review.metOld(profile.seen, profile.words, unitKey(), profile.grade, reached())].map((id) => cardOfFn(id)).filter((c) => c && c.word.length <= 22 && c.vi.length <= 34);      // (26/12, turn 164) after the due ones: words met in an earlier land and never answered
+const unitPool = (c) => cardsOfUnit(Number(c.id.slice(4, 6))), lessonUnits = () => gradeUnits.map((u, i) => cardsOfUnit(i + 1).filter((c) => c.word.length <= 18));
 const cardsOfUnit = (n) => { const un = gradeUnits[n - 1], uid = `g${profile.grade}_u${String(n).padStart(2, '0')}`; return ((un && un.vocabulary) || []).filter((w) => w.word.length <= 22 && w.vi.length <= 34).map((w) => ({ id: `${uid}:${w.word.toLowerCase()}`, word: w.word, vi: w.vi })); };
 function mapExam(L0, pool, unit = Save.unitOf(profile)) {
   const st = Exam.examState(profile), paper = Exam.buildExam({ cards: pool, grammar: grammarFor(profile.grade, unit, 20), avoid: st.last, gap: (c, rnd) => Tasks.gapQuestion(c, pool, rnd, 3) });
@@ -2434,7 +2462,7 @@ async function boot() {
   journal = new Journal({ profile: () => profile, today: () => Review.today(), onClose: () => { if (room && (room.kind === 'hall' || room.kind === 'herb')) leaveRoom(); },
     store: () => store, claimShip: () => { const r = Family.claim(store, profile); if (r) { sfx('fanfare'); save(); refresh(); ui.toast(`⚓ Thưởng tàu gia đình: +${r.gold} vàng`); } },
     claimMain: (id) => claimReward(Q.claimMain(profile, id), 'Nhiệm vụ chính', true), claimDaily: (id) => claimReward(Q.claimDaily(profile, Review.today(), id), 'Nhiệm vụ ngày'), closing: () => closingTalk() });
-  Object.assign(journal.api, { here: () => ({ region: L.NAME, x: player.pos.x, z: player.pos.z }), wished: () => (wishGoal(), game.wish), wish: startWish });      // (25/12, turn 155) the games book
+  Object.assign(journal.api, { capped: () => Save.atCap({ ...profile, region: bestRegion() }), here: () => ({ region: L.NAME, x: player.pos.x, z: player.pos.z }), wished: () => (wishGoal(), game.wish), wish: startWish });      // (25/12, turn 155) the games book
   Save.hooks.skill = (p, ok) => { if (ok && p === profile) track('right'); };
   dexPanel = new DexPanel({ profile: () => profile, onClose: () => {} });
   wardPanel = new WardrobePanel({ profile: () => profile, changed: () => { applyLook(); save(); refresh(); }, mirror: () => creator.show('mirror').then(() => { save(); refresh(); }), body: () => bodyKind(), focus: creatorCamera, room: () => !!room });

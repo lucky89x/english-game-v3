@@ -96,5 +96,42 @@ test('old words: the lesson, the chests and the shields of the game are wired to
   const lesson = part('function wordLesson(', 'function teach('); assert.match(lesson, /lessonCards\([^;]*oldDue\(\)\)/); assert.match(lesson, /lessonPlan\(five, \{[^}]*pool: poolOf \}/); assert.equal(lesson.match(/gapQuestion\(c, poolOf\(c\)\)/g).length, 2); assert.match(lesson, /mix\(poolOf\(c\)\.filter/); assert.match(lesson, /head = [^;]*backMark\(c\)/);
   const chest = part('chests = new Chests(', 'floaters = '); assert.match(chest, /oldDue: \(\) => oldDue\(\)/); assert.match(chest, /cards: unitPool\(card\)/); assert.match(chest, /g\.title \+= backMark\(card\)/); assert.match(src('game/chests.js'), /chestCard\(c\.i, this\.api\.cards\(\), this\.api\.dueIds\(\), this\.api\.oldDue\(\)/);
   const shield = part('quiz: (bossName, done)', 'respawn:'); assert.match(shield, /shieldCard\(quizN, pool, [^;]*oldDue\(\)\)/); assert.match(shield, /backMark\(card\) \? unitPool\(card\) : pool/); assert.match(shield, /who: bossName \+ backMark\(card\)/);
-  assert.match(part('const oldDue = ', ';'), /dueOld\([^;]*Math\.max\([^;]*bestRegion\(\)/, 'only Units she has reached'); assert.ok(!main.includes('học 5 từ mới'), 'a lesson has at most three new words: no text promises five');
+  assert.match(part('const reached = ', ';'), /Math\.max\([^;]*bestRegion\(\)/, 'only Units she has reached'); assert.equal(part('const oldDue = ', ';').split('reached()').length, 3); assert.ok(!main.includes('học 5 từ mới'), 'a lesson has at most three new words: no text promises five');
+});
+// (26/12, turn 164) a word met in a bubble is asked on a later day
+const evening = (cards, seen, words, day, n, answer = () => true) => { const out = []; for (let i = 0; i < n; i++) { const w = T.bubbleWord(cards, seen, words, day, i); seen[w.card.id] = day; if (w.ask) R.record(words, w.card.id, answer(w) ? right : wrong, day); out.push(w); } return out; };
+test('bubbles: every second one asks a word of an earlier day, never one of today; without such a word it teaches as before', () => {
+  const cards = grades[8][7], seen = {}, words = {}; const a = evening(cards, seen, words, 50, 10); assert.ok(a.every((w, i) => w.isNew && !w.ask && w.card === cards[i]), 'the first evening: ten new words'); assert.deepEqual(words, {}, 'a first reading writes no review row');
+  const b = evening(cards, seen, words, 51, 10); b.forEach((w, i) => { assert.equal(!!w.ask, i % 2 === 1); assert.equal(w.isNew, i % 2 === 0); if (w.ask) assert.equal(w.card, cards[(i - 1) / 2], 'the one met longest ago first'); }); assert.equal(Object.keys(words).length, 5);
+  assert.equal(T.bubbleWord([], {}, {}, 51, 1), null); const all = Object.fromEntries(cards.map((c, i) => [c.id, 40 - (i % 3)])), rows = Object.fromEntries(cards.map((c) => [c.id, { box: 1, due: 60 }])); for (const n of [0, 1]) assert.deepEqual(T.bubbleWord(cards, all, rows, 51, n), { card: cards[2], isNew: false }, 'all of them answered: read again');
+  assert.equal(T.bubbleWord(cards, { [cards[0].id]: 51 }, {}, 51, 1).isNew, true, 'met today: not yet'); assert.equal(T.bubbleWord(cards, { [cards[0].id]: 400 }, {}, 51, 1).ask, true, 'met on an evening with a wrong clock: asked');
+});
+test('bubbles: twenty days in a Unit with ten a day leave no word without a review row', () => {
+  for (const g of [6, 7, 8, 9]) for (let u = 0; u < 12; u++) { const cards = grades[g][u], seen = {}, words = {}, rnd = seeded(g * 20 + u); for (let d = 0; d < 20; d++) evening(cards, seen, words, 100 + d, 10, () => rnd() < 0.85); assert.deepEqual(cards.filter((c) => !words[c.id]).map((c) => c.word), [], key(g, u + 1)); }
+});
+test('bubbles: the question never shows its own answer and has one right choice', () => {
+  let gaps = 0, means = 0; const rnd = seeded(11);
+  for (const g of [6, 7, 8, 9]) for (const pool of grades[g]) for (const c of pool) { const q = T.metQuestion(c, pool, rnd); assert.ok(q, c.id); assert.equal(new Set(q.options.map(T.tidy)).size, q.options.length, c.id); assert.ok(q.options.length >= 2 && q.vi);
+    if (q.en.includes('___')) { gaps += 1; assert.equal(q.options[q.a], c.word); } else { means += 1; assert.equal(q.options[q.a], c.vi); assert.equal(q.options.length, 3, c.id); q.options.forEach((o, i) => { if (i !== q.a) assert.ok(!sharesMeaning(o, c.vi), `${c.id}: ${o}`); }); } }
+  assert.ok(gaps > 800 && means > 100, `${gaps} ${means}`); assert.equal(T.metQuestion(grades[8][0][0], [grades[8][0][0]]), null);
+});
+test('words met in an earlier land and never answered stand after every due word', () => {
+  const words = { 'g8_u01:a': { box: 2, due: 5 }, 'g8_u02:b': { box: 0, due: 9 } }, seen = { 'g8_u01:a': 1, 'g8_u03:late': 8, 'g8_u01:early': 3, 'g8_u05:own': 2, 'g8_u09:far': 1, 'g6_u01:x': 1, 'forest:leaf': 1, 'g8_u02:none': 0 };
+  assert.deepEqual(R.metOld(seen, words, 'g8_u05', 8, 6), ['g8_u01:early', 'g8_u03:late']); assert.deepEqual(R.metOld(undefined, words, 'g8_u05', 8), []); assert.deepEqual(R.dueOld(words, 'g8_u05', 8, 10), ['g8_u02:b', 'g8_u01:a'], 'the due ones as before');
+  const main = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), line = /const oldDue = [^\n]*/.exec(main)[0]; assert.match(line, /\[\.\.\.Review\.dueOld\([^\]]*\.\.\.Review\.metOld\([^\]]*\]\.map\(/);
+});
+test('bubbles in the game: the question stands before the card, the row is written once, the reading comes again without the question', () => {
+  const src = (f) => fs.readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8').replace(/\r/g, ''), main = src('main.js'), part = (a, b) => { const i = main.indexOf(a); assert.ok(i > 0, a); return main.slice(i, main.indexOf(b, i)); };
+  const ask = part('function askMet(', '/** A word sparkle'); assert.equal(ask.split('Review.record(').length, 2); assert.match(ask, /recordSkill\(profile, 'vocabulary', ok, 0\)/); assert.match(ask, /asked\(\)/); assert.ok(!/addExp|stats\.gold/.test(ask), 'the pay stays with the reading');
+  const learn = part('function learnWord(', '\n}\n'); assert.match(learn, /if \(asked\) askMet\(card, asked,[^\n]*else show\(\)/); assert.ok(!learn.includes('Review.record'), 'a first reading writes no row');
+  assert.match(src('game/wordspots.js'), /this\.owed\.key === this\.offKey\(s\)\) return \{ card: this\.owed\.card, isNew: false \}/);
+});
+test('every quest done: the words nobody asked, each once; a lesson takes three of them a day until none is left', () => {
+  const U = grades[8].map((l) => l.filter((c) => c.word.length <= 18)), words = {}, rnd = seeded(5); U.flat().forEach((c, i) => { if (i % 3) R.record(words, c.id, right, 10); });
+  const n0 = T.neverAsked(U, words).length; assert.ok(n0 > 80, String(n0)); assert.equal(new Set(T.neverAsked(U, words).map((c) => T.tidy(c.word))).size, n0); assert.deepEqual(T.neverAsked([], {}), []);
+  assert.equal(T.neverAsked([[{ id: 'a:cat', word: 'cat' }], [{ id: 'b:cat', word: 'Cat' }]], { 'b:cat': {} }).length, 0, 'taught by two Units, answered in one');
+  let left = n0, day = 400; for (; left && day < 460; day++) { const own = U[day % 12], pool = [...own, ...T.neverAsked(U, words).filter((c) => !own.some((o) => T.tidy(o.word) === T.tidy(c.word)))], five = T.lessonCards(pool, words, R.dueIds(words, day), rnd, 5, []);
+    assert.equal(five.length, 5); assert.equal(new Set(five.map((c) => T.tidy(c.word))).size, 5); const poolOf = (c) => U[Number(c.id.slice(4, 6)) - 1]; for (const { card, form } of T.lessonPlan(five, { pool: poolOf, voice: true })) if (form === 'gap' || form === 'hear') for (const o of T.gapQuestion(card, poolOf(card), rnd).options) assert.ok(poolOf(card).some((c) => c.word === o));
+    for (const c of five) R.record(words, c.id, right, day); const now = T.neverAsked(U, words).length; assert.ok(now <= left - Math.min(3, left)); left = now; } assert.equal(left, 0);
+  const main = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), at = main.indexOf('function wordLesson('), lesson = main.slice(at, main.indexOf('function teach(', at)); assert.match(lesson, /Q\.mainCurrent\(profile\) \|\| profile\.admin \? own : \[\.\.\.own, \.\.\.Tasks\.neverAsked\(/); assert.match(lesson, /backMark\(c\) \? unitPool\(c\) : own\)/);
 });

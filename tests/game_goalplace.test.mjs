@@ -12,7 +12,13 @@ import { LAND_IDS } from '../src/core/regions/lands.js';
 import { BEN_MARKET } from '../src/core/regions/village.js';
 import { SHOPS } from '../src/core/hosts.js';
 import { GATES, newProfile } from '../src/core/save.js';
-import { hunt, huntsOf, BOSSES } from '../src/core/rules.js';
+import { hunt, huntsOf, BOSSES, LAND_BOSSES } from '../src/core/rules.js';
+import * as BK from '../src/core/gamebook.js';
+import { DEEP } from '../src/core/deep/index.js';
+import { LASTROOM } from '../src/core/pyramid.js';
+import { MAPS } from '../src/core/world.js';
+import { LAND } from '../src/core/regions/lands.js';
+import { explain } from '../src/core/explain.js';
 
 const src = (f) => readFileSync(fileURLToPath(new URL('../src/' + f, import.meta.url)), 'utf8').replace(/\r/g, '');
 const quest = (id) => { const q = Q.MAIN.find((x) => x.id === id); assert.ok(q, id); return q; };
@@ -110,4 +116,51 @@ test('a quest of the harbour that is left behind says where it is', () => { for 
 test("Mai's stories: after the last page nothing is ticked as done today", () => {
   assert.ok(!SR.finished({})); assert.ok(!SR.finished({ serial: { n: SR.PAGES - 1, day: 3 } })); assert.ok(SR.finished({ serial: { n: SR.PAGES, day: 3 } })); assert.ok(!SR.finished({ serial: null }));
   assert.ok(src('ui/journal.js').includes("storiesOver(p) ? [false, \"Mai's stories\", 'Con đã nghe hết các truyện của Mai.', '📖']"));
+});
+
+// ---------------------------------------------------------------- (26/12, turn 164) every main quest is done
+/** A level 70 child with every main quest finished, written as the game writes it. */
+function finished(region = 'dream', o = {}) {
+  const p = hero(70, region); Object.assign(p.flags, { bridge_fixed: true, harbor_seen: true, badge1: true, boss1: true, boss2: true, boss3: true, boss4: true }); p.quests = { village: { step: 'done' }, forest: { step: 'done' } }; p.gates = Object.fromEntries(GATES.map((g) => [g, true]));
+  p.mini = { ...(p.mini || {}), stars: [], best: { style: 1, cafe: 1, salon: 1 } }; p.dex = Object.fromEntries(Array.from({ length: 12 }, (_, i) => ['x' + i, 1])); p.treasure = { total: 1 }; p.letters = { village: 1, harbor: 1, forest: 1 }; p.lessons = {}; for (const [, land] of HUNTS) hunt(p, land).done = 2;
+  for (const l of LAND_IDS) { p.flags['met_' + l] = true; p.flags[LAND_BOSSES[l].flag] = true; p.letters[l] = 1; p.lessons[l] = 3; } p.buddy = { met: { mai: 1, kit: 1 } }; Object.assign(p, o); assert.equal(Q.mainCurrent(p), null, (Q.mainCurrent(p) || {}).id); return p;
+}
+const live = (o = {}) => { const one = (id) => () => [{ id, x: 1, z: 2, text: id }]; return { teacher: one('teacher'), mai: one('mai'), mark: () => [], hunt: () => [], chest: one('c1'), bubble: one('b1'), ...o }; };
+const goal = (p, day, o = {}, lv = live()) => { const places = P.afterPlaces(p, p.region, lv), g = Q.afterGoal(p, day, { lesson: true, left: 12, places, ...o }); if (g && g.place) assert.ok(places[g.place]().length, 'the arrow has the place the card names'); return g; };
+const doAll = (p) => { for (const id of p.daily.ids) p.daily.prog[id] = Q.DAILY.find((q) => q.id === id).need; };
+test('every quest done: a goal in every land on each of thirty days, and the arrow has a place for it', () => {
+  const kinds = new Set(), homeless = new Set();
+  for (const m of MAPS) { const p = finished(m.id), at = live(m.id === 'village' ? { song: live().mai, shop: live().mai } : {}); assert.equal(Q.goalNow(p, 1).q, null);
+    for (let day = 1000; day < 1030; day++) { p.lessonDay = {}; const seen = [];
+      for (let step = 0; step < 12; step++) { const g = goal(p, day, {}, at), was = seen.at(-1); assert.ok(g && g.en && g.vi, `${m.id} ${day}`); assert.ok(!/Welcome/.test(g.en)); assert.ok(g.en.length <= 60 && g.vi.length <= 230, g.vi); kinds.add(g.kind); seen.push(g.kind + g.en); if (!g.place) homeless.add(g.en); assert.notEqual(was, g.kind + g.en, 'what is done leaves the card');
+        if (g.kind === 'lesson') { assert.equal(g.place, 'teacher'); p.lessonDay[m.id] = day; } else if (g.kind === 'daily') { const j = Q.DAILY.find((q) => g.en === 'Today: ' + q.en); assert.ok(p.daily.ids.includes(j.id)); p.daily.prog[j.id] = j.need; } else if (g.kind === 'mai') { assert.ok(SR.turnPage(p, day)); } else break; }
+      assert.match(seen[0], /^lesson/); assert.match(seen.at(-1), /^star/); } }
+  assert.deepEqual([...kinds].sort(), ['daily', 'lesson', 'mai', 'star']); assert.deepEqual([...homeless], ['Today: Find a hidden star'], 'finding it is the game: no arrow');
+});
+test('every quest done: the order, a job in her hands, somebody who waits, the last star, and one lesson a day', () => {
+  const p = finished('dream'), day = 900; assert.equal(goal(p, day).en, "Today's lesson with Luma"); assert.match(goal(p, day).vi, /Con còn 12 từ chưa trả lời lần nào/); assert.ok(!/Con còn/.test(goal(p, day, { left: 0 }).vi)); assert.match(goal(finished('forest'), day).vi, /chú Sam/);
+  p.lessonDay = { sky: day }; assert.notEqual(goal(p, day).kind, 'lesson', 'taken in another land today'); assert.equal(Q.lessonLeft(p, day), false); assert.equal(Q.lessonLeft(p, day + 1), true); assert.equal(Q.lessonLeft({}, day), true);
+  hunt(p, 'dream').active = true; assert.equal(goal(p, day).kind, 'hunt'); assert.equal(goal(p, day).place, '', 'a reading job: no arrow'); assert.equal(goal(p, day, {}, live({ hunt: () => [{ id: 'hunt', x: 1, z: 1, text: 'Săn' }] })).place, 'hunt'); hunt(p, 'dream').active = false;
+  assert.equal(goal(p, day).kind, 'daily'); doAll(p); assert.equal(goal(p, day).kind, 'mai'); p.serial = { n: 1, day }; assert.equal(goal(p, day).kind, 'star'); assert.equal(goal(p, day).place, 'gift'); assert.equal(goal(p, day, {}, live({ mark: () => [{ id: 'mark0', x: 3, z: 3, text: '!' }] })).kind, 'mark');
+  p.mini.lv = Object.fromEntries(Object.keys(DEEP).map((id) => { const n = DEEP[id].LEVELS.length; return [id, { top: n, stars: Array(n).fill(3) }]; })); p.mini.pyramid = { room: LASTROOM + 1, stars: Object.fromEntries(Array.from({ length: LASTROOM }, (_, i) => ['p' + String(i + 1).padStart(2, '0'), 3])) };
+  const t = BK.starTotal(p), g = goal(p, day); if (BK.nextGift(t) || BK.nextJar(t)) assert.fail('the marks are above all the stars there are: ' + t); assert.equal(g.kind, 'rest'); assert.equal(g.place, ''); assert.match(g.vi, /xong hết việc/);
+});
+test('a quest left, or the admin: exactly as before', () => {
+  for (const id of ['dex', 'owl15', 'dream_lesson', 'dream_exam']) { const p = finished('dream'); if (id === 'dex') p.dex = {}; else if (id === 'owl15') delete p.gates[15]; else if (id === 'dream_lesson') p.lessons.dream = 1; else delete p.gates[70]; assert.ok(Q.goalNow(p, 5).q, id); assert.equal(goal(p, 5), null, id); }
+  assert.equal(goal({ ...finished('dream'), admin: true }, 5), null); assert.equal(goal(newProfile('Neu', 6), 5), null);
+});
+test('the places of the card stand in this land', () => {
+  for (const m of MAPS) { const p = finished(m.id), A = P.afterPlaces(p, m.id, live()); assert.ok(A.host().length, m.id); assert.ok(A.ground().length === 1 && /Lv \d+$/.test(A.ground()[0].text), m.id); assert.ok(A.gift().length, m.id); assert.equal(A.merchant().length, LAND[m.id] ? 1 : 0); for (const k of ['host', 'star', 'gift', 'ground', 'merchant', 'answer']) for (const o of A[k]()) assert.ok(o.id && Number.isFinite(o.x) && Number.isFinite(o.z) && o.text, m.id + k); assert.equal(P.afterPlaces(p, m.id, live({ chest: () => [] })).answer()[0].id.slice(0, 5), 'host_'); }
+  assert.equal(P.groundFor('nowhere', 5), null); assert.match(P.groundFor('village', 1).text, /Lv 1$/);
+});
+test('the English of the card has only words a child can look up', () => {
+  const p = finished('dream'), lines = ["Today's lesson with Luma", 'Finish your job from the board.', "Mai's new story page", 'Somebody here is waiting for you.', 'One more star!', '12 more stars!', 'You finished everything today!', ...Q.DAILY.map((q) => 'Today: ' + q.en)], bad = lines.flatMap((l) => explain(l, new Map()).unknown); assert.deepEqual(bad, []); for (const l of lines.slice(0, 7)) if (!/stars!|Luma/.test(l)) assert.ok(src('core/quests.js').includes(l), l); assert.ok(p);
+});
+test('the daily page promises no EXP at the top level of the best land', () => {
+  const p = finished('dream'); assert.ok(!/EXP/.test(Q.dailyNote(p, true))); assert.match(Q.dailyNote(p, true), /160 vàng/); const q = hero(12, 'forest'); assert.equal(Q.dailyNote(q, false), `Mỗi ngày 3 việc mới. Mỗi việc thưởng ${Q.dailyReward(q).gold} vàng, ${Q.dailyReward(q).exp} EXP; xong cả 3 được thêm 30 vàng.`);
+  const c = hero(20, 'forest'); assert.ok(!/EXP|\d+ vàng/.test(Q.dailyNote(c, true))); assert.ok(src('ui/journal.js').includes('dailyNote(p, !!(this.api.capped && this.api.capped()))')); assert.ok(src('main.js').includes('capped: () => Save.atCap({ ...profile, region: bestRegion() })'));
+});
+test('the game: the card and the arrow of that evening are one thing', () => {
+  const m = src('main.js'), a = m.indexOf('function pickGoal'), body = m.slice(a, m.indexOf('\n}\n', a)); assert.ok(body.indexOf('wishGoal()') < body.indexOf('afterArrow()') && body.indexOf('afterArrow()') < body.indexOf('if (story) return'), 'after the owl and her wish, before the old order');
+  assert.match(m, /afterNow = mq \? null : Q\.afterGoal\(/); assert.match(m, /if \(!mq\) return afterNow;/); assert.match(m, /over = !cur && !profile\.admin && Q\.lessonLeft\(/); assert.match(m, /Place\.groundFor\(L\.NAME, lv\)/);
 });
