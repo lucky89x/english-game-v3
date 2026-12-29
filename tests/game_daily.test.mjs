@@ -92,7 +92,7 @@ test('daily windows: the windows keep their promises (source)', () => {
   // long pages scroll with the keys
   for (const [n, s] of Object.entries({ home: homeS, shop, admin })) assert.match(s, /pageKey\(this\.el\.querySelector\(/, n); assert.match(music, /pageKey\(s\.scrollHeight > s\.clientHeight/);      // the music room: the song's own column scrolls
   // what a hint tells a finger to do is done by a finger: a touch pulls the rod, a touch on a thing walks up to it
-  assert.ok(/  tap\(x, y\) \{\s+if \(fishing && fishing\.active && !ui\.modal && !room\) \{ fishing\.act\(\); return; \}/.test(main)); assert.ok(main.includes('if (!id || !room.walkTo(id)) room.click(at);')); assert.ok(fish.includes('Chạm vào màn hình'));
+  assert.ok(/  tap\(x, y, ms = 0\) \{\s+if \(fishing && fishing\.active && !ui\.modal && !room\) \{ fishing\.act\(\); return; \}/.test(main)); assert.ok(main.includes('if (!id || !room.walkTo(id)) room.click(at);')); assert.ok(fish.includes('Chạm vào màn hình'));
   // a child reads no computer language in the music room; the parents find it on their page
   assert.ok(!/mp3|list\.json|thư mục/.test(music.slice(music.indexOf('  render() {')))); assert.ok(admin.includes('.mp3') && music.includes('Chưa có bài riêng của nhà mình. Nhờ bố mẹ thêm nhé!') && music.includes('🎤 Hát cùng Anna: nghe hết bài một lần để mở'));
   assert.ok(voice.includes('data-a="later">Để sau<') && voice.includes('Còn ${left} lần thử')); assert.ok(!fish.includes("'I caught a '"));

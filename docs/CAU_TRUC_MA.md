@@ -316,3 +316,16 @@ Báo cáo: `docs/RA_SOAT_MAT_TRE_EM.md` (40 mục). Đã sửa mục 1–23, 24 
 - `core/goalplace.js gateTowards(profile, region, q)`: cổng của vùng này dẫn tới vùng có nhiệm vụ trên thẻ; `main.js huntGoal` dùng khi con đã ở cấp cao nhất của vùng. Hàm này dùng `gamebook.js reach` (đi theo cổng thật), không dùng `world.js wayTo`, vì `wayTo` coi như có đường thẳng từ Rừng về Cảng. `roadAsks(profile, region, land)`: điều đầu tiên cổng sang `land` còn đòi, `main.js mapExam` cho Cú Mèo nói sau bài thi.
 - Bài thử: `tests/game_dailyjobs.test.mjs` (hàm `finish` làm từng nhiệm vụ chính bằng cách ghi đúng trường của bản lưu), nhóm quick `jobs` (`--only jobs`, khoảng 5–6 phút, `SHOTS=<thư mục>`), nhóm `arrow` đã sửa bước ở Rừng.
 - Bẫy: thử mũi tên theo thẻ ở vùng 4–12 thì phải cho cư dân và Kit, Mai xong việc trước, vì dấu "!" của họ đứng trước thẻ. Việc hằng ngày mà mỗi ngày chỉ có một lần thử (gõ từ, xếp câu trong bài học) thì đừng giao riêng: sai một lần là hỏng cả ngày. Nói "không lặp lại hai ngày liền" thì phải đếm số việc của TỪNG vùng: ba việc một ngày cần ít nhất sáu việc để bốc.
+
+## Câu chữ đã soát lại (lượt 164)
+- `core/examples.js`: hơn 130 câu điền từ lớp 6 và 8 viết lại; `NEVER_TOGETHER` lọc trong `gapChoices(id)`, nên bài học, bài thi, Mỏ đá quý và Xếp hình đều được giữ. Thêm câu mới: chạy `tools/gap_check.mjs` rồi thử từng từ khác của Unit vào chỗ trống. Thẻ some/any: `grammar_units.js` (g6_u06), `grammar_79.js` (g7_u05). Bài thử: `tests/game_texts.test.mjs`.
+
+## Bong bóng hỏi lại, và khi hết nhiệm vụ (lượt 164)
+- `core/tasks.js bubbleWord`, `metQuestion`, `neverAsked`; `core/review.js metOld`; `game/wordspots.js pick` (`owed`); `main.js askMet`, `learnWord`.
+- `core/quests.js afterGoal`, `lessonLeft`, `dailyNote`; `core/goalplace.js afterPlaces`, `groundFor`; `main.js questNote`, `afterArrow`, `teacherMark`. Bài thử: `tests/game_oldwords.test.mjs`, `game_goalplace.test.mjs`, nhóm quick `done`.
+
+## Chơi bằng ngón tay (lượt 164)
+- `core/fingers.js` (thuần: `TAP_MS`, `STROKE_EVERY`, `fingerText`/`forHand`, `promptOf`, `mobInReach`, `strokeStep`, `smallBoard`); `main.js tapWorld` (chuột và ngón tay chung), `ui/touch.js push()`, `game/combat.js fingerHit`; bàn chơi nhận cỡ qua `ui/arcade.js measure` → `game.sized(scale)`: `AT_S` trong `ui/deep/candy_art.js`, `style_art.js`, `AT2_S` trong `style_art2.js`. Dòng nhắc phím mới phải đi qua `forHand`. Bài thử: `tests/game_finger3d.test.mjs`, nhóm quick `touch`.
+
+## Hugh ở Vương quốc Mộng Mơ (lượt 164)
+- `core/hugh.js` (thuần: `HUGH_PLACES`, `hughAt`, `TALKS`, `FIRST_DAY`, `GIFTS`, `hughTalk`, `talked`, `befriend`); trường lưu `profile.hugh = { since, met, day, gift }`. `game/content.js FRIENDS.hugh` phải nằm CUỐI danh sách; `main.js placeHugh`, `hughTalk`; `combat.js kill` ghi ngày; `core/guests.js todayGuest`. Bài thử: `tests/game_hugh.test.mjs`.
