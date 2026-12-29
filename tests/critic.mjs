@@ -19,8 +19,10 @@ function viewsOf(r) {
   for (const l of (R.LANDMARKS || []).slice(0, 8)) { const [x, z] = l.spot || [l.x, l.z + 4]; v.push(['at_' + l.id, x, z, away(x - l.x, z - l.z) || 0, 0.26, 11]); }
   // (18/12, turn 131) the gates at the edge of the map: from the road just inside, looking out through the arch at the land beyond
   for (const g of W.gatesOf(r)) { const mx = (g.x + g.arrive[0] * 2) / 3, mz = (g.z + g.arrive[1] * 2) / 3; v.push(['gate_' + g.to, mx, mz, g.a + Math.PI, 0.2, 13]); }
+  // (29/12) what the child sees on coming through each gate: the camera behind the hero on the gate's side, as main.js sets it (world.js arrivalFrom) (two faults hid from the other views)
+  for (const g of W.gatesOf(r)) v.push(['from_' + g.to, g.arrive[0], g.arrive[1], g.a, 0.5, 9.5]);
   if (process.env.VIEWS) return JSON.parse(process.env.VIEWS);      // [[name, x, z, yaw, pitch, dist], …]: only these views (a name starting with air_ flies free)
-  return v.filter((q) => q[0].startsWith('gate_')).concat(v.filter((q) => !q[0].startsWith('gate_')).slice(0, 18)).filter((q) => !viewFilter || viewFilter.some((f) => q[0].startsWith(f)));
+  return v.filter((q) => /^(gate|from)_/.test(q[0])).concat(v.filter((q) => !/^(gate|from)_/.test(q[0])).slice(0, 18)).filter((q) => !viewFilter || viewFilter.some((f) => q[0].startsWith(f)));
 }
 const { server, url } = await serve(); const { browser, page, logs } = await open(url, { width: 960, height: 540 }); page.setDefaultTimeout(900000);
 await page.click('#mnew'); await page.fill('#mname', 'An'); await page.click('[data-g="6"]'); await page.click('#mgo');

@@ -43,8 +43,10 @@ export function makeGate(g, y, name, land, gh) {
   const g0 = new THREE.Group(); g0.position.set(g.x, y, g.z); g0.rotation.y = g.a; root.add(g0);
   if (g.own) return root;      // the map's own gate stands there (the wooden Forest Gate)
   if (g.kind === 'boat') {
-    box(g0, 0.22, 2.4, 0.22, wood, 0, 1.2, 0); box(g0, 1.5, 0.5, 0.1, wood, 0, 2.2, 0);
-    const b = label('⛵ ' + name, { size: 28, scale: 0.85 }); b.position.set(0, 3.2, 0); g0.add(b);
+    // (29/12) at the village dock the boat lands on the sign's own spot: the hero stood inside the post. It stands beside them now.
+    const side = g.arrive && Math.hypot(g.arrive[0] - g.x, g.arrive[1] - g.z) < 1 ? 1.4 : 0;
+    box(g0, 0.22, 2.4, 0.22, wood, side, 1.2, 0); box(g0, 1.5, 0.5, 0.1, wood, side, 2.2, 0);
+    const b = label('⛵ ' + name, { size: 28, scale: 0.85 }); b.position.set(side, 3.2, 0); g0.add(b);
     return root;
   }
   const W = 4.2, H = 4.4;
