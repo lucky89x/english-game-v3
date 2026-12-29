@@ -333,3 +333,5 @@ Báo cáo: `docs/RA_SOAT_MAT_TRE_EM.md` (40 mục). Đã sửa mục 1–23, 24 
 ## Chiêu đổi hình theo bậc (lượt 165)
 - `core/skills.js`: `LOOK_AT`, `lookOf`, `LOOKS`, `lookLine`, `lookNews`. `game/spells.js`: `cast(id, free, ranks)`, `dress` (phần thêm), `forks` (hệ Sét), `gilt`/`glint` (tia bậc 10), `missile` với `o.twin` (bay cho đẹp, không bao giờ báo trúng). `game/vfxlib.js`: công thức `twin` và `o.twin` của `missile`. Xem hình: `node tests/fx_look.mjs <thư mục> medium <chiêu,…> --rank=10`. Bài thử: `tests/game_looks.test.mjs`.
 - Bẫy: "Giảm chớp và rung" BẬT SẴN (`core/calm.js readCalm`): hình nào bị `L.calm()` bỏ qua thì đa số người chơi không thấy; tia vàng vẽ cộng sáng trên cỏ thành trắng, phải vẽ pha màu thường.
+
+- (29/12) Câu điền từ lớp 7, 9 đã soát như lớp 6, 8 (một người đọc, che đáp án): sửa câu Quan họ (g7_u04) và câu `touching` (g9_u05); thêm cặp không đứng cạnh nhau ở g7_u11 (eco-friendly với solar-powered, economical) và g9_u12 (well-paid, rewarding). Giáo viên chưa đọc.

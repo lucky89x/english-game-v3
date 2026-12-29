@@ -672,7 +672,7 @@ export const EXAMPLES = {
     control: 'I use my phone to ___ my toy car.',
     'country music': 'Many singers of ___ wear cowboy hats and sing about life in the American countryside.',
     exhibition: 'There is an ___ of old photos in the school library this week.',
-    'folk music': 'My grandma loves Quan ho, a kind of old Vietnamese ___.',
+    'folk music': 'My grandma loves Quan ho. It is old Vietnamese ___ that village people have sung for hundreds of years.',
     gallery: 'A ___ is a room or building where people go to look at art.',
     'musical instrument': 'My favourite ___ is the piano. I play it every day after school.',
     originate: 'Many of our old games ___ from the countryside.',
@@ -967,7 +967,7 @@ export const EXAMPLES = {
     snorkelling: 'We went ___ near the island: we put our faces in the water and watched the fish under us.',
     theme: 'The ___ of our class party is the sea, so everyone will dress as a fish or a crab.',
     thrilling: 'It was such a ___ boat ride down the river that our hearts beat fast and we shouted and laughed.',
-    touching: 'The film about a boy and his old dog was so ___ that we all cried, but we loved it.',
+    touching: 'We felt so sorry for the old dog in the film that we all cried. It was a very ___ story.',
     'tribal dance': "In the mountain village, we learned the villagers' ___ and danced with them to the drums.",
     unpleasant: 'The smell from the rubbish bin was very ___, so we closed the window.',
   },
@@ -1137,6 +1137,7 @@ export function exampleOf(id) { const k = String(id).indexOf(':'); if (k < 0) re
 /** (26/12, turn 164) Words of one unit that must never stand beside each other under a sentence with a gap: one may be good English in the sentence of the other.
  *  Most of these sentences were written again so that only one word fits; this list is the second guard, for a sentence somebody changes later. */
 export const NEVER_TOGETHER = {
+  g7_u11: [['solar-powered', 'eco-friendly'], ['economical', 'eco-friendly']],
   g6_u03: [['patient', 'friendly']],
   g6_u07: [['talent show', 'game show']],
   g6_u09: [['postcard', 'present'], ['tower', 'pagoda']],
@@ -1149,6 +1150,7 @@ export const NEVER_TOGETHER = {
   g8_u09: [['earthquake', 'volcanic eruption']],
   g8_u10: [['language barrier', 'translation machine'], ['video call', 'webcam'], ['translation machine', 'smartwatch']],
   g8_u11: [['motivate', 'promise']],
+  g9_u12: [['well-paid', 'rewarding']],
 };
 /** The words that may stand as wrong answers beside the word of this card: every other word of its unit with a sentence, but not its partner of NEVER_TOGETHER. */
 export function gapChoices(id) {
