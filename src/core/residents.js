@@ -89,7 +89,7 @@ export const RESIDENTS = {
     { id: 'fern', who: 'Fern', file: 'npc_lily_druid_v02', at: [-45.7, -5.5, -1.34], landmark: 'waterfall', from: 'bramble',
       hello: { en: 'Hi! I am Fern. I look after the waterfall and the frogs.', vi: 'Fern trông thác nước và lũ ếch.' },
       wait: { en: 'Bramble bakes bread at the old mill in the east. It smells so good!', vi: 'Bác Bramble nướng bánh ở cối xay phía đông, thơm lắm!' },
-      thanks: { en: 'A bucket of water, not too full. I can do that! Thank you.', vi: 'Fern cảm ơn con: cô sẽ mang nước tới cối xay.' } },
+      thanks: { en: 'A bucket of water, not too full. I can do that! Thank you.', vi: 'Fern cảm ơn con: chị sẽ mang nước tới cối xay.' } },
   ],
   volcano: [
     { id: 'magnus', who: 'Magnus', file: 'npc_desert_smith_v01', at: [-41.9, -12.9, -2.75], landmark: 'tower', to: 'rhea',

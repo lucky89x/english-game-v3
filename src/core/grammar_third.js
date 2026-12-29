@@ -94,7 +94,7 @@ export const GRAMMAR_THIRD = {
     { q: 'Milo is lost in the ruins. He ___ look at his map.', options: ['shoulds', 'should', 'should to'], a: 1, why: 'Milo bị lạc → nên xem bản đồ; should không thêm -s và không có to.' },
     { q: 'The Hydra is hungry. We ___ stand near its nine heads!', options: ['should', 'should not to', "shouldn't"], a: 2, why: "Quái đang đói, đứng gần là nguy hiểm → không nên: shouldn't + V." },
     { q: "There isn't ___ cake left on the table. Look at that happy dog!", options: ['some', 'any', 'many'], a: 1, why: "isn't → câu phủ định nên dùng any, không dùng some; many phải đi với danh từ số nhiều." },
-    { q: 'Do you know ___ songs about spring?', options: ['a', 'much', 'any'], a: 2, why: 'Câu hỏi, songs là số nhiều → any; a đi với số ít, much với từ không đếm được.' },
+    { q: 'Do you know ___ songs about spring?', options: ['a', 'much', 'any'], a: 2, why: 'Câu hỏi để biết có hay không, songs là số nhiều → any; a đi với số ít, much với từ không đếm được.' },
     { q: 'We need ___ red paper for the Tet cards.', options: ['some', 'any', 'many'], a: 0, why: 'Câu khẳng định → some; paper (giấy) không đếm được nên không dùng many.' },
     { q: "I can see ___ birds on the old wall, but I can't see any snakes.", options: ['any', 'some', 'a'], a: 1, why: 'I can see là khẳng định, birds số nhiều → some; any ở vế phủ định phía sau.' },
     { q: "We have some balloons, but we don't have ___ flowers.", options: ['any', 'some', 'a'], a: 0, why: "don't have → câu phủ định nên dùng any; flowers là số nhiều nên không dùng a." },

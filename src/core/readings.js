@@ -25,7 +25,7 @@ export const READINGS = {
       'My best friend Mai enjoys making paper flowers, and she sells them at the market on Sundays.',
       'I am keen on reading, but I hate sitting in front of a screen for hours.',
       'Last week, we all decided to try something new together: cooking.',
-      'We made noodles for our grandparents, and they said it was delicious.',
+      'We made noodles for our grandparents, and they said the noodles were delicious.',
       'Doing things together is the best way to relax.'],
       ask: [A('What does Kit love doing?', 'Fishing with Uncle Sam', 'Making paper flowers', 'Cooking noodles', 1), T('Mai sells paper flowers on Sundays.', true, 3), T('The writer likes sitting in front of a screen for hours.', false, 4)] },
   },
@@ -136,11 +136,11 @@ export const READINGS = {
   },
   sky: {
     6: { title: 'The Sky Channel', lines: [
-      'On the Sky Kingdom, every house has a small television.',
+      'In the Sky Kingdom, every house has a small television.',
       'The most popular channel is the Sky Channel.',
       'What is on it? Cartoons, the weather news and a quiz show.',
       'When does the quiz show start? It starts at seven o\'clock every evening.',
-      'Who is the host? A funny bird called Nimbus.',
+      'Who is the host? A funny bird with a red hat.',
       'Children love the show because they can learn and laugh at the same time.',
       'How often do I watch it? Twice a week, after I finish my homework.'],
       ask: [A('What time does the quiz show start?', "At seven o'clock", "At six o'clock", "At eight o'clock", 3), A('Who is the host of the show?', 'A funny bird', 'A teacher', 'A robot', 4), T('The writer watches the show every day.', false, 6)] },
@@ -335,7 +335,7 @@ const R79 = {      // (17/12, turn 127) grades 7 and 9: the topic and grammar of
       'While the wind was blowing, the camels were lying close together.',
       'He and his friends were sitting behind the camels, waiting for the storm to end.',
       'When the sky was clear again, they saw an oasis that was not on their map.',
-      'Grandfather says, "I wish I had a camera then."',
+      'Grandfather says, "I didn\'t have a camera then. What a pity!"',
       'I wish I could travel with a caravan too.'],
       ask: [A('What happened when he was leading a caravan?', 'A sandstorm started', 'A camel got lost', 'It started to rain', 1), A('What did they see when the sky was clear?', 'An oasis', 'A city', 'A river', 4), T('Grandfather had a camera at that time.', false, 5)] },
   },
@@ -351,7 +351,7 @@ const R79 = {      // (17/12, turn 127) grades 7 and 9: the topic and grammar of
     9: { title: 'My best adventure', lines: [
       'I have visited the snowy mountain three times.',
       'I have climbed to the watchtower, and I have seen the frozen lake from above.',
-      'I have never been inside the ice cave, because it was always closed.',
+      'I have never been inside the ice cave, because it was closed every time.',
       'This year, Freya has opened the cave for small groups.',
       'My parents have already booked a visit for next month.',
       'Have you ever seen an ice cave?',
@@ -446,12 +446,12 @@ const R79 = {      // (17/12, turn 127) grades 7 and 9: the topic and grammar of
     9: { title: 'The Glow Lake', lines: [
       'The Glow Lake, which lies in the middle of the cave, shines blue at night.',
       'Its water, which comes from deep underground, is very cold.',
-      'Opal, who has worked at the lake for ten years, studies the tiny creatures in it.',
+      'Opal, who has lived near the lake for ten years, studies the tiny creatures in it.',
       'These creatures, which are smaller than a grain of rice, make the light.',
       'The cave, whose walls are full of crystals, protects them from the sun.',
       'Scientists, who visit every spring, say that the lake is a treasure of our planet.',
       'We must keep it clean for the future.'],
-      ask: [A('What makes the light of the lake?', 'Tiny creatures', 'The crystals', 'Lamps under the water', 3), A('How long has Opal worked at the lake?', 'For ten years', 'For two years', 'For twenty years', 2), T('The water of the lake is warm.', false, 1)] },
+      ask: [A('What makes the light of the lake?', 'Tiny creatures', 'The crystals', 'Lamps under the water', 3), A('How long has Opal lived near the lake?', 'For ten years', 'For two years', 'For twenty years', 2), T('The water of the lake is warm.', false, 1)] },
   },
   city: {
     7: { title: 'A trip in the future', lines: [
