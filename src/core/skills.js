@@ -148,7 +148,7 @@ const SPARK = (id) => (NODES[id].el === 'thunder' ? 'tia tím' : 'tia vàng');
 export function lookLine(id, r) {
   if (!LOOKS[id]) return '';
   if (r >= LOOK_AT[1]) return `✨ Bậc tối đa: ${LOOKS[id]}, toé ${SPARK(id)}.`;
-  if (r >= LOOK_AT[0]) return `✨ Đã ${LOOKS[id]}. Bậc ${LOOK_AT[1]}: toé thêm ${SPARK(id)}.`;
+  if (r >= LOOK_AT[0]) return `✨ Giờ ${LOOKS[id]}. Bậc ${LOOK_AT[1]}: toé thêm ${SPARK(id)}.`;
   return `✨ Từ bậc ${LOOK_AT[0]}: ${LOOKS[id]}.`;
 }
 /** What the child is told when a point reaches a new picture ('' otherwise). */

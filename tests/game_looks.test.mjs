@@ -13,7 +13,7 @@ test('looks: the close and the single-target spell of every element has one, not
 
 test('looks: the skill window names the next change and tells when it arrives', () => {
   assert.equal(SK.lookLine('fireball', 1), '✨ Từ bậc 5: bay thêm một quả cầu lửa nhỏ.');
-  assert.match(SK.lookLine('fireball', 7), /Đã bay thêm .* Bậc 10: toé thêm tia vàng/);
+  assert.match(SK.lookLine('fireball', 7), /Giờ bay thêm .* Bậc 10: toé thêm tia vàng/);
   assert.match(SK.lookLine('lightning', 10), /toả thêm một nhánh điện sang bên, toé tia tím/);
   assert.equal(SK.lookLine('meteor', 10), '');
   assert.match(SK.lookNews('fireball', 5), /Quả Cầu Lửa đổi hình/);
