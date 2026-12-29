@@ -15,6 +15,7 @@ import { mobIntent, tickAggro, homeHeal, tickStun, canShoot, asleep, standOff } 
 import { VOLLEY, BITE, BALL } from '../core/bossmoves.js';
 import { BossMoves } from './bossmoves.js';
 import { befriend } from '../core/hugh.js';
+import { mobInReach, forHand } from '../core/fingers.js';
 
 // BOARD: on the Quest Square since 17/11 (was out at 29, -14), facing the fountain
 export const BOARD = BOARDS.village, BOSS_AT = { x: 47.2, z: -52 }, BOSS2_AT = { x: 58, z: -44 };      // (26/11) beside the watchtower, not inside it      // (24/11) the Slime King in the meadow's far north, the Ancient Golem on the clearing in the north-east of the FOREST
@@ -120,6 +121,12 @@ export class Wild {
     const m = this.target, { player } = this.api; if (!m || m.dead || this.cool > 0) return false;
     const d = Math.hypot(m.x - player.pos.x, m.z - player.pos.z); if (d > this.reach(m)) return false;
     player.yaw = Math.atan2(m.x - player.pos.x, m.z - player.pos.z); this.attack(); return true;
+  }
+  /** (26/12, turn 164) The ⚔ button of a tablet: the locked monster, or else the nearest one within reach on ANY side, is locked, faced and hit; with none in reach it swings ahead as J does. */
+  fingerHit() {
+    const p = this.api.profile(), { player } = this.api, m = mobInReach(this.targets(p), player.pos.x, player.pos.z, (q) => this.reach(q), this.target);
+    if (!m) return this.attack() > 0;
+    this.setTarget(m); player.route = null; return this.autoHit();
   }
   syncRings() {
     const t = this.target, h = this.hover && this.hover !== t ? this.hover : null, k = 1 + Math.sin(this.t * 6) * 0.06;
@@ -385,7 +392,7 @@ export class Wild {
     { const tip = m.boss ? '' : huntTip(p, this.region, today()); if (tip) this.api.ui.toast(tip); }
     if (first) { const pages = bossWake(m.def.flag, gold, exp, p.stats.level); if (pages) this.api.ui.dialogue(pages); }      // the boss wakes up from the Dark Wind (saga, 19/11)
     const drop = lootRoll(p, m.boss ? m.def : { id: m.kind }, first);      // (20/11) rare gear from elites and bosses, low chance
-    if (drop && giveLoot(p, drop)) { this.api.sfx('fanfare'); this.api.ui.toast(`✨ Rớt trang bị hiếm: ${ITEMS[drop].en}! Mở túi (V) để mặc.`); }
+    if (drop && giveLoot(p, drop)) { this.api.sfx('fanfare'); this.api.ui.toast(forHand(`✨ Rớt trang bị hiếm: ${ITEMS[drop].en}! Mở túi (V) để mặc.`)); }
     const cl = this.api.gainItems && lootCloth(p, m.boss ? m.def : { id: m.kind }, first, Math.random, (c) => this.api.owns && this.api.owns(c));      // (20/11) rare clothes and jewellery too
     if (cl) { this.api.sfx('fanfare'); this.api.gainItems([cl]); }
     this.api.save(); this.api.onChange();

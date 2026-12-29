@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../src/core/deep/candy.js';
 import { deepGame, MAP } from '../src/ui/deep/candy.js';
-import { AT } from '../src/ui/deep/candy_art.js';
+import { AT, AT_S } from '../src/ui/deep/candy_art.js';
 import { withLevel } from '../src/ui/levels.js';
 import { bots, botFaults, lvOf, finish } from '../src/core/levels.js';
 import { matches } from '../src/core/match3.js';
@@ -253,4 +253,17 @@ test('candy: what a fresh tester found (23/12): two rainbow sweets keep out what
   const g = deepGame(prng(12), { grade: 6, level: 5 }); run(g, 1); put(g, answer(g)); g.key('Enter'); while (g.phase !== 'fill') run(g, 0.5); assert.ok(g.tip); let left = g.moves; g.click(340, 655); assert.equal(g.tip, null); assert.equal(g.moves, left, 'the press closed the tip and shook nothing'); g.click(340, 655); assert.equal(g.moves, left - 1);
   run(g, 1); g.hear(); g.click(40, 40); assert.equal(g.peek, 0); assert.equal(g.pick, -1, 'the sweet behind the words is not chosen');
   const p = deepGame(prng(12), { grade: 6, level: 5 }); run(p, 1); p.q = S.makeOrder('p3', prng(1)); put(p, { want: p.q.want, never: no }); p.key('Enter'); assert.match(p.shown.line, /zero enough/);
+});
+test('candy on a phone (26/12): the board is 297 pixels wide there; every button of the jar is 40 pixels or more, nothing lies on anything else, a jar can be set with it', () => {
+  const all = [AT_S.less(0), AT_S.more(0), AT_S.no(0), AT_S.lid, AT_S.hear]; for (let k = 0; k < 6; k++) all.push(AT_S.head(k));
+  for (const [i, b] of all.entries()) { assert.ok(Math.min(b.w, b.h) * 0.53 >= 40 && b.x >= 0 && b.x + b.w <= 560 && b.y >= 0 && b.y + b.h <= 690, JSON.stringify(b)); for (const d of all.slice(i + 1)) assert.ok(b.x + b.w <= d.x || d.x + d.w <= b.x || b.y + b.h <= d.y || d.y + d.h <= b.y, JSON.stringify([b, d])); }
+  const mid = (b) => [b.x + b.w / 2, b.y + b.h / 2];
+  for (let level = 2; level <= 6; level++) for (let seed = 1; seed < 6; seed++) {
+    const g = deepGame(prng(seed * 7 + level), { level, grade: seed % 2 ? 6 : 8 }); run(g, 0.8); assert.equal(g.phase, 'set'); g.small = true; frame(g, 1);
+    for (let k = 0; k < 6; k++) { g.click(...mid(AT_S.head(k))); assert.equal(g.sel, k); if (g.q.never[k]) { g.click(...mid(AT_S.no())); assert.ok(g.never[k]); continue; } const d = g.q.want[k] - g.set[k]; for (let i = 0; i < Math.abs(d); i++) g.click(...mid(d > 0 ? AT_S.more() : AT_S.less())); }
+    assert.deepEqual(g.set, g.q.want); g.click(...mid(AT_S.lid)); assert.ok(g.shown.ok, g.shown.line); frame(g, 2);
+  }
+  // a big board, or a mouse, keeps the panel it had: the head of a column only chooses, + and - stand under each sweet
+  const g = deepGame(prng(3), { level: 2, grade: 6 }); run(g, 0.8); g.sized(1.2); assert.equal(g.small, false); g.sized(0.53); assert.equal(g.small, false, 'a mouse'); g.click(...mid(AT.more(4))); assert.equal(g.set[4], 1); g.click(...mid(AT.head(2))); assert.equal(g.sel, 2); assert.equal(g.set[2], 0);
+  assert.deepEqual([AT.less(1), AT.more(1), AT.no(1), AT.lid], [{ x: 97, y: 488, w: 44, h: 44 }, { x: 143, y: 488, w: 44, h: 44 }, { x: 97, y: 538, w: 90, h: 44 }, { x: 150, y: 594, w: 260, h: 56 }]);
 });

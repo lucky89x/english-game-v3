@@ -47,7 +47,7 @@ const DPAD = [['ArrowLeft', '◀'], ['ArrowUp', '▲'], ['ArrowDown', '▼'], ['
 
 export const touchWanted = () => /[?&]touch=1/.test(location.search) || (matchMedia('(pointer: coarse)').matches && 'ontouchstart' in window);
 
-/** opts: { keys: Set of held key codes, press(code), cam: OrbitCamera, canvas, state() -> { arcade, playing }, hand (main.js homeHand: a finger on the furniture of the home) } */
+/** opts: { keys: Set of held key codes, press(code), cam: OrbitCamera, canvas, state() -> { arcade, playing }, hand (main.js homeHand: a finger on the furniture of the home, or a tap in the world) } */
 export function initTouch(opts) {
   const { keys, press, cam, canvas, state, hand } = opts;
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
@@ -67,10 +67,11 @@ export function initTouch(opts) {
   // joystick: W/A/S/D held by direction, Shift when pushed to the rim
   const stick = root.querySelector('.stick'), knob = root.querySelector('.knob'), DIRS = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
   let sid = null;
+  let push = null;      // where the stick points, for swimming: { x, z }, z forward; null at rest
   const setStick = (dx, dz) => {
     const r = Math.hypot(dx, dz), m = Math.min(1, r / 52), nx = r ? dx / r : 0, nz = r ? dz / r : 0;
     knob.style.transform = `translate(${nx * m * 42}px, ${nz * m * 42}px)`;
-    for (const k of DIRS) keys.delete(k);
+    push = m > 0.25 ? { x: nx, z: -nz } : null; for (const k of DIRS) keys.delete(k);
     if (m > 0.25) { if (nz < -0.38) keys.add('KeyW'); if (nz > 0.38) keys.add('KeyS'); if (nx < -0.38) keys.add('KeyA'); if (nx > 0.38) keys.add('KeyD'); }
     if (m > 0.92) keys.add('ShiftRight'); else keys.delete('ShiftRight');
   };
@@ -81,13 +82,14 @@ export function initTouch(opts) {
   stick.addEventListener('pointerup', release); stick.addEventListener('pointercancel', release);
 
   // camera: one finger turns, two fingers pinch to zoom (only on the 3D view, not on buttons or dialogs)
+  // (26/12, turn 164) outside a short tap is a click too: it chooses a monster, swims a stroke or walks there (main.js tapWorld)
   // (22/12) inside the home a short touch is a click (walk there, take a piece, put it down), and in arrange mode a finger on a piece pulls it instead of turning the camera
   const pts = new Map(); let pinch = 0, carry = null, tap = null;
   canvas.style.touchAction = 'none';
   canvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'touch') return; pts.set(e.pointerId, [e.clientX, e.clientY]); capture(canvas, e.pointerId); pinch = 0;
     if (pts.size > 1) { if (carry !== null) hand.cancel(); carry = tap = null; return; }
-    tap = [e.clientX, e.clientY]; carry = hand && hand.down(e.clientX, e.clientY) ? e.pointerId : null;
+    tap = [e.clientX, e.clientY, e.timeStamp]; carry = hand && hand.down(e.clientX, e.clientY) ? e.pointerId : null;
   });
   canvas.addEventListener('pointermove', (e) => {
     if (!pts.has(e.pointerId)) return; const [lx, ly] = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
@@ -100,7 +102,7 @@ export function initTouch(opts) {
   const lift = (e) => { pts.delete(e.pointerId); pinch = 0; };
   canvas.addEventListener('pointerup', (e) => {
     if (!pts.has(e.pointerId)) return; lift(e);
-    if (carry === e.pointerId) hand.up(e.clientX, e.clientY); else if (tap && hand) hand.tap(e.clientX, e.clientY);
+    if (carry === e.pointerId) hand.up(e.clientX, e.clientY); else if (tap && hand) hand.tap(e.clientX, e.clientY, e.timeStamp - tap[2]);
     carry = tap = null; if (hand) hand.away();
   });
   canvas.addEventListener('pointercancel', (e) => { if (!pts.has(e.pointerId)) return; lift(e); carry = tap = null; if (hand) { hand.cancel(); hand.away(); } });
@@ -108,6 +110,8 @@ export function initTouch(opts) {
   let shown = '';
   return {
     root,
+    /** The direction of the pushed stick, or null. */
+    push: () => push,
     /** Called every frame: hides the pad on menus, swaps to the direction pad during board games. */
     update() {
       const s = state(), mode = !s.playing ? 'hide' : s.arcade ? 'arcade' : '';

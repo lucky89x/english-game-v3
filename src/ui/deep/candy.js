@@ -12,7 +12,8 @@ import { Again, pickFresh } from '../../core/levels.js';
 import { HEAR_HIT } from '../levels.js';
 import { inBox, hold, skip, wane, rest, say, again } from '../landgames.js';
 import { pickIndex } from '../../core/keys.js';
-import { painter, idea, scene, W, H, CELL, AT } from './candy_art.js';
+import { smallBoard } from '../../core/fingers.js';
+import { painter, idea, scene, W, H, CELL, AT, AT_S } from './candy_art.js';
 
 const N = 7, SWAP = 0.16, BURST = 0.3, BOW = 0.85, FALL = 0.32, SHAPE_WORD = { 4: 'Sweet!', 5: 'Tasty!', 6: 'Divine!', L: 'Delicious!' };
 /** The shop in each land: its owner, the face, the name of the game. */
@@ -120,6 +121,8 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
     if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') { if (ready()) { g.idle = 0; if (g.pick !== g.cur && g.tray.ice[g.cur]) frozen(g.cur); else g.pick = g.pick === g.cur ? -1 : g.cur; } return; } if (!d) return;
     const to = g.cur + d; if (to < 0 || to >= N * N || (Math.abs(d) === 1 && Math.floor(to / N) !== Math.floor(g.cur / N))) return; if (g.pick >= 0) { g.cur = g.pick; const b = g.pick + d; if (b >= 0 && b < N * N && (Math.abs(d) > 1 || Math.floor(b / N) === Math.floor(g.pick / N))) { trySwap(g.pick, b); g.cur = b; } } else g.cur = to;
   };
+  // (26/12, turn 164) on a phone the panel that sets the jar has bigger buttons (AT_S); ui/arcade.js says how big the board is
+  g.small = false; g.sized = (scale) => { g.small = smallBoard(scale); };
   const cellAt = (x, y) => (x >= 0 && y >= 0 && x < N * CELL && y < N * CELL ? Math.floor(y / CELL) * N + Math.floor(x / CELL) : -1); let grip = null, slid = false;
   // the words that are read again lie over the upper rows: a press there closes them and does not choose the sweet behind them
   const under = (y) => g.peek > 0 && y < (party ? 256 : 142);
@@ -128,8 +131,9 @@ export function deepGame(rnd = Math.random, { grade = 6, level = 1, st = null, h
   g.up = () => { grip = null; };
   g.click = (x, y) => {
     if (slid) { slid = false; return; } if (g.over || skip(g)) return;
+    if (g.phase === 'set' && g.small) { if (inBox(x, y, AT_S.hear)) again(g); else if (inBox(x, y, AT_S.lid)) lid(); else if (inBox(x, y, AT_S.less())) more(g.sel, -1); else if (inBox(x, y, AT_S.more())) more(g.sel, 1); else if (inBox(x, y, AT_S.no())) nope(g.sel); else for (let k = 0; k < 6; k++) if (inBox(x, y, AT_S.head(k)) && !g.shown) g.sel = k; return; }
     if (g.phase === 'set') { if (inBox(x, y, HEAR_HIT)) { again(g); return; } if (inBox(x, y, AT.lid)) { lid(); return; } for (let k = 0; k < 6; k++) { if (inBox(x, y, AT.less(k))) { more(k, -1); return; } if (inBox(x, y, AT.more(k))) { more(k, 1); return; } if (inBox(x, y, AT.no(k))) { nope(k); return; } if (inBox(x, y, AT.head(k))) { g.sel = k; return; } } return; }
-    if (g.phase !== 'fill') return; g.keys = false; if (under(y)) { g.peek = 0; return; } if (y >= N * CELL) { if (g.peek > 0) g.peek = 0; else if (g.tip && inBox(x, y, AT.tip)) { if (g.step.kind !== 'trial') g.tip = null; } else if (inBox(x, y, AT.shake)) shake(); else if (inBox(x, y, AT.ask)) g.hear(); return; } const i = cellAt(x, y); if (i >= 0) { g.cur = i; g.peek = 0; press(i); }
+    if (g.phase !== 'fill') return; g.keys = false; if (under(y)) { g.peek = 0; return; } if (y >= N * CELL) { if (g.peek > 0) g.peek = 0; else if (g.tip && inBox(x, y, AT.tip)) { if (g.step.kind !== 'trial') g.tip = null; } else if (inBox(x, y, g.small ? AT_S.shake : AT.shake)) shake(); else if (inBox(x, y, AT.ask)) g.hear(); return; } const i = cellAt(x, y); if (i >= 0) { g.cur = i; g.peek = 0; press(i); }
   };
   // ---- time
   g.update = (dt) => {

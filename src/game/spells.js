@@ -15,6 +15,7 @@ import { playerAtk, inArc } from '../core/rules.js';
 import { Particles, PAL } from './fx.js';
 import * as V from './vfx.js';
 import { FlashGate } from '../core/calm.js';
+import { forHand } from '../core/fingers.js';
 import { FxLib } from './vfxlib.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -71,7 +72,7 @@ export class Spells {
     if (!p || !n || (!free && !SK.rank(p, id))) return 'unknown';
     if (!wild.root.visible) { ui.toast('Ở đây không dùng phép được'); return 'place'; }
     if (!free && this.wait(id) > 0) return 'cool';
-    if (!free && !SK.spend(p, SK.spellCost(id))) { ui.toast('Hết mana (thanh xanh). Uống bình mana (phím 5–8) hoặc chờ một chút!'); sfx('wrong'); return 'mp'; }
+    if (!free && !SK.spend(p, SK.spellCost(id))) { ui.toast(forHand('Hết mana (thanh xanh). Uống bình mana (phím 5–8) hoặc chờ một chút!')); sfx('wrong'); return 'mp'; }
     // (14/12, lượt 118, V4) an ultimate first plays its close-up (main.js cutin: the camera on the hero's face, the spell's English
     // name, monsters still), then the spell itself goes off. The mana and the cool-down are already paid; demo() never waits.
     if (!free && n.type === 'ultimate' && this.api.cutin && !this.cutting) { this.cool[id] = SK.spellCool(p, id); this.cutting = true; this.api.cutin(n, () => { this.cutting = false; this.cast(id, true); }); this.api.onChange(); return ''; }

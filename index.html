@@ -123,6 +123,7 @@
   }
   /* (25/12, turn 158) buttons for a finger (main.js sets body.fingers): the windows of the hero, and the ✕ of the others */
   body.fingers :is(#packwin, #skillbook, #tailor, #creator, #menu, .xpanel) button:not(.sw, .q, .dot) { min-height:44px; } body.fingers :is(#packwin, #skillbook, #tailor, .xpanel, #journal, #worldwin, #online) :is(.x, [data-a="close"]) { min-width:44px; min-height:44px; }
+  body.fingers #prompt.go { min-height:44px; display:flex; align-items:center; box-sizing:border-box; border-width:3px; background:#ffe9a8; cursor:pointer; touch-action:manipulation; user-select:none; -webkit-user-select:none; } body.fingers #prompt.go:active { background:#ffd23c; }      /* (26/12, turn 164) a tap on the line does what E does */
   body.fingers #creator .sw, body.fingers #tailor .sw { width:44px; height:44px; }
 </style>
 </head>

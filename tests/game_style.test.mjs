@@ -5,8 +5,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../src/core/deep/style.js';
 import { deepGame, MAP } from '../src/ui/deep/style.js';
-import { AT, IDEAS } from '../src/ui/deep/style_art.js';
-import { AT2, IDEAS2 } from '../src/ui/deep/style_art2.js';
+import { AT, AT_S, IDEAS } from '../src/ui/deep/style_art.js';
+import { AT2, AT2_S, IDEAS2 } from '../src/ui/deep/style_art2.js';
 import { withLevel, HEAR_HIT } from '../src/ui/levels.js';
 import { bots, botFaults, lvOf } from '../src/core/levels.js';
 import { Arcade } from '../src/ui/arcade.js';
@@ -284,4 +284,16 @@ test('style: one press of Space only asks; the second within three seconds is su
     g = ready(5); wear(g); g.key('Space'); g.key('Enter'); assert.ok(g.trip && !g.trip.sure, 'Enter is still SHOW ME');
     g = ready(6); wear(g); tap(g, B.sure); assert.ok(g.trip && g.trip.sure, 'the button needs one press'); assert.ok(/Space hai lần/.test(g.help));
   }
+});
+test('style on a phone (26/12): the board is 366 pixels wide there; clothes, colours and buttons are 40 pixels or more, and the first try can be done with them at every level', () => {
+  const list = (n, f) => Array.from({ length: n }, (_, i) => f(i)), clothes = (B, n) => list(n, (i) => B.tab(i, n)), colours = (B) => [...list(10, B.card), B.back];
+  for (const [name, all] of Object.entries({ ten: [...clothes(AT_S, 10), AT_S.show, AT_S.sure, AT_S.hear, AT_S.body], all: [...clothes(AT_S, 14), AT_S.ready, AT_S.hear, AT_S.body], colours: [...colours(AT_S), AT_S.show, AT_S.sure, AT_S.hear], show: [...clothes(AT2_S, 14), AT2_S.show, AT2_S.sure, AT2_S.hear, ...list(3, AT2_S.wish), ...list(3, AT2_S.body)], showColours: [...colours(AT2_S), AT2_S.hear], letter: [...clothes(AT2_S, 14), AT2_S.show, AT2_S.ready] }))
+    for (const [i, b] of all.entries()) { assert.ok(Math.min(b.w, b.h) * 0.6536 >= 40 && b.x >= 0 && b.x + b.w <= 560 && b.y >= 0 && b.y + b.h <= 560, name + JSON.stringify(b)); for (const d of all.slice(i + 1)) assert.ok(b.x + b.w <= d.x || d.x + d.w <= b.x || b.y + b.h <= d.y || d.y + d.h <= b.y, name + JSON.stringify([b, d])); }
+  for (const level of [1, 2, 3, 4, 5]) for (let i = 0; i < 6; i++) {
+    const r = prng(i + 40), g = deepGame(r, { level, grade: 6, first: true }), B = level > 3 ? AT2_S : AT_S; run(g, 1); assert.ok(g.trial); g.small = true; for (let k = 0; k < 6; k++) { tap(g, B.tab(Math.floor(r() * g.items.length), g.items.length)); frame(g, 1); tap(g, B.card(Math.floor(r() * 10))); run(g, 0.2); }
+    for (let k = 0; k < 60 && g.trial && g.phase === 'dress'; k++) { const p = g.guide(); assert.ok(p, 'no hand'); tap(g, p); frame(g, 1); run(g, 0.7); } assert.equal(g.phase, 'trip', 'level ' + level); assert.ok(g.trip.ok);
+  }
+  // a tap on what she wears opens its colours; the arrow goes back to the clothes; a board on a big screen or with a mouse keeps its old places
+  const g = deepGame(prng(4), { level: 2, grade: 6 }); run(g, 0.8); g.small = true; g.worn = { hat: 'red' }; g.click(116, 484 - 325 * 0.9); assert.deepEqual([g.sel, g.open], ['hat', true]); tap(g, AT_S.card(0)); assert.deepEqual([g.worn, g.open], [{}, false], 'the same colour again takes it off'); tap(g, AT_S.tab(3, g.items.length)); assert.ok(g.open); tap(g, AT_S.back); assert.ok(!g.open);
+  g.sized(1); assert.equal(g.small, false); g.sized(0.6); assert.equal(g.small, false, 'a mouse'); tap(g, AT.card(0)); assert.equal(g.worn[g.sel], 'red'); assert.deepEqual([AT.tab(8, 14), AT.card(6), AT2.tab(8), AT2.card(1)], [{ x: 272, y: 169, w: 45, h: 45 }, { x: 291, y: 305, w: 63, h: 61 }, { x: 55, y: 420, w: 45, h: 45 }, { x: 62.6, y: 487, w: 52, h: 68 }]);
 });

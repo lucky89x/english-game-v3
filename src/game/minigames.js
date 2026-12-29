@@ -10,6 +10,7 @@ import { STARTS, GUEST, SHOPS, setGuest } from '../core/hosts.js';
 import { dressHost } from './hostlook.js';
 import { starLine, starNews, hasNew, openedNote, GOLD_NOTE, GREEN_NOTE } from '../core/gamebook.js';
 import { weekNo } from '../core/landgames.js';
+import { forHand } from '../core/fingers.js';
 import { ORCHARD_TREES, ORCHARD_CROWN, ORCHARD_R, MINI_BUILDINGS } from '../core/regions/village.js';
 import { siteBuilding } from '../world/arcade_sites.js';
 import { Harvest } from '../core/deep/apple.js';
@@ -157,12 +158,12 @@ export class MiniGames {
     if (this.api.track) this.api.track('mini');
     if (a.deep) {      // (22/12, turn 142) the stars of the level stand over the orchard until the last words are read; first the level, then the best score, which opens level 2 for the winners of the old game
       const p = this.api.profile(), best = this.data.best, res = a.deep.result(), lev = this.api.levels.finish('apple', a.lv.level, res); best.apple = Math.max(best.apple || 0, a.score); addGood(p, 'apple', res.reds); addGood(p, 'gold_apple', res.golds); recordGame(p, res.study, res.right, res.asked); a.kept = true; const gift = starNews(p, lev); a.view.end(res); this.stop(); this.api.sfx('fanfare'); this.api.save();
-      this.api.ui.dialogue([{ who: 'Ngọc', en: res.text, vi: [openedNote('apple', lev), res.reds || res.golds ? `Cô Hana cho con ${res.reds} quả táo${res.golds ? ` và ${res.golds} táo vàng` : ''} (túi đồ, phím V).` : '', res.goal ? '' : 'Cần đúng 4 đơn để có sao.', gift].filter(Boolean).join(' ') }], () => a.view.dispose()); return;
+      this.api.ui.dialogue([{ who: 'Ngọc', en: res.text, vi: [openedNote('apple', lev), res.reds || res.golds ? `Cô Hana cho con ${res.reds} quả táo${res.golds ? ` và ${res.golds} táo vàng` : ''} ${forHand('(túi đồ, phím V)')}.` : '', res.goal ? '' : 'Cần đúng 4 đơn để có sao.', gift].filter(Boolean).join(' ') }], () => a.view.dispose()); return;
     }
     const p = this.api.profile(), best = this.data.best, record = best.apple === undefined || a.score > best.apple; if (record) best.apple = a.score;
     const reds = a.reds || 0, golds = a.golds || 0;
     addGood(p, 'apple', reds); addGood(p, 'gold_apple', golds); this.stop(); this.api.sfx('fanfare'); this.api.save();
-    this.api.ui.dialogue([{ who: 'Ngọc', en: `I picked ${reds} apples${golds ? ` and ${golds} golden apples` : ''}! They are in my bag.`, vi: [`Táo nằm trong túi đồ (phím V). Mang ra Village Shop bán lấy vàng nhé.`, record && a.score > 0 ? 'Kỷ lục mới của con!' : '', payNote()].filter(Boolean).join(' ') }]);
+    this.api.ui.dialogue([{ who: 'Ngọc', en: `I picked ${reds} apples${golds ? ` and ${golds} golden apples` : ''}! They are in my bag.`, vi: [`${forHand('Táo nằm trong túi đồ (phím V)')}. Mang ra Village Shop bán lấy vàng nhé.`, record && a.score > 0 ? 'Kỷ lục mới của con!' : '', payNote()].filter(Boolean).join(' ') }]);
   }
   update(dt, pos) {
     if (!this.root.visible) return;

@@ -9,6 +9,7 @@ import { rankName, rankOf } from '../core/saga.js';
 import { levelCap } from '../core/progress.js';
 import { NewsLine } from '../core/news.js';
 import { heroOf, heroPic } from '../core/icons.js';
+import { promptOf } from '../core/fingers.js';
 import { importCheck, applyImport, keptProfiles, takeBack } from '../core/imports.js';
 // The heroes on the profile screen (rendered from the game models by tools/chibi05/menu_heroes.py)
 const HEROES = '<div class="heroes"><img src="./assets/ui/menu_heroes.webp" alt="Ruby, Luna, Mika và Leo" onerror="this.parentNode.remove()"></div>';
@@ -125,7 +126,7 @@ export class UI {
       (level >= 2 ? `<div class="vi">${esc(meaning)}</div>` : '') + (level >= 3 ? '<div class="vi">Chỗ cần tới đã hiện dấu ★ trên bản đồ nhỏ.</div>' : '') +
       (canHint ? (level < 3 ? `<button class="tip" data-act="hint">💡 Gợi ý${level ? ' thêm' : ''} (H)</button>` : '<div class="tip">Đã dùng hết gợi ý</div>') : (clue.tip ? `<div class="tip">${esc(clue.tip)}</div>` : ''));
   }
-  prompt(text) { const want = !text || this.busy ? '' : text; if (want === this.lastPrompt) return; this.lastPrompt = want; const el = $('prompt'); if (!want) el.classList.add('hidden'); else { el.textContent = want; el.classList.remove('hidden'); } }   // only touch the page when the text changes
+  prompt(text) { const want = !text || this.busy ? '' : text; if (want === this.lastPrompt) return; this.lastPrompt = want; const el = $('prompt'); if (!want) el.classList.add('hidden'); else { const line = promptOf(want); el.textContent = line.text; el.classList.toggle('go', line.go); el.classList.remove('hidden'); } }   // (26/12, turn 164) on a screen for fingers the line is a button (main.js) and says no "E"; only touch the page when the text changes
 
   // ---------------------------------------------------------------- dialogue
   dialogue(pages, done) { this.input = null; this.pages = pages.slice(); this.onDone = done || null; this.onPick = null; this.busy = true; this.render(); }

@@ -97,6 +97,7 @@ export class Arcade {
     this.cv.addEventListener('pointermove', (e) => { if (this.game && this.game.drag) this.game.drag(...at(e)); });
     this.cv.addEventListener('pointerup', (e) => { if (this.game && this.game.up) this.game.up(...at(e)); });
     this.cv.addEventListener('pointercancel', (e) => { this.game?.up?.(...at(e)); });
+    if (globalThis.addEventListener) addEventListener('resize', () => this.measure());
     // a button that was pressed gives the keys back to the board: the next Space must not press it again
     const press = (sel, run) => { const b = el.querySelector(sel); if (b) b.addEventListener('click', () => { if (b.blur) b.blur(); run(); }); };
     press('#arcquit', () => { if (this.veil === 'ask') this.sure(); else { this.uncover(); this.quit(); } });
@@ -117,7 +118,10 @@ export class Arcade {
   fit() {
     this.el.classList.remove('low'); const box = this.el.querySelector('.box'); if (!box || !box.offsetHeight) return;
     for (let i = 0; i < 4 && box.offsetHeight > globalThis.innerHeight - 6; i++) { this.el.style.setProperty('--frame', `${box.offsetHeight - this.cv.offsetHeight + 10 + i * 4}px`); this.el.classList.add('low'); }      // again: on a narrower card the help may need one more line
+    this.measure();
   }
+  /** (26/12, turn 164) Tells a board how big it is drawn (screen pixels for one of its 560 units); Candy Match and Style Studio have bigger buttons on a phone. */
+  measure() { if (this.game && this.game.sized) this.game.sized(this.cv.clientWidth / this.W); }
   helpOf(text) { return this.game && this.game.noPrize ? String(text).replace(PRIZE, '').trim() : text; }
   /** (22/12, turn 137) Esc or the button. A game that is over keeps its result even when the child leaves while the score is still showing
    *  (the prize and the record used to be lost). (25/12, turn 155) In the middle of a level it asks first: one Escape threw away the fee and

@@ -140,6 +140,7 @@ import { addOutline, showOutlines, syncOutlines, cullOutlines } from './render/o
 import { cullCheck, cullShadows } from './render/cull.js';
 import { Minimap } from './ui/minimap.js';
 import { initTouch, touchWanted } from './ui/touch.js';
+import { forHand, strokeStep, TAP_MS } from './core/fingers.js';
 import { sfx, setSound, soundOn, unlock, setMusic, musicOn, playMusic } from './audio.js';
 import * as Kind from './core/kindwords.js';
 import { voiceOn, voiceWanted, setVoice, speak, speakThen, paceOf, nextPace, noEnglishVoice, VOICE_STEPS } from './ui/speech.js';
@@ -338,9 +339,9 @@ const KEY_PAGES = {
   fight: { who: '⌨ Fight · Đánh quái', en: 'Click a monster or press J to hit. K to roll away. 1 2 3 4 for magic.', vi: 'Bấm chuột vào quái hoặc phím J: đánh · K: lăn né · Tab: đổi mục tiêu · 1-4: phép (T: sách phép) · Q: ăn bánh hồi máu · 5-8: bình thuốc.' },
   // (25/12, turn 155) the same pages for a tablet: the stick, the round buttons, two fingers
   touch: {
-    move: { who: '👆 Move · Đi lại', en: 'Push the stick to walk. Push it far to run. ⤒ jumps.', vi: 'Cần tròn bên trái: đẩy để đi, đẩy hết cỡ để chạy · nút ⤒: nhảy · kéo một ngón tay trên màn hình: xoay góc nhìn · hai ngón chụm lại hay mở ra: xa, gần. Chạm vào bản đồ nhỏ để tự đi tới đó.' },
-    talk: { who: '👆 Talk · Nói chuyện', en: 'Tap E to talk, open and pick up. Follow the gold arrow!', vi: 'Nút E: nói chuyện, mở, nhặt. Chạm vào khung chữ để đọc tiếp. Mũi tên vàng chỉ việc cần làm tiếp.' },
-    fight: { who: '👆 Fight · Đánh quái', en: 'Tap ⚔ to hit. Tap ↷ to roll away. Tap 🍞 to eat.', vi: 'Nút ⚔: đánh con quái ở gần · ↷: lăn né · 🍞: ăn bánh hồi máu · chạm vào ô phép ở dưới màn hình: dùng phép.' },
+    move: { who: '👆 Move · Đi lại', en: 'Push the stick to walk. Push it far to run. ⤒ jumps.', vi: 'Cần tròn bên trái: đẩy để đi, đẩy hết cỡ để chạy · nút ⤒: nhảy · kéo một ngón tay trên màn hình: xoay góc nhìn · hai ngón chụm lại hay mở ra: xa, gần. Chạm xuống đất hoặc vào bản đồ nhỏ: tự đi tới đó. Rơi xuống nước: đẩy cần tròn để bơi.' },
+    talk: { who: '👆 Talk · Nói chuyện', en: 'Tap E to talk, open and pick up. Follow the gold arrow!', vi: 'Nút E, hoặc dòng chữ vàng hiện ra khi đứng gần: nói chuyện, mở, nhặt. Chạm vào khung chữ để đọc tiếp. Mũi tên vàng chỉ việc cần làm tiếp.' },
+    fight: { who: '👆 Fight · Đánh quái', en: 'Tap ⚔ to hit. Tap ↷ to roll away. Tap 🍞 to eat.', vi: 'Nút ⚔: đánh con quái gần nhất · chạm vào một con quái: chọn đúng con đó và đánh · ↷: lăn né · 🍞: ăn bánh hồi máu · chạm vào ô phép ở dưới màn hình: dùng phép.' },
     bag: { who: '👆 Bag · Túi đồ', en: 'Tap 🎒 to open your bag. Tap 📖 to open your word book.', vi: '🎒: túi đồ (mặc giáp, cầm kiếm) · 📖: sổ từ. Các nút tròn khác: bản đồ thế giới, thú cưng, tủ quần áo.' },
   },
   bag: { who: '⌨ Bag · Túi đồ', en: 'V opens your bag. B opens your word book.', vi: 'V: túi đồ (mặc giáp, cầm kiếm) · U: tủ quần áo · B: sổ từ · P: thú cưng · Esc: đóng bảng · F11: toàn màn hình.' },
@@ -679,9 +680,9 @@ function placeActorsNow() {
   }
 }
 /** Swimming events from the Player (20/11): tells the child what to do, shows the breath bar. */
-let swimBar = null, swimTold = 0;
+let swimBar = null, swimTold = 0, strokeT = 0;
 function onSwim(ev) {
-  if (ev === 'enter') { ui.toast('💦 Con rơi xuống nước! Bấm chuột liên tục để bơi (hoặc gõ W/A/S/D) vào bờ.'); sfx('tick'); swimTold = performance.now(); }
+  if (ev === 'enter') { ui.toast(touch ? '💦 Con rơi xuống nước! Đẩy cần tròn về phía bờ để bơi vào.' : '💦 Con rơi xuống nước! Bấm chuột liên tục để bơi (hoặc gõ W/A/S/D) vào bờ.'); sfx('tick'); swimTold = performance.now(); }
   else if (ev === 'stroke') { if (Math.random() < 0.5) sfx('step'); }
   else if (ev === 'low') ui.toast('Sắp hết hơi! Bơi nhanh vào bờ!');
   else if (ev === 'rescue') { ui.toast('Con kiệt sức nên được kéo lên bờ. Bơi nhanh hơn lần sau nhé!'); sfx('wrong'); }
@@ -692,18 +693,18 @@ function swimHud() {
   if (!swimBar) { swimBar = document.createElement('div'); swimBar.id = 'swimbar'; swimBar.style.cssText = 'position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:26;width:260px;padding:4px 10px 6px;border-radius:12px;background:rgba(10,40,70,.78);color:#fff;font:800 13px system-ui,sans-serif;text-align:center;pointer-events:none;display:none'; swimBar.innerHTML = '<div id="swimtxt"></div><div style="height:9px;margin-top:3px;border-radius:5px;background:rgba(255,255,255,.25);overflow:hidden"><u id="swimfill" style="display:block;height:100%;background:linear-gradient(90deg,#3fd0ff,#9fffd8)"></u></div>'; document.body.appendChild(swimBar); }
   const s = player && player.swim, deep = !!(s && player.depthAt(player.pos.x, player.pos.z) > 0.55);
   swimBar.style.display = deep ? 'block' : 'none';
-  if (deep) { $('swimtxt').textContent = '🏊 Bấm chuột liên tục để bơi!'; $('swimfill').style.width = Math.max(0, Math.round(s.breath * 100)) + '%'; }
+  if (deep) { $('swimtxt').textContent = touch ? '🏊 Đẩy cần tròn về phía bờ để bơi!' : '🏊 Bấm chuột liên tục để bơi!'; $('swimfill').style.width = Math.max(0, Math.round(s.breath * 100)) + '%'; }
 }
 /** A fish on the line (20/11, in-world fishing): the harbor sends it to the bucket and the Sea Dex, the village dock pays on the spot. Returns a short note. */
 function onFishCaught(item) {
-  if (L.NAME === 'harbor' || L.NAME === 'isle') { catchFish([item.id]); return item.junk ? 'vào túi (V)' : 'vào túi đồ (V) · bán ở chợ cá hoặc Village Shop'; }
+  if (L.NAME === 'harbor' || L.NAME === 'isle') { catchFish([item.id]); return item.junk ? forHand('vào túi (V)') : forHand('vào túi đồ (V) · bán ở chợ cá hoặc Village Shop'); }
   // (21/11) "a caught fish goes into the bag; the hero sells it at the shop": the river fish go to the same bucket
-  Sea.keep(profile, item); if (!item.junk) track('sea_fish'); save(); refresh(); return 'vào túi đồ (V) · bán ở Village Shop';      // (25/12, turn 155) a mini game is a whole ticket, not each fish (fishing.onTicketDone)
+  Sea.keep(profile, item); if (!item.junk) track('sea_fish'); save(); refresh(); return forHand('vào túi đồ (V) · bán ở Village Shop');      // (25/12, turn 155) a mini game is a whole ticket, not each fish (fishing.onTicketDone)
 }
 /** Keys 5-8 and the potion slots: drinks or eats what is in the quick slot. */
 function usePotion(i) {
   const r = useQuick(profile, i, Save.maxHp(profile));
-  if (r.why === 'none') { ui.toast('Ô trống: mở túi (V) để đặt bình máu/mana vào.'); return; }
+  if (r.why === 'none') { ui.toast(forHand('Ô trống: mở túi (V) để đặt bình máu/mana vào.')); return; }
   if (!r.ok) { ui.toast(r.why === 'full' ? (ITEMS[r.id] && ITEMS[r.id].mana ? 'Mana đã đầy.' : 'Máu đã đầy.') : 'Hết rồi! Mua thêm ở quầy Lily.'); return; }
   sfx('correct'); ui.toast(r.heal ? `+${r.heal} máu` : `+${r.mana} mana`); libFx('healing-field', { size: 0.7, color: r.heal ? '#7dffa0' : '#7ac8ff', stopAt: 0.9, max: 3 }); save(); refresh();
 }
@@ -1095,8 +1096,9 @@ const homeHand = {
   /** The press was broken off (a second finger, the window lost the mouse): the piece stays in hand. */
   cancel() { pulled = null; cam.lock = false; },
   /** A short touch: the same as a click. */
-  tap(x, y) {
+  tap(x, y, ms = 0) {
     if (fishing && fishing.active && !ui.modal && !room) { fishing.act(); return; }      // (25/12, turn 158) a finger pulls the rod, as a click does
+    if (!room) { if (ms <= TAP_MS && !frozenNow && !(intro && intro.active)) tapWorld(x, y, 0, true); return; }      // (26/12, turn 164) outside: a monster, the water, the ground
     if (!inHomeWalk()) return; const at = ndcAt(x, y), id = room.editing ? null : room.idAt(at);      // (25/12, turn 158) a finger on a thing says its name while the hero walks there; the guest at arm's length talks
     if (id === 'guest' && room.nearId === 'guest') { guestTalk(); return; }
     if (!id || !room.walkTo(id)) room.click(at); if (id && ITEMS[id] && !findGame && !visit && (id !== tapped || performance.now() - tappedAt > 1200)) { speak(ITEMS[id].en, true); ui.toast(`🏷 ${ITEMS[id].en} · ${ITEMS[id].vi}`); room.flash(id); tappedAt = performance.now(); } tapped = id;
@@ -1115,20 +1117,24 @@ function clickMonster(m) {
 canvas.addEventListener('pointerdown', (e) => { if ((e.button === 0 || e.button === 2) && e.pointerType !== 'touch') { clickAt = { x: e.clientX, y: e.clientY, t: performance.now(), b: e.button }; if (e.button === 0 && homeHand.down(e.clientX, e.clientY, true)) { try { canvas.setPointerCapture(e.pointerId); } catch { /* a synthetic event has no pointer */ } } } });
 canvas.addEventListener('pointerup', (e) => {
   const c = clickAt; clickAt = null; if (pulled && e.pointerType !== 'touch') { homeHand.up(e.clientX, e.clientY); return; }      // (22/12) a piece of furniture was pulled
-  if (!c || e.button !== c.b || !started || switching || ui.modal || (arcade && arcade.open) || (shopWin && shopWin.open)) return;
-  if (fishing && fishing.active) { if (e.button === 0 && Math.hypot(e.clientX - c.x, e.clientY - c.y) <= 6) fishing.act(); return; }      // a click pulls the rod
-  if (Math.hypot(e.clientX - c.x, e.clientY - c.y) > 6) return;          // the mouse moved: that was a camera drag
-  if (room && room.walk) { if (!(homePanel && homePanel.open)) room.click(ndcAt(e.clientX, e.clientY), e.button === 2); return; }      // (21/11) walking or arranging in the house; the right button only walks
-  if (e.button === 0 && !(player && player.swim) && wild && wild.root.visible && profile && !room && !(mini && mini.active)) {
-    const m = wild.pick(e.clientX, e.clientY, toScreen);
+  if (!c || e.button !== c.b || Math.hypot(e.clientX - c.x, e.clientY - c.y) > 6) return;          // the mouse moved: that was a camera drag
+  tapWorld(e.clientX, e.clientY, e.button);
+});
+/** A click (button 0 or 2) or a short tap of a finger (finger = true, through homeHand.tap) on the picture. A finger never swings at the empty ground: that is the ⚔ button, a tap walks there. */
+function tapWorld(sx, sy, button = 0, finger = false) {
+  if (!started || switching || ui.modal || (arcade && arcade.open) || (shopWin && shopWin.open)) return;
+  if (fishing && fishing.active) { if (button === 0) fishing.act(); return; }      // a click pulls the rod
+  if (room && room.walk) { if (!(homePanel && homePanel.open)) room.click(ndcAt(sx, sy), button === 2); return; }      // (21/11) walking or arranging in the house; the right button only walks
+  if (button === 0 && !(player && player.swim) && wild && wild.root.visible && profile && !room && !(mini && mini.active)) {
+    const m = wild.pick(sx, sy, toScreen);
     if (m) { clickMonster(m); return; }
-    if (bag(profile).weapon) {      // a swing towards where the mouse points
-      const r0 = canvas.getBoundingClientRect(), nd = new THREE.Vector2(((e.clientX - r0.left) / r0.width) * 2 - 1, -((e.clientY - r0.top) / r0.height) * 2 + 1), rc = new THREE.Raycaster(); rc.setFromCamera(nd, camera);
+    if (bag(profile).weapon && !finger) {      // a swing towards where the mouse points
+      const r0 = canvas.getBoundingClientRect(), nd = new THREE.Vector2(((sx - r0.left) / r0.width) * 2 - 1, -((sy - r0.top) / r0.height) * 2 + 1), rc = new THREE.Raycaster(); rc.setFromCamera(nd, camera);
       const o = rc.ray.origin, d = rc.ray.direction; for (let k = 0.5; k < 80; k += 0.5) { const x = o.x + d.x * k, y = o.y + d.y * k, z = o.z + d.z * k; if (y <= L.walkHeight(x, z)) { player.yaw = Math.atan2(x - player.pos.x, z - player.pos.z); break; } }
       player.route = null; wild.attack(); return;
     }
   }
-  const r = canvas.getBoundingClientRect(), ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  const r = canvas.getBoundingClientRect(), ndc = new THREE.Vector2(((sx - r.left) / r.width) * 2 - 1, -((sy - r.top) / r.height) * 2 + 1);
   const ray = new THREE.Raycaster(); ray.setFromCamera(ndc, camera);
   const o = ray.ray.origin, d = ray.ray.direction; let hit = null; const swimming = !!(player && player.swim);
   for (let k = 0.5; k < 160; k += 0.25) { const x = o.x + d.x * k, y = o.y + d.y * k, z = o.z + d.z * k; if (y <= L.walkHeight(x, z) || (swimming && y <= L.waterSurface(x, z))) { hit = [x, z]; break; } }
@@ -1136,7 +1142,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (!hit || !minimap.travelTo(hit[0], hit[1])) return;
   if (!walkMark) { walkMark = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.55, 24), new THREE.MeshBasicMaterial({ color: 0xffd23c, transparent: true, depthWrite: false, side: THREE.DoubleSide })); walkMark.rotation.x = -Math.PI / 2; scene.add(walkMark); }
   walkMark.position.set(hit[0], L.walkHeight(hit[0], hit[1]) + 0.06, hit[1]); walkMark.visible = true; walkMark.userData.t = 0;
-});
+}
 // ---------------------------------------------------------------- admin (password 321, see ui/admin.js)
 let admin = null, music = null, journal = null;
 /** Counts a game event for today's quests; tells the child when one is finished. */
@@ -1156,7 +1162,7 @@ const firstStory = () => L.NAME === 'village' && !!story && story.step !== 'done
 function quietNews() {
   if (!profile || profile.admin) return;
   const done = Q.mainToClaim(profile), told = profile.toldMain, day = Review.today();
-  if (!told) { profile.toldMain = Object.fromEntries(done.map((q) => [q.id, 1])); save(); if (done.length) { ui.toast(`🎁 Con có ${done.length} phần thưởng chưa nhận. Bấm N để mở sổ nhiệm vụ nhé!`); sfx('fanfare'); return; } }
+  if (!told) { profile.toldMain = Object.fromEntries(done.map((q) => [q.id, 1])); save(); if (done.length) { ui.toast(`🎁 Con có ${done.length} phần thưởng chưa nhận. ${touch ? 'Chạm nút 📜' : 'Bấm N'} để mở sổ nhiệm vụ nhé!`); sfx('fanfare'); return; } }
   else { const q = done.find((x) => !told[x.id]); if (q) { told[q.id] = 1; save(); ui.toast(`🎁 Con làm xong nhiệm vụ "${q.en}" rồi! ${touch ? 'Chạm nút 📜' : 'Bấm N'} để nhận thưởng.`); sfx('fanfare'); return; } }
   if (!switching && Own.closingWaits(profile, () => !Q.mainCurrent(profile))) { sfx('fanfare'); closingTalk(); return; }      // (23/12, point 40) here and not in refresh(): the last quest ends in an exam talk or in the open quest book, and the thanks must not come over (or under) either
   const keys = profile.keysTold;      // only a child who met the short first lesson of keys has it
@@ -2404,7 +2410,7 @@ function onKey(e) {
   { const d = /^Digit([1-4])$/.exec(e.code); if (d && spells && wild && !room && !(mini && mini.active)) { const hv = hoverPick(); if (hv) wild.setTarget(hv); spells.castSlot(Number(d[1]) - 1); e.preventDefault(); return; } }      // (21/11) pointing at a monster locks it first
   if (e.code === 'Tab' && wild && wild.root.visible && !room && !(mini && mini.active)) { const list = wild.targets().filter((m) => Math.hypot(m.x - player.pos.x, m.z - player.pos.z) < 14).sort((a, b) => Math.hypot(a.x - player.pos.x, a.z - player.pos.z) - Math.hypot(b.x - player.pos.x, b.z - player.pos.z)); if (list.length) { const i = list.indexOf(wild.target); wild.setTarget(list[(i + 1) % list.length]); } e.preventDefault(); return; }      // (21/11) Tab: next monster nearby      // (20/11) spells in the hotbar
   if (e.code === 'KeyK' && wild && !room && !(mini && mini.active)) wild.dodge();
-  if ((e.code === 'KeyJ' || e.code === 'KeyF') && wild && !room && !(mini && mini.active)) wild.attack();
+  if ((e.code === 'KeyJ' || e.code === 'KeyF') && wild && !room && !(mini && mini.active)) { if (e.finger) wild.fingerHit(); else wild.attack(); }
   if (e.code === 'Space') e.preventDefault();
 }
 // Keys typed through a Vietnamese input method arrive as letters with no key code and an instant key-up: they are
@@ -2513,8 +2519,8 @@ async function boot() {
   for (const id of ['rope', 'chain', 'log', 'boulder']) { const [x, z] = BRIDGE_SPOTS[id], m = bridgeItem(id); m.position.set(x, L.REGIONS.village.groundHeight(x, z), z); m.visible = false; scene.add(m); itemProps[id] = m; }
   cam = new OrbitCamera(camera, canvas);
   ui.onHint = () => { if (quest) quest.hint(); };      // (25/12, turn 155) the hint button of a clue does what key H does
-  if (touchWanted()) touch = initTouch({ keys, press: (code) => onKey({ code, preventDefault() {} }), cam, canvas, hand: homeHand, state: () => ({ playing: started && !switching && !ui.busy && !(arcade?.game?.directTouch || arcade?.game?.tap), arcade: !!(arcade && arcade.open) }) });
-  { const coarse = matchMedia('(pointer: coarse)'), set = () => document.body.classList.toggle('fingers', !!touch || coarse.matches); set(); coarse.addEventListener('change', set); }      // (25/12) buttons for a finger: 44 px (index.html, body.fingers)
+  if (touchWanted()) touch = initTouch({ keys, press: (code) => onKey({ code, finger: true, preventDefault() {} }), cam, canvas, hand: homeHand, state: () => ({ playing: started && !switching && !ui.busy && !(arcade?.game?.directTouch || arcade?.game?.tap), arcade: !!(arcade && arcade.open) }) });
+  { const coarse = matchMedia('(pointer: coarse)'), set = () => document.body.classList.toggle('fingers', !!touch || coarse.matches); set(); coarse.addEventListener('change', set); $('prompt').addEventListener('click', () => { if (document.body.classList.contains('fingers')) onKey({ code: 'KeyE', finger: true, preventDefault() {} }); }); }      // (25/12) buttons for a finger: 44 px (index.html, body.fingers)
   arcade = new Arcade((g, res, error) => {       // (24/11) a finished board game keeps the record only; quitting does nothing
     if (error) { const back = g.fee || 0; g.fee = 0; sorry(back); return; }      // (25/12, turn 155) the board broke
     if (!res) return;
@@ -2678,6 +2684,7 @@ function frame() {
   const input = { x: (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0), z: (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0), run: keys.has('ShiftLeft') || keys.has('ShiftRight'), jump: keys.has('Space') };
   const rawInput = { x: input.x, z: input.z, run: input.run };      // (21/11) the house walker reads the keys while the village hero is frozen
   if (frozen) { input.x = input.z = 0; input.jump = false; }
+  if (touch) { const push = player.swim && !frozen ? touch.push() : null, st = strokeStep(strokeT, real, push); strokeT = st.s; if (st.stroke) player.keyStroke(push.x, push.z, cam.yaw); }      // (26/12, turn 164) in the water the stick swims: a stroke every 0.3 s while it is pushed
   const hadRoute = !!player.route;
   // slow machines: several fixed physics steps per frame so the game never runs in slow motion
   if (intro && intro.active) introStep(real);
