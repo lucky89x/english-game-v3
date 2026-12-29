@@ -2793,3 +2793,16 @@ test('16/12, Gói 4 A1: a reading passage for every land and grade (6, 8; 7, 9 s
   const m = srcOf('../src/main.js');
   assert.ok(m.includes("acts.push(() => readPassage(land, who))") && m.includes("acts.push(() => readPassage(land, 'Sam'))"), 'the keepers of maps 4-12 and Sam on maps 1-3 offer the passage');
 });
+
+test('(29/12) no boss stands inside a tree or a big rock', async () => {
+  const L = await import('../src/core/layout.js'), { LAND } = await import('../src/core/regions/lands.js'), was = L.NAME;
+  const spots = { village: [[47.2, -52]], harbor: [[-18, -46]], forest: [[58, -44], [-46, -24]] };
+  for (const [k, v] of Object.entries(LAND)) if (v.boss) spots[k] = [[v.boss.x, v.boss.z]];
+  assert.equal(Object.keys(spots).length, 12);
+  assert.ok(srcOf('game/combat.js').includes('BOSS_AT = { x: 47.2, z: -52 }, BOSS2_AT = { x: 58, z: -44 }') && srcOf('game/combat.js').includes('BOSS3_AT = { x: -46, z: -24 }'), 'the spots above are the ones the game uses');
+  for (const [region, list] of Object.entries(spots)) {
+    L.setRegion(region);
+    for (const [x, z] of list) for (const t of [...L.TREES, ...L.ROCKS.filter((r) => r.s > 0.75)]) assert.ok(Math.hypot(t.x - x, t.z - z) > 3, `${region}: a tree or rock at ${t.x.toFixed(1)},${t.z.toFixed(1)} stands on the boss at ${x},${z}`);
+  }
+  L.setRegion(was);
+});

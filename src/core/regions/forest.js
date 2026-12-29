@@ -41,7 +41,8 @@ export default makeRegion({
     h += 8.0 * smooth(58, 64, x) * (1 - 0.6 * gauss(z - 2, 3.2) * (1 - smooth(60, 66, x)));  // east rock wall (cave)
     return h;
   },
-  lateClear: (x, z) => Math.hypot(x + 46, z - -24) < 9.5,      // the Mushroom Queen's glade (Map 2 boss, 17/11); applied after the seeded trees
+  // the Mushroom Queen's glade (Map 2 boss, 17/11); (29/12) and the Ancient Golem's: a tree grew 1.8 m from where it stands, inside its body. Applied after the seeded trees.
+  lateClear: (x, z) => Math.hypot(x + 46, z - -24) < 9.5 || Math.hypot(x - 58, z + 44) < 6,
   latePaths: () => [P(2.2, [-41, -35], [-44, -29], [-46, -25]), P(2.4, [-36, 14], [-52, 18], [-66, 20], [-79, 20]), P(2.6, [-60, 19], [-67.5, 39], [-74.48, 43], [-86.6, 50])],      // (18/12, turn 131) the trail west to the gate of the Golden Desert (core/world.js GATES)            // a trail from the ruins into the glade; a road out to the Forest Rally (24/11)
   lateSolids: outerSolids('forest'),      // (24/11) the new cottages round the outer ring
   keepClear: [{ x: 17, z: -30, r: 7.5 }, { x: -44, z: -40, r: 8 }, { x: -41, z: 7, r: 8.5 }, { x: 55, z: 2, r: 7 }, { x: 40, z: 21, r: 6.5 }, { x: 34, z: 47, r: 8 }, { x: 49, z: -44, r: 6.5 }, { x: -48, z: 48, r: 5 }],

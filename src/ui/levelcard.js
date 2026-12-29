@@ -15,6 +15,7 @@ const CSS = `
 @media (max-width:760px) { #lvcard { right:auto; left:50%; top:max(8px, calc(var(--hud, 140px) + 66px)); margin-left:-157px; width:314px; padding:5px 9px 7px; border-width:3px; } #lvcard .goods { display:none; } #lvcard .up { margin-top:3px; } #lvcard .up { gap:4px; } #lvcard .up div { flex:1 1 auto; padding:2px 1px; white-space:nowrap; font-size:12px; } #lvcard .up div b { display:inline; font-size:14px; margin-right:3px; } #lvcard .go { margin-top:5px; } }
 @media (max-height:480px) { #lvcard { right:auto; left:50%; top:6px; margin-left:-125px; width:304px; padding:5px 9px 7px; border-width:3px; font-size:14px; } #lvcard .top b { font-size:16px; } #lvcard .up { margin-top:3px; } #lvcard .goods { display:none; } #lvcard .up div { padding:2px 1px; white-space:nowrap; font-size:12px; } #lvcard .up div b { display:inline; font-size:14px; margin-right:3px; } #lvcard .go { margin-top:5px; } }
 @media (min-width:761px) and (min-height:481px) { body:has(#touch) #lvcard { right:238px; top:92px; } }      /* a tablet: the round buttons of the thumb have the right edge */
+@media (min-width:761px) and (min-height:481px) { body:has(#hometools.on) #lvcard { top:14px; } }      /* (29/12) at home the buttons of the house lay on the card; no map up there indoors */
 body.fingers #lvcard button { min-height:44px; } body.fingers #lvcard .x { min-width:44px; }
 body:has(:is(#journal, #worldwin, #skillbook, #packwin, #shopwin, #homewin, #tailor, #wordwin, #creator, #menu, #arcade, #dialog, .xpanel):not(.hidden)) #lvcard { display:none; }`;
 
