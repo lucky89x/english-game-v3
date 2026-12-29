@@ -118,6 +118,18 @@ export async function landExtras(add, loadModel, shadowed) {
     add(drift({ n: 900, color: 0xffffff, size: 62, fall: 2.4, sway: 0.7 }));
     const lm = R.LANDMARKS.find((l) => l.id === 'lake'), ice = new THREE.Mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshStandardMaterial({ color: 0xbfe6ff, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.92 }));
     ice.rotation.x = -Math.PI / 2; ice.position.set(lm.x, L.groundHeight(lm.x, lm.z) + 0.16, lm.z); ice.receiveShadow = true; add(ice);
+    // (29/12) the lake read as a flat blue disc: a bank of snow round it (open at the road and the bridge), a paler patch and cracks on the ice
+    const ir = mulberry32(2912), snow = [], lines = [], top = ice.position.y + 0.012;
+    for (let k = 0; k < 104; k++) { const a = k / 104 * 6.283 + ir() * 0.04, d = 9 + ir() * 0.8, x = lm.x + Math.sin(a) * d, z = lm.z + Math.cos(a) * d, size = 0.28 + ir() * ir() * 0.7;
+      if (L.pathDistance(x, z) < 1.8 || Math.hypot(x + 20, z + 6) < 4.2) continue;
+      const g = new THREE.SphereGeometry(size, 8, 5); g.scale(1.45, 0.5, 1.0); snow.push([put(g.toNonIndexed(), x, gy(x, z) + 0.06, z, 0, a + Math.PI / 2 + (ir() - 0.5) * 0.7, 0), k % 3 ? 0xf6fbff : 0xdfeefa]); }
+    for (let k = 0; k < 7; k++) { let a = ir() * 6.283, x = lm.x + Math.sin(a) * ir() * 6, z = lm.z + Math.cos(a) * ir() * 6;
+      for (let j = 0; j < 4; j++) { a += (ir() - 0.5) * 1.3; const len = 0.6 + ir() * 1.1, nx = x + Math.sin(a) * len, nz = z + Math.cos(a) * len; if (Math.hypot(nx - lm.x, nz - lm.z) > 8.2) break;
+        lines.push([put(new THREE.BoxGeometry(0.07 - j * 0.012, 0.008, len).toNonIndexed(), (x + nx) / 2, top, (z + nz) / 2, 0, a, 0), 0xf2fbff]); x = nx; z = nz; } }
+    add(shadowed(mergedC(snow, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }))));
+    add(mergedC(lines, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3 })));
+    const sheen = new THREE.Mesh(new THREE.CircleGeometry(4.6, 28), new THREE.MeshStandardMaterial({ color: 0xe6f6ff, roughness: 0.08, transparent: true, opacity: 0.45, depthWrite: false }));
+    sheen.rotation.x = -Math.PI / 2; sheen.scale.set(1.25, 0.7, 1); sheen.position.set(lm.x - 1.6, top - 0.006, lm.z - 1.2); add(sheen);
   }
   if (L.NAME === 'ruins') {      // runes that glow on the vault door and round the pillar court
     if (R.ruinsArt) ruinsCity(R.ruinsArt, add, shadowed);      // (05/12, stage 5) walls, columns, gate, temple, braziers, paving

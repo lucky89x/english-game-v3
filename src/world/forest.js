@@ -69,9 +69,23 @@ export function cave() {
 }
 export function ruins() {
   const g = new THREE.Group(), stone = new THREE.MeshStandardMaterial({ color: 0xb7b2c0, roughness: 0.95, flatShading: true }), mossM = new THREE.MeshStandardMaterial({ color: 0x79b84c, roughness: 1 });
-  const pillar = (x, z, h) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, h, 9), stone); p.position.set(x, L.groundHeight(x, z) + h / 2 - 0.1, z); p.castShadow = true; g.add(p); const cap = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.3, 1.5), h > 3 ? stone : mossM); cap.position.set(x, L.groundHeight(x, z) + h, z); g.add(cap); };
+  // (29/12) the columns were one smooth tube with a flat box on top (a green one on the broken two): now drums of weathered stone on a
+  // plinth, a flared capital on the whole ones, a jagged mossy break and a fallen drum beside the broken ones
+  const block = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+  const moss = (x, y, z, r) => { block(new THREE.SphereGeometry(r, 8, 5), mossM, x, y, z).scale.y = 0.42; };
+  const pillar = (x, z, h) => {
+    const y = L.groundHeight(x, z) - 0.1, n = Math.max(1, Math.round((h - 0.35) / 0.85)), dh = (h - 0.35) / n;
+    block(new THREE.BoxGeometry(1.55, 0.35, 1.55), stone, x, y + 0.17, z);
+    for (let i = 0; i < n; i++) { const r = 0.6 - i * 0.02; block(new THREE.CylinderGeometry(r - 0.03, r, dh - 0.06, 10), stone, x + Math.sin(i * 2.7 + x) * 0.05, y + 0.35 + dh * (i + 0.5), z + Math.cos(i * 1.9 + z) * 0.05).rotation.y = i * 0.5 + x; }
+    moss(x + 0.55, y + 0.35, z + 0.45, 0.34); moss(x - 0.6, y + 0.36, z - 0.2, 0.24);
+    if (h > 3) { block(new THREE.CylinderGeometry(0.76, 0.54, 0.3, 10), stone, x, y + h + 0.13, z); block(new THREE.BoxGeometry(1.5, 0.26, 1.5), stone, x, y + h + 0.41, z); return; }
+    const top = block(lumpy(new THREE.IcosahedronGeometry(0.55, 0), 0.3, x + z, false), stone, x, y + h + 0.02, z); top.scale.y = 0.6; top.rotation.set(0.2, x, 0.28);
+    moss(x - 0.12, y + h + 0.3, z + 0.1, 0.36); moss(x + 0.3, y + h + 0.12, z - 0.22, 0.24);
+    const out = x < -44 ? -1 : 1, fx = x + out * 1.3, fz = z + 0.7, fell = block(new THREE.CylinderGeometry(0.5, 0.52, 0.95, 10), stone, fx, L.groundHeight(fx, fz) + 0.4, fz); fell.rotation.set(0, out * 0.7, Math.PI / 2);
+    moss(fx, fell.position.y + 0.46, fz, 0.3);
+  };
   pillar(-47, -43, 4.2); pillar(-41.5, -44.5, 4.2); pillar(-48.5, -37.5, 2.3); pillar(-39.2, -39.2, 1.5);
-  const lintel = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.7, 1.3), stone); lintel.position.set(-44.25, L.groundHeight(-44, -44) + 4.6, -43.75); lintel.rotation.y = 0.266; lintel.castShadow = true; g.add(lintel);
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.7, 1.3), stone); lintel.position.set(-44.25, L.groundHeight(-44, -44) + 4.99, -43.75); lintel.rotation.y = 0.266; lintel.castShadow = true; g.add(lintel);
   const dy = L.groundHeight(-44.2, -40.5), dais = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.8, 0.5, 14), stone); dais.position.set(-44.2, dy + 0.2, -40.5); g.add(dais);
   const c = crystal(0x6fe3ff, 1.5); c.position.set(-44.2, dy + 1.9, -40.5); g.add(c);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.04, 6, 30), glowMat(0xffe08a, 1.6)); ring.position.copy(c.position); ring.rotation.x = 1.2; g.add(ring);
