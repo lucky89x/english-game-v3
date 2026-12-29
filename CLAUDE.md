@@ -133,7 +133,7 @@ PY=<python có bpy 4.2> tools/chibi05/build_all.sh   # dựng lại model, ~1 ph
 ## Tiến độ (cập nhật cuối mỗi lượt làm việc, trước khi commit)
 Cập nhật mục này mỗi khi xong việc, để phiên/hội thoại mới đọc là nắm được ngay.
 
-**Lần cập nhật:** 2026-12-29 (phiên đám mây) · **lượt 164 xong và đẩy theo lời "Đẩy đi"** · đã chạy trên bản gộp: unit 1397/1399 trên bản CRLF rồi sửa 2 bài thử (chạy lại đạt), e2e 125/125, save_old đạt, quick combat, exam, oldwords, sam, touch, home, arrow, done đạt. Chưa kiểm: máy Windows, máy tính bảng, fps thật; giáo viên chưa đọc câu mới.
+**Lần cập nhật:** 2026-12-29 (phiên đám mây) · **lượt 166, commit 46b48a0, CHƯA đẩy** · đã chạy trên bản đó: unit 1404/1404 (bản CRLF), e2e 125/125, `tests/model_swap.mjs` đạt; quick combat, forest, lands (núi lửa, thành phố, sa mạc) đạt trên các bản sửa tương ứng. Chưa kiểm: máy Windows, máy tính bảng, fps thật.
 
 **BÀN GIAO CHO HỘI THOẠI MỚI (đọc trước; viết lại 14/12 sau khi gộp):**
 - **Hai phiên cùng làm**: Claude trên máy anh (PowerShell, `C:\Users\Admin\eq-moi`, có Blender và Tripo MCP) làm mô hình, chỗ đặt và (lượt 118) hiệu ứng chiêu, tự đẩy theo lời anh; phiên đám mây làm mã. Trước khi sửa và trước khi đẩy: `git fetch origin fable/web-rebuild` rồi gộp. **Số lượt và chữ cái luật dùng chung một dãy**: trước khi đặt số mới, đọc dòng cuối của Tiến độ và của `docs/LUAT_CHOI.md` TRÊN GitHub (14/12 hai bên cùng dùng "lượt 116" và "luật (be)": khi gộp, Gói 1 của phiên đám mây đổi thành lượt 119, luật (bf)–(bj)).
