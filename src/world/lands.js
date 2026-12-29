@@ -67,6 +67,45 @@ function gem(parts, x, y, z, h, r, rnd) { const tilt = (rnd() - 0.5) * 0.7, turn
 const flat = (g) => { g.computeVertexNormals(); return g; };
 
 const darken = (m, hex, k = 0.7) => m.traverse((c) => { if (c.isMesh && c.material && !Array.isArray(c.material)) { c.material = c.material.clone(); c.material.color.lerp(new THREE.Color(hex), k); } });
+/** (29/12) The bank of a still pool: `n` stones round it, sunk a little, left open where a road comes in. Looks only, nothing to bump into. */
+function shore(x, z, r, n, cols, seed, size = 0.55) {
+  const rr = mulberry32(seed), parts = [];
+  for (let k = 0; k < n; k++) { const a = k / n * 6.283 + rr() * 0.05, d = r + rr() * 0.6, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d, sz = size * (0.45 + rr() * rr());
+    if (L.pathDistance(px, pz) < 1.8) continue;
+    const g = new THREE.DodecahedronGeometry(sz, 0); g.scale(1.35, 0.55, 1); parts.push([put(g.toNonIndexed(), px, gy(px, pz) + 0.08, pz, 0, a + Math.PI / 2 + (rr() - 0.5), 0), cols[k % cols.length]]); }
+  return mergedC(parts, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }));
+}
+/** (29/12) The Moon Pond was a flat pale disc: a bank of pink stones, lily pads with flowers, reeds, and the moon lying on the water. */
+function moonPond(add, shadowed, x, z, r, top) {
+  add(shadowed(shore(x, z, r, 76, [0xf6e8ee, 0xe4c8d8, 0xfff6f0], 2913)));
+  const rr = mulberry32(31), parts = [];
+  for (let k = 0; k < 16; k++) { const a = rr() * 6.283, d = 2.6 + rr() * (r - 3.4), px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d, size = 0.34 + rr() * 0.28;
+    const pad = new THREE.CircleGeometry(size, 12, rr() * 6.283, 5.6); pad.rotateX(-Math.PI / 2); parts.push([put(pad.toNonIndexed(), px, top + 0.02 + k * 0.0005, pz), k % 2 ? 0x55b45a : 0x3f9c52]);
+    if (k % 3) continue;
+    for (let j = 0; j < 7; j++) { const b = j / 7 * 6.283, petal = new THREE.ConeGeometry(0.08, 0.3, 5); petal.rotateZ(-0.95); petal.translate(0.13, 0.1, 0); petal.rotateY(b); parts.push([put(petal.toNonIndexed(), px, top + 0.03, pz), j % 2 ? 0xffb6d8 : 0xfff0f8]); }
+    parts.push([put(new THREE.SphereGeometry(0.08, 7, 5).toNonIndexed(), px, top + 0.14, pz), 0xffd24a]); }
+  for (let c = 0; c < 9; c++) { const a = (c + rr() * 0.5) / 9 * 6.283, cx = x + Math.sin(a) * (r - 0.4), cz = z + Math.cos(a) * (r - 0.4); if (L.pathDistance(cx, cz) < 2.4) continue;
+    for (let j = 0; j < 7; j++) { const px = cx + (rr() - 0.5) * 0.9, pz = cz + (rr() - 0.5) * 0.9, h = 0.6 + rr() * 0.7, y = gy(px, pz);
+      parts.push([put(new THREE.CylinderGeometry(0.012, 0.035, h, 4).toNonIndexed(), px, y + h / 2, pz, (rr() - 0.5) * 0.3, 0, (rr() - 0.5) * 0.3), 0x6cae54]);
+      if (j % 3 === 0) parts.push([put(new THREE.CylinderGeometry(0.055, 0.055, 0.2, 6).toNonIndexed(), px, y + h, pz), 0x9a5c38]); } }
+  add(shadowed(mergedC(parts, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }))));
+  const moon = new THREE.Shape(); moon.absarc(0, 0, 1.5, Math.PI * 0.5, Math.PI * 1.5, false); moon.absarc(0.9, 0, 1.75, Math.PI * 1.5 - 0.54, Math.PI * 0.5 + 0.54, true);
+  const lie = new THREE.Mesh(new THREE.ShapeGeometry(moon, 24), new THREE.MeshBasicMaterial({ color: 0xfffbe0, transparent: true, opacity: 0.75, depthWrite: false }));
+  lie.renderOrder = 1; lie.rotation.set(-Math.PI / 2, 0, 0.5); lie.position.set(x - 1.2, top + 0.03, z - 1.4); lie.userData.update = (t) => { lie.material.opacity = 0.62 + 0.18 * Math.sin(t * 0.9); }; add(lie);
+}
+/** (29/12) The Glow Lake was one bright disc: dark rocks and small crystals on its shore, deep water in the middle, rings spreading out. */
+function glowShore(add, shadowed, x, z, r, top) {
+  add(shadowed(shore(x, z, r, 84, [0x4a4484, 0x383270, 0x5c56a0], 2914, 0.7)));
+  const rr = mulberry32(57), tints = [0x6ad8ff, 0xd08cff, 0x8affc8], byTint = tints.map(() => []);
+  for (let c = 0; c < 14; c++) { const a = (c + rr() * 0.6) / 14 * 6.283, cx = x + Math.sin(a) * (r + 0.7), cz = z + Math.cos(a) * (r + 0.7); if (L.pathDistance(cx, cz) < 2.4) continue;
+    for (let j = 0; j < 3; j++) { const px = cx + (rr() - 0.5) * 0.9, pz = cz + (rr() - 0.5) * 0.9, h = j ? 0.35 + rr() * 0.3 : 0.7 + rr() * 0.4; gem(byTint[c % 3], px, gy(px, pz), pz, h, h * 0.2, rr); } }
+  byTint.forEach((parts, i) => { if (parts.length) add(merged(parts.map(flat), new THREE.MeshStandardMaterial({ color: tints[i], emissive: tints[i], emissiveIntensity: 0.85, roughness: 0.25, flatShading: true }))); });
+  const deep = new THREE.Mesh(new THREE.CircleGeometry(r * 0.55, 40), new THREE.MeshBasicMaterial({ color: 0x14608c, transparent: true, opacity: 0.5, depthWrite: false }));
+  deep.renderOrder = 1; deep.rotation.x = -Math.PI / 2; deep.position.set(x, top + 0.008, z); add(deep);
+  const rings = new THREE.Group();
+  for (let i = 0; i < 3; i++) { const ring = new THREE.Mesh(new THREE.RingGeometry(0.965, 1, 56), new THREE.MeshBasicMaterial({ color: 0xc8f6ff, transparent: true, opacity: 0, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.set(x, top + 0.016 + i * 0.001, z); ring.userData.k = i / 3; ring.renderOrder = 2; rings.add(ring); }
+  rings.userData.update = (t) => { for (const ring of rings.children) { const u = (t * 0.16 + ring.userData.k) % 1; ring.scale.setScalar(1 + u * (r - 1.5)); ring.material.opacity = 0.55 * (1 - u) * Math.min(1, u * 6); } }; add(rings);
+}
 /** (25/12, turn 161) Mossy stones on a land of cloud: a tint only makes a dark picture darker, so the stone gets a light of its own colour (hex) and loses most of its green. */
 const paleStone = (m, hex) => m.traverse((c) => { if (c.isMesh && c.material && !Array.isArray(c.material)) { c.material = c.material.clone(); c.material.color.setRGB(1.05, 1.08, 1.4); if (c.material.emissive) { c.material.emissive = new THREE.Color(hex); c.material.emissiveMap = null; c.material.emissiveIntensity = 0.27; } } });
 export async function landExtras(add, loadModel, shadowed) {
@@ -74,9 +113,9 @@ export async function landExtras(add, loadModel, shadowed) {
   const get = async (f) => { if (!(f in cache)) { try { cache[f] = await loadModel(f); } catch (e) { console.warn('land model', f, e.message); cache[f] = null; } } return cache[f]; };
   // the buildings and landmarks
   for (const d of R.decor || []) { if (d.f[0] === '@') continue; const src = await get(d.f); if (!src) continue; const m = shadowed(src.clone(true)); m.position.set(d.x, L.groundHeight(d.x, d.z) - 0.05, d.z); m.rotation.y = d.rot; m.scale.setScalar(d.s);
-    if (/_(stall|station|gate_arch)_v01$/.test(d.f)) peekAll(m);      // (25/12) seen through a merchant's stall roof; (29/12) also the arch and the station that stand between the arrival camera and the hero
     if (R.rockTint && /rock/.test(d.f)) darken(m, R.rockTint);      // (05/12) the volcano's rocks in dark basalt
     if (d.lighten) m.traverse((c) => { if (c.isMesh && c.material && !Array.isArray(c.material)) { const n = c.material.name, own = d.paint && d.paint[n]; if (!own && d.keep && d.keep.includes(n)) return; c.material = c.material.clone(); if (own) c.material.color.set(own); else c.material.color.lerp(new THREE.Color(d.lighten), 0.6); } });      // (05/12) e.g. the sky arena in white and gold
+    if (/_(stall|station|gate_arch|arena)_v01$/.test(d.f)) peekAll(m);      // (25/12) seen through a merchant's stall roof; (29/12) also the arch, the station and the arena's banners that stand between the camera and the hero. After `lighten`: a cloned material loses the effect
     add(m); }
   // the small things on the ground: off the roads, out of the towns, the hunting grounds and the boss's arena
   const zones = ZONES[L.NAME] || [], clear = R.keepClear || [];
@@ -129,7 +168,7 @@ export async function landExtras(add, loadModel, shadowed) {
     add(shadowed(mergedC(snow, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }))));
     add(mergedC(lines, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3 })));
     const sheen = new THREE.Mesh(new THREE.CircleGeometry(4.6, 28), new THREE.MeshStandardMaterial({ color: 0xe6f6ff, roughness: 0.08, transparent: true, opacity: 0.45, depthWrite: false }));
-    sheen.rotation.x = -Math.PI / 2; sheen.scale.set(1.25, 0.7, 1); sheen.position.set(lm.x - 1.6, top - 0.006, lm.z - 1.2); add(sheen);
+    sheen.renderOrder = 1; sheen.rotation.x = -Math.PI / 2; sheen.scale.set(1.25, 0.7, 1); sheen.position.set(lm.x - 1.6, top - 0.006, lm.z - 1.2); add(sheen);
   }
   if (L.NAME === 'ruins') {      // runes that glow on the vault door and round the pillar court
     if (R.ruinsArt) ruinsCity(R.ruinsArt, add, shadowed);      // (05/12, stage 5) walls, columns, gate, temple, braziers, paving
@@ -154,6 +193,7 @@ export async function landExtras(add, loadModel, shadowed) {
   if (L.NAME === 'fairy') {
     add(banks(R, 0xffe6f4, 0xffb8e0, 4, 75));      // the isle floats in a pink mist; (14/12, Gói 3 C3) 4 clouds overhead at the rim, not 12 over the isle
     add(pool(0, 4, 7.5, 0x9ad8ff, { pulse: 0.8 }));      // the Moon Pond
+    moonPond(add, shadowed, 0, 4, 7.5, gy(0, 4) + 0.14);
     const parts = [], fr = mulberry32(8);      // the giant flowers: a stem, a ring of petals, a golden heart
     for (const [x, z, h, col] of R.flowers || []) {
       const y = gy(x, z), pr = h * 0.42;
@@ -194,6 +234,7 @@ export async function landExtras(add, loadModel, shadowed) {
   }
   if (L.NAME === 'crystal') {
     add(pool(0, 4, 10, 0x2aa8d8, { y: 0.18, opacity: 0.7, pulse: 0.7, glow: true }));      // the Glow Lake
+    glowShore(add, shadowed, 0, 4, 10, gy(0, 4) + 0.18);
     const cr = mulberry32(77), byCol = new Map(), bucket = (c) => { if (!byCol.has(c)) byCol.set(c, []); return byCol.get(c); };
     for (const [x, z, h, col] of R.gems || []) { if (R.gemModels && R.gemModels.has(x + ',' + z)) continue; const y = gy(x, z) - 0.2, parts = bucket(col); gem(parts, x, y, z, h, h * 0.2, cr); for (let k = 0; k < 5; k++) { const a = cr() * 6.283, d = h * (0.22 + cr() * 0.18); gem(parts, x + Math.cos(a) * d, y, z + Math.sin(a) * d, h * (0.35 + cr() * 0.3), h * 0.1, cr); } }
     const cols = [0x6ad8ff, 0xd08cff, 0xff8ad8, 0x8affc8];      // small crystals all over the floor of the cave, thick along the walls
