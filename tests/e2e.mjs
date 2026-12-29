@@ -261,7 +261,7 @@ check((await page.textContent('#prompt')).includes('rương khóa chữ'), 'Prom
 await page.keyboard.press('KeyE'); await wait(800); await passCards(); await wait(600);
 const chestPlan = await ev(() => { const g = __eq.arcade.game, used = new Set(), out = [], ls = [...g.card.word.toLowerCase()].filter((c) => /[a-z]/.test(c));
   out.push(g.tileAt(g.tiles.findIndex((t) => t.ch !== ls[0]))); for (const ch of ls) { const i = g.tiles.findIndex((t, j) => !used.has(j) && t.ch === ch); used.add(i); out.push(g.tileAt(i)); } return { out, size: g.size, word: g.card.word, id: g.card.id }; });
-check(/[^a-z]/i.test(await ev(() => __eq.arcade.game.card.vi)) || true, 'Chest shows the Vietnamese meaning of a unit word: ' + chestPlan.word);
+check(await ev(() => { const c = __eq.arcade.game.card; return typeof c.vi === 'string' && c.vi.trim().length > 0 && c.vi.toLowerCase() !== c.word.toLowerCase(); }), 'The chest card carries the Vietnamese meaning of its unit word: ' + chestPlan.word);      // (29/12) it ended in "|| true"
 const cb = await page.locator('#arccv').boundingBox(), ck = cb.width / 560;
 for (const [x, y] of chestPlan.out.slice(0, 2)) { await page.mouse.click(cb.x + (x + chestPlan.size / 2) * ck, cb.y + (y + chestPlan.size / 2) * ck); await wait(250); }
 await snap('03j_word_chest');
