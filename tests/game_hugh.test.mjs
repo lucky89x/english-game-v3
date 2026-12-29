@@ -1,6 +1,7 @@
 // (26/12, turn 164) Hugh stands where he said he would (core/hugh.js): who sees him, where, what he says, and the visit to her home (core/guests.js).
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
 import * as H from '../src/core/hugh.js';
+import { KEY } from '../src/core/save.js';
 import * as G from '../src/core/guests.js';
 import * as S from '../src/core/save.js';
 import * as L from '../src/core/layout.js';
@@ -37,7 +38,7 @@ test('Hugh: she can walk to him on every day of the week, and he takes the E key
   assert.equal(Object.keys(FRIENDS).at(-1), 'hugh', 'the last of the friends: Basil answers first where both could'); const g = G.guestById('hugh'), f = FRIENDS.hugh; assert.deepEqual([f.file, f.who, f.mul], [g.file, g.who, g.mul]);
 });
 test('Hugh: seven different talks, one thing asked in each, every answer has its reply; a present is remembered; a second talk is short', () => {
-  assert.equal(H.TALKS.length, 7); const all = [...H.TALKS, ...Object.values(H.GIFTS)];
+  assert.equal(H.TALKS.length, 7); const all = [...H.TALKS, H.FIRST_DAY, ...Object.values(H.GIFTS)];
   for (const k of all) { assert.ok(k.say.length >= 2 && k.say.length <= 3); assert.match(k.q[0], /[?!]$/); assert.ok(k.o.length >= 2 && k.o.length <= 3); assert.equal(new Set(k.o.map((o) => o.t)).size, k.o.length); assert.equal(new Set(k.o.map((o) => o.then[0])).size, k.o.length); assert.ok(k.again[0]); }
   const said = [...H.TALKS].flatMap((k) => [...k.say, k.q, k.again]).map((l) => l[0]); assert.equal(new Set(said).size, said.length);
   assert.match(H.TALKS[4].end[0], /Friday.*Moon Bridge/, 'on Thursday he says where he will be'); assert.match(H.TALKS[5].say[0][0], /Friday.*Basil/);
@@ -45,6 +46,19 @@ test('Hugh: seven different talks, one thing asked in each, every answer has its
   p.own.dream.done = 1; const gifts = Own.OWN.dream.steps.flatMap((s) => (s.pick ? s.pick.o : [])).map((o) => o.id); assert.deepEqual(Object.keys(H.GIFTS).sort(), gifts.slice().sort());
   for (const id of gifts) { p.own.dream.pick = id; assert.equal(H.hughTalk(p, tue).talk, H.GIFTS[id]); } p.own.dream.pick = 'gone'; assert.equal(H.hughTalk(p, tue).talk, H.TALKS[2]);
   const q = child(); assert.deepEqual([H.hughTalk(q, tue).first, H.hughTalk(q, tue).again, H.met(q)], [true, false, false]); H.talked(q, tue); assert.deepEqual([H.hughTalk(q, tue).first, H.hughTalk(q, tue).again, H.met(q)], [false, true, true]); assert.equal(H.hughTalk(q, tue + 1).again, false);
+});
+test('Hugh: on the day of the fight he is where he asked her to come, and says nothing of days he has not lived; he asks about the present once', () => {
+  for (const day of WEEK) { const p = child(); H.befriend(p, day); assert.equal(H.hughAt(p, day).place, 'castle', 'also on a Friday');
+    p.own = { dream: { s: 6, pick: 'book', done: 1 } }; const t = H.hughTalk(p, day); assert.deepEqual([t.talk === H.FIRST_DAY, t.first, t.again], [true, false, false]); assert.match(t.talk.end[0], /near the castle.*Fridays.*Moon Bridge/);
+    H.talked(p, day); assert.equal(H.hughTalk(p, day).again, true); assert.equal(H.hughTalk(p, day).talk, H.FIRST_DAY); assert.equal(p.hugh.gift, undefined, 'he has not asked yet'); assert.notEqual(H.hughTalk(p, day + 1).talk, H.FIRST_DAY); assert.equal(H.hughTalk(p, day + 1).again, false);
+    const q = child(); H.befriend(q, day); assert.equal(H.hughTalk(q, day + 1).first, true, '"You came!" the next day, when she had not talked to him yet'); assert.equal(H.hughAt(q, WEEK[5] + 7).place, 'bridge'); }
+  const p = child(true, { own: { dream: { s: 6, pick: 'lamp', done: 1 } } }), tue = WEEK[2]; H.talked(p, tue - 1); assert.equal(H.hughTalk(p, tue).talk, H.GIFTS.lamp); H.talked(p, tue); assert.deepEqual([H.hughTalk(p, tue).talk, H.hughTalk(p, tue).again], [H.GIFTS.lamp, true]);
+  for (const k of [7, 14]) { assert.equal(H.hughTalk(p, tue + k).talk, H.TALKS[2], 'he does not ask "Was it you?" every week'); H.talked(p, tue + k); } assert.equal(p.hugh.gift, tue);
+});
+test('Hugh: real old saves and broken fields', () => {
+  for (const f of ['save_2026-11-25.json', 'save_levels.json', 'save_levels_broken.json']) { const raw = JSON.parse(readFileSync(fileURLToPath(new URL('./fixtures/' + f, import.meta.url)), 'utf8')), s = JSON.parse(raw.storage[KEY]); assert.ok(s && s.profiles.length, f);
+    for (const p of s.profiles) for (const day of WEEK) { const won = !!(p.flags && p.flags.boss13); assert.equal(!!H.hughAt(p, day), won); p.flags = { ...(p.flags || {}), boss13: true }; assert.ok(H.hughAt(p, day)); assert.equal(H.hughTalk(p, day).first, true); assert.equal(G.todayGuest(p, day).id, 'hugh'); if (!won) delete p.flags.boss13; } }
+  for (const hugh of [null, 0, 'x', [], {}, { since: null, met: null, day: null, gift: null }]) for (const own of [null, 'x', {}, { dream: null }, { dream: { done: 1 } }, { dream: { done: 1, pick: 'constructor' } }]) for (const day of WEEK) { const p = child(true, { hugh, own }); assert.ok(H.hughAt(p, day)); assert.equal(H.hughTalk(p, day).talk, H.TALKS[H.weekday(day)]); H.talked(p, day); assert.equal(H.hughTalk(p, day).again, true); }
 });
 test('Hugh: short easy lines, every word can be looked up, Vietnamese in "mình" and "bạn"', () => {
   for (const e of H.everyLine()) for (const en of e.t ? [e.t] : e.l.slice(0, 2)) { if (en === null) continue;
@@ -64,6 +78,7 @@ test('Hugh: he is the guest from the day after, until he has been there once; an
 });
 test('Hugh: the game draws him, asks when the last talk is over, and writes the day of the fight', () => {
   const main = src('main.js'); assert.ok(main.includes('placeActorsNow(); placeHugh(); placeBuddies();')); assert.ok(main.includes("if (f.role === 'hugh') return { text: 'E · Nói chuyện với Hugh', run: () => hughTalk(f) };"));
+  assert.ok(main.split('\n').some((l) => l.includes('!Hugh.met(profile)') && l.includes('markers.push(')), 'his "!" on the small map until the first talk');
   const frame = main.split('\n').find((l) => l.includes('Hugh.hughAt(profile, 0)')); assert.ok(frame && frame.includes('!ui.busy'), 'never while a talk is open');
   assert.ok(src('game/combat.js').includes("if (first && m.def.flag === 'boss13') befriend(p, today());")); assert.ok(src('game/saga.js').includes('Come and see me at the Star Castle.')); assert.match(src('core/saga.js'), /trước Lâu đài Ngôi Sao.*thứ Sáu thì ở Cầu Trăng/);
 });
