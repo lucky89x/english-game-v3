@@ -14,6 +14,7 @@ import { cullable } from '../render/cull.js';
 import { mobIntent, tickAggro, homeHeal, tickStun, canShoot, asleep, standOff } from '../core/mobstep.js';
 import { VOLLEY, BITE, BALL } from '../core/bossmoves.js';
 import { BossMoves } from './bossmoves.js';
+import { befriend } from '../core/hugh.js';
 
 // BOARD: on the Quest Square since 17/11 (was out at 29, -14), facing the fountain
 export const BOARD = BOARDS.village, BOSS_AT = { x: 47.2, z: -52 }, BOSS2_AT = { x: 58, z: -44 };      // (26/11) beside the watchtower, not inside it      // (24/11) the Slime King in the meadow's far north, the Ancient Golem on the clearing in the north-east of the FOREST
@@ -374,6 +375,7 @@ export class Wild {
     const first = m.boss && !p.flags[m.def.flag], k = m.boss && !first ? 0.25 : 1, gold = capGold(p, Math.round(m.def.gold * k * (this.api.goldMul ? this.api.goldMul() : 1))), exp = killExp(p, Math.round(m.def.exp * k), m.def.level);      // (24/11) less for a monster far below the hero, none at the map's top level
     p.stats.gold += gold; addExp(p, exp); p.kills = (p.kills || 0) + 1; if (this.api.onKill) this.api.onKill(m);
     if (m.boss) { m.broken = 0; m.shieldOn = false; m.shield.visible = false; p.flags[m.def.flag] = true; }
+    if (first && m.def.flag === 'boss13') befriend(p, today());      // (26/12, turn 164) the day Hugh became a friend (core/hugh.js)
     const news = killNews(p, m.kind, this.region);
     if (news.seen) this.api.ui.toast(news.done ? `That was a ${news.seen.name}! (${news.seen.got}/${news.seen.need}) Go back to the board · Nhớ tên nó rồi về bảng nhé` : `That was a ${news.seen.name}! (${news.seen.got}/${news.seen.need})`);
     else if (news.done) this.api.ui.toast('Quest done! Go back to the board');

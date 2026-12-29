@@ -61,7 +61,7 @@ export function bossWake(flag, gold, exp, level) {
     { who: 'Ngọc', en: 'Hugh, you are not slow. You are my friend. Well done for trying!', vi: 'Hugh ơi, bạn không hề chậm. Bạn là bạn của mình. Bạn đã cố gắng rất giỏi!' },
     { who: 'Hugh', en: 'Friend… Nobody ever said that to me. Thank… thank you. I can say it!', vi: 'Chúa tể Im Lặng trở lại là cậu bé Hugh. Cậu ấy vừa nói được lời đầu tiên sau bao năm: "Thank you".' },
     { who: '🧭 Compass piece 12/12', en: 'The Language Compass is whole again!', vi: 'Mảnh La Bàn số 12! La Bàn Ngôn Từ đã lành lại trên bệ trong nhà của con. Mọi vùng đất lấy lại tiếng nói.' },
-    { who: 'Hugh', en: 'I will help you look after the words, if you will let me. Come and see me in the Star Castle.', vi: 'Lên cấp 70 và vượt bài thi cuối của Cú Mèo để nhận hạng cao nhất. Con vẫn có thể đi khắp 12 vùng: nhiệm vụ ngày, mini game, trang trí nhà.' },
+    { who: 'Hugh', en: 'I will help you look after the words, if you will let me. Come and see me at the Star Castle.', vi: 'Hugh mời con tới chơi: từ giờ cậu ấy đứng trước Lâu đài Ngôi Sao. Lên cấp 70 và vượt bài thi cuối của Cú Mèo để nhận hạng cao nhất. Con vẫn có thể đi khắp 12 vùng: nhiệm vụ ngày, mini game, trang trí nhà.' },
   ];
   const L4 = LAND_WAKE[flag];      // (26/11) maps 4-7: the guard wakes, gives the piece, Lord Hush shows a little more of himself, Pip points to the next land
   if (L4) return [

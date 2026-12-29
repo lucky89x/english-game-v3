@@ -1,5 +1,6 @@
 import { all as allResidents } from '../core/residents.js';
 import { FRIEND_LOOKS } from '../core/friendlooks.js';
+import { HUGH_PLACES } from '../core/hugh.js';
 import { enName } from '../core/save.js';
 // Original quest texts for "Echoes of the Forest" (Chapter II opening), one version per grade.
 // English is the language being learned; Vietnamese appears only in hint levels 3-4 and for controls.
@@ -200,6 +201,8 @@ export const FRIENDS = {
   anna: { who: 'Anna', file: 'npc_anna_bard_v03', mul: 1.15, at: [-3.6, 7.6, 0.9], lines: ['Hi, I am Anna! I love singing in the square.', 'Listen… the river sings too. La la la!'] },
   // (14/12, Gói 3 B1) the people who live at the far landmarks of maps 4-12 (core/residents.js): a notebook page, a message to carry
   ...Object.fromEntries(allResidents().map((r) => [r.id, { who: r.who, file: r.file, mul: 1.1, at: r.at, region: r.land, resident: r.id, lines: [r.hello.en] }])),
+  // (26/12, turn 164) after the last fight Lord Hush is Hugh, and he waits by the Silent Door as he said (the last in the list: Basil keeps the E key on Fridays). When, where and what he says: core/hugh.js
+  hugh: { who: 'Hugh', file: 'chr_hugh_boy_v01', mul: 1.15, at: HUGH_PLACES.castle, region: 'dream', role: 'hugh', lines: [] },
 };
 
 for (const f of Object.values(FRIENDS)) if (FRIEND_LOOKS[f.who]) f.look = FRIEND_LOOKS[f.who];      // (25/12, turn 156) clothes and hair by name, the same on the map and as a guest at home (game/hostlook.js dressFriend)
