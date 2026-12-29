@@ -11,7 +11,7 @@ import { spawnsOf } from '../core/zones.js';
 import { BOARDS, huntTip } from '../core/goalplace.js';
 import { today } from '../core/review.js';
 import { cullable } from '../render/cull.js';
-import { mobIntent, tickAggro, homeHeal, tickStun, canShoot, asleep, standOff } from '../core/mobstep.js';
+import { mobIntent, tickAggro, homeHeal, tickStun, canShoot, asleep, standOff, putAway, bringBack } from '../core/mobstep.js';
 import { VOLLEY, BITE, BALL } from '../core/bossmoves.js';
 import { BossMoves } from './bossmoves.js';
 import { befriend } from '../core/hugh.js';
@@ -274,10 +274,13 @@ export class Wild {
     const src = {}; for (const k of ['slime', 'red', 'golem', 'bat', 'shroom', 'king', 'ancient', 'queen', 'goblin', 'imp', 'orc', 'bunny', 'wisp', 'fox']) { try { src[k] = await load(k); } catch { src[k] = null; } }
     for (const m of this.mobs) {
       const gl = src[m.kind]; if (!gl || m.region === 'harbor' || m.mixer) continue;
-      const keep = new Set([m.bar, m.back, m.shield]); for (const c of [...m.g.children]) if (!keep.has(c)) c.removeFromParent();
+      // (29/12) the level tag and the element badge stay too: they were removed with the old shapes and never made again
+      this.wake(m);      // a sleeping one is woken for the swap and goes back to sleep with its new body at the next frame
+      const keep = new Set([m.bar, m.back, m.shield, m.lvTag, m.elDot]); for (const c of [...m.g.children]) if (!keep.has(c)) c.removeFromParent();
       const parts = this.glbBody(m.def, gl); m.g.add(parts.g); delete m.g.userData.wings;
       const sz = parts.box.getSize(new THREE.Vector3()), c = parts.box.getCenter(new THREE.Vector3());
       m.bar.position.y = m.back.position.y = parts.box.max.y + (m.boss ? 0.25 : 0.3);
+      if (m.lvTag) m.lvTag.position.y = m.bar.position.y + 0.3;
       if (m.shield) { m.shield.geometry.dispose(); m.shield.geometry = new THREE.IcosahedronGeometry(Math.max(sz.x, sz.z) * 0.55, 1); m.shield.position.y = c.y; }
       Object.assign(m, { body: null, mats: parts.mats, mixer: parts.mixer, idle: parts.idle, walk: parts.walk, acts: parts.acts, cur: parts.idle });
       if (parts.idle) parts.idle.time = (m.ph * 0.7) % parts.idle.getClip().duration;
@@ -301,7 +304,7 @@ export class Wild {
   }
   place(m) { m.g.position.set(m.x, L.groundHeight(m.x, m.z), m.z); }
   /** (30/11, review step 2.3) Shows a monster that was put away (far, calm, at home) again: each part gets back the visibility it had. */
-  wake(m) { if (!m.away) return; m.g.children.forEach((c, i) => { c.visible = m.away[i] !== false; }); m.away = null; }
+  wake(m) { if (!m.away) return; bringBack(m.away); m.away = null; }
   /** K: a quick roll forward. Monsters cannot hurt Ngọc for half a second. */
   dodge() {
     const { player } = this.api; if (!this.root.visible || this.rollCool > 0) return false;
@@ -448,7 +451,7 @@ export class Wild {
       if (m.dead) { m.dead -= dt; if (m.dead <= 0) { if (m.acts && m.acts.Death) { m.acts.Death.stop(); if (m.idle) { m.idle.reset().play(); m.cur = m.idle; } } m.dying = 0; m.dead = 0; m.aggro = 0; m.hp = m.def.hp; if (m.boss) { m.broken = 0; m.shieldOn = false; m.shield.visible = false; } m.x = m.home.x; m.z = m.home.z; m.g.visible = true; this.place(m); } continue; }
       const dx = player.pos.x - m.x, dz = player.pos.z - m.z, d = Math.hypot(dx, dz), far = Math.hypot(m.x - m.home.x, m.z - m.home.z);
       // (30/11, review step 2.3) a monster far from the hero that stands at home, unhurt and calm, is neither drawn nor animated
-      if (asleep({ d, far, was: !!m.away, boss: !!m.boss, busy: m.aggro > 0 || !!m.burn || m.stun > 0 || m.slow > 0 || !!m.mark || m.dying > 0 || !!m.dead || m.hp < m.def.hp || m.flash > 0 })) { if (!m.away) { m.away = m.g.children.map((c) => c.visible); for (const c of m.g.children) c.visible = false; } continue; }
+      if (asleep({ d, far, was: !!m.away, boss: !!m.boss, busy: m.aggro > 0 || !!m.burn || m.stun > 0 || m.slow > 0 || !!m.mark || m.dying > 0 || !!m.dead || m.hp < m.def.hp || m.flash > 0 })) { if (!m.away) m.away = putAway(m.g.children); continue; }
       this.wake(m);
       let vx = 0, vz = 0, chasing = false;
       const keep = m.def.ranged && !m.boss ? 5.5 : m.stand || 0.9;      // (20/11) ranged monsters stop at about 5.5 m and cast

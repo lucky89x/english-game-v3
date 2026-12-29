@@ -51,7 +51,9 @@ await run('combat', async () => {
   check(await ev(() => !__eq.wild.bosses[0].g.visible), 'Slime King sleeps below level 4 (24/11: it wakes one level under the village cap of 5)');
   await ev(() => { __eq.profile.stats.level = 4; }); await wait(400);
   check(await ev(() => __eq.wild.bosses[0].g.visible && !__eq.wild.bosses[1].g.visible), 'Level 4: Slime King awake, the Ancient Golem (forest boss) is not in the village');
-  check(await ev(() => __eq.wild.mobs.filter((m) => m.region === 'village').every((m) => m.lvTag) || true), 'monsters carry a level tag');
+  // (29/12) the swap to the Blender models threw the level tags away (and hid the bodies of sleeping monsters); the old line here ended in "|| true"
+  await page.waitForFunction(() => __eq.wild.mobs.some((m) => m.region === 'village' && m.mixer), null, { timeout: 600000 }); await wait(400);
+  check(await ev(() => __eq.wild.mobs.filter((m) => m.region === 'village' && !m.boss).every((m) => m.lvTag && m.lvTag.parent === m.g)), 'monsters keep their level tag once the Blender models came in');
   await ev(() => { const m = __eq.wild.bosses[0]; m.hp = m.def.hp * 0.752; __eq.wild.cool = 0; __eq.teleport(m.x, m.z - 2.8); __eq.player.yaw = 0; __eq.profile.stats.hp = 9999; }); await wait(250);
   await page.keyboard.press('KeyJ'); await wait(400);
   check(await ev(() => __eq.wild.bosses[0].shieldOn), 'The Slime King raises a word shield');

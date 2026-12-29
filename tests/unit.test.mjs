@@ -2155,6 +2155,15 @@ test('review step 2.2 (bug 12): every tree is in exactly one square of 48 m; the
 });
 
 // Step 2.3 (first part): far monsters at home, unhurt and calm, are put away; anything going on keeps them awake.
+test('a monster put away gives each part back its own visibility, also when its body was swapped meanwhile', async () => {
+  const { putAway, bringBack } = await import('../src/core/mobstep.js');
+  const part = (visible) => ({ visible }), body = part(true), bar = part(false), back = part(false), g = { children: [body, bar, back] };      // far from the hero: the health bar is not drawn
+  const away = putAway(g.children);
+  assert.deepEqual(g.children.map((c) => c.visible), [false, false, false]);
+  const model = part(true); g.children = [bar, back, model];      // the Blender model comes in while it sleeps: the old body goes, the new one is added at the end
+  bringBack(away);
+  assert.deepEqual([bar.visible, back.visible, model.visible], [false, false, true], 'the new body is seen: it took the hidden bar\'s place in the list and stayed hidden for good');
+});
 test('review step 2.3: a far, calm monster at home is neither drawn nor animated; a hurt, angry, burning one or a boss stays', async () => {
   const { asleep, SLEEP_FAR, WAKE_NEAR } = await import('../src/core/mobstep.js');
   const calm = { far: 0, was: false, boss: false, busy: false };

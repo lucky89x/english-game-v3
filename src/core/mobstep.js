@@ -14,6 +14,11 @@ export const HEAL_PER_S = 12;
 export const SLEEP_FAR = 50, WAKE_NEAR = 46;
 export function asleep({ d, far, was, boss, busy }) { return !boss && !busy && far <= 0.6 && d > (was ? WAKE_NEAR : SLEEP_FAR); }
 
+/** (29/12) Hides the parts of a monster that goes to sleep and remembers each part ITSELF with what it showed. Remembered by place
+ *  in the list, a body swapped meanwhile took the hidden health bar's answer and was never seen again. */
+export function putAway(parts) { const kept = parts.map((c) => [c, c.visible]); for (const c of parts) c.visible = false; return kept; }
+export function bringBack(kept) { for (const [c, visible] of kept) c.visible = visible; }
+
 /** What a monster does this frame: 'chase' the hero, walk 'home' (and heal on the way), or 'wait' where it stands. */
 export function mobIntent({ frozen, safe, d, far, aggro, ranged }) {
   if (frozen) return 'wait';
