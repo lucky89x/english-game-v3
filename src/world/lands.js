@@ -74,7 +74,7 @@ export async function landExtras(add, loadModel, shadowed) {
   const get = async (f) => { if (!(f in cache)) { try { cache[f] = await loadModel(f); } catch (e) { console.warn('land model', f, e.message); cache[f] = null; } } return cache[f]; };
   // the buildings and landmarks
   for (const d of R.decor || []) { if (d.f[0] === '@') continue; const src = await get(d.f); if (!src) continue; const m = shadowed(src.clone(true)); m.position.set(d.x, L.groundHeight(d.x, d.z) - 0.05, d.z); m.rotation.y = d.rot; m.scale.setScalar(d.s);
-    if (/_stall_v01$/.test(d.f)) peekAll(m);      // (25/12) the hero walking behind a merchant's stall is still seen through its roof, as in the village market
+    if (/_(stall|station|gate_arch)_v01$/.test(d.f)) peekAll(m);      // (25/12) seen through a merchant's stall roof; (29/12) also the arch and the station that stand between the arrival camera and the hero
     if (R.rockTint && /rock/.test(d.f)) darken(m, R.rockTint);      // (05/12) the volcano's rocks in dark basalt
     if (d.lighten) m.traverse((c) => { if (c.isMesh && c.material && !Array.isArray(c.material)) { const n = c.material.name, own = d.paint && d.paint[n]; if (!own && d.keep && d.keep.includes(n)) return; c.material = c.material.clone(); if (own) c.material.color.set(own); else c.material.color.lerp(new THREE.Color(d.lighten), 0.6); } });      // (05/12) e.g. the sky arena in white and gold
     add(m); }
@@ -355,7 +355,13 @@ function ruinsCity(A, add, shadowed) {
     else cyl(0.36, 0.55, 0.5, c.x + 0.12, y + 0.7 + c.h, c.z, STONE[3], 7); }
   // the stone gate at the arrival: two pillars on stepped feet, a lintel broken at one end, a dark carved band
   { const G = A.gate, y = gy(G.x, G.z) - 0.1;
-    for (const s of [-1, 1]) { box(2.2, 0.6, 2.2, G.x + s * G.w, y + 0.3, G.z, 0, STONE[1]); box(1.6, 6.2, 1.6, G.x + s * G.w, y + 3.6, G.z, 0, STONE[s > 0 ? 0 : 2]); box(1.9, 0.4, 1.9, G.x + s * G.w, y + 6.85, G.z, 0, STONE[3]); }
+    for (const s of [-1, 1]) { box(2.2, 0.6, 2.2, G.x + s * G.w, y + 0.3, G.z, 0, STONE[1]); box(1.9, 0.4, 1.9, G.x + s * G.w, y + 6.85, G.z, 0, STONE[3]);
+      // (29/12) each pillar was one smooth slab: now courses of blocks with dark joints, moss on some, a fallen block at the foot
+      box(1.36, 6.2, 1.36, G.x + s * G.w, y + 3.6, G.z, 0, DARK);
+      for (let i = 0; i < 7; i++) { const k = H(i + 3, s * 5), by = y + 0.6 + 6.2 / 7 * (i + 0.5), wide = i % 2 ? 1.56 : 1.7;
+        box(wide, 6.2 / 7 - 0.07, wide, G.x + s * G.w + (k - 0.5) * 0.07, by, G.z, (k - 0.5) * 0.07, STONE[(i + (s > 0 ? 0 : 2)) % 4]);
+        if (k > 0.55) box(wide * (k - 0.2), 0.09, 0.14, G.x + s * G.w + (k - 0.75) * 0.5, by + 6.2 / 14 - 0.05, G.z + wide / 2 - 0.02, 0, MOSS); }
+      box(0.7, 0.62, 0.62, G.x + s * (G.w + 1.45), y + 0.34, G.z + 0.8, s * 0.6, STONE[s > 0 ? 2 : 0]); }
     box(8.4, 1.1, 1.8, G.x - 0.7, y + 7.6, G.z, 0, STONE[0]); box(5.2, 0.45, 1.86, G.x - 0.7, y + 7.6, G.z, 0, DARK); box(1.2, 0.8, 1.6, G.x + G.w + 0.6, y + 7.4, G.z, 0.3, STONE[2]);
     for (const [vx, vh] of [[-3.6, 2.2], [-2.1, 1.4], [0.4, 2.8], [1.8, 1.6]]) box(0.12, vh, 0.12, G.x + vx, y + 7.05 - vh / 2, G.z + 0.95, 0, MOSS);      // hanging vines
     box(8.6, 0.16, 1.9, G.x - 0.7, y + 8.2, G.z, 0, MOSS); }

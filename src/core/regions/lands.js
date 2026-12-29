@@ -389,7 +389,7 @@ const TOWERS = [
   [-22, -50, 7, 7, 26, 0x6ad8ff], [-34, -50, 7, 7, 22, 0xff8ad8],
 ];
 const CITY_DECOR = [      // (05/12, stage 5) '@citylamp': modern street lamps drawn in world/lands.js cityPark (old harbour lamps before)
-  D('future_station_v01', 0, 63, Math.PI, 0), D('@citylamp', -4, 56, 0, 0.3), D('@citylamp', 4, 34, 0, 0.3), D('@citylamp', -4, 8, 0, 0.3), D('@citylamp', 4, -30, 0, 0.3),
+  D('future_station_v01', -13, 62, Math.PI / 2, 0), D('@citylamp', -4, 56, 0, 0.3), D('@citylamp', 4, 34, 0, 0.3), D('@citylamp', -4, 8, 0, 0.3), D('@citylamp', 4, -30, 0, 0.3),
   D('@citylamp', 32, 44, 0, 0.3), D('@citylamp', -32, 44, 0, 0.3), D('city_streetlamp_v01', 40, 10, 0, 0.3), D('city_streetlamp_v01', -40, 10, 0, 0.3), D('city_streetlamp_v01', 32, -42, 0, 0.3), D('city_streetlamp_v01', -32, -42, 0, 0.3),
   D('city_tram_v01', 50, 4, 0.3, 2.4), D('city_hovercar_v01', 53, 0, 1.2, 2.4), D('city_monorail_pillar_v01', -56, 0, 0.8, 3.0), D('city_vending_robot_v01', -48, 6, 0.4, 1.0),      // (06/12, turn 111) Tripo I5, I6, I12, I9 in place of the harbour's containers, crane and crates
   D('nat_oak_a_v01', 14, -50, 0, 0.7), D('nat_oak_b_v01', -14, -50, 1, 0.7), D('nat_blossom_v01', 8, 20, 2, 0.6), D('nat_blossom_v01', -8, 20, 3, 0.6), D('city_planter_bench_v01', 6, 22, -1.2, 0.7), D('city_planter_bench_v01', -6, 22, 1.2, 0.7),
@@ -406,7 +406,7 @@ const city = makeLand({
   horizon: { shape: 'tower', peak: [0x8e88c8, 0xa49ee0], cap: null, hill: null, height: 1.5 }, palette: { a: 0xcfc8ea, b: 0xdcd6f2, far: 0xb4aedc, path: 0x7a74ae, dirt: 0x9690c4, sand: 0xe4def6, rock: 0x8a84b8, rockL: 0xaaa4d0 }, flora: 'none', noCobbles: true,      // (30/11) a lavender plaza with purple lanes, as in the owner's picture      // smooth dark roads, not village cobbles
  
   landmarks: [
-    { id: 'station', en: 'station', vi: 'nhà ga', label: 'Sky Station', x: 0, z: 50, spot: [0, 46] },
+    { id: 'station', en: 'station', vi: 'nhà ga', label: 'Sky Station', x: -13, z: 62, spot: [-6, 60] },      // (29/12) the station stood across the road, round the arrival camera: now beside it
     { id: 'tower', en: 'solar tower', vi: 'tháp năng lượng mặt trời', label: 'Solar Tower', x: 0, z: -12, spot: [0, 1] },
     { id: 'park', en: 'park', vi: 'công viên', label: 'Green Park', x: 0, z: 20, spot: [0, 24] },
     { id: 'lab', en: 'laboratory', vi: 'phòng thí nghiệm', label: 'Nova\'s Lab', x: -19, z: 2, spot: [-12, 8] },
@@ -421,7 +421,7 @@ const city = makeLand({
     P(2.8, [-36, 42], [-36, 14], [-36, -40]), P(2.8, [36, 42], [36, 14], [36, -40]), P(2.4, [-36, 14], [-46, 10]), P(2.4, [36, 14], [44, 10]),
   ],
   hills: (x, z, h) => Math.max(0.3, 0.5 + (h - 0.35) * 0.12 + 1.2 * gauss(Math.hypot(x, z + 60), 14)),      // a city is flat
-  decor: CITY_DECOR, clump: true, plazas: [{ x: -44, z: 0, r: 7, tone: 'tech' }, { x: 50, z: 4, r: 7, tone: 'tech' }], lateSolids: [{ x: -67, z: 17, r: 1.1 }, { x: -63, z: 22, r: 1.1 }, { x: -68.5, z: 22, r: 0.8 }, { x: -70, z: 13.5, r: 0.6 }, { x: -61.5, z: 15.5, r: 0.6 }, { x: 67, z: 20, r: 1.6 }, { x: 66.5, z: 15.5, r: 0.7 }, { x: 63.5, z: 13.5, r: 0.3 }],      // (16/12, Gói 3 C1, C4, C6)
+  decor: CITY_DECOR, clump: true, plazas: [{ x: -44, z: 0, r: 7, tone: 'tech' }, { x: 50, z: 4, r: 7, tone: 'tech' }], lateSolids: [{ x: -13, z: 57.5, r: 3.2 }, { x: -13, z: 62, r: 3.2 }, { x: -13, z: 66.5, r: 3.2 }, { x: -67, z: 17, r: 1.1 }, { x: -63, z: 22, r: 1.1 }, { x: -68.5, z: 22, r: 0.8 }, { x: -70, z: 13.5, r: 0.6 }, { x: -61.5, z: 15.5, r: 0.6 }, { x: 67, z: 20, r: 1.6 }, { x: 66.5, z: 15.5, r: 0.7 }, { x: 63.5, z: 13.5, r: 0.3 }],      // (16/12, Gói 3 C1, C4, C6)
   towers: TOWERS, towerModels: new Set(['-52,28', '52,27', '-52,-26', '52,-27', '-19,2', '-46,-2']), solarModel: true, keepClear: clearOf(CITY_DECOR, [{ x: 0, z: -58, r: 12 }, { x: 0, z: -12, r: 8 }, { x: 0, z: 46, r: 12 }]),
   kiosks: [[9, 46, 0], [-8, 48, 0.2]],      // (29/11) the shop counters: futuristic kiosks, not the village's market stalls
   solids: [...solidsOf(CITY_DECOR), ...blocks(TOWERS.map(([x, z, w, d]) => [x, z, Math.max(w, d) * 0.62])), ...blocks([[0, -12, 4.2], [9, 46, 1.8], [-8, 48, 1.8]])],
