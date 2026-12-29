@@ -282,7 +282,8 @@ export class Wild {
       m.bar.position.y = m.back.position.y = parts.box.max.y + (m.boss ? 0.25 : 0.3);
       if (m.lvTag) m.lvTag.position.y = m.bar.position.y + 0.3;
       if (m.shield) { m.shield.geometry.dispose(); m.shield.geometry = new THREE.IcosahedronGeometry(Math.max(sz.x, sz.z) * 0.55, 1); m.shield.position.y = c.y; }
-      Object.assign(m, { body: null, mats: parts.mats, mixer: parts.mixer, idle: parts.idle, walk: parts.walk, acts: parts.acts, cur: parts.idle });
+      // (29/12) what the old shapes were must not stick: "this one bounces" was remembered (golems and treants hopped), and what sways is the new body
+      Object.assign(m, { hopper: undefined, sway: parts.g, body: null, mats: parts.mats, mixer: parts.mixer, idle: parts.idle, walk: parts.walk, acts: parts.acts, cur: parts.idle });
       if (parts.idle) parts.idle.time = (m.ph * 0.7) % parts.idle.getClip().duration;
       m.lighted = undefined;
     }
@@ -489,7 +490,7 @@ export class Wild {
       if (m.stun > 0 && m.stunEl && !m.def.fly) hop = 0;
       if (!(m.stun > 0)) m.stunEl = null;
       m.g.position.set(m.x + ox, L.groundHeight(m.x, m.z) + hop, m.z + oz); if (vx || vz) m.g.rotation.y = Math.atan2(vx, vz);
-      if (!hopper && !m.idle && !m.def.fly && m.g.children[0]) { const c0 = m.g.children[0], mv = vx || vz; c0.rotation.z = mv ? Math.sin(this.t * 4.2 + m.ph) * 0.07 : Math.sin(this.t * 1.6 + m.ph) * 0.02; c0.rotation.x += ((mv ? 0.08 : 0) - c0.rotation.x) * Math.min(1, dt * 6); }      // (29/11) a model with no clips sways from foot to foot and leans into the walk
+      if (!hopper && !m.idle && !m.def.fly && (m.sway || m.g.children[0])) { const c0 = m.sway || m.g.children[0], mv = vx || vz; c0.rotation.z = mv ? Math.sin(this.t * 4.2 + m.ph) * 0.07 : Math.sin(this.t * 1.6 + m.ph) * 0.02; c0.rotation.x += ((mv ? 0.08 : 0) - c0.rotation.x) * Math.min(1, dt * 6); }      // (29/11) a model with no clips sways from foot to foot and leans into the walk
       if (m.g.userData.wings) for (const [k, w] of m.g.userData.wings.entries()) w.rotation.z = (k ? -1 : 1) * Math.sin(this.t * 14 + m.ph) * 0.6;   // bats flap
       m.flash = Math.max(0, m.flash - dt); this.lit(m);
       if (m.shieldOn) m.shield.rotation.y += dt * 1.5;
