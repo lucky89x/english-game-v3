@@ -3,15 +3,17 @@
 // monsters only when they are used up (law (ax): learning is the way to the next level). Pure rules, no three.js: main.js pickGoal and questNote use them.
 //  - questPlaces(profile, region, q): the places of a main quest in this land ([]: it has none here, or a job of the board is in hand),
 //  - climbing(profile, q), learnFirst(profile, region, q): is there a level to climb, does learning come before the monsters,
+//  - afterPlaces(profile, region, live) (turn 164): where the card of a child who has done every quest leads (quests.js afterGoal),
 //  - keepTarget, learnTarget: ONE of several places, kept until it is done or another one is clearly nearer: the arrow must not jump to and fro.
-import { BOSSES, LAND_BOSSES, hunt } from './rules.js';
+import { BOSSES, LAND_BOSSES, MONSTERS, hunt, jobNow } from './rules.js';
+import { ZONES } from './grounds.js';
 import { atCap } from './save.js';
 import { goalNow, landOf, examLevel } from './quests.js';
 import { HARBOR, PLAY } from './regions/harbor.js';
 import { LAND } from './regions/lands.js';
-import { SHOPS } from './hosts.js';
+import { SHOPS, hosts, gamesOf } from './hosts.js';
 import { mapNo, gatesOf, landStates } from './world.js';
-import { reach } from './gamebook.js';
+import { reach, gameRow } from './gamebook.js';
 export { landOf };
 
 /** The hunting board of every land (game/combat.js builds them here). Village: on the Quest Square, facing the fountain; forest: by the entrance path; harbour: beside the square. */
@@ -42,6 +44,22 @@ export function gateTowards(profile, region, q) { const to = q && landOf(q), way
 export const roadAsks = (profile, region, land) => ((landStates(profile, region).find((r) => r.id === land) || {}).missing || [])[0] || '';
 /** Learning comes before the monsters: while she climbs, and while the card shows a quest left over from a land behind her. */
 export const learnFirst = (profile, region, q) => !!q && !profile.admin && !atCap(profile) && (climbing(profile, q) || mapNo(landOf(q)) < mapNo(region));
+
+/** The monster ground of this land for a hero of this level: the strongest one not above it (the weakest when all are). null: no ground here. */
+export function groundFor(region, level) {
+  const zs = (ZONES[region] || []).map((z) => ({ z, lv: (MONSTERS[z.kind] || {}).level || 1 })).sort((a, b) => a.lv - b.lv); if (!zs.length) return null;
+  let best = zs[0]; for (const e of zs) if (e.lv <= level) best = e; return { id: 'ground', x: best.z.x, z: best.z.z, text: `${best.z.vi} · Lv ${best.lv}` };
+}
+/** (26/12, turn 164) The places of this land by the names quests.js afterGoal uses, each a function that gives a list (empty: none here now). live: what only the running game knows,
+ *  functions too: { teacher, hunt, mai, mark, chest, bubble } and, in the village, { song, shop } (two doors). */
+export function afterPlaces(profile, region, live) {
+  const list = (f) => () => (f ? f() : []), here = () => [...new Map(hosts().filter((h) => h.region === region).map((h) => [h.id, { id: 'host_' + h.id, x: h.x, z: h.z, text: h.name, h }])).values()], mid = LAND[region];
+  const shine = (all) => { const rows = here().map((o) => ({ o, r: gamesOf(o.h).filter((id) => all || id !== 'pyramid').map((id) => gameRow(profile, id)) })), open = rows.filter((x) => x.r.some((q) => q.open > 0)); return (open.length ? open : rows.filter((x) => x.r.some((q) => q.sum < q.max))).map((x) => plain(x.o)); }, plain = ({ id, x, z, text }) => ({ id, x, z, text });
+  const P = { ground: () => { const g = groundFor(region, profile.stats.level); return g ? [g] : []; }, host: () => here().map(plain), star: () => shine(false), gift: () => shine(true), merchant: () => (mid && mid.shopAt ? [{ id: 'merchant', x: mid.shopAt[0], z: mid.shopAt[1], text: 'Cửa hàng ở thị trấn' }] : []),
+    reading: () => (BOARDS[region] && (jobNow(profile, region) || {}).type ? [{ id: 'board', ...BOARDS[region], text: 'Bảng săn quái' }] : []) };
+  for (const k of ['teacher', 'hunt', 'mai', 'mark', 'chest', 'bubble', 'song', 'shop']) P[k] = list(live[k]);
+  P.answer = () => { const c = P.chest(); return c.length ? c : P.host(); }; return P;
+}
 
 /** '3 rương chữ, 6 bong bóng chữ'; '' when both are used up. */
 export const leftText = (chests, spots) => [chests ? `${chests} rương chữ` : '', spots ? `${spots} bong bóng chữ` : ''].filter(Boolean).join(', ');

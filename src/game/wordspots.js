@@ -1,11 +1,12 @@
 // Word sparkles (feedback 17/11: "teach while playing, don't assume the child already knows"). Glowing letter
 // bubbles float along the village roads. Walking up and pressing E teaches one word of the unit: a big card with
 // the word read aloud and its meaning, and a small reward. New words come first; when every word has been met, a
-// sparkle replays one already met so it is heard again. Each sparkle can be used once a day. Words met here are
+// sparkle replays one already met so it is heard again. (26/12, turn 164) Every second one of a day asks a word met on an earlier day. Each sparkle can be used once a day. Words met here are
 // the ones Ben's travellers, the chests and the owl ask about first.
 import * as THREE from 'three';
 import * as L from '../core/layout.js';
 import { today } from '../core/review.js';
+import { bubbleWord } from '../core/tasks.js';
 import { PLAY } from '../core/regions/harbor.js';
 import { LAND, isLand } from '../core/regions/lands.js';
 
@@ -24,9 +25,9 @@ function bubbleTexture() {
 }
 
 export class WordSpots {
-  /** api: { scene, profile(), cards() -> [{id, word, vi}], learn(card, isNew, use, putOff) } */
+  /** api: { scene, profile(), cards() -> [{id, word, vi}], learn(card, isNew, use, putOff, asked) }; asked: only for a bubble that asks its word first, called when she has answered */
   constructor(api) {
-    this.api = api; this.t = 0; this.off = new Set(); this.root = new THREE.Group(); api.scene.add(this.root);
+    this.api = api; this.t = 0; this.off = new Set(); this.owed = null; this.root = new THREE.Group(); api.scene.add(this.root);
     const tex = bubbleTexture();
     this.list = [...SPOTS.map((p) => [...p, 'village']), ...FOREST_SPOTS.map((p) => [...p, 'forest']), ...HARBOR_SPOTS.map((p) => [...p, 'harbor']), ...Object.entries(LAND).flatMap(([k, d]) => d.spots.map((p) => [...p, k]))].map(([x, z, region], i) => {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false })); sp.scale.setScalar(1.0); sp.renderOrder = 4;
@@ -42,16 +43,15 @@ export class WordSpots {
   offKey(s) { return `${(this.api.profile() || {}).id} ${today()} ${s.i}`; }
   setRegion(name) { this.region = name; this.root.visible = name === 'village' || name === 'forest' || name === 'harbor' || isLand(name); this.sync(); }
   sync() { for (const s of this.list) s.sp.visible = s.region === this.region && !this.used(s); }
-  /** The word a sparkle teaches: the first unit word never met, else the one met longest ago. */
-  pick() {
-    const p = this.api.profile(), seen = p.seen || {}, cards = this.api.cards(); if (!cards.length) return null;
-    const fresh = cards.find((c) => !seen[c.id] && !p.words[c.id]); if (fresh) return { card: fresh, isNew: true };
-    const old = [...cards].sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0))[0]; return { card: old, isNew: false };
+  /** The word a sparkle teaches or asks (core/tasks.js bubbleWord). A word she has answered here but not read aloud yet ("Để sau") comes again without the question. */
+  pick(s) {
+    const p = this.api.profile(), day = today(); if (s && this.owed && this.owed.key === this.offKey(s)) return { card: this.owed.card, isNew: false };
+    return bubbleWord(this.api.cards(), p.seen || {}, p.words, day, Object.values(this.data).filter((d) => d === day).length);
   }
   interact(pos) {
     if (!this.root.visible) return null;
     for (const s of this.list) if (s.region === this.region && !this.used(s) && Math.hypot(pos.x - s.x, pos.z - s.z) < 1.8) {
-      return { text: 'E · Học từ mới (bong bóng chữ)', run: () => { const w = this.pick(), use = () => { this.data[s.i] = today(); this.sync(); }; const r = this.api.learn(w && w.card, w ? w.isNew : false, use, () => this.off.add(this.offKey(s))); if (r !== 'wait') use(); } };      // (24/11) learn() may answer 'wait': the bubble is used up only once the child read the word aloud well
+      return { text: 'E · Học từ mới (bong bóng chữ)', run: () => { const w = this.pick(s), use = () => { this.data[s.i] = today(); this.sync(); }; const r = this.api.learn(w && w.card, w ? w.isNew : false, use, () => this.off.add(this.offKey(s)), w && w.ask ? () => { this.owed = { key: this.offKey(s), card: w.card }; } : null); if (r !== 'wait') use(); } };      // (24/11) learn() may answer 'wait': the bubble is used up only once the child read the word aloud well
     }
     return null;
   }

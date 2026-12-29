@@ -3,7 +3,7 @@
 import { MAPS } from '../core/world.js';
 import { pageDue, finished as storiesOver } from '../core/serial.js';
 import { todayGuest } from '../core/guests.js';
-import { MAIN, mainCurrent, anyTime, mainToClaim, questBook, DAILY, dailyOf, dailyReward } from '../core/quests.js';
+import { teacherOf as teacherName, mainCurrent, anyTime, mainToClaim, questBook, DAILY, dailyOf, dailyNote } from '../core/quests.js';
 import * as FAM from '../core/family.js';
 import * as SAGA from '../core/saga.js';
 import { questExp } from '../core/progress.js';
@@ -13,7 +13,7 @@ import { LAND } from '../core/regions/lands.js';
 import { pageKey } from './pagekeys.js';
 
 /** Who gives the daily lesson of a map: the keeper of a land (as in its "…'s lessons" quest), Sam on maps 1-3. */
-const teacherOf = (land) => { const q = MAIN.find((x) => x.id === land + '_lesson'); return q ? q.en.replace("'s lessons", '') : 'chú Sam'; };
+const teacherOf = (land) => { const who = teacherName(land); return who === 'Sam' ? 'chú Sam' : who; };
 // (25/12, turn 155) the header of a narrow book: a phone, and the book docked on the right inside a house (index.html, body.inroom); the icon stands above the name
 const SLIM = '#journal header { gap:3px; } #journal header .mark { display:none; } #journal header .tab { flex:1 1 0; min-width:0; padding:3px 0; font-size:10.5px; letter-spacing:-.2px; } #journal header button:last-child { padding:3px 8px; } #journal header .tab i { display:block; margin:0; font-size:17px; line-height:20px; }';
 const CSS = `
@@ -44,7 +44,7 @@ const TABS = [['journey', '🧭', 'Hành trình'], ['main', '⭐', 'Nhiệm vụ
 const whereOf = (q) => { const m = /^(.+)_(?:own|read|lesson)$/.exec(q.id), l = m && LAND[m[1]]; return l ? `Ở ${l.vi}: ` : ''; };
 
 export class Journal {
-  /** api: { profile(), today(), claimMain(id), claimDaily(id) } */
+  /** api: { profile(), today(), claimMain(id), claimDaily(id), capped(): is she at the top level of the best land she has opened (then no EXP is paid) } */
   constructor(api) {
     this.api = api; this.tab = 'main'; this.fold = {};
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -98,12 +98,12 @@ export class Journal {
     } else if (this.tab === 'family') {
       body = this.familyHtml(p, day);
     } else {
-      const d = dailyOf(p, day), r = dailyReward(p);
+      const d = dailyOf(p, day);
       // (23/12, turn 149) everything there is today in one place (it was in four): the lesson, Mai's page and the guest pay as before, nothing is claimed here
       const land = MAPS.some((m) => m.id === p.region) ? p.region : 'village', who = teacherOf(land), today = [[(p.lessonDay || {})[land] === day, "Today's lesson", `Bài học hôm nay với ${who}: 5 từ và 1 trang ngữ pháp.`]];
       if (p.buddy && p.buddy.met && p.buddy.met.mai) today.push(storiesOver(p) ? [false, "Mai's stories", 'Con đã nghe hết các truyện của Mai.', '📖'] : [pageDue(p, day) < 0, "Mai's story page", 'Trang truyện hôm nay của Mai: gặp Mai (gần cổng vùng con đang ở) để nghe.']);
       if (todayGuest(p, day) || p.guestDay === day) today.push([p.guestDay === day, 'A guest at home', 'Hôm nay có khách tới nhà con: về nhà tiếp khách nhé.']);
-      body = `<div class="note">Mỗi ngày 3 việc mới. Mỗi việc thưởng ${r.gold} vàng, ${r.exp} EXP; xong cả 3 được thêm 30 vàng.</div>` + today.map(([ok, en, vi, ic]) => `<div class="q"><span class="ic">${ic || (ok ? '✅' : '▫')}</span><div><b>${en}</b><div class="vi">${vi}</div></div><div class="rw">${ok ? 'Hôm nay xong rồi' : ''}</div></div>`).join('') + d.ids.map((id) => {
+      body = `<div class="note">${dailyNote(p, !!(this.api.capped && this.api.capped()))}</div>` + today.map(([ok, en, vi, ic]) => `<div class="q"><span class="ic">${ic || (ok ? '✅' : '▫')}</span><div><b>${en}</b><div class="vi">${vi}</div></div><div class="rw">${ok ? 'Hôm nay xong rồi' : ''}</div></div>`).join('') + d.ids.map((id) => {
         const q = DAILY.find((x) => x.id === id), n = d.prog[id] || 0, ok = n >= q.need;
         return `<div class="q ${ok && !d.claimed[id] ? 'cur' : ''}"><span class="ic">${d.claimed[id] ? '✅' : ok ? '🎁' : '📅'}</span><div><b>${q.en}</b><div class="vi">${q.vi}</div><div class="bar"><u style="width:${Math.round(n / q.need * 100)}%"></u></div><div class="rw">${n}/${q.need}</div></div>
           <div>${d.claimed[id] ? '<span class="rw">Đã nhận</span>' : `<button data-a="daily" data-v="${id}" ${ok ? '' : 'disabled'}>Nhận thưởng</button>`}</div></div>`;

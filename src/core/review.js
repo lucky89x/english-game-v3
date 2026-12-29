@@ -37,4 +37,10 @@ export function dueOld(words, unitKey, grade, day = today(), last = 12) {
   const mine = new RegExp(`^g${grade}_u(\\d\\d):`), no = (id) => { const m = mine.exec(id); return m ? Number(m[1]) : 99; };
   return Object.keys(words).filter((id) => no(id) <= last && !id.startsWith(unitKey + ':') && dueNow(words[id], day)).sort((a, b) => words[a].box - words[b].box || words[a].due - words[b].due);
 }
+/** (26/12, turn 164) The words of the other Units (up to `last`) that she has met in a bubble but never answered: { seen } has them, no review row does. The one met longest ago first.
+ *  They stand AFTER the due words of dueOld, so a word that waits for its review is never pushed back. */
+export function metOld(seen, words, unitKey, grade, last = 12) {
+  const mine = new RegExp(`^g${grade}_u(\\d\\d):`), no = (id) => { const m = mine.exec(id); return m ? Number(m[1]) : 99; };
+  return Object.keys(seen || {}).filter((id) => seen[id] && !words[id] && no(id) <= last && !id.startsWith(unitKey + ':')).sort((a, b) => (Number(seen[a]) || 0) - (Number(seen[b]) || 0));
+}
 export function learned(words) { return Object.values(words).filter((r) => r.right > 0).length; }

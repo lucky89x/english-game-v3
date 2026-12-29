@@ -5,14 +5,15 @@
 // (26/12, turn 163) goalNow: the quests of the land she stands in lead the goal card, then the way ahead, a quest left behind comes last. Maps 4-12 have
 // daily jobs of their own (map: 4), each given only while it can be done that day; no job comes two days running, in any land.
 import { dexCount } from './sea.js';
-import { expNeed, questExp, DAILY_SHARE, capOfMap } from './progress.js';
+import { expNeed, questExp, DAILY_SHARE, capOfMap, MAX_LEVEL } from './progress.js';
 import { gateWaiting } from './save.js';
 import { OWN, finished as ownFinished, nowVi as ownNow } from './landquests.js';
 import { LAND } from './regions/lands.js';
 import { mapNo, openLands } from './world.js';
-import { jobNow } from './rules.js';
+import { jobNow, hunt } from './rules.js';
 import { hosts, gamesOf } from './hosts.js';
-import { gameRow } from './gamebook.js';
+import { gameRow, starTotal, nextGift, nextJar } from './gamebook.js';
+import { pageDue } from './serial.js';
 
 const VILLAGE_ORDER = ['arrive', 'letter_find', 'letter_return', 'jars', 'jars_play', 'tom_bridge', 'bridge', 'gather', 'plan', 'open', 'done'];
 const past = (p, step) => VILLAGE_ORDER.indexOf((p.quests && p.quests.village && p.quests.village.step) || 'arrive') > VILLAGE_ORDER.indexOf(step);
@@ -87,6 +88,28 @@ export function goalNow(p, today) {
   const q = can(mine) || can(of(far())) || can(MAIN.filter((x) => !x.done(p))); if (!q) return { q: first, wait: 0, land: '' };
   const l0 = mine[0], land = l0 && over(l0) ? lessonOf(l0) : ''; return { q, wait: land ? (p.lessons || {})[land] || 1 : 0, land };
 }
+/** (26/12, turn 164) Who gives the daily lesson of a land: its keeper, Sam on maps 1-3. */
+export const teacherOf = (land) => { const q = MAIN.find((x) => x.id === land + '_lesson'); return q ? q.en.replace("'s lessons", '') : 'Sam'; };
+/** (turn 164) Is a lesson of today still open for a child who has finished every quest? One a day, in whatever land she takes it (law (bd)). */
+export const lessonLeft = (p, today) => !Object.values(p.lessonDay || {}).includes(today);
+/** (turn 164) What the goal card says when every main quest is done; before that evening the card used to fall back to "Welcome to the Dream Kingdom!" and the arrow stopped.
+ *  ctx: { lesson: the teacher of this land has today's lesson, left: words she has never answered, places: { name: () => [{ id, x, z, text }] } (goalplace.js afterPlaces) }.
+ *  In this order: the lesson, a job of the board in her hands, a daily job (one that can be done in this land first), Mai's page, somebody who waits for her here, the next star
+ *  gift, a quiet line. { kind, en, vi, place: a name of ctx.places | '' }. null while a quest is left, and for the admin: then goalNow leads. */
+export function afterGoal(p, today, ctx) {
+  if (!p || p.admin || mainCurrent(p)) return null; const at = (name) => !!name && !!ctx.places[name] && ctx.places[name]().length > 0, go = (kind, en, vi, place = '') => ({ kind, en, vi, place: at(place) ? place : '' });
+  if (ctx.lesson && lessonLeft(p, today)) { const who = teacherOf(p.region); return go('lesson', `Today's lesson with ${who}`, `Con đã xong mọi nhiệm vụ chính! Hôm nay còn một bài học với ${who === 'Sam' ? 'chú Sam' : who}.${ctx.left ? ` Con còn ${ctx.left} từ chưa trả lời lần nào.` : ''}`, 'teacher'); }
+  if (hunt(p, p.region).active) return go('hunt', 'Finish your job from the board.', 'Con đang nhận một việc ở bảng săn quái: làm cho xong nhé.', 'hunt');
+  const d = dailyOf(p, today), jobs = d.ids.map((id) => DAILY.find((q) => q.id === id)).filter((q) => (d.prog[q.id] || 0) < q.need), job = jobs.find((q) => at(PLACE_OF[q.id])) || jobs[0];
+  if (job) return go('daily', `Today: ${job.en}`, `Việc hôm nay (${d.prog[job.id] || 0}/${job.need}): ${job.vi}`, PLACE_OF[job.id]);
+  if (p.buddy && p.buddy.met && p.buddy.met.mai && pageDue(p, today) >= 0) return go('mai', "Mai's new story page", 'Hôm nay Mai có một trang truyện mới: tìm Mai ở gần cổng vùng này để nghe nhé.', 'mai');
+  if (at('mark')) return go('mark', 'Somebody here is waiting for you.', 'Có người ở đây đang đợi con: đi theo mũi tên nhé.', 'mark');
+  const total = starTotal(p), g = nextGift(total) || nextJar(total);
+  if (g) return go('star', g.left === 1 ? 'One more star!' : `${g.left} more stars!`, `Con còn thiếu ${g.left} ngôi sao để ${g.jar ? 'lọ sao ở nhà đầy thêm' : `có quà cho nhà mình: ${g.vi}`}. ${at('gift') ? 'Chơi với chủ trò ở đây (dấu ♪) để thêm sao nhé.' : 'Trò ở vùng này đủ sao rồi: xem trò khác ở sổ nhiệm vụ, trang Trò chơi.'}`, 'gift');
+  return go('rest', 'You finished everything today!', 'Hôm nay con xong hết việc rồi. Mai lại có việc mới nhé!');
+}
+/** Where a daily job is done: a name of goalplace.js afterPlaces. The jobs of the harbour (sea_…) are never drawn once every quest is done; a hidden star has no arrow, finding it is the game. */
+const PLACE_OF = { kill: 'ground', bubble: 'bubble', chest: 'chest', mini: 'host', right: 'answer', right12: 'answer', song: 'song', shop: 'shop', land_read: 'reading', land_clean: 'chest', land_gram: 'host', land_shop: 'merchant', land_star: 'star' };
 /** Quests of a land the child has reached that need no other quest first (only a level or a day): the book must not call them locked. */
 export const anyTime = (p, q) => {
   const f = p.flags || {}, m = /^(.+)_(hunt|read|own|lesson|boss|exam)$/.exec(q.id); if (m && f['met_' + m[1]]) return true;
@@ -152,6 +175,12 @@ export function track(p, day, ev, n = 1) {
   return out;
 }
 export const dailyReward = (p) => ({ gold: 20 + p.stats.level * 2, exp: Math.round(expNeed(p.stats.level) * DAILY_SHARE) });      // (26/11) 3% of the bar for each of the three daily jobs (they are learning jobs; 1% was nothing)
+/** (26/12, turn 164) The first line of the daily page. At the top level of her best land no EXP is paid, so none is promised; below level 70 the gold of a reward shrinks there too
+ *  (save.js capGold), so no number stands there. */
+export function dailyNote(p, capped) {
+  const r = dailyReward(p); if (capped && p.stats.level < MAX_LEVEL) return 'Mỗi ngày 3 việc mới. Việc nào cũng có thưởng vàng, xong cả 3 được thưởng thêm. Sang vùng mới thì thưởng nhiều hơn.';
+  return `Mỗi ngày 3 việc mới. Mỗi việc thưởng ${r.gold} vàng${capped ? '' : `, ${r.exp} EXP`}; xong cả 3 được thêm 30 vàng.`;
+}
 export function claimDaily(p, day, id) {
   const d = dailyOf(p, day), q = DAILY.find((x) => x.id === id);
   if (!q || !d.ids.includes(id) || d.claimed[id] || (d.prog[id] || 0) < q.need) return null;
