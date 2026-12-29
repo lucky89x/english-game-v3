@@ -50,7 +50,7 @@ export class Spells {
   }
   free(o) { o.removeFromParent(); o.traverse((c) => { if (c.geometry && c.geometry !== this.guardGeo) c.geometry.dispose(); if (c.material) for (const m of [].concat(c.material)) this.retire(m); }); }
   /** (27/11) A free cast for looking at an effect (the admin's review panel, tests/fx_look.mjs): no mana, no cooldown, any element. */
-  demo(id) { return this.cast(id, true); }
+  demo(id, ranks) { return this.cast(id, true, ranks); }
   /** Seconds left before a spell can be cast again. */
   wait(id) { return Math.max(0, (this.cool[id] || 0)); }
   /** Casts the spell in hotbar slot i. Returns '' or why not (shown to the child). */
@@ -67,7 +67,7 @@ export class Spells {
     for (const m of wild.targets(p)) { const front = (m.x - player.pos.x) * fx + (m.z - player.pos.z) * fz > 0 ? 0 : 4, s = d(m) + front; if (s < bd) { bd = s; best = m; } }
     if (best) wild.setTarget(best); return best;
   }
-  cast(id, free = false) {
+  cast(id, free = false, ranks) {
     const { wild, player, sfx, ui } = this.api, p = this.api.profile(), n = SK.NODES[id];
     if (!p || !n || (!free && !SK.rank(p, id))) return 'unknown';
     if (!wild.root.visible) { ui.toast('Ở đây không dùng phép được'); return 'place'; }
@@ -86,6 +86,7 @@ export class Spells {
     const hit = (m, o = {}) => { if (o.burn) this.flameOn(m, o.burn); return wild.damage(m, dmg * (o.k || 1), el, { spell: true, ult: n.type === 'ultimate', ...o }); };
     const near = (at, r) => targets().filter((m) => Math.hypot(m.x - at.x, m.z - at.z) < r + m.def.size * 0.3);
     this.scope = { id, ctx: { here, yaw, fwd, tgt, el, player, y: (x, z) => this.y(x, z) } }; if (this.hidden()) this.emit('cast');      // (06/12, lượt 109) the library's picture of this spell
+    const look = SK.LOOKS[id] ? SK.lookOf(ranks ?? SK.rank(p, id)) : 0; this.rich = look === 2;      // (29/12) the picture of rank 5 and rank 10 (dress, below)
     this.runes(here, el, n.type === 'ultimate' ? 2.8 : n.type === 'aoe' ? 1.8 : 1.7);      // (12/12, "độ rộng của skill aoe bé lại đi, to quá") the area spells and the ultimates are about 0.6 of their width: the circle, the reach and the pictures
     // (30/11) bolts of a storm: a ring marks the monster a moment before its bolt lands (the bolt and its damage come when they always did)
     const rain = (count, t0, gap, r, o) => { for (let k = 0; k < count; k++) { let pick = null, spot = null; const live = () => targets().filter((m) => Math.hypot(m.x - player.pos.x, m.z - player.pos.z) < r), any = () => { const list = live(); return list[Math.floor(Math.random() * list.length)] || null; };
@@ -156,8 +157,37 @@ export class Spells {
         break;
       }
     }
-    this.scope = null; this.api.onChange(); return '';
+    if (look) this.dress(id, look, { here, yaw, fwd, tgt, el });
+    this.rich = false; this.scope = null; this.api.onChange(); return '';
   }
+  /** (29/12) What a key spell adds to its picture from rank 5, and the sparks of rank 10. Nothing here hits anything or reaches further
+   *  than the spell itself. On the low graphics level only the sparks are drawn. */
+  dress(id, look, c) {
+    const { here, yaw, fwd, tgt, el } = c;
+    if (look === 2) this.gilt(here, fwd, el, SK.NODES[id].type === 'melee' ? 2.4 : 1.2);
+    if (this.api.low && this.api.low()) return;
+    const side = new THREE.Vector3(fwd.z, 0, -fwd.x), twin = (k, o) => this.later(0.12, () => this.missile(here.clone().addScaledVector(side, k), side.clone().multiplyScalar(k > 0 ? 0.55 : -0.55).add(fwd), tgt, el, { ...o, twin: true, onHit: (at) => this.glint(at, el, 8) }));      // a moment later and from the side: two things are seen, not one
+    if (id === 'fireball') twin(1.5, { speed: 12, size: 0.4 });
+    else if (id === 'ice_spear') { twin(1.4, { speed: 16, size: 0.23, spear: true }); twin(-1.4, { speed: 16, size: 0.23, spear: true }); }
+    else if (id === 'wind_blade') twin(-1.5, { speed: 19, size: 0.3, blade: true });
+    else if (id === 'thunder_fist' || id === 'lightning') this.forks(id, c);      // the game's own lightning lines in both pictures: no flash of light, so "Giảm chớp và rung" keeps them
+    else if (this.hidden()) this.emit('twin');      // the library's picture (vfxlib.js RECIPES .twin)
+    else if (id === 'flame_slash') this.later(0.14, () => this.slash(here, yaw, el, 2.2, { tilt: 0.55, life: 0.3, h: 1.3 }));
+    else if (id === 'frost_strike') for (const k of [-1.1, 1.1]) this.spike(here.x + Math.sin(yaw + k) * 2.2, here.z + Math.cos(yaw + k) * 2.2, 0.5);
+    else if (id === 'whirlwind') this.later(0.18, () => this.cyclone(here, 2.1, 0.55));
+  }
+  /** Rank 5 of the two thunder keys: forks of electricity over the ground (to two points in front, or from the monster to a spot beside it). */
+  forks(id, { here, yaw, fwd, tgt }) {
+    if (id === 'lightning' && !tgt) return;
+    const from = id === 'lightning' ? new THREE.Vector3(tgt.x, 0, tgt.z) : here.clone(), to = id === 'lightning'
+      ? [new THREE.Vector3(tgt.x, 0, tgt.z).add(new THREE.Vector3(fwd.z * 2 + fwd.x * 1.4, 0, -fwd.x * 2 + fwd.z * 1.4))]
+      : [-0.9, 0.9].map((k) => new THREE.Vector3(here.x + Math.sin(yaw + k) * 2.4, 0, here.z + Math.cos(yaw + k) * 2.4));
+    const draw = () => { const own = this.scope; this.scope = null; for (const p of to) { this.bolt(from, p, { chain: true }); this.sparks(new THREE.Vector3(p.x, this.y(p.x, p.z) + 0.4, p.z), 1, 6); } this.scope = own; };
+    this.later(0.14, draw);
+  }
+  /** The bright sparks of a spell at its last rank: gold, violet for thunder (which is already yellow). */
+  glint(at, el, n) { const c = el === 'thunder' ? [0xb060ff, 0x5a1ed0] : [0xffc400, 0xff7a00]; this.parts.burst(at.x, at.y, at.z, n, { speed: 3.5, life: 0.6, size: 0.46, size1: 0.08, color: c[0], color1: c[1], glow: false, cell: 1, grav: 4, alpha: 1 }); }      // painted, not added light: added light on grass turns gold into white
+  gilt(here, fwd, el, far) { for (let k = 0; k < 3; k++) this.later(k * 0.09, () => this.glint(new THREE.Vector3(here.x + fwd.x * far * (0.4 + k * 0.45), here.y + 1.1, here.z + fwd.z * far * (0.4 + k * 0.45)), el, 12)); }
   // ---------------------------------------------------------------- building blocks (each effect: update(f) -> false when done)
   add(o, update) { if (o) this.root.add(o); this.fx.push({ o, update, t: 0, dt: 0, scope: this.scope }); }
   later(sec, fn) { this.add(null, (f) => (f.t >= sec ? (fn(), false) : true)); }
@@ -371,17 +401,20 @@ export class Spells {
     g.add(core);
     const tailMat = V.bandMat(SHAPE[el], { tile: [1.6, 1], scroll: [2.8, 0], edge: 0.5, sharp: el === 'ice' ? 1.9 : 1.1, taper: [0.02, 0.8], soft: 0.22, boost: 1.1, heat: 0.9 }), tail = new V.Ribbon(tailMat, o.size * (o.spear ? 1.3 : o.blade ? 2.6 : 2.4), 20), state = { done: false, end: 0 };
     if (!ghost) this.play(tail.mesh, [tailMat], 99, (k, f) => { if (!state.done) { tail.push(g.position, this.api.camera); return; } state.end += f.dt; tailMat.uniforms.uErode.value = state.end / 0.28 * 1.5; if (state.end > 0.28) f.t = 1e9; });
-    const v = dir.clone().normalize(); let life = 0;
+    const v = dir.clone().normalize(), rich = this.rich; let life = 0; const spot = o.twin && m ? new THREE.Vector3(m.x, 0, m.z) : null, way = spot ? Math.hypot(spot.x - pos.x, spot.z - pos.z) : 8;      // a picture-only twin flies to where the monster stood
     const hitTest = (x) => Math.hypot(x.x - g.position.x, x.z - g.position.z) < 0.8 + x.def.size * 0.35, finish = (who) => { state.done = true; if (hand && hand.end) hand.end(g.position.clone()); o.onHit(g.position.clone(), who); return false; };
     this.play(g, mats, 99, (k, f) => {
       if (state.done) return; life += f.dt;
-      if (m && !m.dead && m.g.visible) { const want = new THREE.Vector3(m.x - g.position.x, 0, m.z - g.position.z).normalize(); v.lerp(want, Math.min(1, f.dt * 9)).normalize(); }
+      const seek = spot || (m && !m.dead && m.g.visible ? m : null);
+      if (seek) { const want = new THREE.Vector3(seek.x - g.position.x, 0, seek.z - g.position.z).normalize(); v.lerp(want, Math.min(1, f.dt * (o.twin ? 4 : 9))).normalize(); }
       g.position.addScaledVector(v, o.speed * f.dt); const gy = this.y(g.position.x, g.position.z) + 1.0; g.position.y += (gy - g.position.y) * Math.min(1, f.dt * 6);
       g.rotation.y = Math.atan2(v.x, v.z); if (o.blade) core.rotation.z += f.dt * 22; if (o.spear) core.rotation.z += f.dt * 9;
       const P = g.position;
       if (ghost) { /* no particles: the library's missile has its own */ } else if (el === 'fire') { for (let i = 0; i < 3; i++) this.parts.one({ x: P.x + rnd(-0.15, 0.15), y: P.y + rnd(-0.15, 0.15), z: P.z + rnd(-0.15, 0.15), vx: -v.x * 2 + rnd(-1, 1), vy: rnd(0.2, 1.6), vz: -v.z * 2 + rnd(-1, 1), life: rnd(0.3, 0.55), size: rnd(0.35, 0.7), size1: 0.08, color: C.mid, color1: C.deep, alpha: 0.9, cell: 2, drag: 2 }); if (Math.random() < 0.7) this.parts.one({ x: P.x, y: P.y, z: P.z, vx: rnd(-2, 2), vy: rnd(0, 2.5), vz: rnd(-2, 2), life: rnd(0.3, 0.6), size: 0.16, size1: 0.03, color: C.core, color1: C.mid, glow: true, cell: 0, grav: 4 }); }
       else if (el === 'ice') { for (let i = 0; i < 2; i++) this.parts.one({ x: P.x, y: P.y, z: P.z, vx: rnd(-1, 1), vy: rnd(-0.5, 1), vz: rnd(-1, 1), life: rnd(0.35, 0.6), size: rnd(0.14, 0.26), color: C.core, color1: C.mid, cell: 3, spin: rnd(-8, 8), grav: 3 }); if (Math.random() < 0.5) this.parts.one({ x: P.x, y: P.y, z: P.z, life: 0.5, size: 0.5, size1: 1.1, color: C.smoke, alpha: 0.3, cell: 2 }); }
       else if (el === 'wind') { for (let i = 0; i < 2; i++) this.parts.one({ x: P.x, y: P.y + rnd(-0.2, 0.2), z: P.z, vx: -v.x * 2 + rnd(-1, 1), vy: rnd(-0.3, 0.6), vz: -v.z * 2 + rnd(-1, 1), life: rnd(0.3, 0.5), size: rnd(0.2, 0.35), color: C.mid, color1: C.deep, cell: 4, spin: rnd(-10, 10) }); }
+      if (rich && Math.random() < 0.7) this.glint(P, el, 1);
+      if (o.twin) { if ((spot && Math.hypot(spot.x - P.x, spot.z - P.z) < 1.1) || life * o.speed > way + 0.6) { f.t = 1e9; finish(null); } return; }
       if (m && !m.dead && hitTest(m)) { f.t = 1e9; finish(m); return; }
       if (!m) for (const x of this.api.wild.targets(this.api.profile())) if (hitTest(x)) { f.t = 1e9; finish(x); return; }
       if (life * o.speed > 22 || !L.walkable(P.x, P.z, 0.1) && !L.inWater(P.x, P.z)) { f.t = 1e9; finish(null); }

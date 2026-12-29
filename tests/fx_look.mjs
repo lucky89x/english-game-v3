@@ -5,7 +5,7 @@
 import fs from 'node:fs'; import path from 'node:path';
 import { serve, open } from './shot.mjs';
 
-const args = process.argv.slice(2).filter((a) => !a.startsWith('--')), out = args[0] || 'fx_look', quality = args[1] || 'medium', only = args[2] ? args[2].split(',') : null, night = process.argv.includes('--night');
+const args = process.argv.slice(2).filter((a) => !a.startsWith('--')), out = args[0] || 'fx_look', quality = args[1] || 'medium', only = args[2] ? args[2].split(',') : null, night = process.argv.includes('--night'), rank = Number((process.argv.find((a) => a.startsWith('--rank=')) || '').slice(7)) || 0;      // --rank=5 or 10: the picture of that rank
 fs.mkdirSync(out, { recursive: true });
 const W = 800, H = 450, TIMES = { melee: [0.04, 0.1, 0.18, 0.28, 0.42, 0.7], single: [0.05, 0.15, 0.28, 0.42, 0.6, 0.9], aoe: [0.1, 0.5, 0.9, 1.3, 1.8, 2.6, 3.4, 4.2], ultimate: [0.1, 0.5, 0.95, 1.2, 1.6, 2.2, 3.0, 4.0] };
 const { server, url } = await serve(); const { browser, page, logs } = await open(url, { width: W, height: H });
@@ -31,11 +31,11 @@ const sheet = await browser.newPage({ viewport: { width: W * 2 + 30, height: 100
 for (const sp of ids) {
   if (only && !only.includes(sp.id) && !only.includes(sp.el) && !only.includes(sp.type)) continue;
   await stage();
-  await ev(async (id) => {
+  await ev(async ([id, rank]) => {
     const g = __eq, s = g.spells; s.clear();
-    if (s.demo) { s.demo(id); return; }      // the new code: a free cast for looking at an effect
+    if (s.demo) { s.demo(id, rank || undefined); return; }      // the new code: a free cast for looking at an effect
     const SK = await import('./src/core/skills.js'), p = g.profile, n = SK.NODES[id], m = SK.magic(p); m.el = n.el; m.ranks[id] = SK.MAX_RANK; m.mp = 99999; s.cool = {}; s.cast(id);
-  }, sp.id);
+  }, [sp.id, rank]);
   const shots = []; let t = 0;
   for (const until of TIMES[sp.type] || TIMES.single) {
     await ev(([from, to]) => { const g = __eq; for (let x = from; x < to - 1e-6; x += 1 / 60) { const dt = Math.min(1 / 60, to - x); g.spells.update(dt); if (g.floaters) g.floaters.update(dt); } g.renderNow(); }, [t, until]); t = until;

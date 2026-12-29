@@ -135,6 +135,27 @@ export function learn(p, id) {
   if (NODES[id].kind === 'outer' && m.ranks[id] === 1 && !m.bar.includes(id)) { const i = m.bar.indexOf(null); if (i >= 0) m.bar[i] = id; }
   return true;
 }
+/** (29/12) What the eight keys 1-4 spells (the close and the single-target one of each element) look like at their rank: 0, 1 from rank 5
+ *  (a second, smaller part) or 2 at the last rank (gold sparks, violet for thunder). The picture only: no damage, reach, time or mana reads it. */
+export const LOOK_AT = [5, MAX_RANK];
+export const lookOf = (r) => (r >= LOOK_AT[1] ? 2 : r >= LOOK_AT[0] ? 1 : 0);
+export const LOOKS = {
+  flame_slash: 'chém thêm một lưỡi lửa thứ hai', fireball: 'bay thêm một quả cầu lửa nhỏ', frost_strike: 'mọc thêm hai cụm băng nhỏ', ice_spear: 'bay thêm hai mảnh băng',
+  whirlwind: 'xoáy thêm một vòng gió ngược', wind_blade: 'bay thêm một lưỡi gió nhỏ', thunder_fist: 'phóng thêm hai tia điện', lightning: 'toả thêm một nhánh điện sang bên',
+};
+const SPARK = (id) => (NODES[id].el === 'thunder' ? 'tia tím' : 'tia vàng');
+/** The line under a spell in the skill window: what the next change is ('' for a spell that keeps one picture). */
+export function lookLine(id, r) {
+  if (!LOOKS[id]) return '';
+  if (r >= LOOK_AT[1]) return `✨ Bậc tối đa: ${LOOKS[id]}, toé ${SPARK(id)}.`;
+  if (r >= LOOK_AT[0]) return `✨ Đã ${LOOKS[id]}. Bậc ${LOOK_AT[1]}: toé thêm ${SPARK(id)}.`;
+  return `✨ Từ bậc ${LOOK_AT[0]}: ${LOOKS[id]}.`;
+}
+/** What the child is told when a point reaches a new picture ('' otherwise). */
+export function lookNews(id, r) {
+  if (!LOOKS[id] || !LOOK_AT.includes(r)) return '';
+  return r === LOOK_AT[0] ? `✨ ${NODES[id].vi} đổi hình: giờ ${LOOKS[id]}!` : `✨ ${NODES[id].vi} đạt bậc tối đa: giờ toé ${SPARK(id)}!`;
+}
 /** Puts a learnt spell in hotbar slot i (0-3); a spell already in another slot moves. */
 export function assign(p, i, id) {
   const m = magic(p); if (i < 0 || i > 3) return false;

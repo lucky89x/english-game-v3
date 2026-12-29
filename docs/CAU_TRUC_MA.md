@@ -329,3 +329,7 @@ Báo cáo: `docs/RA_SOAT_MAT_TRE_EM.md` (40 mục). Đã sửa mục 1–23, 24 
 
 ## Hugh ở Vương quốc Mộng Mơ (lượt 164)
 - `core/hugh.js` (thuần: `HUGH_PLACES`, `hughAt`, `TALKS`, `FIRST_DAY`, `GIFTS`, `hughTalk`, `talked`, `befriend`); trường lưu `profile.hugh = { since, met, day, gift }`. `game/content.js FRIENDS.hugh` phải nằm CUỐI danh sách; `main.js placeHugh`, `hughTalk`; `combat.js kill` ghi ngày; `core/guests.js todayGuest`. Bài thử: `tests/game_hugh.test.mjs`.
+
+## Chiêu đổi hình theo bậc (lượt 165)
+- `core/skills.js`: `LOOK_AT`, `lookOf`, `LOOKS`, `lookLine`, `lookNews`. `game/spells.js`: `cast(id, free, ranks)`, `dress` (phần thêm), `forks` (hệ Sét), `gilt`/`glint` (tia bậc 10), `missile` với `o.twin` (bay cho đẹp, không bao giờ báo trúng). `game/vfxlib.js`: công thức `twin` và `o.twin` của `missile`. Xem hình: `node tests/fx_look.mjs <thư mục> medium <chiêu,…> --rank=10`. Bài thử: `tests/game_looks.test.mjs`.
+- Bẫy: "Giảm chớp và rung" BẬT SẴN (`core/calm.js readCalm`): hình nào bị `L.calm()` bỏ qua thì đa số người chơi không thấy; tia vàng vẽ cộng sáng trên cỏ thành trắng, phải vẽ pha màu thường.
