@@ -88,11 +88,16 @@ export const COOP_AT = [8.6, -3.2], PEN_AT = [8.4, 3.4];
 /** (25/11) The user's crop models (plants pack) for a growing (3) and a ready (4) bed: [file, scale at 3, scale at 4, sink at 3, sink at 4]. Tomato has no model and keeps its shapes. */
 const CROP_MODEL = { corn: [['corn_stalk', 0.45], ['corn_plant_ripe', 0.62]], carrot: [['carrot', 0.75, -0.3], ['carrot', 1.0, -0.2]], cabbage: [['cabbage', 0.9], ['cabbage', 1.45]], pumpkin: [['pumpkin', 0.6], ['pumpkin', 1.1]] };
 export const CROP_FILES = [...new Set(Object.values(CROP_MODEL).flat().map(([f]) => f))];
+/** The pulsing yellow ring of a bed that can be picked. (29/12) The crops drawn with models returned before it: only tomatoes showed that they were ripe. */
+function readyRing(g) {
+  const glow = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.05, 32), new THREE.MeshBasicMaterial({ color: 0xffe14a, transparent: true, opacity: 0.6, side: THREE.DoubleSide })); glow.rotation.x = -Math.PI / 2; glow.scale.set(1.05, 0.62, 1); glow.position.y = 0.26; g.add(glow); g.userData.ready = glow;
+}
 function cropsOf(crop, stage, models = {}) {
   const g = new THREE.Group(); if (!stage) return g;
   const cm = stage >= 3 && CROP_MODEL[crop] && CROP_MODEL[crop][stage - 3], src = cm && models[cm[0]];
   if (src) {      // six real plants on the bed
     for (let i = 0; i < 6; i++) { const o = src.clone(true); o.position.set(-0.62 + (i % 3) * 0.62, 0.24 + (cm[2] || 0), i < 3 ? -0.25 : 0.25); o.scale.setScalar(cm[1] * (0.92 + ((i * 37) % 10) / 60)); o.rotation.y = i * 1.9; o.traverse((c) => { if (c.isMesh) c.castShadow = true; }); g.add(o); }
+    if (stage === 4) readyRing(g);
     return g;
   }
   const leaf = M(0x5fb83a, 0.8), dark = M(0x3f8a2a, 0.8);
@@ -109,7 +114,7 @@ function cropsOf(crop, stage, models = {}) {
     if (crop === 'cabbage') { const c = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), M(0xc8ec9a, 0.7)); c.position.y = 0.16; p.add(c); }
     if (crop === 'pumpkin') { const c = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 8), M(0xf08a1e, 0.6)); c.scale.y = 0.7; c.position.set(0.05, 0.1, 0.05); p.add(c); }
   }
-  if (stage === 4) { const glow = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.05, 32), new THREE.MeshBasicMaterial({ color: 0xffe14a, transparent: true, opacity: 0.6, side: THREE.DoubleSide })); glow.rotation.x = -Math.PI / 2; glow.scale.set(1.05, 0.62, 1); glow.position.y = 0.26; g.add(glow); g.userData.ready = glow; }
+  if (stage === 4) readyRing(g);
   return g;
 }
 function coop() {
