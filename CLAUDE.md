@@ -133,7 +133,7 @@ PY=<python có bpy 4.2> tools/chibi05/build_all.sh   # dựng lại model, ~1 ph
 ## Tiến độ (cập nhật cuối mỗi lượt làm việc, trước khi commit)
 Cập nhật mục này mỗi khi xong việc, để phiên/hội thoại mới đọc là nắm được ngay.
 
-**Lần cập nhật:** 2026-12-30 ≈ 16:45 UTC (phiên đám mây, máy mới) · **lượt 170, 171** (làm lại sau khi mất máy; anh nói đẩy khi đạt) · quick, unit, e2e: đang chạy. Chưa kiểm: máy Windows, máy tính bảng, fps thật.
+**Lần cập nhật:** 2026-12-30 ≈ 17:20 UTC (phiên đám mây, máy mới) · **lượt 170, 171** (làm lại sau khi mất máy) · quick `combat,harbor,sam` và `lands ruins` ALL PASS · unit 1407/1407 · e2e 125/125 · anh cho đẩy khi đạt. Chưa kiểm: máy Windows, máy tính bảng, fps thật. Máy mới: nối `playwright` vào `/workspace/node_modules` từ `/opt/node-tools`.
 
 **BÀN GIAO CHO HỘI THOẠI MỚI (đọc trước; viết lại 14/12 sau khi gộp):**
 - **Hai phiên cùng làm**: Claude trên máy anh (PowerShell, `C:\Users\Admin\eq-moi`, có Blender và Tripo MCP) làm mô hình, chỗ đặt và (lượt 118) hiệu ứng chiêu, tự đẩy theo lời anh; phiên đám mây làm mã. Trước khi sửa và trước khi đẩy: `git fetch origin fable/web-rebuild` rồi gộp. **Số lượt và chữ cái luật dùng chung một dãy**: trước khi đặt số mới, đọc dòng cuối của Tiến độ và của `docs/LUAT_CHOI.md` TRÊN GitHub (14/12 hai bên cùng dùng "lượt 116" và "luật (be)": khi gộp, Gói 1 của phiên đám mây đổi thành lượt 119, luật (bf)–(bj)).
