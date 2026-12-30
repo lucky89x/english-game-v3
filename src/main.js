@@ -1045,11 +1045,14 @@ function wordLesson(land, who) {
       return;
     }
     if (kind === 'type') {      // one word of the lesson written by the child: by ear when the voice is on, from its meaning otherwise; a second try gives the first letters
-      const heard = voiceOn(), attempt = (open) => ui.type({ who: head, en: heard ? '🔊 Listen and type the word.' : `Type the English word for "${c.vi}".`, vi: open ? `Chưa đúng. Gợi ý: nghĩa là "${c.vi}", chữ đầu đã cho sẵn. Gõ lại rồi bấm Enter.` : heard ? 'Nghe rồi gõ lại từ vừa đọc (bấm 🔊 để nghe lại), xong bấm Enter. Đúng ngay lần đầu mới được EXP.' : 'Gõ từ tiếng Anh rồi bấm Enter. Đúng ngay lần đầu mới được EXP.' }, { word: c.word, open, say: heard ? c.word : '' }, (typed) => {
+      const heard = voiceOn(), attempt = (open, miss = false, other = '') => ui.type({ who: head, en: heard ? '🔊 Listen and type the word.' : `Type the English word for "${c.vi}".`, vi: other ? `"${other}" cũng đúng nghĩa. Bài này đang học một từ khác: chữ đầu đã cho sẵn. Gõ lại rồi bấm Enter.` : open ? `Chưa đúng. Gợi ý: nghĩa là "${c.vi}", chữ đầu đã cho sẵn. Gõ lại rồi bấm Enter.` : heard ? 'Nghe rồi gõ lại từ vừa đọc (bấm 🔊 để nghe lại), xong bấm Enter. Đúng ngay lần đầu mới được EXP.' : 'Gõ từ tiếng Anh rồi bấm Enter. Đúng ngay lần đầu mới được EXP.' }, { word: c.word, open, say: heard ? c.word : '' }, (typed) => {
         const ok = Tasks.typeCheck(c.word, typed) === 'ok';
-        if (!ok && !open) { sfx('wrong'); attempt(1); return; }
-        mark(ok, heard ? 'listening' : 'spelling', open ? 1 : 0); Weekly.note(profile, { typed: 1, typedRight: ok && !open ? 1 : 0 }, Playtime.dayKey());
-        if (ok && !open) right += 1;
+        // (30/12) the meaning is shown and the child types another word of the Unit with that meaning: not a mistake
+        const same = !ok && !heard && !open && Tasks.sameMeaningWord(c, typed, poolOf(c));
+        if (same) { attempt(1, false, same.word); return; }
+        if (!ok && !miss) { sfx('wrong'); attempt(1, true); return; }
+        mark(ok, heard ? 'listening' : 'spelling', miss ? 1 : 0); Weekly.note(profile, { typed: 1, typedRight: ok && !miss ? 1 : 0 }, Playtime.dayKey());
+        if (ok && !miss) right += 1;
         if (ok) speakThen(c.word, next); else ui.dialogue([{ who, en: `It is "${c.word}".`, vi: `${c.word} = ${c.vi}. Con gõ: "${typed}".` }], next);
       });
       attempt(0); return;

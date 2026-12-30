@@ -693,11 +693,12 @@ const solve = () => ev(async () => {          // the right option of the questio
   if (/Listen! Which word did you hear/.test(en)) return opts.indexOf(say);
   return -1;
 });
-const talkThrough = async (max = 70) => {      // pages with E, questions with their right answer, any other choice with its first option, until the talk closes
+const talkThrough = async (max = 70, stopAtType = false) => {      // pages with E, questions with their right answer, any other choice with its first option, until the talk closes
   let asked = 0, unknown = 0; const forms = {};
   for (let k = 0; k < max && await page.isVisible('#dialog'); k++) {
     const before = await ev(() => { const e = document.querySelector('#dialog .en'); return e ? e.textContent : ''; }), choice = await page.isVisible('#dialog .opts'), i = choice ? await solve() : -1;
     const form = await ev(() => (__eq.ui.input ? __eq.ui.input.kind : ''));      // (13/12, turn 115) a word to type, a sentence to put in order
+    if (form === 'type' && stopAtType) break;
     if (form) {
       if (form === 'type') { const word = await ev(() => __eq.ui.input.word); for (const ch of word.toLowerCase().replace(/[^a-z]/g, '')) await page.keyboard.press('Key' + ch.toUpperCase()); }
       else for (let n = 0; n < 12; n++) { const d = await ev(() => { const inp = __eq.ui.input; if (!inp || inp.kind !== 'build' || inp.picked.length >= inp.tiles.length) return -1; const want = inp.answer[inp.picked.length], left = inp.tiles.map((t, j) => (t.used ? -1 : j)).filter((j) => j >= 0); return left.findIndex((j) => inp.tiles[j].t === want); }); if (d < 0) break; await page.keyboard.press('Digit' + (d + 1)); }
@@ -878,6 +879,22 @@ await run('sam', async () => {           // (13/12, "học tập qua làm nhiệ
     check(t2.asked === 9 && t2.unknown === 0 && !t2.open && (t2.forms.hear || 0) + (t2.forms.listen || 0) >= 1 && heardRight, `With the voice on, the lesson asks by ear and reads the word or the sentence itself, not the question (${t2.asked} answered, forms ${JSON.stringify({ hear: t2.forms.hear || 0, listen: t2.forms.listen || 0, type: t2.forms.type || 0 })}, read aloud ${JSON.stringify(said).slice(0, 160)})`);
     const old = await ev(() => ({ asked: __asked.some((t) => t.includes(__old) && t.includes('↻ Câu này hôm trước')), row: Object.values(Object.values(__eq.profile.gram)[0] || {})[0] })); check(old.asked && old.row && old.row[1] === 1, `The grammar sentence missed the day before is asked again, right once now ${JSON.stringify(old)}`);
     await closeDialogs(); }
+  // (30/12) the word to type is "enjoy" and the child types "fancy", which means the same: told so, given the first letter, no mistake counted
+  { await ev(async () => { const R = await import('./src/core/review.js'), p = __eq.profile; for (const c of __eq.chests.api.cards()) delete p.words[c.id];
+      R.record(p.words, 'g8_u01:enjoy', { correct: true, hints: 0, ms: 900 }, R.today() - 10); for (const w of ['fancy', 'be fond of', 'be into', 'be interested in', 'be keen on', 'love']) for (let n = 0; n < 5; n++) R.record(p.words, 'g8_u01:' + w, { correct: true, hints: 0, ms: 900 });
+      p.flags.bridge_fixed = true; if (p.lessonDay) delete p.lessonDay.village; __eq.enterRegion('village'); });
+    await page.waitForFunction(() => __eq.region === 'village' && __eq.started, null, { timeout: 480000 }); await wait(800); await closeDialogs();
+    await toSam(); await page.keyboard.press('KeyE'); await page.waitForFunction(() => !!document.querySelector('#dialog .opts'), null, { timeout: 30000 }).catch(() => {});
+    const o3 = await ev(() => (__eq.ui.options || []).slice()); await page.keyboard.press('Digit' + (o3.findIndex((o) => o.startsWith("Today's lesson")) + 1)); await wait(400);
+    await talkThrough(70, true);
+    const typeIn = async (w) => { for (const ch of w.replace(/[^a-z]/g, '')) await page.keyboard.press('Key' + ch.toUpperCase()); await wait(200); await page.keyboard.press('Enter'); await wait(500); };
+    const asked = await ev(() => (__eq.ui.input && __eq.ui.input.word) || ''); check(asked === 'enjoy', `The word to type is "enjoy" [${asked || 'nothing'} | ${o3.join(' / ')}]`);
+    await typeIn('fancy');
+    const told = await ev(() => ({ open: __eq.ui.input && __eq.ui.input.open, vi: (document.querySelector('#dialog .vi') || {}).textContent || '' }));
+    check(told.open === 1 && told.vi.includes('"fancy" cũng đúng nghĩa'), `"fancy" is called right in meaning, one more go with the first letter [${told.open} | ${told.vi.slice(0, 60)}]`);
+    const was = await ev(() => __eq.profile.words['g8_u01:enjoy'].right); await typeIn('enjoy');
+    check(await ev((n) => __eq.profile.words['g8_u01:enjoy'].right === n + 1, was), 'Then "enjoy" counts as right');
+    await talkThrough(); await closeDialogs(); }
   // (13/12, turn 115) the typing form on its own: letters that open panels elsewhere (O map, U wardrobe, P pets, V bag) are letters here; a wrong word gets a second try with the first letters given
   await ev(() => { window.__typed = null; __eq.ui.type({ who: 'Test', en: 'Type the English word.', vi: '' }, { word: 'school bag', open: 0 }, (t) => { window.__typed = t; }); }); await wait(300);
   for (const k of ['KeyO', 'KeyU', 'KeyP', 'KeyV']) { await page.keyboard.press(k); await wait(120); }

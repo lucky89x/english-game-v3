@@ -9,6 +9,7 @@ import { recordSkill, bonusExp, addExp } from '../core/save.js';
 import { jarExp } from '../core/progress.js';
 import { BADGE } from './saga.js';
 import { forHand } from '../core/fingers.js';
+import { sharesMeaning } from '../core/meaning.js';
 
 export const CUSTOMERS = 5, JARS = 4;
 
@@ -92,8 +93,9 @@ export class VillageStory {
   nextCustomer() {
     const m = this.market, { cards } = this.api;
     if (m.index >= m.queue.length) return this.endMarket();
-    const target = m.queue[m.index], seen = new Set([target.vi.toLowerCase()]), others = [];
-    for (const c of [...cards].sort(() => m.rnd() - 0.5)) { if (others.length >= JARS - 1) break; if (!seen.has(c.vi.toLowerCase()) && c.id !== target.id) { seen.add(c.vi.toLowerCase()); others.push(c); } }
+    // (30/12) no two jars may answer the same customer: "mặc" stands in both "put on" and "wear"
+    const target = m.queue[m.index], others = [];
+    for (const c of [...cards].sort(() => m.rnd() - 0.5)) { if (others.length >= JARS - 1) break; if (c.id !== target.id && ![target, ...others].some((x) => sharesMeaning(x.vi.toLowerCase(), c.vi.toLowerCase()))) others.push(c); }
     m.options = [target, ...others].sort(() => m.rnd() - 0.5); m.tries = 0; m.started = Date.now();
     this.api.onChange();
   }

@@ -203,7 +203,7 @@ export class Wild {
   glbBody(def, gltf) {
     const g = new THREE.Group(), inner = SkeletonUtils.clone(gltf.scene), mats = [];
     inner.scale.setScalar((def.fit || 1) / def.size);
-    inner.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; const c = o.material.clone(); if (def.tint && c.color) c.color.multiply(new THREE.Color(def.tint)); o.material = c; mats.push({ mat: c, e: c.emissive ? c.emissive.clone() : null, k: c.emissiveIntensity === undefined ? 1 : c.emissiveIntensity }); });
+    inner.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; const c = o.material.clone(); if (def.tint && c.color) c.color.multiply(new THREE.Color(def.tint)); if (def.glow && c.emissive) { c.emissive.set(def.glow); c.emissiveIntensity = 1; } o.material = c; mats.push({ mat: c, e: c.emissive ? c.emissive.clone() : null, k: c.emissiveIntensity === undefined ? 1 : c.emissiveIntensity }); });
     inner.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(inner); g.add(inner);
     cullable(inner, gltf.animations);      // (30/11) a monster out of view is not drawn (render/cull.js)
     const mixer = new THREE.AnimationMixer(inner), act = {}; for (const c of gltf.animations) act[c.name] = mixer.clipAction(c);

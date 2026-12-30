@@ -42,7 +42,7 @@ export const MONSTERS = {
   yeti: mob(28, 'normal', { el: 'ice', name: 'Yeti', speed: 2.6, color: 0xf0f6ff, size: 1.25, model: 'yeti', fit: 1.4 }),
   icegolem: mob(29, 'elite', { el: 'ice', name: 'Ice Golem', speed: 1.7, color: 0x8fd0ff, size: 1.2, model: 'icegolem', fit: 1.0 }),
   // Ancient Ruins, levels 30-34
-  ghost: mob(30, 'ranged', { el: 'thunder', name: 'Thunder Ghost', speed: 2.8, color: 0xd0c8ff, size: 1.0, fly: true, hover: 0.05, model: 'ghost', fit: 1.4 }),
+  ghost: mob(30, 'ranged', { el: 'thunder', name: 'Thunder Ghost', speed: 2.8, color: 0xd0c8ff, size: 1.0, fly: true, hover: 0.05, model: 'ghost', fit: 1.4, glow: 0x3a2a80 }),      // (30/12) glow: its black model was lost on the dark ground in the evening
   moonfox: mob(31, 'normal', { el: 'ice', name: 'Moon Fox', speed: 3.2, color: 0xbfd0ff, size: 1.0, model: 'moonfox', fit: 1.0 }),
   wraith: mob(32, 'ranged', { el: 'wind', name: 'Hush Wraith', speed: 2.6, color: 0x5a4a7a, size: 1.0, fly: true, hover: 0.05, model: 'wraith', fit: 1.1 }),
   whirl: mob(33, 'normal', { el: 'wind', name: 'Little Whirlwind', speed: 3.2, color: 0xbfe8d8, size: 1.0, fly: true, hover: 0.05, model: 'whirl', fit: 1.4 }),

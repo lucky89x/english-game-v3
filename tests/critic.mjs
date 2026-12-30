@@ -27,14 +27,18 @@ function viewsOf(r) {
 const { server, url } = await serve(); const { browser, page, logs } = await open(url, { width: 960, height: 540 }); page.setDefaultTimeout(900000);
 await page.click('#mnew'); await page.fill('#mname', 'An'); await page.click('[data-g="6"]'); await page.click('#mgo');
 await page.waitForFunction(() => globalThis.__eq.started, null, { timeout: 900000 });
-await page.evaluate((q) => { __eq.profile.god = true; __eq.friendsStay = true; __eq.dayNight.force = 13; localStorage.setItem('eq-quality-manual', '1'); __eq.setQuality(q); const p = __eq.profile; p.flags.map2 = true; p.flags.forest_open = true; p.admin = true; }, quality);
+// HOUR=20.5 photographs the evening (30/12)
+await page.evaluate(([q, hour]) => { __eq.profile.god = true; __eq.friendsStay = true; __eq.dayNight.force = +(hour ?? 13); localStorage.setItem('eq-quality-manual', '1'); __eq.setQuality(q); const p = __eq.profile; p.flags.map2 = true; p.flags.forest_open = true; p.admin = true; }, [quality, process.env.HOUR]);
 const seen = () => page.evaluate(async () => { const eq = globalThis.__eq; const one = () => new Promise((ok) => { const t0 = eq.stats; const tick = () => (eq.stats !== t0 ? ok() : setTimeout(tick, 100)); tick(); }); await one(); await one(); await one(); });
 for (const r of regions) {
   if (r !== 'village' || await page.evaluate(() => __eq.region !== 'village')) { await page.evaluate((r) => __eq.enterRegion(r), r); await page.waitForFunction((r) => __eq.region === r && __eq.started, r, { timeout: 900000 }); await page.evaluate(() => { if (__eq.dayNight.force == null) __eq.dayNight.force = 13; }); }
+  // entering a land puts its own hour (or the clock of the machine) back: the hour is set again before every photo
+  const hour = L.REGIONS[r].hour ?? +(process.env.HOUR || 13);
   await page.evaluate(() => { for (const id of ['clue', 'prompt']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } });
   const files = [];
   for (const [name, x, z, yaw, pitch, dist] of viewsOf(r)) {
     await page.evaluate(([x, z, yaw, pitch, dist, air]) => { const g = __eq; g.noPeek = air; g.noGates = true; if (g.ui && g.ui.busy && g.ui.close) g.ui.close(); g.cam.free = air; g.cam.maxPitch = 1.3; for (const id of ['hud', 'mapbox', 'gear', 'skillbar', 'manabar']) { const e = document.getElementById(id); if (e) e.style.visibility = air ? 'hidden' : ''; } g.teleport(x, z); g.player.yaw = yaw + Math.PI; g.cam.yaw = g.cam.tYaw = yaw; g.cam.pitch = g.cam.tPitch = pitch; g.cam.dist = g.cam.tDist = g.cam.cur = dist; }, [x, z, yaw, pitch, dist, name.startsWith('air')]);
+    await page.evaluate((h) => { const d = __eq.dayNight; d.force = h; d.scanT = 100; }, hour);
     await seen(); const f = path.join(out, `${r}_${name}.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 82 }); files.push([name, f]);
   }
   // contact sheets of six (a second page that draws no WebGL)

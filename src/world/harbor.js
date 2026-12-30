@@ -31,8 +31,12 @@ async function lighthouse(add, loadModel, shadowed) {
   const lampY = y + top;
   const lx = x + ax, lz = z + az, lamp = mesh(g, new THREE.SphereGeometry(0.01, 4, 3), M(0xfff2b0, 0.3, { emissive: 0xffd060, emissiveIntensity: 2.4 }), lx, lampY, lz);
   const pivot = new THREE.Group(); pivot.position.set(lx, lampY, lz); g.add(pivot);
-  const geo = new THREE.ConeGeometry(5, 50, 20, 1, true); geo.translate(0, -25, 0); geo.rotateZ(Math.PI / 2);      // apex at the lamp, opening along +x
-  const beam = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }));
+  // (30/12) the light thins out on its way: one flat even cone read at night as a sheet of paper across the screen
+  const geo = new THREE.ConeGeometry(5, 50, 20, 5, true); geo.translate(0, -25, 0); geo.rotateZ(Math.PI / 2);      // apex at the lamp, opening along +x
+  const pos = geo.attributes.position, rgba = new Float32Array(pos.count * 4);
+  for (let i = 0; i < pos.count; i++) rgba.set([1, 1, 1, Math.max(0, 1 - pos.getX(i) / 50) ** 1.6], i * 4);
+  geo.setAttribute('color', new THREE.BufferAttribute(rgba, 4));
+  const beam = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xfff2b0, vertexColors: true, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide }));
   beam.rotation.z = -Math.atan2(lampY - L.WATER_LEVEL, 50) - 0.02; pivot.add(beam);      // tilted so the far end lands on the water
   g.userData.update = (t) => { pivot.rotation.y = t * 0.45; lamp.material.emissiveIntensity = 2.2 + Math.sin(t * 3) * 0.3; };
   add(g);

@@ -47,6 +47,10 @@ export function typeCheck(word, typed) {
   if (a === b) return 'ok';
   return distance(a, b) <= 1 ? 'near' : 'wrong';
 }
+/** (30/12) Another card of `pool` that the child typed and that means the same as the one asked ("fancy" for "enjoy"), or null. */
+export function sameMeaningWord(card, typed, pool) {
+  return (pool || []).find((c) => c.id !== card.id && typeCheck(c.word, typed) === 'ok' && typeCheck(card.word, typed) !== 'ok' && sharesMeaning(c.vi, card.vi)) || null;
+}
 /** The pattern shown above the keys: one "_" a letter, spaces and hyphens kept. open = how many letters of every word are given. */
 export function typeHint(word, open = 0) {
   return String(word).split(/([ '-])/).map((part) => (/^[ '-]$/.test(part) ? part : [...part].map((ch, i) => (i < open ? ch.toLowerCase() : '_')).join(''))).join('');
